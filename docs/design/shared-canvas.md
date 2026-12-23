@@ -188,15 +188,17 @@ structure.
 
 **Placing.** `row` puts the boxes from left to right on one middle height, `gap` units apart;
 `column` puts them from top to bottom on one middle line. `inset` scales a panel by one factor to
-fit a box of the outer panel and centers it. Texts, line widths and tick lengths are lengths on
+fit a box of the outer panel and centers it; a box without room, or with its corners in the other
+order, is a problem. Texts, line widths and tick lengths are lengths on
 the page and do not scale. The scale of an inset is a scope of the core, so an inset smaller than
 a tenth of its panel is refused by `hidden`; the author gives the inner plot a smaller `size`
 instead.
 
 **The room for labels.** The boxes do not hold the texts, because the size of a text is known only
 when it is set. `Picture.crowded` (floating, in compiled code) lists the pairs of panels whose
-drawn ink overlaps, for tests and for the warnings of a build. It draws each panel of a pair alone
-and compares the pixels. An inset is not compared with the panel that holds it.
+drawn ink overlaps, for a test of the author. It draws each panel of a pair alone and compares the
+pixels, which takes long, so no build runs it and no warning of a build comes from it. An inset is
+not compared with the panel that holds it.
 
 **Other fields.** `Elem.mapNum f` applies `f` to every number of an element. `Panel.over K` is
 `mapNum Scalar.ofRat`; it puts a rational panel in a picture over `K`.
@@ -229,8 +231,10 @@ scope. It follows from the core's own rules:
 * A circle about a point is an ellipse when the two scales differ.
 * A transformation `s` inside the body becomes `m ∘ s ∘ m⁻¹`, as steps.
 * A bend, an arc, `outIn` and a direction that the field does not hold have no exact image when
-  the two scales differ. Such an element is `misused`, with the words "drawing in data
-  coordinates (it has no exact image)". Nothing is approximated in silence.
+  the two scales differ. Such an element is `misused`, with the words "it has no exact image in the
+  coordinates of the data". Nothing is approximated in silence.
+* An angle mark keeps its angle on a reversed axis: its two rays change places, as they do in the
+  core in each scope that turns the plane over.
 * Texts, line widths, tips and offsets in points do not change.
 
 ### Axes and plots
@@ -273,8 +277,9 @@ def Axes.cut  (A : Axes K) (ps : List (K × K)) : List (List (K × K))
 def numberLine (a : Axis K) (width : Rat) (body : List (Elem K)) : Panel K
 ```
 
-`right` is in the coordinates of the second axis. A legend entry names an element of the plot and
-gives its text; the sample line has the style of that element.
+`right` is in the coordinates of the second axis; without one, its elements are `misused`. A legend
+entry names an element of the plot and gives its text; the sample line has the style of that
+element.
 
 | Name in a plot | What it is |
 |---|---|
@@ -292,6 +297,12 @@ about hiding accept. `Axis.label` is therefore never turned.
 `area`, `steps`, `errorBars` and `valuesAt` are likewise functions to `Elem K`, in data
 coordinates. Every modifier applies to them.
 
+**Seen marks.** A figure with a linked theorem needs that `Picture.visibility` finds no mark that is
+not seen. Two usual plots do not pass: a line that crosses an axis at a tick covers the stroke of
+the tick, and bars of the default width over a grid cover more than half of its lines. The message
+names a stroke by the tick beside it (`Picture.locate`). The author leaves out the tick or moves the
+axis, and makes the bars narrower or draws no grid.
+
 **Order.** The grid, the bars and the areas are on the layer `background`, in this order; the axes,
 the curves and the texts are on `main`. A filled mark then comes after no line or text of another
 panel. The outline of a bar has no line at its base, where the axis is: two lines at one place leave
@@ -302,8 +313,8 @@ covers, such as the zero where two axes cross, is a named coordinate alone. An o
 whole grid lines hides them, and `hidden` says so.
 
 **Outside the axes.** A path or a marker of the body with a point outside the box of the axes is
-`misused`, with the words "a place outside the axes". `Axes.cut` gives the parts of a polyline
-inside the box, with exact ends. `overflow := true` allows such elements, uncut.
+`misused`, with the words "it has a point outside the axes". `Axes.cut` gives the parts of a
+polyline inside the box, with exact ends. `overflow := true` allows such elements, uncut.
 
 ### Units of π, decades and sampled functions
 
@@ -343,7 +354,9 @@ elements. `Graph.drawnNodes_at` and `Graph.drawnEdges_at` state that they are th
 order; `Graph.center?_at` that node `i` is at its point in the resolved picture; and
 `Graph.drawnEdges_layered` that a layered panel has the edges of the graph. The places of a layout
 can be computed: `Graph.stressPlaces` for any graph, and `Graph.planarPlaces?` for a planar one,
-with the theorem that its drawing has no crossing.
+with the theorem that its drawing has no crossing. Both move a node that is too near to an edge that
+is not its own; `Graph.nearEdges` lists those that stay near. Two nodes at one place are a problem
+of the picture.
 
 **Diagrams.** `Diagram.elems` translates mark `i` to element `i`. The name of a part is short:
 
@@ -506,7 +519,8 @@ speaks of the exact locations alone. A location with an offset in points has no 
 layout, `Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box
 before it, over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa;
 and the same for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed
-panel puts each point of its box, `Panel.insetScale_fits` that an inset is not larger than its box,
+panel puts each point of its box, `Panel.insetScale_fits` and `Panel.insetScale_pos` that an inset
+is not larger than its box and not turned over,
 and `Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of
 elements holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
 

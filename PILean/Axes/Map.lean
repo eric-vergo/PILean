@@ -23,6 +23,7 @@ named element of the plot is a name inside and outside the data.
   page, and a right angle at it is checked as such.
 * A circle about a point through a point is an ellipse when the two scales differ.
 * A transformation `s` of a scope in the elements becomes `m ∘ s ∘ m⁻¹`, as steps.
+* The rays of an angle mark change places when one axis is reversed: the angle is the same one.
 * A label, a line width, a tip and an offset in points do not change.
 * An element without an exact image is `misused`, with the text `AxisMap.inexactText`: a bend, an
   arc, and a circle that a name places, in unequal scales; a curve by directions (`Seg.outIn`) in
@@ -86,6 +87,9 @@ def opposite (m : AxisMap K) : Bool := keq m.sx (-m.sy)
 
 /-- True if the scales have one size: the map carries circles to circles. -/
 def conformal (m : AxisMap K) : Bool := m.equal || m.opposite
+
+/-- True if the map turns the plane over: exactly one of the two scales is negative. -/
+def mirrors (m : AxisMap K) : Bool := Scalar.pos (-(m.sx * m.sy))
 
 /-- True if the map keeps directions. -/
 def homothetic (m : AxisMap K) : Bool := m.equal && Scalar.pos m.sx
@@ -156,12 +160,14 @@ def Impl.pathIn? (m : AxisMap K) (round : Bool) : Path (Coord K) → Option (Pat
 /-- The image of a path in the coordinates of the data; `none` when it has no exact image. -/
 def path? (m : AxisMap K) (p : Path (Coord K)) : Option (Path (Coord K)) := Impl.pathIn? m true p
 
-/-- The image of a mark of geometry. -/
+/-- The image of a mark of geometry. When one axis is reversed, the rays of an angle change places
+(`Annot.mirrored`), so the mark shows the same angle. -/
 def annot? (m : AxisMap K) : Annot (Coord K) → Option (Annot (Coord K))
   | .rightAngle a v b =>
     (m.coord? a).bind fun a => (m.coord? v).bind fun v => (m.coord? b).map (.rightAngle a v ·)
   | .angle a v b n =>
-    (m.coord? a).bind fun a => (m.coord? v).bind fun v => (m.coord? b).map (.angle a v · n)
+    (m.coord? a).bind fun a => (m.coord? v).bind fun v => (m.coord? b).map fun b =>
+      if m.mirrors then .angle b v a n else .angle a v b n
   | .corner p q => (m.coord? p).bind fun p => (m.coord? q).map (.corner p ·)
 
 /-! ### Transformations -/
@@ -197,11 +203,13 @@ def Impl.round (x : Xform K) : Bool :=
 
 /-! ### Elements -/
 
-/-- The modifier in the problem `misused` of an element that has no exact image under the map. -/
-def inexactText : String := "drawing in data coordinates (it has no exact image)"
+/-- The text in the problem `misused` of an element that has no exact image under the map. -/
+def inexactText : String :=
+  Leaf.fault "it has no exact image in the coordinates of the data (a bend or an arc needs equal \
+    scales on the two axes)"
 
-/-- The modifier in the problem `misused` of an element on an axis whose two ends are one number. -/
-def flatText : String := "drawing on an axis without a length"
+/-- The text in the problem `misused` of an element on an axis whose two ends are one number. -/
+def flatText : String := Leaf.fault "it is on an axis whose two ends are one number"
 
 /-- The image of a leaf in the scopes that `round` describes (`AxisMap.seg?`); the leaf, marked
 `misused`, when it has no exact image. -/

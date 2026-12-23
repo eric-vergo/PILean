@@ -544,6 +544,12 @@ def Annot.coords {C : Type} : Annot C → List C
 theorem Annot.coords_map {C D : Type} (f : C → D) (a : Annot C) :
     (a.map f).coords = a.coords.map f := by cases a <;> rfl
 
+/-- The mark in a mirror image: the rays of an angle change places, because an angle goes
+counterclockwise from its first ray to its second one. -/
+def Annot.mirrored {C : Type} : Annot C → Annot C
+  | .angle a v b n => .angle b v a n
+  | a => a
+
 /-- An element that is not a scope. An element with the name `""` has no name. -/
 inductive Leaf (K : Type) where
   /-- A path with its style and its labels. -/
@@ -563,10 +569,15 @@ inductive Leaf (K : Type) where
   | annot (name : String) (a : Annot (Coord K)) (style : StyleDelta := {})
   /-- A raster image between two corners. No theorem speaks about what it shows. -/
   | raster (name : String) (lo hi : Coord K) (image : Pixels)
-  /-- An element to which a modifier was applied that does not apply to it. `Picture.resolve`
-  reports it. -/
+  /-- An element to which a modifier was applied that does not apply to it, or an element with a
+  fault (`Leaf.fault`). `Picture.resolve` reports it. -/
   | misused (modifier : String) (l : Leaf K)
   deriving DecidableEq, Repr
+
+/-- The text for `Leaf.misused` and `Scope.misused` of a fault of an element that is not a modifier:
+`what` is a sentence without its first capital letter and its period, and the problem is told as the
+element, a colon and `what`. -/
+def Leaf.fault (what : String) : String := ": " ++ what
 
 /-- The name of a leaf (`""` for none). -/
 def Leaf.name {K : Type} : Leaf K → String

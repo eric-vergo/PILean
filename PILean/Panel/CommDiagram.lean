@@ -919,11 +919,17 @@ instance : Picture.ToPanel FinQuiver Rat := ⟨fun name Q => { Q.toCommDiagram.p
 
 /-! ### The styles and the maps -/
 
+/-- The text of a label without what does not change its drawing as one symbol: spaces, dollar signs
+and braces. -/
+def Impl.symbolOf (s : String) : String :=
+  String.ofList (s.toList.filter fun c => !(c.isWhitespace || c == '$' || c == '{' || c == '}'))
+
 /-- True if the marks of the styles that the panel is drawn with are true of the maps:
 
 * An arrow with a tail or a hook at its source is injective.
 * An arrow with two heads at its target is surjective.
-* An arrow with a label `\cong`, `≅` or `\simeq` is bijective.
+* An arrow with a label `\cong`, `≅`, `\simeq` or `≃` is bijective, also when the label is written
+  with dollar signs, braces or spaces.
 * An arrow with two or three shafts and nothing at its ends is the identity of an object to an
   object of the same size.
 
@@ -938,7 +944,7 @@ def FinMaps.CDStylesHold (R : FinMaps) (D : CommDiagram) (o : CDOptions := {}) :
     let surj := (List.range (R.size a.tgt)).all fun y => f.contains y
     let same := R.size a.src == R.size a.tgt && (List.range f.size).all fun x => f.getD x 0 == x
     let iso := (CommDiagram.labelsOf st a).any fun l =>
-      ["\\cong", "≅", "\\simeq", "≃"].contains l.text
+      ["\\cong", "≅", "\\simeq", "≃"].contains (Impl.symbolOf l.text)
     st.phantom ||
       ((!(st.source matches .tail | .hook _) || inj) && (st.target != .twoHeads || surj) &&
         (!iso || (inj && surj)) &&

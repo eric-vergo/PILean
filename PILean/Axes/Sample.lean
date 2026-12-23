@@ -185,9 +185,8 @@ theorem decades_inv_pow (n : Nat) : decades (1 / 10 ^ n) = -n := by
   simp only [decades, hp, ite_false, Impl.mantissa, Impl.scientific_inv_pow n 0 _ hf, ite_true]
   rw [Int.zero_sub, Rat.intCast_neg, Rat.intCast_natCast]
 
-/-- The modifier in the problem `misused` of a series in decades with a value that is not
-positive. -/
-def decadeText : String := "a series in decades (a value is not positive)"
+/-- The text in the problem `misused` of a series in decades with a value that is not positive. -/
+def decadeText : String := Leaf.fault "a value of a series in decades is not positive"
 
 /-- The series that `series` makes of the points with their ordinates in decades: `points`, unless
 another one is given (`curve`). It is declared an illustration unless each value is a power of ten.
@@ -213,9 +212,9 @@ def Impl.ratOfFloat (x : Float) : Rat :=
   let n : Nat := (m.abs * 9007199254740992).toUInt64.toNat
   (if m < 0 then -(n : Rat) else n) * (2 : Rat) ^ (e - 53)
 
-/-- The modifier in the problem `misused` of a curve of a `Float` function with a sample that is not
-a finite number. -/
-def floatText : String := "samples of a function (a value is not a finite number)"
+/-- The text in the problem `misused` of a curve of a `Float` function with a sample that is not a
+finite number. -/
+def floatText : String := Leaf.fault "a sample of the function is not a finite number"
 
 /-- The curve through the samples of a function on `Float`, declared an illustration. A sample that
 is not a finite number is the problem `misused`. The kernel does not compute with `Float`: no

@@ -57,7 +57,8 @@ world point do not count. An author who wants another box writes `{ panel "name"
 * `Panel.column_getElem?`, `Panel.columnAt_succ`: the same for a column, from top to bottom.
 * `Panel.placeAff_corner`: over the rationals, the map that places a panel at `c` with the scale
   `k` carries each point of its box to the same point of the box at `c` with `k` times the size.
-* `Panel.insetScale_fits`: the scale of an inset makes it no wider and no higher than its box.
+* `Panel.insetScale_fits`, `Panel.insetScale_pos`: the scale of an inset makes it no wider and no
+  higher than its box, and it is positive for a box of positive sides.
 * `Panel.boxOf_holds`, `Panel.boxOf_holds_circle`, `Panel.boxOf_holds_ellipse`: the box of a list
   of elements holds each location that counts, and the circles and the ellipses.
 -/
@@ -96,6 +97,12 @@ def panel {α : Type u} {K : Type} [ToPanel α K] (name : String) (x : α) : Pan
 
 /-- A panel under another name. -/
 instance {K : Type} : ToPanel (Panel K) K := ⟨fun name p => { p with name }⟩
+
+/-- The element marked with the text `text` of a modifier that does not apply to it, or of a fault
+(`Leaf.fault`): a problem of the picture. -/
+def Elem.refuse {K : Type} (text : String) : Elem K → Elem K
+  | .leaf l => .leaf (.misused text l)
+  | .scope s body => scopeMisused text s body
 
 namespace Panel
 
@@ -273,19 +280,34 @@ def insetScale (s t : K × K) : K :=
     if Scalar.pos s.2 then Impl.least (t.1 / s.1) (t.2 / s.2) else t.1 / s.1
   else if Scalar.pos s.2 then t.2 / s.2 else Scalar.ofRat 1
 
-/-- The panel with `inner` drawn after its elements, scaled by one factor to fit the box from `lo`
-to `hi` and centered in it. Texts, line widths and tips keep their sizes on the page. A scale below
-`Hide.minScale` is a feature that can hide a mark (`Picture.hidden`): give the inner figure a
-smaller size instead. -/
+/-- The text in the problem `misused` of an inset whose box has no room for it. -/
+def insetText : String :=
+  Leaf.fault "its box for the inset has no size (give the lower left corner, then the upper right \
+    one)"
+
+/-- The text in the problem `misused` of a panel that is scaled by a number that is not positive. -/
+def scaleText : String := Leaf.fault "it is scaled by a number that is not positive"
+
+/-- The panel with `inner` drawn after its elements, scaled by one factor to fit the box from the
+lower left corner `lo` to the upper right corner `hi`, and centered in it. Texts, line widths and
+tips keep their sizes on the page. A box without room, such as one whose corners are in the other
+order, is the problem `misused` (`Panel.insetText`). A scale below `Hide.minScale` is a feature that
+can hide a mark (`Picture.hidden`): give the inner figure a smaller size instead. -/
 def inset (p inner : Panel K) (lo hi : K × K) : Panel K :=
-  let k := insetScale inner.size (vsub hi lo)
-  let c := vadd lo (vsmul (Scalar.ofRat (1 / 2)) (vsub (vsub hi lo) (vsmul k inner.size)))
-  p.add [inner.placed c k]
+  let t := vsub hi lo
+  let k := insetScale inner.size t
+  let c := vadd lo (vsmul (Scalar.ofRat (1 / 2)) (vsub t (vsmul k inner.size)))
+  let z : K := Scalar.ofRat 0
+  let e := inner.placed c k
+  p.add [if klt t.1 z || klt t.2 z || !Scalar.pos k then e.refuse insetText else e]
 
 /-- The panel with its elements and its box scaled by the positive number `k` about the origin of
-its coordinates. Texts, line widths and tips keep their sizes on the page. -/
+its coordinates. Texts, line widths and tips keep their sizes on the page. Another number is the
+problem `misused` (`Panel.scaleText`). -/
 def scaled (p : Panel K) (k : K) : Panel K :=
-  { p with body := [scope p.body |>.scale k], lo := vsmul k p.lo, hi := vsmul k p.hi }
+  let e := scope p.body |>.scale k
+  { p with body := [if Scalar.pos k then e else e.refuse scaleText]
+           lo := vsmul k p.lo, hi := vsmul k p.hi }
 
 /-- The picture of the panel, `width` points wide. The names of the elements of a panel without a
 name are at the top of the picture. -/
@@ -408,6 +430,25 @@ theorem insetScale_fits (s t : Rat × Rat) (h1 : 0 < s.1) (h2 : 0 < s.2) :
     refine ⟨by rw [hc h1]; exact Rat.le_refl, ?_⟩
     have := Rat.mul_le_mul_of_nonneg_right h (Rat.le_of_lt h2)
     rwa [hc h2] at this
+
+/-- The scale of an inset in a box of positive sides is positive, whatever the inner panel: the
+inset is not turned over. `Panel.inset` refuses a scale that is not positive. -/
+theorem insetScale_pos (s t : Rat × Rat) (h1 : 0 < t.1) (h2 : 0 < t.2) : 0 < insetScale s t := by
+  have hd {a b : Rat} (ha : 0 < a) (hb : Scalar.pos b = true) : 0 < a / b := by
+    have hb : 0 < b := of_decide_eq_true hb
+    rw [Rat.div_def]; exact Rat.mul_pos ha (Rat.inv_pos.2 hb)
+  unfold insetScale Impl.least
+  split
+  · next h =>
+    split
+    · next h' =>
+      split
+      · exact hd h2 h'
+      · exact hd h1 h
+    · exact hd h1 h
+  · split
+    · next h' => exact hd h2 h'
+    · exact (by decide : (0 : Rat) < 1)
 
 /-! ### What the box of a list of elements holds -/
 

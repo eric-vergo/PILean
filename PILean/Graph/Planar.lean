@@ -314,32 +314,15 @@ def Impl.toGrid (grid : Nat) (x : Rat) : Rat :=
 
 /-! ### Room for the nodes -/
 
-/-- The square of the distance from `p` to the segment from `a` to `b`, rounded down. -/
-def Impl.segDist2 (a b p : Int × Int) : Int :=
-  let (dx, dy) := (b.1 - a.1, b.2 - a.2)
-  let (px, py) := (p.1 - a.1, p.2 - a.2)
-  let l := dx * dx + dy * dy
-  let t := px * dx + py * dy
-  if t ≤ 0 then px * px + py * py
-  else if l ≤ t then (p.1 - b.1) * (p.1 - b.1) + (p.2 - b.2) * (p.2 - b.2)
-  else let c := dx * py - dy * px; c * c / l
-
-/-- The square of the room of a node at `p`: of the least distance from `p` to the other nodes
-`nodes` and to the segments `far`, and from the lines to its neighbors `near` to the nodes that are
-not at their ends. It is 0 when such a line crosses a segment of `far`. The nodes have their
-numbers, and `near` and `far` their ends. -/
+/-- The square of the room of a node at `p` (`Impl.openRoom`), and 0 when a line from `p` to one of
+its neighbors `near` crosses a segment of `far`. -/
 def Impl.room (nodes : List (Nat × Int × Int)) (near : List (Nat × Int × Int))
     (far : List ((Int × Int) × (Int × Int))) (p : Int × Int) : Int :=
   let side (a b c : Int × Int) : Int :=
     ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)).sign
   let cross := near.any fun (_, q) => far.any fun (a, b) =>
     side p q a * side p q b < 0 && side a b p * side a b q < 0
-  if cross then 0
-  else
-    let r := nodes.foldl (fun r (_, q) => min r (segDist2 q q p)) (2 ^ 80)
-    let r := far.foldl (fun r (a, b) => min r (segDist2 a b p)) r
-    near.foldl (fun r (i, q) =>
-      nodes.foldl (fun r (j, u) => if i = j then r else min r (segDist2 p q u)) r) r
+  if cross then 0 else openRoom nodes near far p
 
 /-- The places with the node `v` moved by `step` in the one of eight directions that gives it the
 most room, when its room is less than `enough` and becomes greater. -/

@@ -13,8 +13,9 @@ and its arrow tips are outside that box, so the ink of two panels can overlap al
 do not. `Picture.crowded` lists the pairs of panels for which it does, from the drawing: each panel
 of a pair is drawn alone on the page of the whole picture, and the two images are compared.
 
-This is a check in compiled code with floating-point numbers, for tests and for the warnings of a
-build. No theorem speaks about it.
+This is a check in compiled code with floating-point numbers, for a test of the author. It draws
+each pair of panels, so a build does not run it, and no theorem speaks about it. With the default
+gap a long label of an axis reaches into the next panel: give the row a larger gap.
 
 ## Main definitions
 

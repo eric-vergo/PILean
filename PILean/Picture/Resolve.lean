@@ -505,7 +505,8 @@ inductive Problem where
   /-- The text is not a name: it is empty where a reference is needed, or it has a separator `.`
   or starts with `#` where an element is named. -/
   | badName (at_ name : String)
-  /-- A modifier was applied to an element that it does not apply to. -/
+  /-- A modifier was applied to an element that it does not apply to, or the element has the fault
+  that the text tells (`Leaf.fault`). -/
   | misused (at_ modifier : String)
   /-- The name is of an element of a kind that the reference cannot use. -/
   | wrongKind (at_ ref expected : String)
@@ -532,7 +533,10 @@ def Problem.textWith (d : String → String) : Problem → String
   | .forwardReference a r => s!"{d a} refers to {r}, which only a later element names"
   | .duplicateName n => s!"two elements have the name {n}"
   | .badName a n => s!"{d a}: \"{n}\" is not a name of an element"
-  | .misused a m => s!"{m} does not apply to {d a}"
+  | .misused a m =>
+    match m.toList with
+    | ':' :: ' ' :: what => s!"{d a}: {String.ofList what}"
+    | _ => s!"{m} does not apply to {d a}"
   | .wrongKind a r e => s!"{d a} refers to {r}, which is not {e}"
   | .falseMark a w => s!"{d a} marks {w}, which the coordinates do not have"
   | .noMeet a p q k n =>
@@ -1503,8 +1507,9 @@ its problems. `id` is the id of the element.
 A node whose place is a location left to the renderer keeps the reason of the location: a marker
 or a label put exactly at a border cut is a convention of drawing. A node placed by an anchor on
 its own curved outline is `derived`. A box that fits around elements, in an element that was
-itself transformed, is the problem `misused`: the elements decide the box. A modifier that does
-not apply is told once for the element. -/
+itself transformed, is the problem `misused`: the elements decide the box. In a mirror image the
+rays of an angle mark change places (`Annot.mirrored`), so the mark shows the same angle. A modifier
+that does not apply is told once for the element. -/
 def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
   | .path name p style labels, st =>
     let q := resolvePath st.names ctx p
@@ -1560,7 +1565,8 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     ({ st with marks := ctx.mark id (.fit ids sep shape) style [] why ["every node"]
         :: st.marks }.report problems).name ctx name id (.fit ids why.head?)
   | .annot name a style, st =>
-    let b := a.map (Coord.eval st.names ctx)
+    let ls := a.map (Coord.eval st.names ctx)
+    let b := if ctx.mirror then ls.mirrored else ls
     let check := match b with
       | .rightAngle x v y => rightAngleCheck ctx.pageScale x v y
       | _ => some true
@@ -1568,7 +1574,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let why : List Reason := if check.isNone then [.unchecked] else []
     ({ st with marks := ctx.mark id (.annot b) style [] why :: st.marks }.report
       (a.coords.flatMap (Coord.problems st.names ctx id) ++
-        ctx.movedProblems id a.coords b.coords ++ ctx.scopeNameProblems id a.coords ++
+        ctx.movedProblems id a.coords ls.coords ++ ctx.scopeNameProblems id a.coords ++
         bad)).name ctx name id .other
   | .raster name lo hi image, st =>
     let shape := Mark.ShapeOf.raster (Coord.eval st.names ctx lo) (Coord.eval st.names ctx hi) image
@@ -1699,10 +1705,11 @@ def Ctx.withMeets (ctx : Ctx K) (ms : List ((String × String) × Except Reason 
 
 /-- The coordinates of a leaf that can ask for the meeting points of two paths: those of a named
 coordinate, of the place of a node, of a mark of geometry and of the corners of an image. (The
-coordinates of a path compute their meeting points each time.) -/
+coordinates of a path and the two rays of an angle mark compute their meeting points each time.) -/
 def Leaf.meetCoords : Leaf K → List (Coord K)
   | .coord _ c => [c]
   | .node _ pos .. => [pos]
+  | .annot _ (.angle _ v _ _) _ => [v]
   | .annot _ a _ => a.coords
   | .raster _ lo hi _ => [lo, hi]
   | .misused _ l => l.meetCoords

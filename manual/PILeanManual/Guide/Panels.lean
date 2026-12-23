@@ -93,7 +93,10 @@ points for an arrow to the full panel. A name of a panel alone is not a position
 
 A box does not include the texts, because the size of a text is not known before the picture is
 drawn. {name}`PILean.Picture.crowded` draws the picture and lists the pairs of panels whose drawings
-overlap. It is a calculation in floating point. Make the gap larger if the list is not empty.
+overlap. It is a calculation in floating point, and it takes some time, because it draws the panels.
+A build does not do it for you. Make the gap larger if the list is not empty. For example, a long
+label of a horizontal axis goes into the next panel when the gap is one unit:
+`Panel.row [first, second] (gap := 2)` gives it more space.
 
 ```lean (name := crowdedPanels)
 #eval together.crowded
@@ -130,8 +133,21 @@ their coordinates are those of the data.
 A parabola and its tangent at the point (1, 1), in the coordinates of the data.
 :::
 
-{name}`PILean.Picture.Axis.every` makes an axis with equal steps between its ticks. These functions
-make other axes:
+{name}`PILean.Picture.Axis.every` makes an axis with equal steps between its ticks. The text of a
+tick is an integer or a fraction. For decimal numbers, use {name}`PILean.Picture.decimalText` with
+the number of digits after the point:
+
+```lean (name := decimalTicks)
+def tenths : Axis Rat :=
+  .every 0 1 (1 / 10) (text := decimalText 1)
+
+#eval tenths.ticks.map (·.label)
+```
+
+```PILeanManual.leanResult decimalTicks
+```
+
+These functions make other axes:
 
 * {name}`PILean.Picture.Axis.names` puts one tick at each text of a list.
 * {name}`PILean.Picture.Axis.pi` counts in units of π. The number `1 / 2` is the angle π/2, and it
@@ -169,6 +185,17 @@ The lines between the samples of a function are lines, and not the graph of the 
 can state the samples. If a point of the data is outside the axes, the picture has a problem.
 {name}`PILean.Picture.Axes.cut` cuts a polyline at the box of the axes, with exact ends.
 
+If you link a theorem to a figure, PILean writes the figure only if each mark is visible.
+{name}`PILean.Picture.visibility` lists the marks that are not. These plots do not pass this check:
+
+* A curve or a line goes through an axis at a tick. Then it covers the short line of the tick.
+  Remove this tick from the list `ticks`, or put the axis at a different place.
+* Bars of the default width are in front of a grid. Then they cover more than half of the grid
+  lines. Make the bars narrower, as in the next section, or do not draw the grid.
+
+The message gives a mark without a name by its number and by the element next to it, for example
+`#3 (path before x-tick-1)`.
+
 The functions {name}`PILean.Picture.sinPi`, {name}`PILean.Picture.cosPi` and
 {name}`PILean.Picture.sampled` make curves of the sine and the cosine. Their values are rounded.
 Thus such a curve is an illustration, and the picture tells it.
@@ -204,14 +231,29 @@ def places : Array (Rat × Rat) := #[(0, 0), (0, 2), (1, 1), (2, 1)]
 A graph and the degrees of its nodes.
 :::
 
+An arrow cannot go to a bar, because a bar is a path. It can go to the value of the bar: the bar
+`deg.b3` has the named point `deg.v3` in the middle of its upper end. In this picture, that is
+`arrow "g.v3" "plot.deg.v3"`.
+
 The positions can come from a calculation:
 
 * {name}`PILean.Graph.stressPlaces` gives positions for each graph, in the arithmetic of integers.
+  It moves a node away from an edge that does not end at it. In a crowded graph a node can stay too
+  near to such an edge, and {name}`PILean.Graph.nearEdges` lists these nodes.
 * {name}`PILean.Graph.planarPlaces?` gives positions without a crossing of two edges, or `none`.
   The theorem {name}`PILean.Graph.noCrossing_planarPlaces?` states that there is no crossing. The
   result `none` is not a proof that the graph is not planar.
 * `g.layered` ({name}`PILean.Graph.layered`) uses the layered layout. It is a calculation in
   floating point, thus the panel is an illustration. The list of its edges is exact.
+
+Give one position for each node. A node without a position is at the origin, and two nodes at one
+position are a problem of the picture. Thus, do not replace the result `none` with an empty list.
+Use a different layout for this case:
+
+```lean
+def layoutOf (g : Graph) : Panel Rat :=
+  g.at (.given (g.planarPlaces?.getD g.stressPlaces))
+```
 
 # Regular Polygons
 %%%

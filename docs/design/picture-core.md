@@ -493,7 +493,8 @@ are:
   an object on a path as the last step of the object's own scope, after its pose.
 * A scope that turns the plane over (a reflection) turns every construction with a sense the
   other way: a bend, an arc, a sweep, and a circle (`Seg.circle` has its sense), so `along` on a
-  circle and the order of meeting points follow the mirror image.
+  circle and the order of meeting points follow the mirror image. An angle mark shows the same angle
+  in a mirror image: its two rays change places.
 * A map that is not a similarity makes an ellipse of a circle given by two world points. A bend,
   an arc and a circle given otherwise are then left to the renderer (reason `frame`).
 * A rotation by a turn that the field does not hold leaves every location of the scope to the

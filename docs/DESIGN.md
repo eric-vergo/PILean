@@ -516,7 +516,9 @@ measured graph and on random cases, each check with a planted fault that it must
 * `stressPlaces` lowers the stress `∑ (|pᵢ - pⱼ| - dᵢⱼ)² / dᵢⱼ²` by majorization (Gansner, Koren and
   North, *Graph drawing by stress majorization*, 2004), with `dᵢⱼ` the length of a shortest path. It
   starts on a circle, works in fixed-point integers, and gives multiples of `2 ^ -8`. The parts of a
-  graph are laid out apart. It can have crossings.
+  graph are laid out apart. A node that is nearer than `clearance` to another node, or to an edge
+  that is not its own, is then moved in small steps to more room, without more crossings;
+  `nearEdges` lists the nodes that stay near. It can have crossings.
 * `planarPlaces?` embeds the graph by adding one path at a time to a face (Demoucron, Malgrange and
   Pertuiset, 1964), puts the longest face, or a given polygon, outside, and puts every other node at
   the barycentre of the nodes of its faces, by exact elimination over the rationals (after Tutte,

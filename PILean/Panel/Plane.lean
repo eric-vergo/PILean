@@ -504,13 +504,13 @@ def Impl.cutElem (why : String) (a b : K × K) : Option ((K × K) × (K × K)) �
 right corner `box.2` (`Geo.clipLine?`): a segment in the direction from `a` to `b`, whose ends are
 in the field. A line that does not pass through the box is the problem `misused`. -/
 def lineIn (box : (K × K) × (K × K)) (a b : K × K) : Elem K :=
-  Impl.cutElem "a line through its box" a b (Geo.clipLine? box a b)
+  Impl.cutElem (Leaf.fault "the line does not pass through its box") a b (Geo.clipLine? box a b)
 
 /-- The ray from `a` through `b`, cut at the box with the lower left corner `box.1` and the upper
 right corner `box.2` (`Geo.clipRay?`): a segment in the direction of the ray, whose ends are in the
 field. A ray that does not pass through the box is the problem `misused`. -/
 def rayIn (box : (K × K) × (K × K)) (a b : K × K) : Elem K :=
-  Impl.cutElem "a ray through its box" a b (Geo.clipRay? box a b)
+  Impl.cutElem (Leaf.fault "the ray does not pass through its box") a b (Geo.clipRay? box a b)
 
 /-! ### The regions of two disks -/
 
@@ -520,8 +520,8 @@ positive, and a region without a point inside (`empty`), are the problem `misuse
 def Impl.disksElem (op : BoolOp) (c₁ c₂ : K × K) (r₁ r₂ : K) (i : Ink) (empty : Bool) : Elem K :=
   let l : Leaf K := .path "" (.op op (.disk (.pt c₁) r₁) (.disk (.pt c₂) r₂))
     { stroke := some i, fill := some (.flat i) }
-  .leaf (if !Scalar.pos r₁ || !Scalar.pos r₂ then .misused "a radius that is not positive" l
-    else if empty then .misused "a region of disks that is empty" l else l)
+  .leaf (if !Scalar.pos r₁ || !Scalar.pos r₂ then .misused (Leaf.fault "a radius is not positive") l
+    else if empty then .misused (Leaf.fault "the region of the disks is empty") l else l)
 
 /-- The intersection of the disk about `c₁` with the radius `r₁` and the disk about `c₂` with the
 radius `r₂`: a lens when the circles cross. Its outline is in the ink `i`, and its inside in the
@@ -562,7 +562,7 @@ def tickAt (p a b : K × K) (length : Rat := 7) : Elem K :=
   let q := vadd p (vsmul (Scalar.ofRat Impl.tickBase) (vsub b a))
   let l : Leaf K := .path "" (.segment (.pt p) (.pt q))
     { decoration := some { kind := .markings [(0, .tick length)] } }
-  .leaf (if veq a b then .misused "a tick across a line through one point" l else l)
+  .leaf (if veq a b then .misused (Leaf.fault "the two points of its line are one point") l else l)
 
 /-- The text `s` beside the segment from `a` to `b`, at its middle, on the left of the direction
 from `a` to `b`: `labelBeside s b a` is on the other side. The segment is not drawn.
@@ -579,7 +579,7 @@ def labelBeside (s : String) (a b : K × K) (gap : Rat := 4) : Elem K :=
   let side := Geo.leftSide (vsub b a)
   let l : Leaf K := .node ""
     (.nudge (.pt (Geo.midpoint a b)) (gap * side.dir.1, gap * side.dir.2)) s side.anchors.2
-  .leaf (if veq a b then .misused "a text beside a line through one point" l else l)
+  .leaf (if veq a b then .misused (Leaf.fault "the two points of its line are one point") l else l)
 
 /-- The line of a cut that exists is the segment between its ends. -/
 theorem lineIn_eq {box : (K × K) × (K × K)} {a b p q : K × K}

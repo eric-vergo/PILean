@@ -226,7 +226,7 @@ info: some "its value cannot be rebuilt from the kernel's term: a number of Real
 #eval compiledPictureProblem? ``zeroLast
 
 /--
-info: "the picture is over RealCyc 5000, and the audit rebuilds pictures over RealCyc m for m up to 4096"
+info: "the picture is over RealCyc 5000, and the audit rebuilds pictures over RealCyc m for m up to 1024"
 -/
 #guard_msgs in
 #eval rebuildText (cArgs (mkNatLit 5000)).1 (cArgs (mkNatLit 5000)).2.1
