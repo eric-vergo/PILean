@@ -198,11 +198,14 @@ formula goes away during the change. To paint a part of the new formula, paint i
 
 `write` draws the outline of each glyph and then fills it. `unwrite` is the same clip backward.
 
+A page is 960 units wide by default, and a text keeps its size on it. A formula that is alone in
+its scene needs large letters. `textSize` sets their size.
+
 ```lean (name := scenesParts)
 @[figure illustration]
 def solve : Scene Rat where
   title := "An equation is solved for a square"
-  stage := [ formula "eq" "a^2 + b^2 = c^2" ]
+  stage := [ formula "eq" "a^2 + b^2 = c^2" |>.textSize 60 ]
   play :=
     [ write "eq",
       indicate (part "eq" "b^2"),
@@ -316,8 +319,12 @@ the page does not move and does not change its size.
 The field `pinned` lists objects that stay at their place on the page when the camera moves, for
 example a displayed number: `pinned := ["count"]`.
 
+The main view shows the region of an inset as a rectangle. An inset magnifies only if its box on the
+page is larger than this rectangle.
+
 In this scene, a point turns by fifths of a turn about two centers. The camera follows it, and an
-inset magnifies the region between the centers.
+inset magnifies the region around the two centers. The inset is at the left, where the centers do
+not come.
 
 ```lean (name := scenesFollow)
 @[figure illustration]
@@ -326,13 +333,13 @@ def fifths : Scene Rat where
   stage := [ dot at(-1, 0) |>.named "a", dot at(1, 0) |>.named "b",
     dot at(1/5, 1/2) |>.named "p" ]
   trails := [ trail "p" ]
-  insets := [ inset "near" (0, 0) 2 (2/3, 1/20) (19/20, 1/3) ]
+  insets := [ inset "near" (0, 0) (3/2) (1/40, 1/20) (7/20, 3/8) ]
   play :=
-    [ cameraTo (1/5, 1/2) 5,
+    [ cameraTo (1/5, 1/2) 7,
       together [
         turnsAbout "p" [((-1, 0), 1/5), ((1, 0), 1/5)] |>.during 4,
         follow "p" |>.during 4 ],
-      zoom (4 / 3) |>.inView "near" ]
+      zoom (6 / 5) |>.inView "near" ]
 
 #eval fifths.problems.length
 #eval fifths.inexact.map (·.2)
@@ -343,15 +350,23 @@ def fifths : Scene Rat where
 ```
 
 ```lean -show
--- the inset shows the two centers at the end
-#guard
-  let f := (fifths.cameraAt fifths.dur "near").frame
-  f.center == (0, 0) && 2 < f.height * f.aspect
+-- at each twentieth of a second the inset shows the two centers, it is 3/2 times as large as the
+-- rectangle of its region or larger, and its box is to the left of the rectangle
+#guard fifths.insets.length == 1 && fifths.insets.all fun i =>
+  (List.range 121).all fun k =>
+    let t : Rat := fifths.dur * (k : Rat) / 120
+    let page := (fifths.cameraAt t).frame
+    let f := (fifths.cameraAt t "near").frame
+    let left := 1 / 2 +
+      (f.center.1 - f.height * f.aspect / 2 - page.center.1) / (page.height * page.aspect)
+    f.center == (0, 0) && 2 < f.height * f.aspect && i.hi.1 < left &&
+      3 / 2 * (f.height / page.height) ≤ i.hi.2 - i.lo.2
 ```
 
-:::figure PILeanManual.Scenes.fifths (alt := "Two dots are at rest, and a third dot turns by a fifth of a turn about the left one and then by a fifth of a turn about the right one. It leaves its path as two arcs, and the view moves with it. A box at the lower right shows the region between the two dots at rest. At the end, this region becomes smaller, and the two dots are still in the box.")
+:::figure PILeanManual.Scenes.fifths (alt := "Two dots are at rest, and a third dot turns by a fifth of a turn about the left one and then by a fifth of a turn about the right one. It leaves its path as two arcs, and the view moves with it. A thin rectangle marks the region around the two dots at rest, and a larger box at the lower left shows this region magnified. At the end, the rectangle becomes smaller, and the box shows the two dots farther apart.")
 A dot turns about two other dots, one after the other, and leaves its path. The view follows it. The
-box shows the region between the two dots at rest, and goes nearer at the end.
+thin rectangle around the two dots at rest marks the region that the box at the lower left shows
+magnified. At the end, the rectangle becomes smaller, and the box magnifies more.
 :::
 
 # Problems
