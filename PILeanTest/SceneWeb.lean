@@ -552,6 +552,27 @@ def fileTimes (s : Scene Rat) : List Rat :=
         (fun f => a + (b - a) * f)) ++
     if s.loop.isNone && 0 < d then [d + 1, 2 * d + 1 / 3, 7 * d] else []
 
+/-- The times, as parts of the cycle, at which an animation of the file goes from one value to
+another at one moment. -/
+partial def switches (acc : Array Float := #[]) : Node → Array Float
+  | .text _ => acc
+  | .element _ as cs =>
+    let own := if attr? as "calcMode" == some "discrete" then
+      (((attr? as "keyTimes").getD "").splitOn ";").toArray.filterMap (Smil.numbers · |>.back?)
+      else #[]
+    cs.foldl (init := acc ++ own) fun acc c => switches acc c
+
+/-- Times a thousandth of a second before and after up to 12 of the switches of the file, evenly
+spread over all of them, with the times of the scene. -/
+def switchTimes (s : Scene Rat) (cycle : Rat) (root : Node) : List Rat :=
+  let ts := (((switches #[] root).map fun x =>
+    ((x * 1e8).round.toUInt64.toNat : Rat) / 100000000 * cycle).qsort (· < ·)).toList.eraseReps
+  let ts := (ts.filter fun t => 1 / 1000 < t && t + 1 / 1000 < s.dur).toArray
+  let n := min 12 ts.size
+  (List.range n).flatMap fun i =>
+    let t := ts.getD (i * ts.size / n) 0
+    [t - 1 / 1000, t + 1 / 1000]
+
 /-- True if the file has an animation of a single value, which WebKit does not apply. -/
 partial def hasLoneValue : Node → Bool
   | .text _ => false
@@ -611,7 +632,7 @@ def problemsOf (s : Scene Rat) (file : Except String WebData) : List String :=
       | none => []) ++
     (if w.cycle == (webClock s).2 && w.loops == s.loop.isSome then []
       else ["the cycle is not that of the scene"]) ++
-    treeProblems s w.cycle root (fileTimes s)
+    treeProblems s w.cycle root (fileTimes s ++ switchTimes s w.cycle root)
 
 /-- What is wrong with the file of the scene. -/
 def fileProblems (s : Scene Rat) (opts : WebOptions := {}) : List String :=
@@ -939,7 +960,7 @@ def caught (s : Scene Rat) (f : Node → Option Node) : Bool :=
   | .error _ => false
   | .ok w => match f w.sheet.root with
     | none => false
-    | some root => !(treeProblems s w.cycle root (fileTimes s)).isEmpty
+    | some root => !(treeProblems s w.cycle root (fileTimes s ++ switchTimes s w.cycle root)).isEmpty
 
 /-! ### The checks -/
 
