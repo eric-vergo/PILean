@@ -57,6 +57,8 @@ data, and the check that names the defect must find it.
   them".
 * `SpectralPage.windowOf` with one distance for all names: "the names of the classes at one place do
   not overlap".
+* `Cartan.solid` with a third circle on the edge of the second, or `Rank2.draw` with each arrow from
+  the origin: "each mark of a diagram with filled vertices and of BC₂ is seen".
 * A title with `E_∞` on each last page: "only a sequence that converged has the title E_∞".
 * `SpectralPage.of` that drops an arrow without a word: "an arrow that a page cannot have is a
   problem of the picture". -/
@@ -463,6 +465,9 @@ def drawChecks : Array (String × Bool) :=
     ("the picture of a type has a bond for each bond of the matrix",
       marks ((Dynkin.A 4).draw .none) - marks ((Dynkin.A 3).draw .none) ==
         marks ((Dynkin.A 3).draw .none) - marks ((Dynkin.A 2).draw .none)),
+    ("each mark of a diagram with filled vertices and of BC₂ is seen",
+      (P ((Dynkin.A 3).draw (filled := [0, 2]))).visibility.isEmpty &&
+        (P (Rank2.BC2 : Rank2 Rat).draw).visibility.isEmpty),
     ("elements of all kinds stand beside each other",
       fine ({ elems := [Dynkin.G.draw, (Rank2.B2 : Rank2 Rat).draw |>.shift (6, 0),
         (box "f" ["A"] ["B"]).draw |>.shift (12, 0),
