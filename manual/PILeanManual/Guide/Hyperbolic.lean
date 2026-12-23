@@ -19,13 +19,26 @@ tag := "hyperbolic-plane"
 
 ```lean -show
 namespace HyperbolicGuide
-open PILean PILean.Picture PILean.Hyperbolic
-open PILean.Exact (QSqrt)
 ```
 
 The library `PILean.Hyperbolic` draws the hyperbolic plane in two models: the upper half-plane and
 the disk. A geodesic, a polygon and a circle of the hyperbolic plane consist of arcs of circles and
 of segments. These curves are exact in the field of the picture.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Picture PILean.Hyperbolic
+open PILean.Exact (QSqrt)
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 # The Upper Half-Plane
 %%%
@@ -50,8 +63,9 @@ that are not at infinity. The color of a polygon goes up to this height, but the
 this height, because it is not a side of the polygon.
 
 ```lean
-/-- Two points of the upper half-plane with the geodesic segment between them, the perpendicular
-bisector, the circle about the one through the other, a geodesic, and an ideal triangle. -/
+/-- Two points of the upper half-plane with the geodesic segment between
+them, the perpendicular bisector, the circle about the one through the
+other, a geodesic, and an ideal triangle. -/
 @[figure]
 def halfPlane : Picture Rat where
   title := "The upper half-plane"
@@ -97,8 +111,8 @@ between the two models. They keep distances ({name}`PILean.Hyperbolic.Disk.cosh_
 center. The hexagon needs $`\sqrt3`, so the picture is over `QSqrt 3`.
 
 ```lean
-/-- The disk with an ideal hexagon, two circles about one point, and the geodesics from the point to
-two vertices. -/
+/-- The disk with an ideal hexagon, two circles about one point, and the
+geodesics from the point to two vertices. -/
 @[figure]
 def disk : Picture (QSqrt 3) where
   title := "The disk"
@@ -140,8 +154,9 @@ $`\mathbb Q(\sqrt3)`.
   determinant is a problem of the picture.
 
 ```lean
-/-- The modular domain and its translates by the words of at most four letters, up to the height 2.
-A tile goes up without an end; the view cuts it. -/
+/-- The modular domain and its translates by the words of at most four
+letters, up to the height 2. A tile goes up without an end; the view cuts
+it. -/
 @[figure]
 def modular : Picture (QSqrt 3) where
   title := "Translates of the modular domain"
@@ -157,7 +172,8 @@ def modular : Picture (QSqrt 3) where
 :::
 
 ```lean
-/-- The modular domain in the disk, with its translates by the words of at most five letters. -/
+/-- The modular domain in the disk, with its translates by the words of at
+most five letters. -/
 @[figure]
 def modularDisk : Picture (QSqrt 3) where
   title := "Translates of the modular domain, in the disk"
@@ -172,8 +188,8 @@ def modularDisk : Picture (QSqrt 3) where
 
 ```lean
 theorem modular_exact :
-    (∀ m ∈ Modular.translates 4, Modular.det m = 1) ∧ modular.problems = [] ∧
-      modular.inexact = [] := by
+    (∀ m ∈ Modular.translates 4, Modular.det m = 1) ∧
+      modular.problems = [] ∧ modular.inexact = [] := by
   decide +kernel
 ```
 
@@ -184,7 +200,8 @@ fractions from 0 to 1 with denominators up to a number, and
 {name}`PILean.Hyperbolic.Modular.fareySides` gives all pairs of neighbors.
 
 ```lean
-/-- The fractions between 0 and 1 with denominators up to 5, and the geodesics between neighbors. -/
+/-- The fractions between 0 and 1 with denominators up to 5, and the
+geodesics between neighbors. -/
 @[figure]
 def fareySides : Picture Rat where
   title := "The Farey tessellation"

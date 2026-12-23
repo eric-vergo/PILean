@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import VersoManual
 import PILean
+import PILean.Trust.Attr
 import PILeanVersoManual
 import PILeanManual.Meta
 
@@ -19,13 +20,29 @@ tag := "scenes"
 
 ```lean -show
 namespace PILeanManual.Scenes
-open PILean PILean.Picture PILean.Scene
 ```
 
 A scene is an animation as a value. It has a stage and a play. The stage is a list of elements of
 a {ref "pictures"}[picture]. The play is a list of clips. {name}`PILean.Scene.at` gives the
 picture of the scene at each rational time, in seconds. Each output of a scene is this picture at
 some times.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+import PILeanVersoManual
+```
+
+```lean
+open PILean PILean.Picture PILean.Scene
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). The
+third import is for the last example only, which writes a page. It is in the optional package
+`pilean-verso-manual` ({ref "packages"}[Optional Packages]). You do not need these two for a scene
+alone.
 
 All times of a scene are rational numbers. A turn is a rational fraction of a full turn. Thus a
 theorem can state the picture of a scene at a time, and the kernel can check it.
@@ -47,6 +64,10 @@ def movingAround : Scene Rat where
       scaleAbout "square" (-3, 0) (3 / 10),
       turnAbout "square" (-3, 0) (1 / 10) ]
 ```
+
+Give each scene a title, a description, or both. They tell a reader who cannot see the scene what it
+shows. An HTML page that PILean writes refuses a scene that has neither
+({ref "scenes-page"}[A Scene on a Page]).
 
 Each clip of the play starts when the clip before it ends. Each clip of this scene takes one
 second. Thus the scene takes four seconds.
@@ -123,7 +144,9 @@ scene draws in the light theme and in the dark theme.
 
 ```lean (name := scenesClips)
 def row : Scene Rat where
-  stage := ["a", "b", "c"].zipIdx.map fun (n, i) => dot (.pt ((i : Rat) - 1, 0)) |>.named n
+  title := "Three dots come in, turn and go out"
+  stage := ["a", "b", "c"].zipIdx.map fun (n, i) =>
+    dot (.pt ((i : Rat) - 1, 0)) |>.named n
   play :=
     [ lagged (1 / 2) (["a", "b", "c"].map fadeIn),
       together (["a", "b", "c"].map (turnAbout · (0, 0) 1)),
@@ -176,7 +199,9 @@ formula goes away during the change. To paint a part of the new formula, paint i
 `write` draws the outline of each glyph and then fills it. `unwrite` is the same clip backward.
 
 ```lean (name := scenesParts)
+@[figure illustration]
 def solve : Scene Rat where
+  title := "An equation is solved for a square"
   stage := [ formula "eq" "a^2 + b^2 = c^2" ]
   play :=
     [ write "eq",
@@ -191,6 +216,10 @@ def solve : Scene Rat where
 
 ```leanResult scenesParts
 ```
+
+:::figure PILeanManual.Scenes.solve (alt := "The formula a² + b² = c² is written from left to right. The part b² grows for a moment and becomes orange. Then the formula changes to a² = c² - b².")
+The formula is written, `b²` is emphasized and painted, and the formula changes to the second one.
+:::
 
 # Rates
 %%%
@@ -228,9 +257,12 @@ values at that time.
 
 ```lean (name := scenesTrackers)
 def seeker : Scene Rat where
+  title := "A dot goes down a parabola"
   trackers := [("x", 3)]
-  stage := [ draw (Path.start at(-4, 3) |>.quadTo at(0, -5) at(4, 3)) |>.named "graph" ]
-  derived := [ fun v => dot (.pt (v "x", v "x" * v "x" / 4 - 1)) |>.named "P" ]
+  stage := [ draw (Path.start at(-4, 3) |>.quadTo at(0, -5) at(4, 3))
+    |>.named "graph" ]
+  derived := [ fun v =>
+    dot (.pt (v "x", v "x" * v "x" / 4 - 1)) |>.named "P" ]
   play := [ set "x" 0 |>.during 2 |>.rate .linear ]
 
 #eval (seeker.valueAt "x" 0, seeker.valueAt "x" 1, seeker.valueAt "x" 2)
@@ -288,7 +320,9 @@ In this scene, a point turns by fifths of a turn about two centers. The camera f
 inset magnifies the region between the centers.
 
 ```lean (name := scenesFollow)
+@[figure illustration]
 def fifths : Scene Rat where
+  title := "A point turns by fifths of a turn about two centers"
   stage := [ dot at(-1, 0) |>.named "a", dot at(1, 0) |>.named "b",
     dot at(1/5, 1/2) |>.named "p" ]
   trails := [ trail "p" ]
@@ -298,7 +332,7 @@ def fifths : Scene Rat where
       together [
         turnsAbout "p" [((-1, 0), 1/5), ((1, 0), 1/5)] |>.during 4,
         follow "p" |>.during 4 ],
-      zoom 2 |>.inView "near" ]
+      zoom (4 / 3) |>.inView "near" ]
 
 #eval fifths.problems.length
 #eval fifths.inexact.map (·.2)
@@ -307,6 +341,18 @@ def fifths : Scene Rat where
 
 ```leanResult scenesFollow
 ```
+
+```lean -show
+-- the inset shows the two centers at the end
+#guard
+  let f := (fifths.cameraAt fifths.dur "near").frame
+  f.center == (0, 0) && 2 < f.height * f.aspect
+```
+
+:::figure PILeanManual.Scenes.fifths (alt := "Two dots are at rest, and a third dot turns by a fifth of a turn about the left one and then by a fifth of a turn about the right one. It leaves its path as two arcs, and the view moves with it. A box at the lower right shows the region between the two dots at rest. At the end, this region becomes smaller, and the two dots are still in the box.")
+A dot turns about two other dots, one after the other, and leaves its path. The view follows it. The
+box shows the region between the two dots at rest, and goes nearer at the end.
+:::
 
 # Problems
 %%%
@@ -372,9 +418,15 @@ pictures between its key frames is exact at its key frames only.
 an exact picture while an illustration runs.
 
 ```lean (name := scenesClaims)
+@[figure illustration]
 def squareToCircle : Scene Rat where
+  title := "A square becomes a circle"
   stage := [ box (-1, -1) (1, 1) |>.named "shape" ]
-  play := [ create "shape", morph "shape" (circle at(0, 0) at(1, 0)), fadeOut "shape" ]
+  play :=
+    [ create "shape",
+      morph "shape" (circle at(0, 0) at(1, 0)),
+      fadeOut "shape" ]
+  loop := some (.crossfade (1 / 2))
 
 #eval squareToCircle.inexact
 #eval (squareToCircle.standingAt (3 / 2)).exact
@@ -383,6 +435,10 @@ def squareToCircle : Scene Rat where
 
 ```leanResult scenesClaims
 ```
+
+:::figure PILeanManual.Scenes.squareToCircle (alt := "The outline of a square is drawn from one point around to that point. The square changes to a circle, and the circle fades out. Then the scene starts again.")
+The outline of a square is drawn, changes to a circle and fades out.
+:::
 
 A statement about a value does not tell what a reader sees. An object can be at opacity 0, in
 the color of the page, under another object or outside the view, and a statement about its pose
@@ -412,6 +468,44 @@ The times of the pictures are exact:
   ({name}`PILean.Scene.frame'`).
 * A slide is the picture at a pause point ({name}`PILean.Scene.slides`).
 * {name}`PILean.Scene.atAll` gives the pictures at many times and prepares the scene only once.
+
+These functions also write a scene that has no title and no description. Then the file does not tell
+what it shows.
+
+## A Compiled Program
+%%%
+tag := "scenes-compiled"
+%%%
+
+Write a scene from a compiled program. `#eval` and `lean --run` do not compile your code or PILean:
+they interpret it, and this is slow. A film has hundreds of pictures, so a scene that a compiled
+program writes in a short time can stop an editor for a long time. In `#eval`, look only at data of
+the scene, for example `problems`, `dur` and `poseAt`. The same is true for panels, plots and all
+other pictures that you draw many times.
+
+Put the scene in the file `Main.lean`, with this program after it:
+
+```lean
+def main : IO UInt32 := do
+  match movingAround.web with
+  | .ok film => IO.FS.writeFile "square.svg" film.svg; return 0
+  | .error why => IO.eprintln why; return 1
+```
+
+Add an executable to the `lakefile.lean` of the project, next to the `require` line of PILean:
+
+```
+lean_exe film where
+  root := `Main
+```
+
+Then `lake exe film` compiles the program, runs it, and writes `square.svg` in the present folder.
+Lake compiles PILean one time. After a change of the scene, it compiles only your file.
+
+## The Web File
+%%%
+tag := "scenes-web"
+%%%
 
 {name}`PILean.Scene.web` writes the web file: one animated SVG picture, without scripts.
 
@@ -448,7 +542,8 @@ def squareSlides : Scene Rat where
 ```
 
 ```
-:::figure PILeanManual.Scenes.squareSlides (alt := "A square moves three units to the right.")
+:::figure PILeanManual.Scenes.squareSlides
+  (alt := "A square moves three units to the right.")
 A square moves.
 :::
 ```
@@ -477,13 +572,20 @@ The page shows the caption of a step while the scene moves to the pause point of
 
 An HTML page that is not a Verso document shows the same. {name}`PILeanVerso.scenePage` gives the
 text of a page, in one file. {name}`PILeanVerso.sceneFigure` and {name}`PILeanVerso.sceneHead` give
-its parts, for a page of your own.
+its parts, for a page of your own. {name}`PILeanVerso.pageScene` prepares a scene for such a page: it
+computes the film.
 
 ```lean
-def squarePage : Except String String :=
-  squareSlides.web.bind fun w =>
-    PILeanVerso.scenePage "A scene" #[{ web := w, id := "square", caption := "A square moves." }]
+def squarePage : Except String String := do
+  let square ← PILeanVerso.pageScene squareSlides "square"
+    (caption := "A square moves.")
+  PILeanVerso.scenePage "A scene" #[square]
 ```
+
+*Each scene on a page needs a text for a reader who cannot see it.* `:::figure` takes it from `alt`,
+and refuses a figure without it. {name}`PILeanVerso.pageScene` takes it from the description of the
+scene, or from its title. It refuses a scene that has neither, before it computes the film. Thus you
+do not wait for a film that the page cannot use.
 
 ```lean -show
 end PILeanManual.Scenes

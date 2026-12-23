@@ -21,13 +21,22 @@ tag := "explorers"
 
 ```lean -show
 namespace PILeanManual.ExplorersGuide
-open PILean PILean.Diagram PILeanTest.Explorers
 ```
 
 An {name}`PILean.Explorer` shows a figure as a function of one or two parameters over a finite
 grid of values. Lean calculates each frame when the explorer is built. The page only changes
 between the frames that it got. There is no calculation in the page, so what it shows is what
 the build drew, frame by frame.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
+open PILean PILean.Diagram
+```
 
 A parameter is an {name}`PILean.ExplorerParam`: a name, its values in order, and how a value is
 written. {name}`PILean.Explorer.family` makes the frames of one parameter, played with previous,
@@ -41,13 +50,15 @@ def polygonAt (k : Nat) (r : Float) : Plane.Figure :=
 
 /-- Polygons of 3 to 6 sides, the radius from 1/2 to 1. -/
 def polygons : Explorer :=
-  Explorer.family₂ { name := "k", values := #[3, 4, 5, 6], label := toString }
+  Explorer.family₂
+    { name := "k", values := #[3, 4, 5, 6], label := toString }
     { name := "r", values := #[0.5, 0.75, 1], label := toString }
     fun k r => ExplorerFrame.ofPlane (polygonAt k r)
 ```
 
 ```lean (name := explorerEx)
-#eval (polygons.frames.size, polygons.values, polygons.steps, polygons.valid)
+#eval (polygons.frames.size, polygons.values, polygons.steps,
+  polygons.valid)
 #eval polygons.frameName 7
 ```
 

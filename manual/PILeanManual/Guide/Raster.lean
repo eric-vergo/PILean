@@ -21,6 +21,15 @@ tag := "raster"
 
 ```lean -show
 namespace PILeanManual.RasterGuide
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
 open PILean PILean.Raster
 ```
 
@@ -40,7 +49,8 @@ Pillow. The operations keep the names and the box conventions of Pillow:
 
 ```lean (name := imageEx)
 def checker : Image :=
-  Image.generate .l 8 8 fun x y _ => if (x / 2 + y / 2) % 2 == 0 then 255 else 0
+  Image.generate .l 8 8 fun x y _ =>
+    if (x / 2 + y / 2) % 2 == 0 then 255 else 0
 
 #eval (checker.crop 2 2 6 6).width
 #eval (checker.getpixel 0 0, checker.getpixel 2 0)
@@ -100,10 +110,12 @@ the basic operations only. Thus the blur and the shadow are also the same on all
 
 ```lean
 open PILean.Raster in
-/-- Two cards with drop shadows, a dashed arc and a star filled by the even-odd rule. -/
+/-- Two cards with drop shadows, a dashed arc and a star filled by the
+even-odd rule. -/
 def cards : Image := Id.run do
   let mut d := Draw.new 360 200 ⟨244, 245, 248, 255⟩
-  for (x, c) in [(30, (⟨0, 114, 178, 255⟩ : Rgba)), (190, ⟨213, 94, 0, 255⟩)] do
+  for (x, c) in [(30, (⟨0, 114, 178, 255⟩ : Rgba)),
+      (190, ⟨213, 94, 0, 255⟩)] do
     let card := Outline.roundedRect x.toFloat 30 140 100 12
     d := d.dropShadow card 0 6 8 ⟨0, 0, 0, 90⟩
     d := d.fill card (.solid ⟨255, 255, 255, 255⟩)
@@ -113,10 +125,13 @@ def cards : Image := Id.run do
   let star := (List.range 5).toArray.map fun i =>
     let a := 4 * 3.141592653589793 * i.toFloat / 5 - 1.5707963267948966
     (⟨180 + 34 * a.cos, 150 + 34 * a.sin⟩ : Point)
-  d := d.fill (Outline.polyline star |>.close) (.solid ⟨0, 158, 115, 255⟩) .evenOdd
+  d := d.fill (Outline.polyline star |>.close)
+    (.solid ⟨0, 158, 115, 255⟩) .evenOdd
   return d.toImage
+```
 
-/-- The cards, for the manual. -/
+```lean -show
+/-- The image `cards`. -/
 @[figure]
 def cardsPicture : PILeanManual.Picture := ⟨cards⟩
 ```
@@ -147,7 +162,9 @@ the `sips` of macOS.
 ```lean (name := pngEx)
 #eval match checker.writePng { pixelsPerMetre := Png.Metadata.dpi 144 } with
   | .ok b => match Image.readPng b with
-    | .ok back => s!"{b.size} bytes; read back equal: {back.data.toList == checker.data.toList}"
+    | .ok back =>
+      let same := back.data.toList == checker.data.toList
+      s!"{b.size} bytes; read back equal: {same}"
     | .error e => e.toString
   | .error e => e.toString
 ```
@@ -208,8 +225,10 @@ defaults:
 The defaults are the values in the code, printed here when the manual was built:
 
 ```lean (name := limitsEx)
-#eval ((({} : Png.Limits).maxPixels, ({} : Png.Limits).maxBytes, ({} : Png.Limits).maxTextBytes))
-#eval ((({} : Anim.Limits).maxPixels, ({} : Anim.Limits).maxFrames, ({} : Anim.Limits).maxBytes))
+#eval ((({} : Png.Limits).maxPixels, ({} : Png.Limits).maxBytes,
+  ({} : Png.Limits).maxTextBytes))
+#eval ((({} : Anim.Limits).maxPixels, ({} : Anim.Limits).maxFrames,
+  ({} : Anim.Limits).maxBytes))
 #eval (Trust.maxInput, Trust.maxField)
 ```
 
@@ -241,7 +260,8 @@ process. `lake test` runs the readers on hostile inputs in child processes, and 
 memory and CPU time.
 
 ```lean (name := hostileEx)
-#eval match Image.readPng (ByteArray.mk #[137, 80, 78, 71, 13, 10, 26, 10, 0, 0]) with
+#eval match Image.readPng
+    (ByteArray.mk #[137, 80, 78, 71, 13, 10, 26, 10, 0, 0]) with
   | .ok _ => "read"
   | .error e => e.toString
 #eval match Anim.readGif "GIF89a".toUTF8 with
@@ -269,12 +289,14 @@ the `sips` of macOS. Mutated or truncated files are rejected cleanly.
 ```lean (name := animReadEx)
 def flash : FrameSeq :=
   { width := 2, height := 2, delays := #[(1, 10), (1, 10)], loops := 0,
-    frames := #[Image.new .rgba 2 2 ⟨255, 0, 0, 255⟩, Image.new .rgba 2 2 ⟨0, 0, 255, 255⟩] }
+    frames := #[Image.new .rgba 2 2 ⟨255, 0, 0, 255⟩,
+      Image.new .rgba 2 2 ⟨0, 0, 255, 255⟩] }
 
-#eval (flash.toApng.toOption.bind fun b => (Anim.readApng b).toOption).map fun s =>
-  (s.frames.size, s.delays, s.frames.map (·.getpixel 0 0))
-#eval (flash.toGif.toOption.bind fun b => (Anim.readGif b).toOption).map fun s =>
-  (s.frames.size, s.delays)
+#eval (flash.toApng.toOption.bind fun b =>
+  (Anim.readApng b).toOption).map fun s =>
+    (s.frames.size, s.delays, s.frames.map (·.getpixel 0 0))
+#eval (flash.toGif.toOption.bind fun b =>
+  (Anim.readGif b).toOption).map fun s => (s.frames.size, s.delays)
 ```
 
 ```leanResult animReadEx

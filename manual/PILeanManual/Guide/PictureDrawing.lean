@@ -18,12 +18,21 @@ tag := "picture-drawing"
 
 ```lean -show
 namespace PictureDrawingGuide
-open PILean PILean.Picture
 ```
 
 The picture core draws a picture as an SVG file, a PDF file and a PNG image. The three files
 come from the same drawing. This page tells you how to write the files, how the size of the page
 is found, and which parts of a drawing a theorem can state.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
+open PILean PILean.Picture
+```
 
 # The Files
 %%%
@@ -127,7 +136,8 @@ where the picture core starts the drawing. The tests of the library examine the 
 the outline of each path goes through the places of its exact points.
 
 ```lean (name := drawingPlace)
-#eval (⟨10⟩ : Layout).place ({ world := ((3 : Rat), (2 : Rat)), page := (0, 4) } : Pos Rat)
+#eval (⟨10⟩ : Layout).place
+  ({ world := ((3 : Rat), (2 : Rat)), page := (0, 4) } : Pos Rat)
 ```
 
 ```PILeanManual.leanResult drawingPlace
@@ -149,7 +159,8 @@ An arrow tip, a decoration, a pattern and a shading are values in the style of a
 def styled : Picture Rat where
   elems :=
     [ segment at(0, 0) at(3, 0) |>.tips { head := [{ kind := .stealth }] },
-      segment at(0, 1) at(3, 1) |>.decorate { kind := .snake, amplitude := 2 },
+      segment at(0, 1) at(3, 1)
+        |>.decorate { kind := .snake, amplitude := 2 },
       brace at(0, 2) at(3, 2) |>.label "$3$",
       rect at(4, 0) at(6, 2) |>.hatch (deg 45) 5,
       disk at(8, 1) 1 |>.shade (.ball (.accent 0)) ]

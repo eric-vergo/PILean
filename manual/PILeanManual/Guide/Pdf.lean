@@ -20,7 +20,6 @@ tag := "pdf"
 
 ```lean -show
 namespace PILeanManual.PdfGuide
-open PILean PILean.Plot
 ```
 
 PILean can write each picture that it draws as a one-page vector PDF, for a paper or a slide:
@@ -30,6 +29,20 @@ PILean can write each picture that it draws as a one-page vector PDF, for a pape
 * a graph ({name}`PILean.Graph.toPdf`)
 * a frame of an explorer ({name}`PILean.ExplorerFrame.toPdf`)
 * the poster of an animation ({name}`PILean.Animation.posterPdf`).
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Plot
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 The writer ({api}`PILean.Pdf.Write`) is pure Lean, in the core library, and you do not install
 anything for it. A build (`pilean-build`, and the Verso adapters) writes the PDF of a figure next

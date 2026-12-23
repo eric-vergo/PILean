@@ -20,7 +20,8 @@ folder of the repository. It uses the core library from the same repository. To 
 package to a project, write its folder after the commit.
 
 ```
-require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
+require «pilean-verso-manual» from
+  git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
 ```
 
 :::table +header
@@ -63,7 +64,7 @@ In a chapter, after `import PILeanVersoManual` and `open PILeanVerso.Manual`, a 
 directive that names a declaration with `@[figure]`:
 
 ```
-:::figure MyManual.Figures.layers (alt := "The layers of the code, …") (label := "layers")
+:::figure MyManual.Figures.layers (alt := "The layers …") (label := "layers")
 The layers of the code and the imports between them.
 :::
 ```
@@ -86,8 +87,8 @@ An empty body uses the docstring of the declaration as the caption. The generato
 
 ```
 def main (args : List String) : IO UInt32 :=
-  PILeanVerso.Manual.withFigures (%doc MyManual) site_figures% args fun doc args =>
-    manualMain doc (options := args)
+  PILeanVerso.Manual.withFigures (%doc MyManual) site_figures% args
+    fun doc args => manualMain doc (options := args)
 ```
 
 When the manual is generated, PILean renders each figure that it uses. Each SVG must pass

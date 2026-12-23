@@ -18,13 +18,22 @@ tag := "pictures"
 
 ```lean -show
 namespace PictureGuide
-open PILean PILean.Picture
 ```
 
 A picture is a value of the type {name}`PILean.Picture`. The type has one parameter: the field
 of the numbers of the picture. A picture over {name}`Rat` is an exact picture. A picture is a
 list of elements. A builder makes an element, and a modifier changes an element. You write a
 modifier after `|>.`.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
+open PILean PILean.Picture
+```
 
 This page tells you how to write a picture and what a theorem can state about it. The page
 "Drawing a Picture" tells you how to write the files of a picture.
@@ -111,7 +120,8 @@ of the node `C` for each measure of the labels. The kernel of Lean does the calc
 
 ```lean
 theorem pullback_C :
-    ∀ m, (pullback.resolve m).center? "C" = some (.exact { world := (2, -1) }) :=
+    ∀ m, (pullback.resolve m).center? "C" =
+      some (.exact { world := (2, -1) }) :=
   Picture.center?_of_plan (by decide +kernel)
 ```
 
@@ -142,7 +152,8 @@ def automaton : Picture Rat where
       arrow "q1" "q0" |>.bend |>.label "$b$",
       loop "q0" |>.label "$b$",
       loop "q1" .right |>.label "$a$",
-      fit "frame" ["q0", "q1"] (sep := 22) |>.dashed |>.onLayer .background ]
+      fit "frame" ["q0", "q1"] (sep := 22)
+        |>.dashed |>.onLayer .background ]
 ```
 
 The modifier {name}`PILean.Picture.Elem.beside` puts a node 48 points from the border of a
@@ -174,7 +185,8 @@ def parabola : Picture Rat where
     let a : QPoint := (2, 0)
     let P : QPoint := (2, 4)
     let arc := Path.start O |>.quadTo at(1, 0) P
-    [ rect O P |>.hatch (deg 45) 6 |>.noStroke |>.clip (arc |>.lineTo a |>.close),
+    [ rect O P |>.hatch (deg 45) 6 |>.noStroke
+        |>.clip (arc |>.lineTo a |>.close),
       axes 3 (9 / 2),
       segment a P |>.dashed,
       draw arc |>.accent 0 |>.thick,
@@ -201,20 +213,23 @@ quarter turn is exact over the rational numbers.
 ```lean
 def petal : Elem Rat :=
   scope
-    [ draw (Path.start at(0, 0) |>.quadTo at(1, 1) at(3, 0) |>.quadTo at(1, -1) at(0, 0)
-        |>.close) |>.use "petal" |>.named "outline",
+    [ draw (Path.start at(0, 0) |>.quadTo at(1, 1) at(3, 0)
+        |>.quadTo at(1, -1) at(0, 0) |>.close)
+        |>.use "petal" |>.named "outline",
       segment at(0, 0) at(3, 0) |>.use "vein" ]
 
 def rosette : Picture Rat where
   title := "Four copies of a petal"
   styles :=
-    [ ("petal", { stroke := some (.accent 0), fill := some (.flat (.accent 0)) }),
+    [ ("petal",
+        { stroke := some (.accent 0), fill := some (.flat (.accent 0)) }),
       ("vein", { stroke := some .faint, dash := some (.dashed) }) ]
   elems :=
     [ petal |>.named "e",
       petal |>.rotate (deg 90) |>.named "n",
       petal |>.rotate (deg 180) |>.named "w"
-        |>.restyle "petal" { stroke := some (.accent 1), fill := some (.flat (.accent 1)) },
+        |>.restyle "petal"
+          { stroke := some (.accent 1), fill := some (.flat (.accent 1)) },
       petal |>.rotate (deg 270) |>.named "s",
       circle at(0, 0) at(3, 0) |>.faint |>.dashed |>.onLayer .background ]
 ```
@@ -262,7 +277,8 @@ The two circles have the intersections `(3, 4)` and `(3, -4)`. The order of the 
 the order along the first path, so `X` is the point `(3, 4)`.
 
 ```lean
-theorem lens_X : ∀ m, (lens.resolve m).center? "X" = some (.exact { world := (3, 4) }) :=
+theorem lens_X : ∀ m, (lens.resolve m).center? "X" =
+    some (.exact { world := (3, 4) }) :=
   Picture.center?_of_plan (by decide +kernel)
 
 theorem lens_exact : lens.inexact = [] := by decide +kernel
@@ -302,7 +318,8 @@ def problemsOf (es : List (Elem Rat)) : List String :=
 #eval problemsOf [arrow "A" "B", node "A" "$A$", node "B" "$B$"]
 #eval problemsOf [node "A" "$A$", node "A" "$B$"]
 #eval problemsOf [dot at(0, 0) |>.bend]
-#eval problemsOf [node "A" "$A$", node "B" "$B$" |>.rightOf "A", arrow "A" "B" |>.shift (0, 1)]
+#eval problemsOf [node "A" "$A$", node "B" "$B$" |>.rightOf "A",
+  arrow "A" "B" |>.shift (0, 1)]
 #eval problemsOf [rightAngle at(4, 0) at(0, 0) at(4, 3)]
 ```
 

@@ -21,7 +21,6 @@ tag := "number-theory"
 
 ```lean -show
 namespace PILeanManual.NumberTheoryGuide
-open PILean PILean.Diagram
 ```
 
 The modules `PILean.Diagram.Sequence` and `PILean.Diagram.Lattice` draw sequences, grids of
@@ -35,6 +34,20 @@ of {ref "combinatorics"}[Combinatorics and Order]. They have these parts:
   class, with the shape, the exact position and the color role. It refuses a mark of all other
   parts.
 * a theorem that the builder satisfies the predicate.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Diagram
+```
+
+The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
+about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 The package `pilean-mathlib` connects the figures of the gallery to the functions and the
 predicates of Mathlib.
@@ -66,28 +79,36 @@ the indices of the range. The layout has these properties:
 
 ```lean
 /-- Euler's totient: the number of `a < n` with `gcd n a = 1`. -/
-def phi (n : Nat) : Nat := ((List.range n).filter fun a => Nat.gcd n a == 1).length
+def phi (n : Nat) : Nat :=
+  ((List.range n).filter fun a => Nat.gcd n a == 1).length
 
 /-- The totient on `1, …, 30`. -/
-def phiPlot : SeqPlot := { lo := 1, hi := 30, series := [("φ(n)", fun n => phi n)] }
+def phiPlot : SeqPlot :=
+  { lo := 1, hi := 30, series := [("φ(n)", fun n => phi n)] }
 
 /-- The plot as a plane figure. -/
 @[figure]
 def phiFigure : Plane.Figure := phiPlot.figure.toPlane
 
-/-- The figure is the plot's diagram, drawn faithfully, and the values are the totient's,
-written out.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure is the plot's diagram, drawn faithfully, and the values are
+the totient's, written out.
+The statement begins with the figure written out, with the definitions it is
+built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem phiFigure_spec :
-    phiPlot = ({ lo := 1, hi := 30, series := [("φ(n)", fun n => phi n)] } : SeqPlot) ∧
-    (∀ (n : Nat), phi n = (((List.range n).filter fun a => Nat.gcd n a == 1).length : Nat)) ∧
-    (phiFigure = phiPlot.figure.toPlane ∧ phiPlot.Faithful phiPlot.layout phiPlot.figure ∧
+    phiPlot = ({
+      lo := 1, hi := 30, series := [("φ(n)", fun n => phi n)] } :
+        SeqPlot) ∧
+    (∀ (n : Nat), phi n =
+      (((List.range n).filter fun a => Nat.gcd n a == 1).length : Nat)) ∧
+    (phiFigure = phiPlot.figure.toPlane ∧
+    phiPlot.Faithful phiPlot.layout phiPlot.figure ∧
     phiPlot.series.map (fun s => phiPlot.indices.map s.2) =
-      [[1, 1, 2, 2, 4, 2, 6, 4, 6, 4, 10, 4, 12, 6, 8, 8, 16, 6, 18, 8, 12, 10, 22, 8, 20, 12, 18,
-        12, 28, 8]]) := by
+      [[1, 1, 2, 2, 4, 2, 6, 4, 6, 4, 10, 4, 12, 6, 8, 8, 16, 6, 18, 8,
+        12, 10, 22, 8, 20, 12, 18, 12, 28, 8]]) := by
   refine ⟨rfl, fun _ => rfl, ?_⟩
-  exact ⟨rfl, phiPlot.builder_faithful (by decide +kernel), by decide +kernel⟩
+  exact ⟨rfl, phiPlot.builder_faithful (by decide +kernel),
+    by decide +kernel⟩
 
 figure_links phiFigure phiFigure_spec
 ```
@@ -114,29 +135,35 @@ distance apart. An unmarked cell has an outline in the faint ink.
 
 ```lean
 /-- True if `n` is prime: at least 2 and no divisor among `2, …, n - 1`. -/
-def isPrime (n : Nat) : Bool := 2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0
+def isPrime (n : Nat) : Bool :=
+  2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0
 
 /-- The numbers `1, …, 30` in three rows of ten, the primes marked. -/
 def sieve : CellPlot where
   cells := (List.range 30).map fun i =>
-    { key := i + 1, pos := ((i % 10 : Nat), -((i / 10 : Nat) : Int)), marked := isPrime (i + 1),
-      text := toString (i + 1) }
+    { key := i + 1, pos := ((i % 10 : Nat), -((i / 10 : Nat) : Int)),
+      marked := isPrime (i + 1), text := toString (i + 1) }
 
 /-- The sieve as a plane figure. -/
 @[figure]
 def sieveFigure : Plane.Figure := sieve.figure.toPlane
 
-/-- The figure is drawn faithfully, and the marked numbers are the primes below 30.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure is drawn faithfully, and the marked numbers are the primes
+below 30.
+The statement begins with the figure written out, with the definitions it is
+built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem sieveFigure_spec :
     sieve = ({
       cells := (List.range 30).map fun i =>
-        { key := i + 1, pos := ((i % 10 : Nat), -((i / 10 : Nat) : Int)), marked := isPrime (i + 1),
+        { key := i + 1, pos := ((i % 10 : Nat), -((i / 10 : Nat) : Int)),
+          marked := isPrime (i + 1),
           text := toString (i + 1) } } : CellPlot) ∧
-    (∀ (n : Nat), isPrime n = (2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0 : Bool)) ∧
+    (∀ (n : Nat), isPrime n =
+      (2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0 : Bool)) ∧
     (sieveFigure = sieve.figure.toPlane ∧ sieve.Faithful sieve.figure ∧
-    (sieve.cells.filter (·.marked)).map (·.key) = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) := by
+    (sieve.cells.filter (·.marked)).map (·.key) =
+      [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]) := by
   refine ⟨rfl, fun _ => rfl, ?_⟩
   exact ⟨rfl, sieve.builder_faithful (by decide +kernel), by decide +kernel⟩
 
@@ -172,43 +199,51 @@ calculated from the window and the inverse of the matrix of the periods.
   points of `Submodule.span ℤ {ω₁, ω₂}` in the window, each one time.
 
 ```lean
-/-- True if `a + b i` is a Gaussian prime. On an axis, this means that `|a + b|` is a prime
-`≡ 3 (mod 4)`. Elsewhere, it means that `a² + b²` is prime. -/
+/-- True if `a + b i` is a Gaussian prime. On an axis, this means that `|a +
+b|` is a prime `≡ 3 (mod 4)`. Elsewhere, it means that `a² + b²` is prime.
+-/
 def gaussianPrime (a b : Int) : Bool :=
   if a = 0 || b = 0 then
     let k := (a + b).natAbs
     isPrime k && k % 4 == 3
   else isPrime (a.natAbs ^ 2 + b.natAbs ^ 2)
 
-/-- The Gaussian integers with `|a|, |b| ≤ 3`, the Gaussian primes marked. -/
+/-- The Gaussian integers with `|a|, |b| ≤ 3`, the Gaussian primes marked.
+-/
 def gaussian : PlaneLattice :=
-  { w1 := (1, 0), w2 := (0, 1), lo := (-3, -3), hi := (3, 3), marked := gaussianPrime,
-    plainInk := .faint }
+  { w1 := (1, 0), w2 := (0, 1), lo := (-3, -3), hi := (3, 3),
+    marked := gaussianPrime, plainInk := .faint }
 
 /-- The lattice as a plane figure. -/
 @[figure]
 def gaussianFigure : Plane.Figure := gaussian.figure.toPlane
 
-/-- The figure is drawn faithfully, and the marked points are these twenty-four.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure is drawn faithfully, and the marked points are these
+twenty-four.
+The statement begins with the figure written out, with the definitions it is
+built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem gaussianFigure_spec :
     gaussian = (
-      { w1 := (1, 0), w2 := (0, 1), lo := (-3, -3), hi := (3, 3), marked := gaussianPrime,
-        plainInk := .faint } : PlaneLattice) ∧
+      { w1 := (1, 0), w2 := (0, 1), lo := (-3, -3), hi := (3, 3),
+        marked := gaussianPrime, plainInk := .faint } : PlaneLattice) ∧
     (∀ (a b : Int), gaussianPrime a b = (
       if a = 0 || b = 0 then
         let k := (a + b).natAbs
         isPrime k && k % 4 == 3
       else isPrime (a.natAbs ^ 2 + b.natAbs ^ 2) : Bool)) ∧
-    (∀ (n : Nat), isPrime n = (2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0 : Bool)) ∧
-    (gaussianFigure = gaussian.figure.toPlane ∧ gaussian.Faithful gaussian.figure ∧
+    (∀ (n : Nat), isPrime n =
+      (2 ≤ n && (List.range' 2 (n - 2)).all fun d => n % d != 0 : Bool)) ∧
+    (gaussianFigure = gaussian.figure.toPlane ∧
+    gaussian.Faithful gaussian.figure ∧
     gaussian.points.filter (fun (a, b) => gaussian.marked a b) =
-      [(-3, -2), (-3, 0), (-3, 2), (-2, -3), (-2, -1), (-2, 1), (-2, 3), (-1, -2), (-1, -1),
-        (-1, 1), (-1, 2), (0, -3), (0, 3), (1, -2), (1, -1), (1, 1), (1, 2), (2, -3), (2, -1),
-        (2, 1), (2, 3), (3, -2), (3, 0), (3, 2)]) := by
+      [(-3, -2), (-3, 0), (-3, 2), (-2, -3), (-2, -1), (-2, 1), (-2, 3),
+        (-1, -2), (-1, -1), (-1, 1), (-1, 2), (0, -3), (0, 3), (1, -2),
+        (1, -1), (1, 1), (1, 2), (2, -3), (2, -1), (2, 1), (2, 3),
+        (3, -2), (3, 0), (3, 2)]) := by
   refine ⟨rfl, fun _ _ => rfl, fun _ => rfl, ?_⟩
-  exact ⟨rfl, gaussian.builder_faithful (by decide +kernel), by decide +kernel⟩
+  exact ⟨rfl, gaussian.builder_faithful (by decide +kernel),
+    by decide +kernel⟩
 
 figure_links gaussianFigure gaussianFigure_spec
 ```

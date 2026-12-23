@@ -22,8 +22,21 @@ tag := "plane"
 
 ```lean -show
 namespace PILeanManual.PlaneGuide
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
 open PILean PILean.Plane
 ```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 # Elements in World Coordinates
 %%%
@@ -56,8 +69,9 @@ Each modifier changes one property: a color role ({name}`PILean.Plane.Item.accen
 metadata.
 
 ```lean
-/-- Two closed disks of radius `1.9` about `±1`, the chord where their boundaries meet (at
-`(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about the left center. -/
+/-- Two closed disks of radius `1.9` about `±1`, the chord where their
+boundaries meet (at `(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about
+the left center. -/
 @[figure]
 def twoDisks : Plane.Figure where
   width := 480
@@ -73,7 +87,8 @@ def twoDisks : Plane.Figure where
       point ⟨-1, 0⟩, point ⟨1, 0⟩, onBoth (point e |>.accent 2),
       onBoth (point ⟨e.x, -e.y⟩ |>.accent 2),
       label "−1" ⟨-1, 0⟩ .left, label "+1" ⟨1, 0⟩ .right,
-      label "E" e .above |>.accent 2, label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
+      label "E" e .above |>.accent 2,
+      label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
 ```
 
 :::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
@@ -120,7 +135,8 @@ children and as `class`, `id` and `data-lean-decl` attributes ({name}`PILean.Can
 Images do not include the metadata.
 
 ```lean (name := metaEx)
-#eval (Plane.Figure.toSvg { items := #[point ⟨0, 0⟩ |>.named "the origin"] }).length > 0
+#eval (Plane.Figure.toSvg
+  { items := #[point ⟨0, 0⟩ |>.named "the origin"] }).length > 0
 #eval Svg.isInert twoDisks.toSvg
 ```
 
@@ -153,8 +169,9 @@ and the SVG show the same tints. By default, text is drawn as shapes. Thus all v
 lettering that the layout measured.
 
 ```lean
-/-- The lens of two disks as its own region, the chord between the circles' crossings in two role
-colors with labels beside its pieces, and a tick where the pieces meet. -/
+/-- The lens of two disks as its own region, the chord between the circles'
+crossings in two role colors with labels beside its pieces, and a tick where
+the pieces meet. -/
 @[figure]
 def lensFigure : Plane.Figure where
   width := 480
@@ -164,18 +181,22 @@ def lensFigure : Plane.Figure where
       ⟨"a", ⟨29, 78, 216, 255⟩, ⟨143, 176, 252, 255⟩⟩,
       ⟨"b", ⟨13, 107, 99, 255⟩, ⟨94, 224, 200, 255⟩⟩] } }
   items :=
-    -- the circles of radius 1.5 about (±0.8, 0) cross at (0, ±√(1.5² - 0.8²)) = (0, ±√1.61)
+    -- the circles of radius 1.5 about (±0.8, 0) cross at
+    -- (0, ±√(1.5² - 0.8²)) = (0, ±√1.61)
     let h := Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)
     let p : Point := ⟨0, h⟩
     let q : Point := ⟨0, -h⟩
     let m : Point := q.lerp p 0.62
     let corner := fun (c : Point) =>
-      point c |>.incident .on "the left circle" |>.incident .on "the right circle"
+      point c |>.incident .on "the left circle"
+        |>.incident .on "the right circle"
         |>.incident .on "the lens"
     #[disk ⟨-0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the left circle",
       disk ⟨0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the right circle",
-      lens ⟨-0.8, 0⟩ 1.5 ⟨0.8, 0⟩ 1.5 |>.role "lens" |>.fillOpacity 0.14 |>.named "the lens",
-      segment q m |>.role "a" |>.width 5, segment m p |>.role "b" |>.width 5,
+      lens ⟨-0.8, 0⟩ 1.5 ⟨0.8, 0⟩ 1.5 |>.role "lens" |>.fillOpacity 0.14
+        |>.named "the lens",
+      segment q m |>.role "a" |>.width 5,
+      segment m p |>.role "b" |>.width 5,
       labelBeside "S₁" q m |>.role "a", labelBeside "S₂" m p |>.role "b",
       tickOn q p 0.62, corner p, corner q]
 ```
@@ -255,7 +276,8 @@ the same. Check the figure for problems that remain.
 
 ```lean (name := checkEx)
 #eval (lensFigure.problems).size
-#eval (Plane.Figure.problems { items := #[point ⟨0, 0⟩, point ⟨0.001, 0⟩] }).map (·.kind)
+#eval (Plane.Figure.problems
+  { items := #[point ⟨0, 0⟩, point ⟨0.001, 0⟩] }).map (·.kind)
 #eval (Plane.Figure.problems { items := #[circle ⟨0, 0⟩ 1 |>.named "c",
   point ⟨1.2, 0⟩ |>.incident .on "c"] }).map (·.kind)
 ```
@@ -339,7 +361,8 @@ such as {name}`PILean.Plane.Exact.IsPoint.draw`.
 #eval (Exact.Zeta5.pow 1 - Exact.Zeta5.pow 2 + Exact.Zeta5.ofInt 1).normSq
 #eval Exact.QSqrt5.phi * Exact.QSqrt5.phi
 #eval Exact.RatBall.inv ⟨0, 1⟩
-#eval (Exact.circleCircle ((0 : Rat), (0 : Rat)) ((2 : Rat), (0 : Rat)) (1 : Rat) (1 : Rat)).decided
+#eval (Exact.circleCircle ((0 : Rat), (0 : Rat)) ((2 : Rat), (0 : Rat))
+  (1 : Rat) (1 : Rat)).decided
 ```
 
 ```leanResult algEx

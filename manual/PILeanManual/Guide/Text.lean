@@ -23,6 +23,15 @@ tag := "text"
 
 ```lean -show
 namespace PILeanManual.TextGuide
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
 open PILean
 ```
 
@@ -141,7 +150,8 @@ label `$k$` shows its dollar signs.
 
 ```lean (name := letteringEx)
 #eval TextEngine.lettering.measure "Lean 4" 12
-#eval TextEngine.lettering.measure "0123456789" 12 == TextEngine.lettering.measure "1111111111" 12
+#eval TextEngine.lettering.measure "0123456789" 12 ==
+  TextEngine.lettering.measure "1111111111" 12
 #eval (TextEngine.lettering.shape "αβγ → ∞" 20 1).strokes.cmds.size
 ```
 
@@ -151,21 +161,25 @@ label `$k$` shows its dollar signs.
 ```lean
 open PILean.Canvas in
 /-- A line of lettering at three sizes, drawn as the engine's shapes. -/
+def drawLettering (st : Style) : Shape :=
+  let st := { st with text := TextEngine.lettering }
+  let line (s : String) (size y : Float) : Shape :=
+    let sh := st.text.shape s size 1
+    .group #[.path sh.strokes none
+        (some
+          { ink := st.inkPrimary, width := sh.strokeWidth, cap := "round",
+            join := "round" })]
+      (Affine.translate 16 y)
+  .group #[.path (rect 0 0 480 150) (some (.solid st.background)),
+    line "Sphinx of black quartz, judge my vow." 22 40,
+    line "∀ ε > 0, ∃ δ > 0 : |x − y| < δ → |f x − f y| < ε" 16 82,
+    line "αβγδ ← → ⇒ ≤ ≥ ≠ ± × ÷ ∑ ∫ √ ∞ — “quoted” ½ ¼ ©" 13 120]
+```
+
+```lean -show
+/-- The drawing `drawLettering` in the style of the page. -/
 @[figure]
-def lettering : PILeanManual.Drawing where
-  width := 480
-  height := 150
-  draw st :=
-    let st := { st with text := TextEngine.lettering }
-    let line (s : String) (size y : Float) : Shape :=
-      let sh := st.text.shape s size 1
-      .group #[.path sh.strokes none
-          (some { ink := st.inkPrimary, width := sh.strokeWidth, cap := "round", join := "round" })]
-        (Affine.translate 16 y)
-    .group #[.path (rect 0 0 480 150) (some (.solid st.background)),
-      line "Sphinx of black quartz, judge my vow." 22 40,
-      line "∀ ε > 0, ∃ δ > 0 : |x − y| < δ → |f x − f y| < ε" 16 82,
-      line "αβγδ ← → ⇒ ≤ ≥ ≠ ± × ÷ ∑ ∫ √ ∞ — “quoted” ½ ¼ ©" 13 120]
+def lettering : PILeanManual.Drawing := { width := 480, height := 150, draw := drawLettering }
 ```
 
 :::figure PILeanManual.TextGuide.lettering (alt := "Three lines of single-stroke lettering: the pangram 'Sphinx of black quartz, judge my vow.', the epsilon-delta definition of continuity in symbols, and a row of Greek letters, arrows and mathematical signs.")

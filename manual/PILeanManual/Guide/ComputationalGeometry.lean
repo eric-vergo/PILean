@@ -19,11 +19,24 @@ tag := "computational-geometry"
 
 ```lean -show
 namespace CompGeomGuide
-open PILean PILean.Picture PILean.CompGeom
 ```
 
 The library `PILean.CompGeom` calculates convex hulls, Minkowski sums, Delaunay triangulations,
 Voronoi cells and Newton polygons. All points are rational, and all calculations are exact.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Picture PILean.CompGeom
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 An algorithm gives a result, and a *certificate* is a decidable proposition that states that the
 result is correct. The kernel of Lean decides the certificate for your data. Thus you do not trust
@@ -46,8 +59,8 @@ two sets of points.
 
 ```lean
 def hullPoints : List Pt :=
-  [(0, 1), (1, 4), (2, 2), (5 / 2, 5), (3, 1 / 2), (3, 3), (4, 3), (9 / 2, 2), (5, 5),
-    (11 / 2, 9 / 2), (6, 1), (13 / 2, 7 / 2), (7, 2)]
+  [(0, 1), (1, 4), (2, 2), (5 / 2, 5), (3, 1 / 2), (3, 3), (4, 3),
+    (9 / 2, 2), (5, 5), (11 / 2, 9 / 2), (6, 1), (13 / 2, 7 / 2), (7, 2)]
 ```
 
 ```lean
@@ -64,7 +77,8 @@ def convexHull : Picture Rat where
 ```lean
 theorem hullPoints_certified :
     IsHull hullPoints
-      [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] := by
+      [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5),
+        (5 / 2, 5), (1, 4)] := by
   decide +kernel
 ```
 
@@ -122,17 +136,19 @@ one half-plane for each different point: the points that are not nearer to the d
 
 ```lean
 def sites : List Pt :=
-  [(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2), (1, 5), (4, 6),
-    (13 / 2, 11 / 2)]
+  [(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2),
+    (1, 5), (4, 6), (13 / 2, 11 / 2)]
 ```
 
 ```lean
-/-- A Delaunay triangulation on the Voronoi diagram of its points, with one cell filled. -/
+/-- A Delaunay triangulation on the Voronoi diagram of its points, with one
+cell filled. -/
 @[figure]
 def delaunayVoronoi : Picture Rat where
   title := "A Voronoi diagram and its Delaunay triangulation"
   elems :=
-    [ drawVoronoi (-1, -1) (10, 7) sites (fun i => if i = 4 then some (.accent 1) else none)
+    [ drawVoronoi (-1, -1) (10, 7) sites
+          (fun i => if i = 4 then some (.accent 1) else none)
         |>.faint,
       drawDelaunay sites |>.accent 0,
       drawSites sites ]
@@ -144,7 +160,8 @@ def delaunayVoronoi : Picture Rat where
 ```lean
 theorem sites_certified :
     IsDelaunay sites (delaunay sites) ∧
-      IsVoronoi (-1, -1) (10, 7) sites (voronoi (-1, -1) (10, 7) sites) := by
+      IsVoronoi (-1, -1) (10, 7) sites
+        (voronoi (-1, -1) (10, 7) sites) := by
   decide +kernel
 ```
 
@@ -191,7 +208,8 @@ def newtonTwo : Picture Rat where
   title := "The Newton polytope of a polynomial in two variables"
   elems :=
     [ grid (0, 0) (5, 4) (5, 4) |>.faint,
-      drawNewtonPolytope [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)] |>.accent 0,
+      drawNewtonPolytope [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)]
+        |>.accent 0,
       arrow at(0, 0) at(6, 0) |>.label "$x$" .below 1,
       arrow at(0, 0) at(0, 5) |>.label "$y$" .left 1 ]
 ```

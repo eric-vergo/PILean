@@ -20,12 +20,25 @@ tag := "algebra-pictures"
 
 ```lean -show
 namespace PILeanManual.AlgebraPicturesGuide
-open PILean PILean.Picture PILean.Exact PILean.Algebra
 ```
 
 The modules `PILean.Algebra.*` draw the objects of algebra and of category theory: Dynkin diagrams,
 root systems of rank 2, weight diagrams, string diagrams, lattices of subgroups and of fields, and
 the pages of a spectral sequence.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Picture PILean.Exact PILean.Algebra
+```
+
+The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
+about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 Each object is algebraic data. The function `draw` of the object gives an element of a picture
 ({ref "pictures"}[Pictures]). Thus you can put it beside each other element of a picture, and move

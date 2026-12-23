@@ -19,15 +19,28 @@ tag := "constructions"
 
 ```lean -show
 namespace ConstructionsGuide
+```
+
+The library `PILean.Euclid` has the constructions of plane geometry: lines, circles, triangles and
+conics. Each construction calculates in the field of the picture, so its result is exact. A line, a
+circle or a triangle draws itself with `draw`, and all modifiers of a picture apply to it.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
 open PILean PILean.Picture PILean.Picture.Geo
 open PILean.CompGeom (drawSites)
 open PILean.Hyperbolic.Modular (fareySequence)
 open PILean.Exact (QSqrt)
 ```
 
-The library `PILean.Euclid` has the constructions of plane geometry: lines, circles, triangles and
-conics. Each construction calculates in the field of the picture, so its result is exact. A line, a
-circle or a triangle draws itself with `draw`, and all modifiers of a picture apply to it.
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 # Lines and Circles
 %%%
@@ -51,8 +64,9 @@ these constructions, with others:
 The next picture shows the nine-point circle of a triangle.
 
 ```lean
-/-- The nine-point circle of a triangle: the middles of the sides, the feet of the altitudes, and
-the middles between the vertices and the orthocenter. -/
+/-- The nine-point circle of a triangle: the middles of the sides, the feet
+of the altitudes, and the middles between the vertices and the orthocenter.
+-/
 @[figure]
 def ninePoint : Picture Rat where
   title := "The nine-point circle"
@@ -105,8 +119,8 @@ The sides of the next triangle are 13, 14 and 15. Thus the centers of its four c
 points.
 
 ```lean
-/-- The incircle and the three excircles of the triangle with the sides 13, 14 and 15, the triangle
-of the excenters, and the bisectors. -/
+/-- The incircle and the three excircles of the triangle with the sides 13,
+14 and 15, the triangle of the excenters, and the bisectors. -/
 @[figure]
 def touching : Picture Rat where
   title := "The four circles that touch the lines of a triangle"
@@ -146,8 +160,9 @@ When the root is not in the rational numbers, use a larger field. The type
 `a` and `b`.
 
 ```lean
-/-- The perpendicular bisector of a segment by compass and straightedge. The field `ℚ(√3)` holds the
-two points where the circles through the ends meet. -/
+/-- The perpendicular bisector of a segment by compass and straightedge. The
+field `ℚ(√3)` holds the two points where the circles through the ends meet.
+-/
 @[figure]
 def compassBisector : Picture (QSqrt 3) where
   title := "The perpendicular bisector, by compass and straightedge"
@@ -180,7 +195,8 @@ If you draw a construction that has no result, the picture has a problem, and a 
 problem gives no file:
 
 ```lean (name := noIncircle)
-#eval ({ elems := [(incircle (0, 0) (1, 0) (0, 1)).draw] } : Picture Rat).problems.length
+#eval ({ elems := [(incircle (0, 0) (1, 0) (0, 1)).draw] } :
+  Picture Rat).problems.length
 #eval (incenter? ((0, 0) : QPoint) (1, 0) (0, 1)).isSome
 #eval (incenter? ((0, 0) : QSqrt 2 × QSqrt 2) (1, 0) (0, 1)).isSome
 ```
@@ -200,8 +216,8 @@ polar of the point, and {name}`PILean.Picture.Geo.pole?` gives the point again.
 common tangents of two circles.
 
 ```lean
-/-- The two tangents of a circle from a point, and the polar of the point, which goes through the
-points of contact. -/
+/-- The two tangents of a circle from a point, and the polar of the point,
+which goes through the points of contact. -/
 @[figure]
 def tangentsPolar : Picture Rat where
   title := "Tangents from a point, and its polar"
@@ -283,8 +299,10 @@ inversion. The image can be a circle or a line, and {name}`PILean.Picture.Geo.Cl
 the two.
 
 ```lean (name := inversionKinds)
-#eval (Circ.invert ⟨(0, 0), (6, 0)⟩ ⟨(3, 4), (0, 0)⟩ : Cline Rat) matches .line _
-#eval (Line.invert ⟨(0, 0), (6, 0)⟩ ⟨(1, 1), (2, 5)⟩ : Cline Rat) matches .circle _
+#eval (Circ.invert ⟨(0, 0), (6, 0)⟩ ⟨(3, 4), (0, 0)⟩ : Cline Rat) matches
+  .line _
+#eval (Line.invert ⟨(0, 0), (6, 0)⟩ ⟨(1, 1), (2, 5)⟩ : Cline Rat) matches
+  .circle _
 ```
 
 ```PILeanManual.leanResult inversionKinds
@@ -343,8 +361,8 @@ def steinerCircles : List (Circ (QSqrt 3)) :=
 ```
 
 ```lean
-/-- A chain of Steiner: a closed ring of touching circles between two circles, by an inversion of a
-ring of equal circles. -/
+/-- A chain of Steiner: a closed ring of touching circles between two
+circles, by an inversion of a ring of equal circles. -/
 @[figure]
 def steiner : Picture (QSqrt 3) where
   title := "A chain of Steiner"
@@ -384,7 +402,8 @@ The picture tests the statement in the field. If the statement is false, the pic
 * {name}`PILean.Picture.rightAngle` is the mark of a right angle.
 
 ```lean
-/-- The marks that the data must satisfy, on a parallelogram, and a dimension line. -/
+/-- The marks that the data must satisfy, on a parallelogram, and a
+dimension line. -/
 @[figure]
 def marks : Picture Rat where
   title := "Marks that the data satisfy"
@@ -430,8 +449,8 @@ The marks of the next picture show why an inscribed angle is half of the central
 have equal lengths, so each of the two triangles has two equal angles.
 
 ```lean
-/-- An inscribed angle is half of the central angle on the same arc: the two radii to the vertex
-make two triangles with equal sides. -/
+/-- An inscribed angle is half of the central angle on the same arc: the two
+radii to the vertex make two triangles with equal sides. -/
 @[figure]
 def inscribed : Picture Rat where
   title := "The inscribed angle"
@@ -470,28 +489,37 @@ These functions draw the arcs of a construction. The points where the arcs meet 
 * {name}`PILean.Picture.parallelTrace`: the parallel through a point.
 
 ```lean
-/-- Four constructions with a compass, each with its traces: the perpendicular bisector, the
-perpendicular from a point, the bisector of an angle, and the parallel through a point. -/
+/-- Four constructions with a compass, each with its traces: the
+perpendicular bisector, the perpendicular from a point, the bisector of an
+angle, and the parallel through a point. -/
 @[figure]
 def traces : Picture Rat where
   title := "Four constructions with a compass"
   elems :=
     let q : Rat → Rat → QPoint := fun x y => (x, y)
-    let at' : QPoint → List (Elem Rat) → Elem Rat := fun p es => scope es |>.shift p
-    [ at' (0, 0) [ segment at(0, 0) at(4, 0), perpBisectorTrace (q 0 0) (q 4 0) (1 / 2),
+    let at' : QPoint → List (Elem Rat) → Elem Rat := fun p es =>
+      scope es |>.shift p
+    [ at' (0, 0) [ segment at(0, 0) at(4, 0),
+        perpBisectorTrace (q 0 0) (q 4 0) (1 / 2),
         (perpBisector (q 0 0) (q 4 0)).drawIn (0, -3) (4, 3) |>.accent 0,
         dot (q 0 0), dot (q 4 0) ],
       at' (6, 0) [ segment at(0, -1) at(5, -1),
         perpendicularTrace (q (5 / 2) 1) (q 0 (-1)) (q 5 (-1)) (3 / 4),
-        (Line.mk (q (5 / 2) 1) (q (5 / 2) (-1))).drawIn (0, -7 / 2) (5, 2) |>.accent 0,
+        (Line.mk (q (5 / 2) 1) (q (5 / 2) (-1))).drawIn (0, -7 / 2) (5, 2)
+          |>.accent 0,
         dot (q (5 / 2) 1) ],
-      at' (0, -9) [ segment at(0, 0) at(5, 0), segment at(0, 0) at(7 / 5, 24 / 5),
+      at' (0, -9) [ segment at(0, 0) at(5, 0),
+        segment at(0, 0) at(7 / 5, 24 / 5),
         bisectorTrace (q 5 0) (q 0 0) (q (7 / 5) (24 / 5)) (3 / 5),
-        (bisector (q 5 0) (q 0 0) (q (7 / 5) (24 / 5))).drawIn (0, 0) (6, 9 / 2) |>.accent 0,
-        tickedAngles [(q 5 0, q 0 0, q 4 3), (q 4 3, q 0 0, q (7 / 5) (24 / 5))],
+        (bisector (q 5 0) (q 0 0) (q (7 / 5) (24 / 5))).drawIn
+          (0, 0) (6, 9 / 2) |>.accent 0,
+        tickedAngles [(q 5 0, q 0 0, q 4 3),
+          (q 4 3, q 0 0, q (7 / 5) (24 / 5))],
         dot (q 0 0) ],
-      at' (6, -9) [ segment at(0, 0) at(5, 0), dot (q 1 3), parallelTrace (q 1 3) (q 1 0) (q 4 0),
-        (Geo.parallel (q 1 3) (q 1 0) (q 4 0)).drawIn (0, 0) (5, 4) |>.accent 0,
+      at' (6, -9) [ segment at(0, 0) at(5, 0), dot (q 1 3),
+        parallelTrace (q 1 3) (q 1 0) (q 4 0),
+        (Geo.parallel (q 1 3) (q 1 0) (q 4 0)).drawIn (0, 0) (5, 4)
+          |>.accent 0,
         dot (q 1 0), dot (q 4 0) ] ]
 ```
 
@@ -504,9 +532,9 @@ gives the golden section. {name}`PILean.Picture.given` draws the elements for th
 function that gives an option.
 
 ```lean
-/-- The golden section of a segment by compass and straightedge, over `ℚ(√5)`: `BC` is half of `AB`,
-the circle about `C` through `B` cuts `AC` in `D`, and the circle about `A` through `D` cuts `AB` in
-`E`. -/
+/-- The golden section of a segment by compass and straightedge, over
+`ℚ(√5)`: `BC` is half of `AB`, the circle about `C` through `B` cuts `AC` in
+`D`, and the circle about `A` through `D` cuts `AB` in `E`. -/
 @[figure]
 def golden : Picture (QSqrt 5) where
   title := "The golden section, by compass and straightedge"
@@ -519,8 +547,10 @@ def golden : Picture (QSqrt 5) where
               return (D, E)) (fun (D, E) =>
       [ polygon [A, B, C],
         rightAngleDot A B C (1 / 12),
-        draw (.segs [.move (.pt B), .arc (.pt C) (.pt D) false]) |>.accent 1,
-        draw (.segs [.move (.pt D), .arc (.pt A) (.pt E) false]) |>.accent 0,
+        draw (.segs [.move (.pt B), .arc (.pt C) (.pt D) false])
+          |>.accent 1,
+        draw (.segs [.move (.pt D), .arc (.pt A) (.pt E) false])
+          |>.accent 0,
         dot A |>.label "$A$" .left,
         dot B |>.label "$B$" .right,
         dot C |>.label "$C$" .right,
@@ -544,8 +574,8 @@ A theorem of plane geometry with rational data is a calculation. The next pictur
 of Desargues for two triangles.
 
 ```lean
-/-- Two triangles in perspective from the point `O`: the three points where corresponding sides meet
-are on one line. -/
+/-- Two triangles in perspective from the point `O`: the three points where
+corresponding sides meet are on one line. -/
 @[figure]
 def desargues : Picture Rat where
   title := "The theorem of Desargues"
@@ -562,14 +592,15 @@ def desargues : Picture Rat where
     let R := (Line.mk A C).meet ⟨A', C'⟩
     [ polygon [A, B, C] |>.tint (.accent 0) |>.accent 0,
       scope ([A', B', C'].map fun X => segment (.pt O) (.pt X)) |>.faint,
-      scope ([(B, P), (B', P), (B, Q), (B', Q), (A, R), (A', R)].map fun (X, Y) =>
-          segment (.pt X) (.pt Y))
+      scope ([(B, P), (B', P), (B, Q), (B', Q), (A, R), (A', R)].map
+          fun (X, Y) => segment (.pt X) (.pt Y))
         |>.faint |>.dashed,
       polygon [A', B', C'] |>.accent 1,
       (Line.mk R P).draw (1 / 16) (1 / 16) |>.thick,
       drawSites [A, B, C, A', B', C'],
       dot O |>.label "$O$" .left,
-      dot P |>.label "$P$" .above, dot Q |>.label "$Q$" .above, dot R |>.label "$R$" .above ]
+      dot P |>.label "$P$" .above, dot Q |>.label "$Q$" .above,
+      dot R |>.label "$R$" .above ]
 ```
 
 :::figure ConstructionsGuide.desargues (alt := "Two triangles, one blue and one orange, whose corresponding vertices are on three gray lines through O. Dashed lines continue the corresponding sides, which meet in P, Q and R. A thick line goes through these three points.")
@@ -587,26 +618,33 @@ theorem desargues_collinear :
 Polygons with rational vertices are sufficient for a proof by rearrangement:
 
 ```lean
-/-- The theorem of Pythagoras by rearrangement: four equal right triangles in a square of side
-`a + b` leave the square on the hypotenuse, or the squares on the two other sides. -/
+/-- The theorem of Pythagoras by rearrangement: four equal right triangles
+in a square of side `a + b` leave the square on the hypotenuse, or the
+squares on the two other sides. -/
 @[figure]
 def pythagoras : Picture Rat where
   title := "The theorem of Pythagoras, by rearrangement"
   elems :=
-    let tile := fun (vs : List QPoint) => (polygonOf vs |>.tint (.accent 0) : Elem Rat)
-    let text := fun (s : String) (p : QPoint) => (node "" s |>.pos (.pt p) : Elem Rat)
+    let tile := fun (vs : List QPoint) =>
+      (polygonOf vs |>.tint (.accent 0) : Elem Rat)
+    let text := fun (s : String) (p : QPoint) =>
+      (node "" s |>.pos (.pt p) : Elem Rat)
     [ scope [
         tile [(0, 0), (4, 0), (0, 3)], tile [(4, 0), (7, 0), (7, 4)],
         tile [(7, 4), (7, 7), (3, 7)], tile [(3, 7), (0, 7), (0, 3)],
-        rightAngle at(4, 0) at(0, 0) at(0, 3), rightAngle at(7, 4) at(7, 0) at(4, 0),
-        rightAngle at(3, 7) at(7, 7) at(7, 4), rightAngle at(0, 3) at(0, 7) at(3, 7),
-        text "$c^2$" (7 / 2, 7 / 2), text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ],
+        rightAngle at(4, 0) at(0, 0) at(0, 3),
+        rightAngle at(7, 4) at(7, 0) at(4, 0),
+        rightAngle at(3, 7) at(7, 7) at(7, 4),
+        rightAngle at(0, 3) at(0, 7) at(3, 7),
+        text "$c^2$" (7 / 2, 7 / 2),
+        text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ],
       scope [
         polygonOf ([(0, 0), (7, 0), (7, 7), (0, 7)] : List QPoint),
         tile [(4, 0), (7, 0), (7, 4)], tile [(4, 0), (7, 4), (4, 4)],
         tile [(0, 4), (4, 4), (4, 7)], tile [(0, 4), (4, 7), (0, 7)],
-        text "$a^2$" (2, 2), text "$b^2$" (11 / 2, 11 / 2), text "$a$" (2, -2 / 5),
-        text "$b$" (11 / 2, -2 / 5) ] |>.shift (9, 0) ]
+        text "$a^2$" (2, 2), text "$b^2$" (11 / 2, 11 / 2),
+        text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ]
+        |>.shift (9, 0) ]
 ```
 
 :::figure ConstructionsGuide.pythagoras (alt := "Two equal squares. In the first, four blue right triangles leave a tilted white square with the area c squared. In the second, the same triangles leave two white squares with the areas a squared and b squared.")
@@ -615,8 +653,8 @@ def pythagoras : Picture Rat where
 The lines of the Fano plane are six lines and one circle:
 
 ```lean
-/-- The Fano plane: seven points and seven lines, of which one is drawn as the incircle of the
-triangle. -/
+/-- The Fano plane: seven points and seven lines, of which one is drawn as
+the incircle of the triangle. -/
 @[figure]
 def fano : Picture (QSqrt 3) where
   title := "The Fano plane"
@@ -629,7 +667,8 @@ def fano : Picture (QSqrt 3) where
     [ (incircle A B C).draw |>.accent 0,
       polygon [A, B, C],
       (median A B C).draw, (median B C A).draw, (median C A B).draw,
-      scope ([A, B, C, m.a, m.b, m.c, centroid A B C].map fun p => dot (.pt p)) ]
+      scope ([A, B, C, m.a, m.b, m.c, centroid A B C].map fun p =>
+        dot (.pt p)) ]
 ```
 
 :::figure ConstructionsGuide.fano (alt := "A triangle with its three medians and its incircle in blue. The seven points are the vertices, the middles of the sides and the center.")
@@ -644,16 +683,19 @@ def fordCircle (x : Rat) : Circ Rat :=
 ```
 
 ```lean
-/-- The circles of Ford at the fractions from 0 to 1 with denominators up to 7. -/
+/-- The circles of Ford at the fractions from 0 to 1 with denominators up to
+7. -/
 @[figure]
 def ford : Picture Rat where
   title := "The circles of Ford"
   view := some ((-1 / 8, -1 / 8), (9 / 8, 1))
   elems :=
-    (fareySequence 7).map (fun x => (fordCircle x).draw |>.tint (.accent (x.den - 1))) ++
+    (fareySequence 7).map (fun x =>
+        (fordCircle x).draw |>.tint (.accent (x.den - 1))) ++
       [ segment at(-1 / 8, 0) at(9 / 8, 0) ] ++
-      [(0, "$0$"), (1 / 3, "$\\frac13$"), (1 / 2, "$\\frac12$"), (2 / 3, "$\\frac23$"),
-        (1, "$1$")].map fun (x, s) => node "" s |>.pos (.pt (x, 0)) .north
+      [(0, "$0$"), (1 / 3, "$\\frac13$"), (1 / 2, "$\\frac12$"),
+        (2 / 3, "$\\frac23$"), (1, "$1$")].map fun (x, s) =>
+          node "" s |>.pos (.pt (x, 0)) .north
 ```
 
 :::figure ConstructionsGuide.ford (alt := "Circles on a horizontal axis at the fractions from 0 to 1. The largest are at 0 and 1, the next one is at 1/2, and then there are smaller ones at 1/3 and 2/3 and at the fractions with larger denominators. Neighbors touch.")
@@ -663,8 +705,8 @@ def ford : Picture Rat where
 reflection principle for a walk that reaches a level.
 
 ```lean
-/-- The reflection principle: a walk that reaches the level 3 and the walk reflected in that level
-after the first visit. -/
+/-- The reflection principle: a walk that reaches the level 3 and the walk
+reflected in that level after the first visit. -/
 @[figure]
 def reflection : Picture Rat where
   title := "The reflection principle"
@@ -678,7 +720,8 @@ def reflection : Picture Rat where
     [ grid (0, -1) (12, 7) (12, 8) |>.faint |>.thin,
       level.draw |>.accent 1,
       polyline (walk.map .pt) |>.thick,
-      polyline (after.map fun p => .pt (level.reflect p)) |>.accent 0 |>.thick |>.dashed,
+      polyline (after.map fun p => .pt (level.reflect p))
+        |>.accent 0 |>.thick |>.dashed,
       dot at(5, 3) |>.accent 1 ]
 ```
 
@@ -689,17 +732,20 @@ A picture over {name}`Float` has no exact points, and you can use the same const
 chords of the next picture touch a cardioid.
 
 ```lean
-/-- The chords from `k` to `2 k` on a circle of 144 points: they touch a cardioid. The points are
-calculated in floating point, since no quadratic field holds them. -/
+/-- The chords from `k` to `2 k` on a circle of 144 points: they touch a
+cardioid. The points are calculated in floating point, since no quadratic
+field holds them. -/
 @[figure]
 def timesTable : Picture Float where
   title := "The table of two on a circle"
   elems :=
     let n : Nat := 144
     let p := fun (k : Nat) =>
-      (Coord.pt ((rotate? ((k : Rat) / n) (0, 0) (-1, 0)).getD (0, 0)) : Coord Float)
+      (Coord.pt ((rotate? ((k : Rat) / n) (0, 0) (-1, 0)).getD (0, 0)) :
+        Coord Float)
     [ circle at(0, 0) at(-1, 0),
-      scope ((List.range n).drop 1 |>.map fun (k : Nat) => segment (p k) (p (2 * k % n)))
+      scope ((List.range n).drop 1 |>.map fun (k : Nat) =>
+          segment (p k) (p (2 * k % n)))
         |>.accent 0 |>.width (2 / 5) ]
 ```
 
@@ -718,8 +764,9 @@ eccentricity. {name}`PILean.Picture.Geo.parabolaPath` and
 {name}`PILean.Picture.Geo.hyperbolaPath` give exact curves.
 
 ```lean
-/-- A parabola with its focus and directrix. For a point `P` of it, the distance to the focus `F`
-and the distance to the directrix are equal, and the tangent bisects the angle. -/
+/-- A parabola with its focus and directrix. For a point `P` of it, the
+distance to the focus `F` and the distance to the directrix are equal, and
+the tangent bisects the angle. -/
 @[figure]
 def conics : Picture Rat where
   title := "A parabola, its focus and its directrix"
@@ -748,8 +795,8 @@ parabola and a hyperbola go to infinity, so they need a box: the curve goes to t
 The next picture shows three conics with the same focus and the same directrix.
 
 ```lean
-/-- An ellipse, a parabola and a hyperbola with one focus and one directrix: the eccentricities are
-1/2, 1 and 2. -/
+/-- An ellipse, a parabola and a hyperbola with one focus and one directrix:
+the eccentricities are 1/2, 1 and 2. -/
 @[figure]
 def eccentricities : Picture Rat where
   title := "Three conics with one focus and one directrix"
@@ -775,8 +822,9 @@ locus. The curve between two of these points is an illustration. The picture tel
 between two points that the curve connects.
 
 ```lean
-/-- The conic through five points, and a locus: the middle of a chord through a fixed point. The two
-curves join exact points, and the picture says that they are illustrations. -/
+/-- The conic through five points, and a locus: the middle of a chord
+through a fixed point. The two curves join exact points, and the picture
+says that they are illustrations. -/
 @[figure]
 def loci : Picture Rat where
   title := "The conic through five points, and a locus"
@@ -808,7 +856,8 @@ value is `none`. Select the number of steps such that the pole is at a step.
 
 ```lean
 example : Elem Rat :=
-  locusPartial (fun t => if t = 0 then none else some (t, 1 / t)) (-2) 2 (n := 16)
+  locusPartial (fun t => if t = 0 then none else some (t, 1 / t)) (-2) 2
+    (n := 16)
 ```
 
 ```lean -show
