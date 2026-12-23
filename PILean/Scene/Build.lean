@@ -264,7 +264,11 @@ moves. -/
 def trailOf (n : String) (p : K × K) (style : StyleDelta := {}) : Trail K :=
   { of := n, point := some p, style }
 
-/-- The trail, with each part gone `d` seconds after it was traced. Manim: `dissipating_time`. -/
+/-- The trail, with each part gone `d` seconds after it was traced. Manim: `dissipating_time`. In a
+web file (`Scene.web`) such a trail is small when its point goes along segments and arcs under a
+linear rate. Under another rate, or where the point is sampled, each of the `steps` parts is
+followed by itself: a few seconds can take a megabyte, and a scene above `WebOptions.trailBytes` is
+refused. -/
 def Trail.fading (tr : Trail K) (d : Rat) : Trail K := { tr with fade := some d }
 
 /-! ### A point under a sequence of turns -/

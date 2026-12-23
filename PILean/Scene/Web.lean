@@ -44,7 +44,8 @@ from few key frames and that is the drawing at all tested times (`fit`):
 * a **trail** is the line that it is at its end, of which a dash shows the part that is traced.
   When its point is followed piece by piece, the last piece is a short line of its own (two such
   lines in turn). A trail that
-  fades has such a line for each of its parts;
+  fades has such a line for each of its parts. A part that ends at a corner of the line stops before
+  the joint there (`Breaks`);
 * a **number** that changes is its glyphs, one shape for each glyph that a place of the text has
   over time, shown in turn.
 
@@ -123,6 +124,9 @@ structure Writer where
   errors : Array (String × Rat) := #[]
   /-- The reason that the scene cannot be followed. -/
   problem : Option String := none
+  /-- The bytes of the outlines of the trails that fade and are sampled
+  (`WebOptions.trailBytes`). -/
+  traced : Nat := 0
 
 /-- The writer as a computation. -/
 abbrev Write := StateM Writer
@@ -1416,6 +1420,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   let shown ← c.inWindow path shown
   if !shown.any id then return #[]
   let o := st.opts
+  if (← get).problem.isSome then return #[]
   -- the opacity, zero where the shape is not drawn
   let ivs := c.ivs
   let mut alpha ← c.track shown 0.004 fun t => do
@@ -1443,11 +1448,23 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
     | _ => false
   let long := max 1 ((Curve.subs l₀.outline).foldl (fun a s => a + s.length) 0)
   -- the length of a long line that is drawn in part must not change by the rounding of its points
-  let decimals := c.decimals + if l₀.part.isSome && long > 2000 then 2 else 0
+  let decimals := c.decimals + if l₀.part.isSome && long > 2000 then 2
+    -- a joint of a trail is a line of about a pixel, whose direction counts
+    else if l₀.fine && long < 100 then 2 else 0
   let data := fun (v : Vec) =>
     let o := withPoints l₀.outline ((pointsOfVec v).extract 0 n)
     pathData (if plain then o else ⟨o.cmds.push (.move ((pointsOf o).getD 0 ⟨0, 0⟩))⟩) decimals
   let (d, dAnims) := c.attribute "d" m.shape data
+  if l₀.traced then
+    let bytes := dAnims.foldl (init := 0) fun n a => match a with
+      | .element _ as _ => as.foldl (fun n (_, v) => n + v.utf8ByteSize) n
+      | _ => n
+    modify fun w => { w with traced := w.traced + bytes }
+    if (← get).traced > o.trailBytes then
+      giveUp s!"{sampledName path owner}: the outlines of the trail, which fades and is sampled, \
+        take more than {o.trailBytes} bytes; a trail with fewer `steps`, a shorter `fade` or no \
+        fade takes less, and `WebOptions.trailBytes` is the limit"
+      return #[]
   let mut attrs := #[d]
   let mut anims := dAnims
   let mut tracks := [alpha, m.shape, m.shift, m.turn]
@@ -1471,7 +1488,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
       anims := anims ++ as ++ bs
     if l₀.part.isSome then
       -- the part of the line, as a dash on a line of the length 1
-      let digits := if long > 5000 then 8 else 6
+      let digits := if long > 5000 || (l₀.fine && long > 100) then 8 else 6
       let part ← c.track visible (c.tol / 2) fun t => do
         return (← leafAt st path t).bind fun l => l.part.map fun (a, b) => #[a * long, b * long]
       tracks := part :: tracks

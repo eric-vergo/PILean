@@ -81,6 +81,11 @@ structure Seen where
   loose : Bool := false
   /-- True if it reaches less than `0.2` pixels into the box of its inset. -/
   touches : Bool := false
+  /-- For a line with flat ends that is made of lines that meet: the corners at which they meet. -/
+  gaps : Array Point := #[]
+  /-- The corners of the line at which a joint is drawn by itself (`jointOf?`), and those at which a
+  dash with flat or square ends or pointed joins ends (`cornersAtEnds`). -/
+  joints : Array Point := #[]
   deriving Inhabited
 
 /-- The channels of a color. -/
@@ -174,6 +179,27 @@ def partOf (o : Outline) (lo hi : Float) : Outline :=
     else Curve.ofSubs #[{ s with closed := false }.cut (max 0 lo * len) (min 1 hi * len)]
   | none => o
 
+/-- The corners inside of the outline (of one line) at which the part between two fractions of its
+length starts or ends, by the measure of a browser: browsers paint the whole joint there.
+They measure straight pieces well and curves to about half a pixel. The values between two key frames
+are read here with six decimals. -/
+def cornersAtEnds (o : Outline) (lo hi : Float) : Array Point := Id.run do
+  let some s := (Curve.subs o)[0]? | return #[]
+  let (a, b) := (lo * s.length, hi * s.length)
+  let room := if s.pieces.all (·.pts.size == 2) then min 0.0015 (0.0000015 * s.length)
+    else 0.5
+  let mut at_ : Float := 0
+  let mut out : Array Point := #[]
+  let mut before : Option Point := none
+  for p in s.pieces do
+    if p.length ≤ 1e-9 then continue
+    if let some u := before then
+      if Curve.dot u (Curve.unit (p.dir 0)) < 0.99 && a < b &&
+          ((a - at_).abs ≤ room || (b - at_).abs ≤ room) then out := out.push p.first
+    before := some (Curve.unit (p.dir 1))
+    at_ := at_ + p.length
+  return out
+
 /-- True if the two outlines have the same commands and points within `tol`. -/
 def sameOutline (tol : Float) (a b : Outline) : Bool :=
   a.cmds.size == b.cmds.size && (a.cmds.zip b.cmds).all fun (c, d) =>
@@ -256,7 +282,11 @@ partial def Page.read (p : Page) (m : Affine) (clips : Array Outline) (out : Arr
         let line := if !part || dash.isEmpty then d
           else partOf d (-offset) (dash.getD 0 1 - offset)
         if line.cmds.isEmpty then out else
+        -- a round end is over the round joint
+        let round := ["stroke-linecap", "stroke-linejoin"].all (attr? as · == some "round")
         addSeen out { outline := line.transform m, width := some width
+                      joints := if !part || round then #[] else
+                        (cornersAtEnds d (-offset) (dash.getD 0 1 - offset)).map m.apply
                       dash := if part then #[] else (dash.push offset).map (· * k)
                       look := p.look as m "stroke", alpha := o, clips
                       ends := ((attr? as "stroke-linecap").getD "butt",
@@ -390,13 +420,34 @@ def goesOn (a b : Seen) : Bool :=
     | some p, some q => !p.closed && !q.closed && (p.last - q.first).norm ≤ 0.03
     | _, _ => false
 
+/-- True if the directions differ by more than a hundredth of a turn. -/
+def sharp (u v : Point) : Bool := Curve.dot u v < 0.998
+
+/-- The corner of the joint `s` of the line `a`: two short segments that meet at an angle at the end
+of a piece of the line, in its looks. -/
+def jointOf? (a s : Seen) : Option Point :=
+  match ((Curve.subs s.outline)[0]?.map (·.pieces)).getD #[] with
+  | #[p, q] =>
+    let ends := (Curve.subs a.outline).flatMap fun l => l.pieces.flatMap fun b => #[b.first, b.last]
+    if a.width == s.width && a.ends == s.ends && p.length + q.length ≤ s.width.getD 0 &&
+        (a.alpha * a.around - s.alpha * s.around).abs ≤ 0.002 &&
+        sharp (Curve.unit (p.dir 1)) (Curve.unit (q.dir 0)) &&
+        ends.any fun e => (e - p.last).norm ≤ 0.03 then some p.last else none
+  | _ => none
+
 /-- The line of `a` and `b`, of which the second goes on from the first. -/
 def joined (a b : Seen) : Seen :=
   -- a move after the last piece of a line draws nothing
   let own := match a.outline.cmds.back? with
     | some (.move _) => a.outline.cmds.pop
     | _ => a.outline.cmds
-  { a with outline := ⟨own ++ b.outline.cmds.filter fun
+  let gap := match (Curve.subs a.outline).back?.bind (·.pieces.back?),
+      (Curve.subs b.outline)[0]?.bind (·.pieces[0]?) with
+    | some p, some q => if a.ends.1 == "butt" &&
+        sharp (Curve.unit (p.dir 1)) (Curve.unit (q.dir 0)) then #[p.last] else #[]
+    | _, _ => #[]
+  { a with gaps := a.gaps ++ gap ++ b.gaps, joints := a.joints ++ b.joints
+           outline := ⟨own ++ b.outline.cmds.filter fun
       | .move _ => false
       | _ => true⟩
            alpha := a.alpha * a.around, around := 1, loose := true }
@@ -455,7 +506,10 @@ def settled (windows : List Box) (seen : Array Seen) (arcs : Bool := false) :
       | _, _ => #[if arcs then { s with room := arcRoom s.outline } else s]
     for s in parts do
       match out.back? with
-      | some b => out := if goesOn b s then out.pop.push (joined b s) else out.push s
+      | some b => out := match jointOf? b s with
+        | some p => out.pop.push { b with
+            joints := b.joints.push p, alpha := b.alpha * b.around, around := 1, loose := true }
+        | none => if goesOn b s then out.pop.push (joined b s) else out.push s
       | none => out := out.push s
   return out
 
@@ -490,8 +544,15 @@ def near (tol : Float) (a b : Array Float) : Bool :=
 /-- What differs between a shape of the file and a shape of the picture. -/
 def shapeDifference? (a b : Seen) : Option String :=
   let width := fun (s : Seen) => s.width.getD (-1)
+  let near_ := fun (p q : Point) => (p - q).norm ≤ 0.05
+  -- the corners inside of the line in the picture
+  let corners := (Curve.subs b.outline).flatMap fun l => (l.pieces.extract 1 l.pieces.size).map
+    (·.first)
   let e := outlineError a.outline b.outline
   if a.width.isSome != b.width.isSome then some "a fill and a line"
+  else if a.gaps.any fun p => !a.joints.any (near_ p) then some "a corner has no joint"
+  else if a.joints.any fun p => !corners.any (near_ p) then
+    some "a joint is drawn, or a dash ends, at a corner that is not inside of the line"
   else if e == 1000 then
     some s!"a shape of {a.outline.cmds.size} commands, not of {b.outline.cmds.size}"
   else if e > 0.05 + max a.room b.room then some s!"a point is {e} pixels away"
@@ -1107,8 +1168,8 @@ def caught (s : Scene Rat) (f : Node → Option Node) : Bool :=
 /-! ### The checks -/
 
 /-- True if the file is refused with a reason that has the text. -/
-def refused (s : Scene Rat) (reason : String) : Bool :=
-  match s.web with
+def refused (s : Scene Rat) (reason : String) (opts : WebOptions := {}) : Bool :=
+  match s.web opts with
   | .error e => (e.splitOn reason).length > 1
   | .ok _ => false
 

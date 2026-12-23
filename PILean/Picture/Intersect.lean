@@ -31,7 +31,7 @@ namespace PILean.Picture.Intersect
 open PILean Curve
 
 /-- The least size of the cross product of two directions that are not parallel. A constant by itself:
-the literal is a quotient by `10 ^ 300`, which is worked out one time and not at each use. -/
+the literal is a quotient by a large power of ten, which is worked out one time and not at each use. -/
 def parallelTol : Float := 1e-300
 
 /-- How much wider than a piece its box is in `meets`: more than `endSlack` of any piece of a

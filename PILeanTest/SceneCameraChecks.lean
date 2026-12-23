@@ -55,6 +55,8 @@ For each change, the checks of this module (for `R04` to `R06` and `P33`, those 
 * T10 Prepared.trace: a part of a path is not shifted with the point: checks
 * T11 Prepared.stretch: the center of an arc is not carried by the scopes: checks
 * T12 stirring: the clips of the scopes around do not move the point: checks
+* T13 Prepared.jumpsAt: a clip along a path does not lift the pen: checks
+* T14 Prepared.jumpsAt: every clip along a path lifts the pen: checks
 * N01 shownDigits: a half is rounded down: the proofs in `PILean.Scene.Number`
 * N02 decimalText: the zeros after the point are dropped: checks
 * N03 decimalText: a zero has a sign: checks
@@ -455,6 +457,24 @@ def trailChecks : Array (String × Bool) :=
       let s := onDot [slide "d" (1, 0), slide "d" (0, 3) |>.during 0, slide "d" (1, 0)]
       trailSegs s 2 "d-trail" ==
         ([.move (.pt (1, 0)), .line (.pt (2, 0)), .move (.pt (2, 3)), .line (.pt (3, 3))], false)),
+    ("trail: a clip that puts its object on a path at another place starts the trail again there, \
+        alone and with a turn, and one that goes on from its place does not",
+      let onRoad (first : List (Clip Rat)) : Scene Rat :=
+        { stage := [polyline [at(-6, -3), at(-6, 3), at(-2, 3)] |>.named "road",
+            scope [dot at(3, 0) |>.named "p"] |>.named "m"]
+          trails := [trail "m.p"]
+          play := [slide "m" (0, 1), together ([along "m" "road"] ++ first)] }
+      let turning := onRoad [turnAbout "m.p" (0, 0) (-1 / 3)]
+      let jumps (ss : List (Seg (Coord Rat))) := (ss.filter (· matches .move _)).length
+      jumps (trailSegs turning (3 / 2) "m-p-trail").1 == 2 &&
+        trailSegs (onRoad []) 1 "m-p-trail" == trailSegs turning 1 "m-p-trail" &&
+        (let s : Scene Rat :=
+          { stage := [polyline [at(1, 0), at(5, 0)] |>.named "road", scope [dot at(1, 0)
+              |>.named "d"] |>.named "g"]
+            trails := [trail "g.d"]
+            play := [together [alongPart "g.d" "road" 0 (1 / 2), slide "g" (0, 1)],
+              together [alongPart "g.d" "road" (1 / 2) 1, slide "g" (0, 1)]] }
+        jumps (trailSegs s 2 "g-d-trail").1 == 1)),
     ("trail: a trail starts and ends at its times, and stays when nothing moves its point",
       let s : Scene Rat :=
         { onDot [slide "d" (4, 0) |>.rate .linear, wait, slide "d" (0, 4)] with

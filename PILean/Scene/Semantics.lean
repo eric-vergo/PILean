@@ -1863,6 +1863,20 @@ def Prepared.trailPoint (p : Prepared K) (w : Watch K) (point : Option (K × K))
       (.anchor name .center, { s with coords := e :: s.coords })
     else (.pt x, { s with loose := true })
 
+/-- True if a clip of `cues` that starts at the time `t` puts the point `point` of the object of the
+watch `w` on a path at another place than the one it has just before `t`. -/
+def Prepared.jumpsAt (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cues : List (Cue K))
+    (t : Rat) : Bool :=
+  (cues.any fun c => c.start == t && match c.clip with
+    | .act _ (.along ..) _ _ => true
+    | _ => false) &&
+  match (p.before t).spotAt (w.before t) point t, p.spotAt w point t with
+  | some x, some y =>
+    if x.near || y.near then
+      decide (1 / 10 ^ 12 < Near.dist (Near.ratPoint x.point) (Near.ratPoint y.point))
+    else !(keq x.point.1 y.point.1 && keq x.point.2 y.point.2)
+  | _, _ => false
+
 /-- The trail of the point `point` of the object of the watch `w` from the time `a` to the time
 `b`, with `samples` places a second where it is sampled: the elements, and whether a part is
 sampled. `pre` begins the names of its coordinates. -/
@@ -1912,9 +1926,10 @@ def Prepared.trace (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cue
     let (s, _) := next acc b (q.legAt (w.before b) (q.valueFn b) b) (ending b)
     { s with loose := true }
   let out := spans.foldl (fun s (a, b) =>
-    -- a clip without a duration can move the point from one place to another
-    let s : Tracing K := if cues.any fun c => c.start == a && c.stop == a then
-      { s with down := false } else s
+    -- a clip without a duration can move the point from one place to another, and so can the start
+    -- of a clip along a path
+    let s : Tracing K := if s.down && ((cues.any fun c => c.start == a && c.stop == a) ||
+        p.jumpsAt w point cues a) then { s with down := false } else s
     let start (s : Tracing K) := start a s
     match p.stretch w point cues a b with
     | .still => s
@@ -1947,6 +1962,14 @@ def Prepared.trace (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cue
     | .sampled => sampled a b s) ({} : Tracing K)
   (out.coords.reverse ++ (out.lines ++ out.paths).reverse, out.loose)
 
+/-- The style of the line of the trail. When the style names no join, the joins are round: the end
+of the line then goes around a corner without a point that comes at one moment. When it names no cap
+and the trail does not fade, the ends are round, which closes the joint of two parts that meet. -/
+def Trail.line {K : Type} (tr : Trail K) : StyleDelta :=
+  { tr.style with
+    cap := if tr.fade.isNone then some (tr.style.cap.getD .round) else tr.style.cap
+    join := some (tr.style.join.getD .round) }
+
 /-- The trail at the time `t`, as a scope with its name: what the point has traced up to `t`, or,
 for a trail that fades, what it has traced in the last `fade` seconds, in parts of equal times, the
 oldest first, each at the opacity of its middle. `cues` are the cues that can move the point. -/
@@ -1972,10 +1995,7 @@ def Prepared.trailAt (p : Prepared K) (tr : Trail K) (cues : List (Cue K)) (t : 
           else
             (acc.1 ++ [.scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) } es],
               acc.2 || loose)) (([], false) : List (Elem K) × Bool)
-  -- round ends close the joint of two parts that meet
-  let style : StyleDelta := if tr.fade.isNone && tr.style.cap.isNone then
-    { tr.style with cap := some .round } else tr.style
-  .scope { name := tr.name, style,
+  .scope { name := tr.name, style := tr.line
            illustration := if body.2 then some trailWhy else none } body.1
 
 omit [Scalar K] in

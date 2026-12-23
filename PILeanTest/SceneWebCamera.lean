@@ -17,6 +17,9 @@ with their pictures by `PILeanTest.SceneWeb`, and changes of these files must be
 it is 25 times as near as the page, then follows the tip while the circles grow.
 * `walkAtAWall`: a walk in two panels with its trail and a counter, and an inset 25 times as near.
 * `magnifier`, `trailKinds`, `counters`, `pinnedNotes`: what those do not have.
+* `jumpToAPath`: trails, one that fades and one that stays, of a dot that jumps to a path as it
+  turns.
+* `cornersThatFade`, `sharpCorners`: trails that rest at corners, with straight and curved pieces.
 * `films`: the scenes by name.
 * `checks`: the checks, by name; `defects`: changes that must be reported.
 -/
@@ -175,10 +178,55 @@ def pinnedNotes : Scene Rat where
     [ cameraTo (1, 1) 2, together [slide "mark" (0, 1), slide "world" (0, 1 / 4)],
       together [cameraTo (0, 0) 6, fade "note" (1 / 2)] ]
 
+/-- A dot in a scope is put on a path as it starts to turn. Neither of its trails has a line from
+the place where it was. -/
+def jumpToAPath : Scene Rat where
+  title := "A dot jumps to a path"
+  stage :=
+    [ polyline [at(-6, -3), at(-6, 3), at(-2, 3)] |>.faint |>.named "road",
+      scope [dot at(3, 0) |>.accent 1 |>.named "p"] |>.named "m" ]
+  trails :=
+    [ { trail "m.p" { stroke := some (.accent 1), width := some 3 } with name := "stays" },
+      { trail "m.p" { stroke := some (.accent 0), width := some 5 } with
+          name := "fades", fade := some (1 / 2), steps := 3, samples := 10 } ]
+  play :=
+    [ slide "m" (0, 1), wait (1 / 4),
+      together [turnAbout "m.p" (0, 0) (-1 / 3), along "m" "road"], wait (1 / 4) ]
+
+/-- Trails that fade: of a dot that rests at corners between segments, and of one that goes by turns
+and slides. -/
+def cornersThatFade : Scene Rat where
+  title := "Corners of trails that fade"
+  stage := [dot at(-3, -2) |>.accent 1 |>.named "p", dot at(1, 2) |>.accent 0 |>.named "q"]
+  trails :=
+    [ { trail "p" { stroke := some (.accent 1), width := some 4, join := some .miter } with
+          fade := some 2, steps := 4 },
+      { trail "q" { stroke := some (.accent 0), width := some 6 } with
+          fade := some 1, steps := 3 } ]
+  play :=
+    [ together [slide "p" (3, 0) |>.rate .linear, turnAbout "q" (2, 2) (3 / 8) |>.rate .linear],
+      wait (1 / 2),
+      together [slide "p" (-2, 2) |>.rate .linear, slide "q" (-3 / 2, 1 / 4) |>.rate .linear],
+      slide "q" (4, 1) |>.rate .linear, wait 1 ]
+
+/-- Trails with pointed joins that stay: the tip rests at each corner. -/
+def sharpCorners : Scene Rat where
+  title := "Sharp corners of trails"
+  stage := [dot at(-5, -3) |>.accent 1 |>.named "p", dot at(1, 2) |>.accent 0 |>.named "q"]
+  trails :=
+    [ trail "p" { stroke := some (.accent 1), width := some 8, join := some .miter },
+      trail "q" { stroke := some (.accent 0), width := some 8, join := some .miter,
+                  cap := some .butt } ]
+  play :=
+    [ together [slide "p" (0, 5), turnAbout "q" (2, 2) (3 / 8)], wait (1 / 2),
+      together [slide "p" (2, -5), slide "q" (-3 / 2, -1)], wait (1 / 2), slide "p" (3, 5) ]
+
 /-- The two scenes of the films, and the rest. -/
 def films : List (String × Scene Rat) :=
   [("tipAndLine", tipAndLine), ("walkAtAWall", walkAtAWall), ("magnifier", magnifier),
-    ("trailKinds", trailKinds), ("counters", counters), ("pinnedNotes", pinnedNotes)]
+    ("trailKinds", trailKinds), ("counters", counters), ("pinnedNotes", pinnedNotes),
+    ("jumpToAPath", jumpToAPath), ("cornersThatFade", cornersThatFade),
+    ("sharpCorners", sharpCorners)]
 
 /-! ### Planted defects -/
 
@@ -231,6 +279,29 @@ def defects : List (String × Scene Rat × (Node → Option Node)) :=
       fun as => withAttr as "values" fun v => numbersIn v fun a => a.map fun _ => 0),
     ("a trail that does not fade", fadingTrail, onAnimation "stroke-dasharray" none fun as =>
       withAttr as "values" fun v => ";".intercalate ((v.splitOn ";").map fun _ => "1 2")),
+    ("a dash that ends at a corner", cornersThatFade, some ∘ mapNode fun
+      -- longer by the two thousandths of a pixel by which the dash stops before the corner
+      | .element "animate" as cs => .element "animate" (if attr? as "attributeName" ==
+          some "stroke-dasharray" then withAttr as "values" fun v => ";".intercalate <|
+            (v.splitOn ";").map fun e => match Smil.numbers e with
+              | #[x, y] => s!"{fmtNum (if 0 < x && x < 1 then x + 0.00000381 else x) 8} {y}"
+              | _ => e else as) cs
+      | t => t),
+    ("a corner without its joint", cornersThatFade, some ∘ mapNode fun
+      | .element "path" as cs =>
+        let o := Raster.parsePathData ((attr? as "d").getD "")
+        let short := (Curve.lengths o).foldl (· + ·) 0 < 2
+        if short && (attr? as "pathLength").isSome then .element "g" #[] #[]
+        else .element "path" as cs
+      | t => t),
+    ("a joint that is always shown", cornersThatFade, some ∘ mapNode fun
+      | .element "path" as cs =>
+        let o := Raster.parsePathData ((attr? as "d").getD "")
+        let short := (Curve.lengths o).foldl (· + ·) 0 < 2
+        if short && (attr? as "pathLength").isSome then
+          .element "path" (as.filter (·.1 != "opacity")) #[]
+        else .element "path" as cs
+      | t => t),
     ("a digit that stays", counters, mapFirst fun
       | .element "animate" as cs =>
         if attr? as "calcMode" == some "discrete" && attr? as "attributeName" == some "opacity" then
@@ -275,7 +346,9 @@ def checks (_ : Unit) : Array (String × Bool) :=
   let planted := defects.map fun (n, s, f) =>
     (s!"scene file: {n} is reported", Task.spawn fun _ => caught s f)
   ((files ++ planted).map fun (n, t) => (n, t.get)).toArray ++
-  #[("scene file: stills have the insets, the trails and what is fixed to the page",
+  #[("scene file: a trail that fades and takes more than its bytes is refused",
+      refused jumpToAPath "the outlines of the trail" { trailBytes := 1000 }),
+    ("scene file: stills have the insets, the trails and what is fixed to the page",
       written.all fun (_, s, file) => match file.get with
         | .ok w => stillShows w.poster (s.at w.posterTime) (windowsOf s) &&
             w.pauses.all fun p => stillShows p.still (s.at p.time) (windowsOf s)

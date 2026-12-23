@@ -379,14 +379,20 @@ frame to frame.
 A trail with a sampled part is declared an illustration (`trailWhy`); each sampled place is exact
 when the field holds it, and else a coordinate under the same moves as the object, which the
 renderer places as it places the object, or a rational point near it when the place needs that of
-another element. The names of these coordinates are names that the scene does not have. A move with
-no duration starts a new part at the new place. A trail is drawn before the element of the stage
-that holds its object, so the object is on its end, and a clip can fade or paint it by its name.
+another element. The names of these coordinates are names that the scene does not have. A trail has
+no line where its point jumps: a move with no duration starts a new part at the new place, and so
+does a clip along a path that puts the point at another place than the one it has just before the
+clip, whether the parts around it are sampled or not. A trail is drawn before the element of the
+stage that holds its object, so the object is on its end, and a clip can fade or paint it by its
+name.
 
-The ends of a trail are round when its style names no cap, so parts that meet have no gap.
+The ends of a trail are round when its style names no cap, so parts that meet have no gap. Its joins
+are round when its style names none (`Trail.line`): with a pointed join, the whole point of a corner
+would come at the moment at which the trail leaves the corner.
 
 `(trail n).fading d` keeps the last `d` seconds: the trail is drawn in `steps` parts of equal times
-(12), each of one opacity, so the fade goes in steps.
+(12), each of one opacity, so the fade goes in steps. The parts have flat ends, unless the style
+names a cap, since round ends would lie over each other.
 
 **A point under a sequence of turns.** `turnsAbout n turns` is the clip that makes the turns, each a
 center and a turn; `turnsPath p turns` is the path that the point `p` traces, an arc for each turn,
@@ -630,9 +636,11 @@ coordinates that do not move with its camera (`Pane` in `Scene/Drawn.lean`).
 |---|---|---|
 | at rest | a still copy | a still copy, scaled |
 | moves at one height | a translation | a translation in a scaling |
-| changes its height | the outlines change, sampled, since the zoom is one over the height; widths, dots and texts do not grow | a scaling, sampled, and a translation |
+| changes its height | the outlines change, sampled, since the zoom is one over the height; widths, dots and texts do not grow | a scaling and a translation, exact for `cameraTo` and `zoom`; sampled when the camera follows or several moves run together |
 
-What is sampled in an inset whose camera moves is listed as `(NAME camera)`. The copy has the shapes
+What is sampled in an inset whose camera moves is listed as `(NAME camera)`. The border of its
+region in the main view is an outline that is sampled while that camera moves; it is listed under
+the name of the inset. The copy has the shapes
 that come into the box and no others. It repeats their outlines: a file has no element that draws
 another one again, because the check of the files (`PILean.Svg.Inert`) does not accept `use`.
 
@@ -640,11 +648,30 @@ another one again, because the check of the files (`PILean.Svg.Inert`) does not 
 follows the length traced so far (`TrailPlan`). Where the parts of the trail are segments and arcs of
 one clip, the length runs with the rate of the clip and nothing is sampled. Where the trail goes
 through samples, the pieces come at the times of the samples, and when the point leaves the straight
-pieces by more than a fiftieth of a pixel the last piece is a line of its own, two lines in turn. A trail that fades has
-one such line for each of its parts, with a dash that has two ends; when it goes through samples, the
-parts are outlines that change. A trail with a dash pattern, tips or a decoration, and one that a clip
-changes in more than its color, its opacity and its layer, is written as any other element: its
-outline changes, and it is in the list of what is sampled.
+pieces by more than a fiftieth of a pixel the last piece is a line of its own, two lines in turn. A
+trail that fades has one such line for each of its parts, with a dash that has two ends; when it goes
+through samples, the parts are outlines that change.
+
+A trail that fades is exact only under a linear rate: the times between which a part was traced are
+not where the clip starts and ends, and the length between them does not run with a piece of another
+rate. With the rate that clips have by default (`smooth`) it is sampled and listed, and its file is
+about ten times as large. A trail that fades and goes through samples is larger still, since each of
+its parts is an outline that changes at every key frame, once more in each inset: a point under two
+moves for two seconds, with 12 parts, takes about a megabyte. `WebOptions.trailBytes` (2 000 000) is
+the most that these outlines may take. A scene that passes it is refused with a message that names
+the trail; fewer `steps`, a shorter `fade` or a linear rate make it smaller.
+
+A browser paints the whole joint of a corner when a dash ends at it or a hair after it (`Breaks`).
+So a part of a trail that ends at a corner is written in one of three ways. When the ends and the
+joins are round, the joint is under the round end. On a line of straight pieces the dash stops up to
+a five-hundredth of a pixel before the corner. Browsers measure curves less well, so a line with a
+curve and a corner is cut into the stretches between its corners, each with its own dash, and each
+corner has a joint, a line of a pixel that is shown while the corner is inside of the part.
+
+A trail with a dash pattern, tips or a decoration, one with pointed joins whose point is followed
+piece by piece, one with round or square ends and pointed joins on a line with curves and corners,
+and one that a clip changes in more than its color, its opacity and its layer, is written as any
+other element: its outline changes, and it is in the list of what is sampled.
 
 **Numbers.** The times at which a text changes are found from the texts alone, 1/64 second apart and
 then by halving (`numberCuts`), at most 5000 of them.

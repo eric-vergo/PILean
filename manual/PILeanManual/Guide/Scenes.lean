@@ -418,7 +418,11 @@ The times of the pictures are exact:
 * An inset is a second view in the file, with its own animated camera. The shapes that it shows are
   written a second time, without those that its region never meets.
 * A trail is one line of which a growing part is drawn. A trail that fades is one such line for each
-  of its steps.
+  of its steps. It is small when its point goes along segments and arcs under a linear rate
+  (`.rate .linear`). Under another rate, or with moves that overlap, each step is followed by
+  itself, and a few seconds can take a megabyte. Above the limit
+  {name}`PILean.Scene.WebOptions.trailBytes` there is no file. Fewer `steps` or a shorter time make
+  it smaller.
 * A number that changes shows its glyphs in turn. The number of glyphs that a file holds grows with
   the number of different texts, so show fewer decimals when a value runs fast.
 * A mark that is fixed to the page stays outside of the camera.

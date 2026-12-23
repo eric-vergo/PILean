@@ -158,6 +158,8 @@ def rendererSources : Array (String × String) :=
     ("PILean.Scene.Basic", include_str "../Scene/Basic.lean"),
     ("PILean.Scene.Clip", include_str "../Scene/Clip.lean"),
     ("PILean.Scene.Drawn", include_str "../Scene/Drawn.lean"),
+    ("PILean.Scene.Effect", include_str "../Scene/Effect.lean"),
+    ("PILean.Scene.Near", include_str "../Scene/Near.lean"),
     ("PILean.Scene.Rate", include_str "../Scene/Rate.lean"),
     ("PILean.Scene.Semantics", include_str "../Scene/Semantics.lean"),
     ("PILean.Scene.Track", include_str "../Scene/Track.lean"),
