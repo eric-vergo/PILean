@@ -595,7 +595,9 @@ partial def switches (acc : Array Float := #[]) : Node → Array Float
     cs.foldl (init := acc ++ own) fun acc c => switches acc c
 
 /-- Times a thousandth of a second before and after up to 12 of the switches of the file, evenly
-spread over all of them, with the times of the scene (`comparedAt`). -/
+spread over all of them, with the times of the scene (`comparedAt`). Next to a boundary, nearer than
+the time for which the file holds the picture there (`startRest`), the file is not that of the
+scene: `fileTimes` has the times just outside. -/
 def switchTimes (s : Scene Rat) (cycle : Rat) (root : Node) : List Rat :=
   let ts := (((switches #[] root).map fun x =>
     ((x * 1e8).round.toUInt64.toNat : Rat) / 100000000 * cycle).qsort (· < ·)).toList.eraseReps
@@ -603,7 +605,8 @@ def switchTimes (s : Scene Rat) (cycle : Rat) (root : Node) : List Rat :=
   let n := min 12 ts.size
   ((List.range n).flatMap fun i =>
     let t := ts.getD (i * ts.size / n) 0
-    [t - 1 / 1000, t + 1 / 1000]).map (comparedAt s)
+    [t - 1 / 1000, t + 1 / 1000].filter fun x => s.boundaries.all fun b =>
+      startRest cycle ≤ x - b || startRest cycle ≤ b - x).map (comparedAt s)
 
 /-- True if the file has an animation of a single value, which WebKit does not apply. -/
 partial def hasLoneValue : Node → Bool
