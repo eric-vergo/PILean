@@ -238,11 +238,15 @@ def defects : List (String × Scene Rat × (Node → Option Node)) :=
             ";".intercalate ((v.splitOn ";").map fun _ => "1")) cs)
         else none
       | _ => none),
-    ("a digit that changes late", counters, onAnimation "opacity" none fun as =>
-      withAttr as "keyTimes" fun v => ";".intercalate ((v.splitOn ";").map fun x =>
-        match (Smil.numbers x)[0]? with
-        | some y => if 0 < y && y < 0.99 then fmtNum (y + 0.004) 8 else x
-        | none => x)),
+    ("digits that change 0.02 seconds late", counters, some ∘ mapNode fun
+      | .element n as cs =>
+        if attr? as "calcMode" == some "discrete" && attr? as "attributeName" == some "opacity" then
+          .element n (withAttr as "keyTimes" fun v => ";".intercalate ((v.splitOn ";").map fun x =>
+            match (Smil.numbers x)[0]? with
+            | some y => if 0 < y && y < 0.99 then fmtNum (y + 0.004) 8 else x
+            | none => x)) cs
+        else .element n as cs
+      | t => t),
     ("a note that moves with the camera", pinnedNotes, mapFirst fun
       | .element n as cs =>
         -- what is fixed to the page goes into the group of the camera before it
