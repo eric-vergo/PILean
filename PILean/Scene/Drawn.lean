@@ -446,8 +446,9 @@ structure PanePlan where
 /-- The part of a line of a trail that is drawn at a time. -/
 inductive Grown where
   /-- The part between two fractions of the length and, for a trail that is followed piece by piece,
-  the segment from the end of that part to the point, in the pixels of the file. -/
-  | part (lo hi : Float) (live : Option (Point × Point))
+  the number of the segment from the end of that part to the point, and its ends in the pixels of the
+  file. -/
+  | part (lo hi : Float) (live : Option (Nat × Point × Point))
   /-- An outline of its own, with as many commands at every time, in the pixels of the file. -/
   | drawn (o : Outline)
   deriving Inhabited
@@ -473,6 +474,9 @@ structure TrailPlan (K : Type) where
   most : Nat := 0
   /-- The times at which the trail can change its course. -/
   cuts : List Rat := []
+  /-- The times at which the point starts a new segment of a trail that is followed piece by piece and
+  does not fade. Nothing else changes its course there. -/
+  turns : List Rat := []
   /-- For a trail that fades, how much later its parts do what the point does. -/
   delays : List Rat := []
 
@@ -750,13 +754,13 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
         | some q => offChord x y q * zoom > 1 / 50
         | none => true
     | _, _ => true
-  let events := tr.start :: last :: knots ++ if live then grid else []
+  let events := tr.start :: last :: knots
   match tr.fade with
   | none =>
     -- the last piece by itself meets the others in a round joint
     guard (!live || tr.style.cap.getD .round == .round)
     return { name := tr.name, elem := p.trailAt tr cues p.dur, linesAt, whole, live
-             cuts := events }
+             cuts := events, turns := if live then grid else [] }
   | some d =>
     let n := max tr.steps 1
     let old := fun (k : Nat) => d * (k : Rat) / (n : Rat)
@@ -765,6 +769,7 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
       .scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) }
         ((p.trace w tr.point cues tr.samples s!"p{i}_" tr.start (movedUntil cues last)).1.map
           drawn)
+    let events := if live then events ++ grid else events
     let delays := (List.range (n + 1)).map old
     -- the pieces that the point has traced at each event: those of a part are at most as many as
     -- come between two events that are a part or a little more apart
@@ -864,7 +869,8 @@ def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grow
         let (lo, hi) := partIn whole s
         match (if plan.live && n + 1 == now.size && lo == 0 then s.pieces.back? else none) with
         | some b =>
-          if b.pts.size == 2 then .part 0 ((s.length - b.length) / len) (some (b.first, b.last))
+          if b.pts.size == 2 then .part 0 ((s.length - b.length) / len) 
+            (some (s.pieces.size, b.first, b.last))
           else .part 0 (hi / len) none
         | none => .part (lo / len) (hi / len) none
   | some windows =>
@@ -909,10 +915,12 @@ def grownItem (live : Bool) (m : Affine) (g : Grown) : Item → Item
       let shown := fun (a : Float) => if lo < hi then a else 0
       if !live then .leaf key { l with part := some (lo, hi), alpha := shown l.alpha }
       else
-        let (a, b) := tail.getD (⟨0, 0⟩, ⟨0, 0⟩)
+        -- a segment and the one after it are two shapes, so that the end of one is not joined with the
+        -- start of the other
+        let (i, a, b) := tail.getD (0, ⟨0, 0⟩, ⟨0, 0⟩)
         .knot (key ++ "+") { opacity := l.alpha }
           #[.leaf key { l with part := some (lo, hi), alpha := shown 1 },
-            .leaf (key ++ "live") { l with
+            .leaf s!"{key}live{i % 2}" { l with
               outline := Outline.polyline #[m.apply a, m.apply b]
               alpha := if tail.isSome then 1 else 0 }]
   | i => i

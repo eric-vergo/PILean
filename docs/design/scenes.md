@@ -549,7 +549,7 @@ another one again, because the check of the files (`PILean.Svg.Inert`) does not 
 follows the length traced so far (`TrailPlan`). Where the parts of the trail are segments and arcs of
 one clip, the length runs with the rate of the clip and nothing is sampled. Where the trail goes
 through samples, the pieces come at the times of the samples, and when the point leaves the straight
-pieces by more than a fiftieth of a pixel the last piece is a line of its own. A trail that fades has
+pieces by more than a fiftieth of a pixel the last piece is a line of its own, two lines in turn. A trail that fades has
 one such line for each of its parts, with a dash that has two ends; when it goes through samples, the
 parts are outlines that change. A trail with a dash pattern, tips or a decoration, and one that a clip
 changes in more than its color, its opacity and its layer, is written as any other element: its
