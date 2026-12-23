@@ -20,9 +20,9 @@ stylesheet.
   (`FilmStep`: name, time, start, caption, still) and its poster. Every animation of the picture
   runs on one clock, the clock of its `svg` element, and lasts `duration`. All times are exact. A
   film loops, its animations repeating, or is played once (`Film.loops`): its animations then
-  freeze on the last picture, where the player stops until the reader asks for more. `Film.ofMotion`
-  is the film of a motion of plane figures, `Film.ofWeb` that of a scene. `FilmStep.ofPauses` makes
-  the steps of a film that has pause points only.
+  freeze on the last picture, where the player stops until the reader asks for more.
+  `Film.ofMotion` is the film of a motion of plane figures, `Film.ofWeb` that of a scene.
+  `FilmStep.ofPauses` makes the steps of a film that has pause points only.
 * **Captions.** A caption is text; what is between dollar signs in it is a formula, typeset as the
   document typesets its mathematics (`PILeanVersoManual.Formula`). `FilmStep.captionHtml` is a
   caption on the page, `FilmStep.captionWords` the same as words, which the status region has.
@@ -126,8 +126,8 @@ partial def animations : Svg.Node → Array (Array (String × String))
       else #[]) ++ kids.flatMap animations
 
 /-- What keeps the animations of a picture from being those of one film, if anything: every one
-starts with the clock and lasts `duration` seconds (as `Anim.Smil.durText` writes it), and either all
-repeat without end (`loops`), or all are played once and freeze. -/
+starts with the clock and lasts `duration` seconds (as `Anim.Smil.durText` writes it), and either
+all repeat without end (`loops`), or all are played once and freeze. -/
 def clockProblem? (nodes : Array Svg.Node) (duration : Rat) (loops : Bool) : Option String :=
   (nodes.flatMap animations).findSome? fun attrs =>
     let get := fun (k : String) => ((attrs.find? (·.1 == k)).map (·.2)).getD ""
@@ -172,9 +172,9 @@ def Film.problem? (f : Film) : Option String := Id.run do
 same timeline). Its steps are the keys that are stills. The moment of a step is the middle of the
 part of its key's rest in which the key is shown still, after the rest's fades
 (`Timeline.restTime`). The formulas of a caption are those between dollar signs, unless one is not
-closed: the caption is then text as it stands. A step begins when the rest on the still before it ends, so that its caption
-is shown while the picture moves to its key. The scrub bar leaves out the fades of the seam: at
-the ends of the cycle they show an empty picture. -/
+closed: the caption is then text as it stands. A step begins when the rest on the still before it
+ends, so that its caption is shown while the picture moves to its key. The scrub bar leaves out the
+fades of the seam: at the ends of the cycle they show an empty picture. -/
 def Film.ofMotion (main : MotionData) (narrow : Option MotionData := none) : Film := Id.run do
   let sum := fun (ds : Array Rat) => ds.foldl (· + ·) 0
   let cycle := main.summary.cycle

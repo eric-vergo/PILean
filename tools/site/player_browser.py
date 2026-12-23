@@ -65,6 +65,7 @@ import base64
 import json
 import math
 import os
+import itertools
 import re
 import sys
 
@@ -741,6 +742,30 @@ def formula_checks(c, page, films, label, browser, url, base, helpers):
                 bad.append(str(box))
     c.check(f"{label}: without scripts a formula under a still is drawn, or shown as words",
             not bad, str(bad[:3]))
+    ctx.close()
+    if any(x["kind"] != "site" for x in found):
+        hostile_formula_checks(c, browser, base, url, label, helpers)
+
+
+def hostile_formula_checks(c, browser, base, url, label, helpers):
+    """The page with the formulas that its own typesetter sets replaced in turn by a link to a script,
+    markup in text, and markup in a command that no typesetter knows."""
+    ctx, page = helpers["new_page"](browser, viewport={"width": 1100, "height": 900})
+    alerts, turn = [], itertools.count()
+    page.on("dialog", lambda d: (alerts.append(d.message), d.dismiss()))
+    hostile = ["\\href{javascript:alert(5)}{x}", "\\text{&lt;img src=x onerror=alert(6)&gt;}",
+               "\\nosuch{&lt;img src=x onerror=alert(7)&gt;}"]
+
+    def rewrite(route):
+        r = route.fetch()
+        route.fulfill(response=r, body=re.sub(
+            r'(<span class="pilean-formula"><code [^>]*>)[^<]*',
+            lambda m: m.group(1) + hostile[next(turn) % 3], r.text()))
+    page.route(lambda u: u == base + url, rewrite)
+    helpers["goto"](page, base + url)
+    active = page.evaluate(ACTIVE)
+    c.check(f"{label}: a formula with a script address or markup does nothing", next(turn) > 2 and
+            not active and not alerts, f"{active[:3]} {alerts}")
     ctx.close()
 
 
