@@ -19,6 +19,10 @@ A page that is not a Verso document shows a scene with the same player and the s
 As in a Verso page, the stills with their captions are what a reader sees in print and with reduced
 motion where scripts do not run, and they are below the moving picture where scripts are off.
 
+Such a page needs a text for a reader who cannot see the scene: its description or its title.
+`pageScene` refuses a scene that has neither, and a caption whose formulas cannot be set, before it
+computes the film, which takes much longer than all the rest.
+
 A plain page has no typesetter of formulas: LeAnTeX sets those of the captions as outlines
 (`SetFormulas.outline`), so that they need no script and no font.
 
@@ -27,7 +31,8 @@ The page needs a content policy that allows its own `style` and `script` element
 
 ## Main definitions
 
-* `PageScene`: a scene of a page, with its caption and its text alternative.
+* `PageScene`: a scene of a page, with its caption and its text alternative; `pageScene` makes one
+  from a scene.
 * `formulaHtml`, `SetFormulas.outline`: the formulas of captions as outlines.
 * `sceneFigure`, `sceneHead`, `scenePage`.
 -/
@@ -107,17 +112,41 @@ structure PageScene where
   name : String := if web.title.isEmpty then "The animation" else web.title
 deriving Inhabited
 
+/-- What is wrong with a scene of a page, if anything, as far as it is known without the film: its
+id is empty, it has no text alternative, or a caption has a formula that cannot be set. -/
+def pageSceneProblem? (id alt : String) (captions : Array String) : Option String :=
+  if (domSafe id).isEmpty then some "a scene of a page needs an id"
+  else if alt.trimAscii.isEmpty then
+    some s!"{id}: the scene has no text alternative: give it a title or a description"
+  else
+    let step (c : String) : FilmStep := { time := 0, start := 0, caption := c, math := true }
+    (captions.findSome? fun c => (step c).outlineProblem?).map fun why =>
+      s!"{id}: the player cannot show the scene: {why}"
+
+/-- The scene `s` as a scene of a page, with its film (`Scene.web`), or why it cannot be one. What
+the page would refuse without a look at the film is refused before the film is computed: a scene with
+neither a description nor a title, and a caption, of the figure or of a pause point, with a formula
+that cannot be set (`pageSceneProblem?`). -/
+def pageScene {K : Type} [Picture.Scalar K] [Picture.Approx K] [DecidableEq K] (s : Scene K) (id : String)
+    (caption : String := "")
+    (alt : String := if s.description.isEmpty then s.title else s.description)
+    (name : String := if s.title.isEmpty then "The animation" else s.title)
+    (opts : Scene.WebOptions := {}) : Except String PageScene := do
+  let captions := s.pauses.toArray.map fun (_, _, c) => c
+  if let some why := pageSceneProblem? id alt (captions.push caption) then throw why
+  let web ← s.web opts
+  return { web, id, caption, alt, name }
+
 /-- The `figure` element of a scene, or why there is none: a film that the player cannot show
 (`Film.problem?`), a caption with a formula that cannot be set, or no text alternative. -/
 def sceneFigure (p : PageScene) : Except String Html := do
   let base := domSafe p.id
   let film := Film.ofWeb p.web
   let caption : FilmStep := { time := 0, start := 0, caption := p.caption, math := true }
-  if base.isEmpty then throw "a scene of a page needs an id"
-  if p.alt.trimAscii.isEmpty then
-    throw s!"{p.id}: the scene has no text alternative: give it a title or a description"
-  if let some why := film.problem? <|> (film.steps.push caption).findSome? (·.outlineProblem?) then
-    throw s!"{p.id}: the player cannot show the scene: {why}"
+  if let some why := pageSceneProblem? p.id p.alt #[] then throw why
+  if let some why := film.problem? then throw s!"{p.id}: the player cannot show the scene: {why}"
+  if let some why := pageSceneProblem? p.id p.alt ((film.steps.map (·.caption)).push p.caption) then
+    throw why
   return .element "figure" #[("class", "pilean-figure pilean-figure-has-motion"), ("id", base)]
     (.seq #[
       .element "div" #[("class", "pilean-figure-frame")]

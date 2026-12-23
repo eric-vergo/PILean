@@ -71,7 +71,9 @@ poster is what waits under reduced motion; without scripts, in print and under
 reduced motion without scripts the page has the stills of the pause points (the poster of a scene
 without any). `PILean.Trust.SceneFigure` is a scene with options for its web output. A page that is
 not a Verso document gets the same from `PILeanVerso.scenePage` (a whole page, one file) or
-`PILeanVerso.sceneFigure` and `sceneHead` (its parts):
+`PILeanVerso.sceneFigure` and `sceneHead` (its parts). `PILeanVerso.pageScene` computes the film of a
+scene for such a page. The scene needs a title or a description, and one without them is refused
+before the film is computed:
 
 ```lean
 import PILeanVersoManual
@@ -83,7 +85,7 @@ def movingSquare : Scene Rat where
   play := [pause "start" "At the origin.", slide "square" (3, 0), pause "end" "At $(3, 0)$."]
 
 def main : IO Unit := do
-  let page := movingSquare.web.bind fun w => scenePage "A scene" #[{ web := w, id := "square" }]
+  let page := do scenePage "A scene" #[← pageScene movingSquare "square"]
   match page with
   | .ok text => IO.FS.writeFile "scene.html" text
   | .error why => throw (IO.userError why)

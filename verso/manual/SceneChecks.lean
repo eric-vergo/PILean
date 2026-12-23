@@ -248,10 +248,32 @@ def nothing : Scene Rat where
   stage := [box (0, 0) (1, 1)]
   play := []
 
+/-- A scene without a title and a description whose film cannot be computed: a clip names an object
+that is not on the stage. The reason of its refusal tells which of the two was found first. -/
+def nameless : Scene Rat where
+  stage := [box (0, 0) (1, 1) |>.named "square"]
+  play := [slide "circle" (1, 0)]
+
+/-- A plain page with the scene as `pageScene` makes it, or why there is none. -/
+def scenedPage (s : Scene Rat) (id : String := "a") (caption : String := "") :
+    Except String String := do
+  scenePage "T" #[← pageScene s id caption]
+
 /-- The checks of plain pages. -/
 def plainChecks : List (Bool × String) :=
   [(refused (onePage { jumps with title := "" }) "no text alternative",
     "a scene without a title or a description is refused for a plain page"),
+   (refused (scenedPage nameless) "no text alternative" &&
+      refused (scenedPage { nameless with title := "T" }) "the scene is not written",
+    "a scene without a title or a description is refused before its film is computed"),
+   (refused (scenedPage { nameless with title := "T" } "a" "$x") "closes no formula" &&
+      refused (scenedPage { nameless with title := "T" } "") "needs an id" &&
+      refused (scenedPage { nameless with title := "T", play := pause "p" "$x" :: nameless.play })
+        "closes no formula",
+    "an open formula of a caption and an empty id are refused before the film is computed"),
+   (match scenedPage jumps "a" "A caption.", onePage jumps "A caption." with
+      | .ok a, .ok b => a == b
+      | _, _ => false, "`pageScene` gives the page that the parts give"),
    (refused (onePage jumps "$x") "closes no formula", "a caption with an open formula is refused"),
    (refused (onePage jumps "$\\frac{1$") "cannot be set",
     "a caption with a formula that cannot be set is refused for a plain page"),
