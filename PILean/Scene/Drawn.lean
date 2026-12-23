@@ -111,6 +111,12 @@ structure Leaf where
   /-- For a line that is drawn in part: the start and the end of the part, as fractions of the
   length of the outline, which is the whole line. -/
   part : Option (Float × Float) := none
+  /-- True if an error of a thousandth of a pixel in the ends of the part can be seen: the line of a
+  trail, whose part must not go past a corner at which it ends. -/
+  fine : Bool := false
+  /-- True if the shape is a part of a trail that fades and is sampled: an outline that changes with
+  the point (`WebOptions.trailBytes`). -/
+  traced : Bool := false
   /-- The angle in turns by which the moves of the scene have turned the objects of the shape. -/
   turned : Float := 0
   deriving Inhabited
@@ -432,6 +438,12 @@ structure WebOptions where
   stands for between two of its key frames. A point takes part in at most three tracks at once
   (the shape, the turn and the shift of its object) and in the two of the camera. -/
   tolerance : Float := 1 / 100
+  /-- The most bytes that the outlines of trails that fade may take in the file. A trail that fades
+  has `Trail.steps` parts, and where its point does not go along segments and arcs under a linear
+  rate each part is an outline of its own that follows the point at every moment, in the scene and
+  again in each inset. A scene that passes the limit has no file, and the message names the
+  trail. -/
+  trailBytes : Nat := 2000000
 
 /-- What of an inset does not change with the time. -/
 structure PanePlan where
@@ -449,6 +461,9 @@ inductive Grown where
   the number of the segment from the end of that part to the point, and its ends in the pixels of the
   file. -/
   | part (lo hi : Float) (live : Option (Nat × Point × Point))
+  /-- For a line that is cut at its corners, the part of each of the outlines `Breaks.shapes`: a
+  stretch between two corners in part, a joint as a whole or not at all. -/
+  | cut (parts : Array (Float × Float))
   /-- An outline of its own, with as many commands at every time, in the pixels of the file. -/
   | drawn (o : Outline)
   deriving Inhabited
@@ -487,6 +502,71 @@ def Measured.lengthOf (m : Measured) (now : Curve.Sub) : Float := Id.run do
   return (now.pieces.extract n now.pieces.size).foldl (fun acc b => acc + b.length)
     (if n == 0 then 0 else m.ends.getD (n - 1) 0)
 
+/-- The corners of a line of a trail. A browser joins the end of a dash with the piece of the line
+that comes after it when the dash reaches the corner between the two, so a part of the line that
+ends at a corner is not drawn as a dash that ends there. On a line of straight pieces the dash stops
+just before the corner. A browser measures curves less exactly than that, so a line with a curve is
+cut into its stretches between the corners, and each corner that is inside of the part that is drawn
+has its joint as one more line. -/
+structure Breaks where
+  /-- The lengths from the start of the line to its corners. -/
+  corners : Array Float := #[]
+  /-- For a line that is cut, the outlines of its stretches, then those of the joints at its
+  corners; empty for another line. -/
+  shapes : Array Outline := #[]
+  deriving Inhabited
+
+/-- The legs of a joint, in the pixels of the file: two short segments along the two pieces that
+meet at the corner. They lie over the ends of the two stretches, so that no gap is seen. -/
+def jointLeg : Float := 1 / 2
+
+/-- The corners of the line: where two pieces meet at an angle of more than a hundredth of a
+turn. -/
+def Breaks.of (m : Measured) : Breaks := Id.run do
+  let mut corners : Array Float := #[]
+  let mut stretches : Array Outline := #[]
+  let mut joints : Array Outline := #[]
+  let mut now : Array Curve.Bez := #[]
+  let mut from_ : Option Point := none
+  for h : i in [0:m.line.pieces.size] do
+    let b := m.line.pieces[i]
+    let before := if i == 0 then 0 else m.ends.getD (i - 1) 0
+    if m.ends.getD i 0 - before > 1e-9 then
+      let (v, q) := (Curve.unit (b.dir 0), b.first)
+      if let some u := from_ then
+        if Curve.dot u v < 0.998 then
+          corners := corners.push before
+          stretches := stretches.push ⟨(⟨now, false⟩ : Curve.Sub).cmds⟩
+          joints := joints.push (Outline.polyline
+            #[q - jointLeg * u, q, q + jointLeg * v])
+          now := #[]
+      from_ := some (Curve.unit (b.dir 1))
+      now := now.push b
+  if corners.isEmpty || m.line.closed || m.line.pieces.all (·.pts.size == 2) then
+    return { corners }
+  return { corners, shapes := stretches.push ⟨(⟨now, false⟩ : Curve.Sub).cmds⟩ ++ joints }
+
+/-- The part of a line of the length `len` between the lengths `lo` and `hi`. On a line that is not
+cut, an end of the part that is at a corner is moved into the part by up to `ε`. -/
+def Breaks.grown (b : Breaks) (len ε lo hi : Float) : Grown :=
+  let at_ := fun (d x : Float) => b.corners.find? fun c => (c - x).abs ≤ d
+  if b.shapes.isEmpty then
+    let after := (at_ ε lo).map (· + ε)
+    let before := (at_ ε hi).map (· - ε)
+    -- a part with both ends at one corner is empty, on the side of the corner on which its end is
+    let (lo, hi) := match after, before with
+      | some a, some b => if a < b then (a, b) else if hi - b > ε + 1e-8 then (a, a) else (b, b)
+      | _, _ => (after.getD lo, before.getD hi)
+    .part (lo / len) (hi / len) none
+  else
+    -- an end at a corner is at it exactly
+    let (lo, hi) := ((at_ 1e-8 lo).getD lo, (at_ 1e-8 hi).getD hi)
+    let ends := (#[0] ++ b.corners).zip (b.corners.push len)
+    .cut (ends.map (fun (x, y) =>
+        let f := fun (l : Float) => (max x (min y l) - x) / max 1e-9 (y - x)
+        (f lo, f hi)) ++
+      b.corners.map fun c => if lo < c && c < hi then (0, 1) else (0, 0))
+
 /-- A trail of a scene as lines that are the same at every time, of which a part is drawn. -/
 structure TrailPlan (K : Type) where
   /-- The name of the trail. -/
@@ -501,6 +581,11 @@ structure TrailPlan (K : Type) where
   whole : Array Measured
   /-- The outlines of these lines. -/
   outlines : Array Outline := whole.map fun l => ⟨l.line.cmds⟩
+  /-- The corners of these lines at which a part that is drawn must not go past its end. -/
+  breaks : Array Breaks := whole.map fun _ => {}
+  /-- How far before such a corner a part of a line of straight pieces ends, in the pixels of the
+  file. -/
+  margin : Float := 0
   /-- For a trail that fades, the times between which each part was traced, the oldest part first;
   `none` for a trail that does not fade. -/
   windows : Option (Rat → Array (Rat × Rat)) := none
@@ -693,8 +778,10 @@ def plainLines (pic : Picture K) (cx : Cx) (unit : Float) (m : Affine) (name : S
       match sh with
       | .path o none (some line) _ _ =>
         if !line.dash.isEmpty then failure
-        let #[s] := Curve.subs (o.transform m) | failure
-        out := out.push s
+        let ss := Curve.subs (o.transform m)
+        -- a path of several lines is drawn as one, which shows where it is not opaque
+        guard (!ss.isEmpty && (ss.size == 1 || line.ink.a == 255))
+        out := out ++ ss
       | _ => failure
   return out
 
@@ -729,6 +816,25 @@ def goOn (ls more : Array Curve.Sub) : Array Curve.Sub :=
       ls.pop.push { a with pieces := a.pieces ++ b.pieces } ++ more.extract 1 more.size
     else ls ++ more
   | _, _ => ls ++ more
+
+/-- The length along the line `whole` at which it is nearest to the point `p`, near the length `l`.
+-/
+def lengthAt (whole : Measured) (p : Point) (l : Float) : Float :=
+  let len := whole.length
+  let next := (List.range 4).foldl (init := l) fun l _ =>
+    let (q, d) := whole.pointAt l
+    let n := d.norm
+    if n > 0 then max 0 (min len (l + ((p.x - q.x) * d.x + (p.y - q.y) * d.y) / n)) else l
+  -- a small correction of `l`, else none
+  if (next - l).abs ≤ 0.01 * l + 0.001 * len + 0.01 then next else l
+
+/-- The part of the line `whole` that its part `now` is, as two lengths: `now` starts where `whole`
+starts, or it ends where `whole` ends. -/
+def partIn (whole : Measured) (now : Curve.Sub) : Float × Float :=
+  let (len, l) := (whole.length, whole.lengthOf now)
+  if (whole.line.first - now.first).norm ≤ (whole.line.last - now.last).norm then
+    (0, if l < len then lengthAt whole now.last l else len)
+  else (if l < len then lengthAt whole now.first (len - l) else 0, len)
 
 /-- The trail `tr`, whose point the cues `cues` can move, as lines of which a part is drawn; `none`
 when it is not of that kind: it has a dash, tips or a decoration, or a clip changes more of it than
@@ -782,27 +888,54 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
   let first := max 0 (tr.start * rate).floor.toNat
   let grid := (List.range ((last * rate).ceil.toNat + 1 - first)).map fun i =>
     ((first + i : Nat) : Rat) / rate
+  let events := tr.start :: last :: knots
   -- whether the point leaves the straight lines between its sampled places
   let sampled := (p.trace w tr.point cues tr.samples "p" tr.start last).2
-  let place := fun (t : Rat) => (p.spotAt w tr.point t).map fun x =>
+  let onPage := fun (x : Spot K) =>
     toFile.apply ⟨unit * approx x.point.1, unit * approx x.point.2⟩
-  let live := sampled && (grid.zip grid.tail).any fun (a, b) =>
-    match place a, place b with
+  let place := fun (t : Rat) => (p.spotAt w tr.point t).map onPage
+  -- a clip can start with a jump, so the end of a line is the place that the clips before it leave
+  let ending := fun (t : Rat) => ((p.before t).spotAt (w.before t) tr.point t).map onPage
+  let live := sampled && (spansOf (boundariesOf last (grid ++ events))).any fun (a, b) =>
+    tr.start ≤ a && match place a, ending b with
     | some x, some y => [1 / 4, 1 / 2, 3 / 4].any fun (f : Rat) =>
         match place (a + (b - a) * f) with
         | some q => offChord x y q * zoom > 1 / 50
         | none => true
     | _, _ => true
-  let events := tr.start :: last :: knots
+  -- round ends and joins hide the joint that a browser draws at the end of a part
+  let look := tr.line
+  let safe := look.cap == some .round && look.join == some .round
+  let breaks := if live || safe then whole.map fun _ => {} else whole.map Breaks.of
+  -- a stretch between two corners has flat ends there
+  guard (look.cap.getD .butt == .butt || breaks.all (·.shapes.isEmpty))
+  -- the times at which the point passes a corner of a line that is cut
+  let corners : List Rat := if breaks.all (·.shapes.isEmpty) then [] else
+    (spansOf (boundariesOf last events)).flatMap fun (u, v) => if u < tr.start then [] else
+      let past := fun (ls : Array Curve.Sub) (n : Nat) (c : Float) =>
+        ((match whole[n]?, ls[n]? with
+        | some m, some s =>
+          let (lo, hi) := partIn m s
+          if lo == 0 then hi - c else c - lo
+        | _, _ => -1) : Float)
+      let (x, y) := (linesAt u, linesAt v)
+      (breaks.toList.zipIdx).flatMap fun (b, n) => if b.shapes.isEmpty then [] else
+        b.corners.toList.filterMap fun c =>
+          if past x n c < -1e-6 && past y n c > 1e-6 then
+            some ((List.range 40).foldl (fun ((a, b) : Rat × Rat) _ =>
+              let t := (a + b) / 2
+              if past (linesAt t) n c < 0 then (t, b) else (a, t)) (u, v)).2
+          else none
+  let events := events ++ corners
+  let margin := 1 / (500 * max 1 (min 20 zoom))
   let marks : List (Elem K) := List.replicate whole.size <| .leaf <| .path "" <| .segs
     [.move (.pt (Scalar.ofRat 0, Scalar.ofRat 0)), .line (.pt (Scalar.ofRat 1, Scalar.ofRat 0))]
   match tr.fade with
   | none =>
     -- the last piece by itself meets the others in a round joint
-    guard (!live || tr.style.cap.getD .round == .round)
-    return { name := tr.name, linesAt, whole, live
-             elem := .scope { name := tr.name, style := if tr.style.cap.isNone then
-               { tr.style with cap := some .round } else tr.style } marks
+    guard (!live || safe)
+    return { name := tr.name, linesAt, whole, live, breaks, margin
+             elem := .scope { name := tr.name, style := look } marks
              cuts := events, turns := if live then grid else [] }
   | some d =>
     let n := max tr.steps 1
@@ -822,30 +955,11 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
         (ts.size - 1)
       max m (count.getD j 0 - count.getD (i - 1) 0 + 2)
     return {
-      name := tr.name, elem := .scope { name := tr.name, style := tr.style } parts, linesAt, whole
-      live, most, cuts := delays.flatMap fun k => events.map (· + k), delays
+      name := tr.name, elem := .scope { name := tr.name, style := look } parts, linesAt, whole
+      breaks, margin, live, most, cuts := delays.flatMap fun k => events.map (· + k), delays
       windows := some fun t => (Array.range n).map fun j =>
         let i := n - 1 - j
         (max tr.start (t - old (i + 1)), min (min (tr.stop.getD t) t) (t - old i)) }
-
-/-- The length along the line `whole` at which it is nearest to the point `p`, near the length `l`.
--/
-def lengthAt (whole : Measured) (p : Point) (l : Float) : Float :=
-  let len := whole.length
-  let next := (List.range 4).foldl (init := l) fun l _ =>
-    let (q, d) := whole.pointAt l
-    let n := d.norm
-    if n > 0 then max 0 (min len (l + ((p.x - q.x) * d.x + (p.y - q.y) * d.y) / n)) else l
-  -- a small correction of `l`, else none
-  if (next - l).abs ≤ 0.01 * l + 0.001 * len + 0.01 then next else l
-
-/-- The part of the line `whole` that its part `now` is, as two lengths: `now` starts where `whole`
-starts, or it ends where `whole` ends. -/
-def partIn (whole : Measured) (now : Curve.Sub) : Float × Float :=
-  let (len, l) := (whole.length, whole.lengthOf now)
-  if (whole.line.first - now.first).norm ≤ (whole.line.last - now.last).norm then
-    (0, if l < len then lengthAt whole now.last l else len)
-  else (if l < len then lengthAt whole now.first (len - l) else 0, len)
 
 /-- An outline with `most` pieces that is the pieces `ps`, then their last point; `curved` makes
 every piece a cubic one. -/
@@ -898,14 +1012,15 @@ def Stage.linesAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Curv
 the lines of its first part, then of its second, and so on. -/
 def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grown) := do
   let some plan := st.trails[k]? | return #[]
-  let nothing : Grown := .part 0 0 none
+  let shown := fun (n : Nat) (lo hi : Float) =>
+    (plan.breaks.getD n {}).grown (max 1e-9 (plan.whole.getD n default).length) plan.margin lo hi
   match plan.windows with
   | none =>
     let now ← st.linesAt k t
     return plan.whole.mapIdx fun n whole =>
       let len := max 1e-9 whole.length
       match now[n]? with
-      | none => nothing
+      | none => shown n 0 0
       | some s =>
         let (lo, hi) := partIn whole s
         match (if plan.live && n + 1 == now.size && lo == 0 then s.pieces.back? else none) with
@@ -913,7 +1028,7 @@ def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grow
           if b.pts.size == 2 then .part 0 ((s.length - b.length) / len) 
             (some (s.pieces.size, b.first, b.last))
           else .part 0 (hi / len) none
-        | none => .part (lo / len) (hi / len) none
+        | none => shown n lo hi
   | some windows =>
     let mut out : Array Grown := #[]
     for (a, b) in windows t do
@@ -921,10 +1036,10 @@ def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grow
         pure (#[], #[])
       for h : n in [0:plan.whole.size] do
         let whole := plan.whole[n]
-        let len := max 1e-9 whole.length
+        let len := whole.length
         out := out.push <| match now[n]? with
           | none => if plan.live then
-              .drawn (padded plan.most (curved whole.line) whole.line.first #[]) else nothing
+              .drawn (padded plan.most (curved whole.line) whole.line.first #[]) else shown n 0 0
           | some s =>
             if plan.live then
               let ps := if n + 1 < before.size then #[] else tracedAfter before[n]? s
@@ -935,24 +1050,32 @@ def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grow
               let (lo', hi') := match before[n]? with
                 | some r => partIn whole r
                 | none => if lo == 0 then (0, 0) else (len, len)
-              if hi' - lo' ≥ hi - lo then nothing
-              else if lo == 0 then .part (hi' / len) (hi / len) none
-              else .part (lo / len) (lo' / len) none
+              if hi' - lo' ≥ hi - lo then shown n 0 0
+              else if lo == 0 then shown n hi' hi
+              else shown n lo lo'
     return out
 where
   /-- True if a piece of the line is curved. -/
   curved (s : Curve.Sub) : Bool := s.pieces.any (·.pts.size != 2)
 
 /-- The item of the line `whole` of a trail with the part `g` of it: the item given has the look of
-the line, and `m` takes the pixels of the file to the coordinates of the item. -/
-def grownItem (whole : Outline) (live : Bool) (m : Affine) (g : Grown) : Item → Item
+the line, `breaks` has its corners, and `m` takes the pixels of the file to the coordinates of the
+item. -/
+def grownItem (whole : Outline) (breaks : Breaks) (live : Bool) (m : Affine) (g : Grown) :
+    Item → Item
   | .leaf key l =>
-    let l := { l with outline := whole.transform m }
+    let l := { l with outline := whole.transform m, fine := !breaks.corners.isEmpty }
     match g with
+    | .cut parts =>
+      -- the stretches and the joints lie over each other, so their group has the opacity
+      .knot (key ++ "+") { opacity := l.alpha } <| (parts.zip breaks.shapes).mapIdx fun i (p, o) =>
+        .leaf s!"{key}c{i}" { l with
+          outline := o.transform m, part := some p, alpha := if p.1 < p.2 then 1 else 0 }
     | .drawn o =>
       let ps := pointsOf o
       let still := ps.all fun p => (p - ps.getD 0 p).norm ≤ 1e-9
-      .leaf key { l with outline := o.transform m, alpha := if still then 0 else l.alpha }
+      .leaf key { l with
+        outline := o.transform m, alpha := if still then 0 else l.alpha, traced := true }
     | .part lo hi tail =>
       let shown := fun (a : Float) => if lo < hi then a else 0
       if !live then .leaf key { l with part := some (lo, hi), alpha := shown l.alpha }
@@ -1088,7 +1211,8 @@ def Stage.itemsAt (st : Stage K) (pic : Picture K) (state : State K) (unit : Flo
       let own := itemsOf { parts := false, turned } m pre ls ds
       let outlines := (plan.map (·.outlines)).getD #[]
       items := own.mapIdx fun j item =>
-        grownItem (outlines.getD ((first + j) % max 1 outlines.size) default)
+        let line := (first + j) % max 1 outlines.size
+        grownItem (outlines.getD line default) ((plan.bind (·.breaks[line]?)).getD {})
           ((plan.map fun p => p.live && p.windows.isNone).getD false) back
           ((grown.getD k #[]).getD (first + j) (.part 0 0 none)) item
       lines := lines.modify k (· + own.size)
