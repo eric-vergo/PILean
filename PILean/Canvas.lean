@@ -54,21 +54,23 @@ inductive Fill where
   | paint (p : Raster.Paint)
   deriving Inhabited
 
-/-- Which part of a subpath a line draws. The writers of still drawings do not read it: the outline
-of the line is that part already. The writer of a scene (`PILean.Scene.Web`) draws the whole
-subpath with a moving dash from it. -/
+/-- Which part of a subpath a line draws, or, while a formula is written, which part of all the
+subpaths of an outline, one after the other. The writers of still drawings do not read it: the
+outline of the line is that part already. The writer of a scene (`PILean.Scene.Web`) draws each
+whole subpath with a moving dash from it. -/
 structure LinePart where
-  /-- The number of the subpath in its outline. -/
+  /-- The number of the subpath in its outline; while a formula is written, that of the shape. -/
   sub : Nat := 0
-  /-- What the line is of its subpath: 0 the halo, 1 the line, 2 the gap of a double line. -/
+  /-- What the line is of its subpath: 0 the halo, 1 the line, 2 the gap of a double line. 3 is the
+  line of a shape that is being written. -/
   layer : Nat := 1
-  /-- The whole subpath, open, from its start. -/
+  /-- The whole subpath, open, from its start; while a formula is written, the whole outline. -/
   whole : Outline
-  /-- Where the line starts, as a fraction of the length of the subpath. -/
+  /-- Where the line starts, as a fraction of the length of `whole`. -/
   lo : Float := 0
-  /-- Where the line ends, as a fraction of the length of the subpath. -/
+  /-- Where the line ends, as a fraction of the length of `whole`. -/
   hi : Float := 1
-  /-- True if the style trims the line (`Picture.StyleDelta.trim`). -/
+  /-- True if the style trims the line (`Picture.StyleDelta.trim`), or the line is being written. -/
   trimmed : Bool := false
   deriving Inhabited
 

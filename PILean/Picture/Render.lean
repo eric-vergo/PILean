@@ -942,6 +942,15 @@ partial def Impl.GroupTree.find (id : String) (around : List String) (ts : Array
     | .node n children =>
       if n == id then #[(around, children)] else find id (around ++ [n]) children
 
+/-- The trees of the groups of which `p` holds and that are in no other such group, each with the ids
+of the groups around it (after `around`), from the outside in, and its id. -/
+partial def Impl.GroupTree.outermost (p : String → Bool) (around : List String)
+    (ts : Array GroupTree) : Array (List String × String × Array GroupTree) :=
+  ts.flatMap fun
+    | .leaf _ => #[]
+    | .node n children =>
+      if p n then #[(around, n, children)] else outermost p (around ++ [n]) children
+
 /-- What the drawing of trees of groups gives: the items, the errors, and the tweens of the
 changes. -/
 structure Impl.TreeDraw where
@@ -1124,27 +1133,28 @@ def Impl.drawMarks (pic : Picture K) (cx : Cx) (unit : Float) : Placed K × Pass
   let changing := (placed.groups.filter (·.change.isSome)).map (·.id)
   (placed, placed.marks.foldl (Pass.add cx) ({ geo := geo0, changing } : Pass K))
 
-/-- The picture drawn on the page by the measure of `cx`, with `unit` points to a world unit. -/
-def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
-  let (placed, pass) := drawMarks pic cx unit
-  let changing := pass.changing
-  -- the order of drawing: by layer, and in the order of the picture inside a layer
-  let indexed := (placed.marks.zip (List.range placed.marks.length))
-  -- A line or outline must not supply the evidence for its text. Keep the order of the
-  -- original shapes and group them exactly as for the drawing.
-  let parts := indexed.flatMap fun (mark, i) =>
+/-- What each mark of the pass draws, in the order of the picture. The text of a mark that also has a
+line is by itself: a line or an outline must not supply the evidence for its text. -/
+def Impl.markParts (placed : Placed K) (pass : Pass K) : List (PlacedMark K × Array Shape) :=
+  placed.marks.zipIdx.flatMap fun (mark, i) =>
     let out := pass.out[i]?.getD #[]
     match pass.textStarts[i]? with
     | none => [(mark, out)]
     | some k => [(mark, out.extract 0 k), ({ mark with id := mark.id ++ " (text)" }, out.extract k)]
-  -- the elements of a change are drawn together: on the layer of the first of them
-  let layers : Std.HashMap String Int := indexed.foldl (init := {}) fun m (mark, _) =>
+
+/-- What the marks draw, in the trees of their groups and in the order of drawing: by layer, and in
+the order of the picture inside a layer. The elements of a change are drawn together, on the layer
+of the first of them. `keep` selects from `markParts`, by place. -/
+def Impl.markTrees (cx : Cx) (placed : Placed K) (pass : Pass K) (keep : Nat → Bool) :
+    Array GroupTree :=
+  let changing := pass.changing
+  let layers : Std.HashMap String Int := placed.marks.foldl (init := {}) fun m mark =>
     (mark.groups.filter changing.contains).foldl (fun m id => m.insertIfNew id mark.layer.rank) m
   let rank := fun (mark : PlacedMark K) =>
     ((mark.groups.find? changing.contains).bind (layers[·]?)).getD mark.layer.rank
-  let ordered := parts.zipIdx.mergeSort fun a b => rank a.1.1 ≤ rank b.1.1
+  let ordered := (markParts placed pass).zipIdx.mergeSort fun a b => rank a.1.1 ≤ rank b.1.1
   -- the items of a mark: the leaves of its text, or its shapes under the last name of its id
-  let texts := (placed.marks.zip (List.range placed.marks.length)).foldl
+  let texts := placed.marks.zipIdx.foldl
     (init := ({} : Std.HashMap String (Array Morph.Item))) fun m (mark, i) =>
       match pass.texts[i]? with
       | some items => m.insert (if pass.textStarts.contains i then mark.id ++ " (text)" else mark.id)
@@ -1158,8 +1168,27 @@ def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
         let last := (mark.id.splitOn ".").getLastD ""
         let name := if last.startsWith "#" then "" else last
         out.map fun shape => { shape, name, pen := toFloat cx.th.lineWidth / 2 }
-  let treesOf := fun (keep : Nat → Bool) => groupTrees 0 (ordered.map fun ((mark, out), i) =>
+  groupTrees 0 (ordered.map fun ((mark, out), i) =>
     ({ groups := mark.groups, items := if keep i then itemsFor mark out else #[] } : Drawn))
+
+/-- What the changes of the pass draw: for each scope in a change that is in no other such scope, its
+id and its shapes, with the scopes in it; the errors; and the matchings that were used. The scopes
+around it are not in the shapes. -/
+def Impl.changedShapes (cx : Cx) (placed : Placed K) (pass : Pass K) :
+    Array (String × Array Shape) × List String × Morph.Table :=
+  if pass.changing.isEmpty then (#[], [], {})
+  else
+    let all := markTrees cx placed pass fun _ => true
+    (GroupTree.outermost pass.changing.contains [] all).foldl (init := (#[], [], {}))
+      fun (out, errors, used) (around, id, children) =>
+        let d := drawTrees pass.geo placed.groups all cx.matchings 8 around #[.node id children]
+        (out.push (id, d.items.map (·.shape)), errors ++ d.errors, used.union d.matchings)
+
+/-- The picture drawn on the page by the measure of `cx`, with `unit` points to a world unit. -/
+def Impl.page (pic : Picture K) (cx : Cx) (unit : Float) : PageDraw K :=
+  let (placed, pass) := drawMarks pic cx unit
+  let parts := markParts placed pass
+  let treesOf := markTrees cx placed pass
   let drawn := fun (known : Morph.Table) (keep : Nat → Bool) =>
     let ts := treesOf keep
     drawTrees pass.geo placed.groups ts known 8 [] ts

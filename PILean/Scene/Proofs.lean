@@ -1792,8 +1792,7 @@ theorem applyPose_good {pose : List (Move K)} (hp : ∀ m ∈ pose, m.held = tru
 theorem Delta.apply_good (id : String) {δ : Delta K} (hδ : δ.Plain)
     (hp : ∀ m ∈ δ.pose, m.held = true) {e : Elem K} (he : freeElem e = true)
     {by_ : Beside K} (hb : by_.parts = []) : Good (δ.apply id e by_) := by
-  simp only [Delta.apply, hδ.effects, withEffects, withWaves, List.isEmpty_nil, ↓reduceIte,
-    List.foldl_nil]
+  simp only [Delta.apply, hδ.effects, withEffects, List.isEmpty_nil, ↓reduceIte]
   split
   · have hs : δ.shaped id e = e := by simp [Delta.shaped, hδ.shape, hδ.text]
     rw [hs, hδ.place]

@@ -67,9 +67,9 @@ that does not loop plays once and stays on its last picture (`fill="freeze"`); a
 offers to play it again. Under `prefers-reduced-motion: reduce` the file shows its poster, a still:
 the picture at `Scene.poster`, by default the last one that is not empty.
 
-**Seams for other parts.** A morph and a change of formula are what `Scene.at` draws between their
-ends: `PILean.Scene.morphElem`, now a crossfade, is the one function to replace. The camera is read
-from the view of the picture at each time, so a camera that follows an object needs nothing here
+**Morphs and writing.** A morph, a replacement, a change of a formula and the writing of one are
+drawn as every other output draws them (`Picture.Impl.changedShapes`), and are sampled. The camera is
+read from the view of the picture at each time, so a camera that follows an object needs nothing here
 beyond the view that `Scene.at` gives.
 
 ## Main definitions
@@ -1153,12 +1153,17 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
     let covered := (copies[i + 1]?.map (·.2.2)).getD c.cycle
     let flat := fun (a b : Rat) (x : Float) =>
       if a < b then #[(⟨a, b, some #[x], some #[x], .linear, false⟩ : Span)] else #[]
+    -- a file that stays at its end has an instant there, in which the last copy is seen
+    let shownFrom := if i == 0 then 0 else full
+    let seen : Array Span := if c.once && shownFrom == c.cycle && covered == c.cycle &&
+        i + 1 == copies.size && rise.isEmpty then
+        #[⟨covered, covered, some #[1], some #[1], .linear, false⟩] else flat shownFrom covered 1
     -- a copy that is covered at the end of a file that stays there is hidden there
     let hidden : Array Span := if c.once && covered == c.cycle && i + 1 < copies.size then
         #[⟨covered, covered, some #[0], some #[0], .linear, false⟩] else flat covered c.cycle 0
     let begins := if i == 0 then 0 else (rise[0]?.map (·.t0)).getD full
     out := out.push (hues, flat 0 begins 0 ++ rise ++
-      flat (if i == 0 then 0 else full) covered 1 ++ hidden)
+      seen ++ hidden)
   return (out, sampled)
 
 end Paints

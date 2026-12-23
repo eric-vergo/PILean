@@ -19,8 +19,8 @@ Panel.row [panel "a" pentagon, panel "b" (chart.over _)]
 
 ## Main definitions
 
-* `Coord.mapNum`, `Xform.Step.mapNum`, `Xform.mapNum`, `Leaf.mapNum`, `Scope.mapNum`,
-  `Elem.mapNum`, `Elem.mapNumList`.
+* `Coord.mapNum`, `Xform.Step.mapNum`, `Xform.mapNum`, `Leaf.mapNum`, `Change.mapNum`,
+  `Scope.mapNum`, `Elem.mapNum`, `Elem.mapNumList`.
 * `Panel.mapNum`, `Panel.over`.
 
 ## Main results
@@ -106,6 +106,17 @@ def Leaf.mapNum (f : K → L) : Leaf K → Leaf L
   | .raster n lo hi image => .raster n (lo.mapNum f) (hi.mapNum f) image
   | .misused m l => .misused m (l.mapNum f)
 
+/-- The change of a part of a text with `f` applied to its numbers. -/
+def PartChange.mapNum (f : K → L) (c : PartChange K) : PartChange L :=
+  { pose := c.pose.mapNum f, written := c.written }
+
+/-- The change with `f` applied to its numbers. -/
+def Change.mapNum (f : K → L) : Change K → Change L
+  | .leave key => .leave key
+  | .enter key p how => .enter key p how
+  | .write p => .write p
+  | .parts cs => .parts (cs.map fun c => (c.1, c.2.mapNum f))
+
 /-- The options of a scope with `f` applied to their numbers. -/
 def Scope.mapNum (f : K → L) (s : Scope K) : Scope L where
   name := s.name
@@ -116,6 +127,7 @@ def Scope.mapNum (f : K → L) (s : Scope K) : Scope L where
   style := s.style
   styles := s.styles
   illustration := s.illustration
+  change := s.change.map (·.mapNum f)
   wrapper := s.wrapper
   misused := s.misused
 
@@ -158,16 +170,27 @@ theorem Leaf.mapNum_mapNum (f : K → L) (g : L → M) (l : Leaf K) :
 @[simp] theorem Leaf.name_mapNum (f : K → L) (l : Leaf K) : (l.mapNum f).name = l.name := by
   induction l <;> simp_all [Leaf.mapNum, Leaf.name]
 
+/-- The identity changes no change. -/
+@[simp] theorem Change.mapNum_id (c : Change K) : c.mapNum id = c := by
+  cases c <;> simp [Change.mapNum, PartChange.mapNum]
+
+/-- Mapping the numbers of a change twice is mapping the composition. -/
+theorem Change.mapNum_mapNum (f : K → L) (g : L → M) (c : Change K) :
+    (c.mapNum f).mapNum g = c.mapNum (g ∘ f) := by
+  cases c <;> simp [Change.mapNum, PartChange.mapNum, Xform.mapNum_mapNum]
+
 /-- The identity changes no scope. -/
 @[simp] theorem Scope.mapNum_id (s : Scope K) : s.mapNum id = s := by
-  obtain ⟨_, _, clip, _⟩ := s
-  cases clip <;> simp [Scope.mapNum, Impl.pathMap_id]
+  obtain ⟨_, _, clip, _, _, _, _, _, change, _⟩ := s
+  cases clip <;> cases change <;> simp [Scope.mapNum, Impl.pathMap_id]
 
 /-- Mapping the numbers of a scope twice is mapping the composition. -/
 theorem Scope.mapNum_mapNum (f : K → L) (g : L → M) (s : Scope K) :
     (s.mapNum f).mapNum g = s.mapNum (g ∘ f) := by
-  obtain ⟨_, _, clip, _⟩ := s
-  cases clip <;> simp [Scope.mapNum, Xform.mapNum_mapNum, Path.map_map, Impl.coordMap_comp]
+  obtain ⟨_, _, clip, _, _, _, _, _, change, _⟩ := s
+  cases clip <;> cases change <;>
+    simp [Scope.mapNum, Xform.mapNum_mapNum, Path.map_map, Impl.coordMap_comp,
+      Change.mapNum_mapNum]
 
 mutual
 

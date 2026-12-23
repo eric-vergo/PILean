@@ -15,8 +15,8 @@ and, for a line that is drawn in part, the whole line and the part. This module 
 time and keeps them.
 
 **The drawing is the drawing of the picture core.** The marks of `Scene.at t` are placed and drawn
-by `Picture.Impl.drawMarks`, once with each theme (the two differ in their colors alone). What is
-added is where each shape stands.
+by `Picture.Impl.drawMarks`, once with each theme (the two differ in their colors alone), and the
+scopes in a change by `Picture.Impl.changedShapes`. What is added is where each shape stands.
 
 **Coordinates.** Points are in the pixels of the page of the file, with the origin at the center of
 the view of the scene at its start and `y` down (`Stage.toFile`). They do not depend on the camera,
@@ -262,6 +262,23 @@ structure Reading where
   /-- The angle in turns of the objects of the mark. -/
   turned : Float := 0
 
+/-- The contours that the part `p` of a line goes along: each with the fractions of its length at
+which its part starts and ends, and its number. An outline with one contour is kept as it is. -/
+def contoursOf (p : LinePart) : Array (Outline × Float × Float × Nat) := Id.run do
+  let subs := Picture.Curve.subs p.whole
+  if subs.size ≤ 1 then return #[(p.whole, p.lo, p.hi, 0)]
+  let total := subs.foldl (fun acc s => acc + s.length) 0
+  let mut out := #[]
+  let mut start := 0
+  for (s, j) in subs.zipIdx do
+    let len := s.length
+    let at_ := fun (x : Float) => if len > 0 then max 0 (min 1 ((x * total - start) / len)) else 0
+    let (lo, hi) := (at_ p.lo, at_ p.hi)
+    -- a contour that the line has not reached is not drawn: a dash of no length can have caps
+    if lo < hi then out := out.push (Picture.Curve.ofSubs #[s], lo, hi, j)
+    start := start + len
+  return out
+
 /-- The items of the shapes `ls`, drawn with the light theme, and `ds`, the same shapes drawn with
 the dark theme, under the map `m` to the file; `pre` starts their keys. The number of a shape is
 its place among the shapes of its kind. -/
@@ -309,14 +326,26 @@ partial def itemsOf (r : Reading) (m : Affine) (pre : String) (ls ds : Array Sha
                            miter := s.miterLimit.getD 4, dash := s.dash.map (· * k),
                            offset := s.dashOffset * k }
         let whole := match s.part with
-          | some p => if r.parts && p.trimmed && s.dash.isEmpty then some p else none
+          | some p => if r.parts && p.trimmed && s.dash.isEmpty && !(p.layer == 3 && p.hi ≥ 1)
+              then some p else none
           | none => none
-        let q := ((whole.map (·.whole)).getD o).transform m
-        let kind := if whole.isSome then "t" else "s"
-        out := out.push (.leaf s!"{pre}{kind}{lines}:{outlineHash q}{pen.key}"
-          { outline := q, coat := .flat h, alpha := a * op, pen := some pen,
-            part := whole.map fun p => (p.lo, p.hi), turned := r.turned })
-        lines := lines + 1
+        -- the shapes that are being written keep their numbers when the ones before them are done
+        let written := (s.part.filter (·.layer == 3)).map fun p => s!"w{p.sub}"
+        let n := written.getD (toString lines)
+        match whole with
+        | none =>
+          let q := o.transform m
+          out := out.push (.leaf s!"{pre}s{n}:{outlineHash q}{pen.key}"
+            { outline := q, coat := .flat h, alpha := a * op, pen := some pen,
+              turned := r.turned })
+        | some p =>
+          for (sub, lo, hi, j) in contoursOf p do
+            let q := sub.transform m
+            let j := if j == 0 then "" else s!".{j}"
+            out := out.push (.leaf s!"{pre}t{n}{j}:{outlineHash q}{pen.key}"
+              { outline := q, coat := .flat h, alpha := a * op, pen := some pen,
+                part := some (lo, hi), turned := r.turned })
+        if written.isNone then lines := lines + 1
     | .group cs t op clip rule, .group cs' .. =>
       let m' := m.comp t
       let inner := itemsOf r m' s!"{pre}{groups}." cs cs'
@@ -408,6 +437,8 @@ structure Memory where
   texts : Std.HashSet String := {}
   /-- The drawings, by their times. -/
   drawn : Std.HashMap (Int × Nat) Drawn := {}
+  /-- The matchings of outlines of the last drawing: the next one reads them. -/
+  matchings : Morph.Table := {}
   /-- The number of the items of these drawings. -/
   held : Nat := 0
   /-- The drawings that stay when the others are dropped: those of the times at which the writer
@@ -448,6 +479,21 @@ def Stage.picture (st : Stage K) (t : Rat) : Picture K :=
 /-- The memory before the first drawing. -/
 def Stage.memory (st : Stage K) : Memory := { engine := st.opts.engine }
 
+/-- The shapes of the change `g` among the changes of a drawing (`Picture.Impl.changedShapes`). -/
+def shapesOf (g : String) (cs : Array (String × Array Shape)) : Array Shape :=
+  cs.foldl (init := #[]) fun acc (n, shapes) => if n == g then acc ++ shapes else acc
+
+/-- The ids of the scopes around the change `g` and of the object that it changes, from the outside
+in: `own` has the ids around an element of the change and its own id. The new shape of an object has
+the name of the object with marks `'` after it. -/
+def Stage.around (st : Stage K) (g : String) (own : List String) : List String :=
+  let before := own.takeWhile (· != g)
+  let plain := fun (id : String) => String.ofList (id.toList.reverse.dropWhile (· == '\'')).reverse
+  let object := (own.drop before.length).findSome? fun n =>
+    if st.objects.contains n then some n
+    else if st.objects.contains (plain n) then some (plain n) else none
+  before ++ (object.toList.filter fun n => !before.contains n)
+
 /-- The scene drawn at the time `t`, with each line that is drawn in part given as the whole line
 and its part when `parts` is true. -/
 def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory Drawn := do
@@ -470,15 +516,21 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
   let unit := Exact.toFloat st.opts.light.unit
   let cx := fun (th : Theme) (pics : List (String × Array Shape × (Float × Float))) =>
     ({ th, engine, m := st.opts.light.measure engine, shapes := pic.shapes, pics } : Cx)
-  let (placed, light) := drawMarks pic (cx st.opts.light st.pics.1) unit
-  let (_, dark) := drawMarks pic (cx st.opts.dark st.pics.2) unit
+  let (cxLight, cxDark) := (cx st.opts.light st.pics.1, cx st.opts.dark st.pics.2)
+  let (placed, light) := drawMarks pic cxLight unit
+  let (darkPlaced, dark) := drawMarks pic cxDark unit
+  -- the scopes in a change, each as it is drawn: a morph, a replacement, writing, moved parts
+  let (changed, changeErrors, matchings) :=
+    changedShapes { cxLight with matchings := (← get).matchings } placed light
+  let (changedDark, _, _) := changedShapes { cxDark with matchings } darkPlaced dark
+  modify fun m => { m with matchings }
   -- the groups of each mark: the objects around it, and the scopes with an opacity or a clip
   let chains := pic.elems.zipIdx.foldl (fun acc (e, i) => chainsOf {} i [] acc e) {}
   let angles : Std.HashMap String Float := state.objs.foldl (init := {}) fun m (n, δ) =>
     m.insert n (δ.pose.foldl (init := 0) fun a mv => match mv with
       | .turn q _ => a + Exact.toFloat q
       | _ => a)
-  let mut errors := light.errors.toList
+  let mut errors := light.errors.toList ++ changeErrors
   let mut knots : Std.HashMap String Knot := {}
   for g in placed.groups do
     let mut clip : Option (Outline × Raster.FillRule) := none
@@ -494,23 +546,38 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
         else clip := some (o.transform st.toFile, rule)
       | none => errors := errors ++ [s!"{g.id}: the clip path of the scope has no outline"]
     knots := knots.insert g.id { opacity := (g.opacity.map Exact.toFloat).getD 1, clip }
-  let marks := placed.marks.zipIdx.map fun (mark, i) =>
+  let mut marks : Array (Int × List (String × Knot) × Array Item) := #[]
+  let mut seen : List String := []
+  for (mark, i) in placed.marks.zipIdx do
     let id := elementId mark.id
     let around := (chains[id]?).getD mark.groups
     let own := around ++ (if around.contains id then [] else [id])
+    -- the first mark of a change stands for all of it
+    let change := mark.groups.find? light.changing.contains
+    if change.any seen.contains then continue
+    let outside := match change with
+      | some g => own.takeWhile (· != g)
+      | none => own
+    let own := match change with
+      | some g => st.around g own
+      | none => own
     let groups := own.filterMap fun g =>
       let object := if st.objects.contains g then g else ""
-      match knots[g]? with
+      -- the opacity and the clip of a scope in a change are in the shapes of the change
+      match (if change.isSome && !outside.contains g then none else knots[g]?) with
       | some k =>
         let sig := (k.clip.map fun (c, e) =>
           s!"{outlineHash c}{e == Raster.FillRule.evenOdd}").getD ""
         some (s!"{mark.layer.rank}|{g}{sig}", { k with object })
       | none => if object.isEmpty then none else some (s!"{mark.layer.rank}|{g}", { object })
     let turned := own.foldl (fun a g => a + (angles[g]?).getD 0) 0
-    let items := itemsOf { parts, turned } st.toFile s!"{mark.layer.rank}|{mark.id}|"
-      (light.out[i]?.getD #[]) (dark.out[i]?.getD #[])
-    (mark.layer.rank, groups, items)
-  let ordered := marks.mergeSort fun a b => a.1 ≤ b.1
+    let (name, ls, ds) := match change with
+      | some g => (s!"{g} (change)", shapesOf g changed, shapesOf g changedDark)
+      | none => (mark.id, light.out[i]?.getD #[], dark.out[i]?.getD #[])
+    if let some g := change then seen := g :: seen
+    let items := itemsOf { parts, turned } st.toFile s!"{mark.layer.rank}|{name}|" ls ds
+    marks := marks.push (mark.layer.rank, groups, items)
+  let ordered := marks.toList.mergeSort fun a b => a.1 ≤ b.1
   let items := distinctKeys (knotTrees (ordered.map (·.2)))
   let view := match pic.view with
     | some ((x₀, y₀), (x₁, y₁)) =>

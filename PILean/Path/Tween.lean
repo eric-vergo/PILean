@@ -261,7 +261,8 @@ partial def itemsOf (it : Item) (m : Affine := {}) (o : Float := 1) : Array Item
     -- the width of a line and the lengths of its dashes are those of the page
     let k := m.maxScale
     let line := if m == {} then line else line.map fun l =>
-      { l with width := k * l.width, dash := l.dash.map (k * ·), dashOffset := k * l.dashOffset }
+      { l with width := k * l.width, dash := l.dash.map (k * ·), dashOffset := k * l.dashOffset
+               part := l.part.map fun p => { p with whole := p.whole.transform m } }
     let fill := if m == {} then fill else fill.map fun f => match f with
       | .paint (.linear a b ss) => .paint (.linear (m.apply a) (m.apply b) ss)
       | .paint (.radial c r ss) => .paint (.radial (m.apply c) (k * r) ss)
@@ -359,8 +360,9 @@ def pairTweens (turn : Turn) (a b : Item) (ghostA ghostB carried : Bool := false
     else carryPair a b turn
   match a.shape, b.shape with
   | .path p f l o r, .path q g m u s =>
-    let src : Look := ⟨f, l, o⟩
-    let dst : Look := ⟨g, m, u⟩
+    -- a line between two lines is no part of either of them
+    let src : Look := ⟨f, l.map ({ · with part := none }), o⟩
+    let dst : Look := ⟨g, m.map ({ · with part := none }), u⟩
     let (src, dst) := if ghostA then ({ dst with opacity := 0 }, dst)
       else if ghostB then (src, { src with opacity := 0 }) else (src, dst)
     return (← pathTweens p q r s src dst turn carried).getD single
@@ -764,10 +766,15 @@ def drawnPart (o : Outline) (t : Float) : Outline := Id.run do
     left := left - l
   return Curve.ofSubs out
 
-/-- An item of which the fraction `q` is written: the border of a fill is drawn in the first half,
-and in the second half the fill comes as the border goes; a line is drawn from its start to its
-end. -/
-def writtenItem (i : Item) (q : Rat) : Array Shape :=
+/-- The line `l` of the shape number `k` with the outline `o`, drawn up to the fraction `t` of its
+length, with the note that it is that part. -/
+def lineInPart (k : Nat) (o : Outline) (t : Float) (l : Line) : Line :=
+  { l with part := some { sub := k, layer := 3, whole := o, hi := t, trimmed := true } }
+
+/-- The item number `k` of a drawing, of which the fraction `q` is written: the border of a fill is
+drawn in the first half, and in the second half the fill comes as the border goes; a line is drawn
+from its start to its end. -/
+def writtenItem (k : Nat) (i : Item) (q : Rat) : Array Shape :=
   let t := arcPoint.toFloat q
   if q ≤ 0 then #[]
   else if q ≥ 1 then #[i.shape]
@@ -778,9 +785,12 @@ def writtenItem (i : Item) (q : Rat) : Array Shape :=
         | .paint (.linear _ _ ss) | .paint (.radial _ _ ss) => (ss[0]?.map (·.color)).getD default
       let border := fun (w : Float) =>
         line.getD { ink, width := w * i.pen, cap := "round", join := "round" }
-      if t < 0.5 then #[.path (drawnPart p (2 * t)) none (some (border 1)) o]
-      else #[.path p (some (fadeFill (2 * t - 1) fill)) (some (border (2 - 2 * t))) o rule]
-    | .path p none line o rule => #[.path (drawnPart p t) none line o rule]
+      if t < 0.5 then
+        #[.path (drawnPart p (2 * t)) none (some (lineInPart k p (2 * t) (border 1))) o]
+      else #[.path p (some (fadeFill (2 * t - 1) fill))
+        (some (lineInPart k p 1 (border (2 - 2 * t)))) o rule]
+    | .path p none line o rule =>
+      #[.path (drawnPart p t) none (line.map (lineInPart k p t)) o rule]
     | s => #[.group #[s] {} t]
 
 /-- True if the two outlines have the same pieces, whatever commands write them. -/
@@ -813,7 +823,7 @@ def writtenItems (is : Array Item) (p : Rat) : Array Item :=
     let lag : Rat := min (4 / ((n : Rat) + 1)) (1 / 5)
     let total : Rat := 1 + ((n : Rat) - 1) * lag
     is.zipIdx.flatMap fun (i, k) =>
-      (writtenItem i (max 0 (min 1 (p * total - (k : Rat) * lag)))).map fun shape =>
+      (writtenItem k i (max 0 (min 1 (p * total - (k : Rat) * lag)))).map fun shape =>
         { i with shape }
 
 /-- The shapes of the drawing of which the fraction `p` is written (`writtenItems`). -/

@@ -206,12 +206,19 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | ["--camera-checks"] =>
+    let r := SceneCameraChecks.checks
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--scene-web-checks"] =>
     let r := SceneWeb.checks ()
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
   | "--scene-web-out" :: dir :: names => SceneWeb.writeFiles dir names; return 0
+  | "--scene-web-verify" :: dir :: names =>
+    SceneWeb.writeFiles dir names (verify := true); return 0
   | ["--scene-output-checks"] =>
     let r := SceneOutput.checks () ++
       (← IO.FS.withTempDir SceneOutput.ioChecks)

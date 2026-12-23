@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Anim.SmilEval
 import PILean.Scene.Web
 import PILean.Svg.Inert
+import PILeanTest.Morphs
 import PILeanTest.Scenes
 
 /-!
@@ -282,6 +283,13 @@ where
     | .element _ as cs => (if attr? as "class" == some c then 1 else 0) +
         (cs.attach.map fun ⟨n, _⟩ => byClass c n).sum
 
+/-- A line without a dash pattern along several contours as one line for each contour: the file draws
+the contours of a letter that is being written with a dash for each. -/
+def Seen.contours (s : Seen) : Array Seen :=
+  if s.width.isNone || s.dash.any (· != 0) then #[s] else
+  let subs := Curve.subs s.outline
+  if subs.size ≤ 1 then #[s] else subs.map fun c => { s with outline := Curve.ofSubs #[c] }
+
 /-- What is seen of the file `root` at the time `t` in the light or the dark theme. -/
 def seenInFile (root : Node) (dark : Bool) (t : Float) : Except String (Array Seen) := do
   let now ← Smil.snapshot 256 root t
@@ -292,7 +300,7 @@ def seenInFile (root : Node) (dark : Bool) (t : Float) : Except String (Array Se
     else rulesOf ((css.splitOn "@media").headD "") ""
   let page : Page := { colors, defs := byId {} now }
   let .element _ _ kids := now | throw "no root"
-  return kids.foldl (fun out n => page.read {} #[] out n) #[]
+  return (kids.foldl (fun out n => page.read {} #[] out n) #[]).flatMap Seen.contours
 
 /-- What is seen of a shape of a drawing under the map `m`, at the scale of its lines. -/
 partial def readShape (m : Affine) (clips : Array Outline) (out : Array Seen) :
@@ -338,7 +346,8 @@ partial def readShape (m : Affine) (clips : Array Outline) (out : Array Seen) :
 def seenInPicture (pic : Picture Rat) (theme : Theme) : Array Seen :=
   let d := pic.drawing { theme }
   let m := Affine.translate (-d.width / 2) (-d.height / 2)
-  (readShape m #[] #[] d.shape).map fun s => { s with clips := s.clips.extract 1 s.clips.size }
+  ((readShape m #[] #[] d.shape).map fun s =>
+    { s with clips := s.clips.extract 1 s.clips.size }).flatMap Seen.contours
 
 /-! ### Comparison -/
 
@@ -658,6 +667,10 @@ def webScenes : List (String × Scene Rat) :=
     ("replacements", replacements), ("onPaths", onPaths), ("fastTurns", fastTurns),
     ("shortEvent", shortEvent), ("valuesInPaint", valuesInPaint), ("jumpsAtPauses", jumpsAtPauses),
     ("staggered", staggered)]
+
+/-- The scenes with morphs, matching formulas and writing (`Morphs.samples`), with names for files. -/
+def morphScenes : List (String × Scene Rat) :=
+  Morphs.samples.map fun (n, s) => ("morph-" ++ n.replace " " "-" |>.replace "," "", s)
 
 /-- A pause just before a color that jumps, after `d` seconds in which nothing happens. -/
 def lateJump (d : Rat) : Scene Rat where
@@ -1088,11 +1101,22 @@ def checks (_ : Unit) : Array (String × Bool) :=
       | .ok w, .ok v => w.sampled.toList == ["hand", "marker"] &&
           v.sampled.toList.filter (· != "n") == ["hand", "marker"]
       | _, _ => false),
+    ("scene file: a morph, a replacement, a matching morph, writing and the acts on the parts of a \
+        formula show at every time what the picture has; a formula whose letters start faster than \
+        the frames of a screen shows it at each frame",
+      let results := morphScenes.map fun (n, s) => Task.spawn fun _ =>
+        if n != "morph-write" then (fileProblems s).isEmpty else
+          match s.web with
+          | .error _ => false
+          | .ok w => (treeProblems s w.cycle w.sheet.root
+              ((List.range 61).map fun i : Nat => (i : Rat) / 60 * s.dur)).isEmpty
+      results.all (·.get)),
     ("scene file: only a place on a curve, an element that depends on others, a mix of moves, a \
-        dashed line in part and a number of shapes that changes are sampled; the rest has key \
-        frames where a clip starts or ends",
+        dashed line in part, a formula that is written or matched, and a number of shapes that \
+        changes are sampled; the rest has key frames where a clip starts or ends",
       written.all fun (n, _, file) =>
-        let sampled := ([("tangent", ["line", "P", "name"]), ("migration", ["turn"]),
+        let sampled := ([("tangent", ["line", "P", "name"]),
+          ("migration", ["title", "turn"]), ("pythagoras", ["eq"]),
           ("dotOnShapes", ["dot"]), ("linkedDots", ["link"]), ("minimumSeeker", ["P"]),
           ("rectangleUnderHyperbola", ["rectangle", "corner"]), ("turnsOfAGroup", ["g", "tri"]),
           ("drawnInPart", ["arrow", "dashed"]), ("mapsAndClips", ["axis", "hatched"]),
@@ -1163,7 +1187,7 @@ def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool
     IO Unit := do
   IO.FS.createDirAll (dir / "stills")
   let mut entries : List String := []
-  for (name, s) in scenes ++ webScenes do
+  for (name, s) in scenes ++ webScenes ++ morphScenes do
     if !only.isEmpty && !only.contains name then continue
     let start ← IO.monoMsNow
     match s.web { idPrefix := name } with
