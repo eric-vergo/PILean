@@ -1364,10 +1364,22 @@ def browserTimes (s : Scene Rat) (n : Nat := 10) : List Rat :=
     | some b => [a, ((a + (b - a) * 23 / 61) * 1000).ceil / 1000]
     | none => [a]
 
+/-- The time at which a browser shows the picture that the file has for the time `t`: `t` itself or,
+where the file has the pictures of its frames alone, the frame before it. The file does this for a
+text or a list of shapes (a formula that is written) that changes faster than the frames.
+`intervals` are those of the file. -/
+def shownAt (intervals : Array Interval) (t : Rat) : Rat :=
+  match intervals.find? fun i => i.u ≤ t && t < i.v with
+  | some i =>
+    if i.frames && i.u < t then (#[i.u] ++ i.looks.filter (· ≤ t)).back?.getD t else t
+  | none => t
+
 /-- Writes the files of the scenes into the folder `dir`, for `tools/scene-browser-check.cjs`: the
 animated file of each scene, and in `stills/` its pictures at some times, drawn directly in both
-themes; `scenes.json` has the times. Prints the size of each file, its objects that are sampled and,
-with `verify`, what is wrong with it. `list` has the scenes with their names. -/
+themes; `scenes.json` has the times. Where the file has the pictures of its frames alone, a time is that of a
+frame (`shownAt`), and `frames` has the numbers of the times that differ for this from those of
+`browserTimes`. Prints the size of each file, its objects that are sampled and, with `verify`, what
+is wrong with it. `list` has the scenes with their names. -/
 def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool := false)
     (list : List (String × Scene Rat) := scenes ++ webScenes) : IO Unit := do
   IO.FS.createDirAll (dir / "stills")
@@ -1381,7 +1393,11 @@ def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool
       let svg := w.svg
       IO.FS.writeFile (dir / s!"{name}.svg") svg
       let stop ← IO.monoMsNow
-      let times := browserTimes s ++ [s.dur, w.posterTime]
+      let asked := browserTimes s
+      let stage := Stage.of s {}
+      let shown := asked.map (shownAt ((intervals stage).run { memory := stage.memory }).1)
+      let frames := ((asked.zip shown).zipIdx.filter fun ((a, b), _) => a != b).map (·.2)
+      let times := shown ++ [s.dur, w.posterTime]
       for (t, i) in times.zipIdx do
         for (suffix, theme) in [("light", Theme.light), ("dark", Theme.dark)] do
           match (s.at t).toSvg { theme } with
@@ -1390,7 +1406,8 @@ def writeFiles (dir : System.FilePath) (only : List String := []) (verify : Bool
       let numbers := ",".intercalate (times.map fun t => fmtNum (Exact.toFloat t) 15)
       let cycle := fmtNum (Exact.toFloat w.cycle) 15
       entries := entries ++ [s!"\{\"name\":\"{name}\",\"cycle\":{cycle},\
-        \"loops\":{w.loops},\"times\":[{numbers}]}"]
+        \"loops\":{w.loops},\"times\":[{numbers}],\
+        \"frames\":[{",".intercalate (frames.map toString)}]}"]
       let problems := if verify then fileProblems s { idPrefix := name } else []
       IO.println s!"{name}: {svg.utf8ByteSize} bytes in {stop - start} ms, sampled {w.sampled}\
         {if verify then s!", problems {problems}" else ""}"

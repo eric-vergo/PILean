@@ -734,8 +734,10 @@ colors, widths, dashes, caps, joins, opacities, clips and the order of the shape
 just before and after it, and inside every clip at times that the writer does not test. The style
 sheet must give one set of dark colors by both ways and show the poster under reduced motion. A list
 of planted defects (`defects`) must be reported, each one. `tools/scene-browser-check.cjs` compares
-the screen of a browser with the same pictures, also when the clock goes back from the end of the
-file.
+the screen of a browser with the same pictures, in the box of the scene, also when the clock goes
+back from the end of the file; where a number or the list of shapes changes faster than the
+frames of a screen, at the times of the frames of the file (`shownAt`). It plants differences of its
+own, and each must be reported.
 
 ## 11. Key-frame motions as a clip
 
