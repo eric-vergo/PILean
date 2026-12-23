@@ -172,8 +172,9 @@ def webFiles : List (String × PILean.Scene Rat) :=
   Scenes.scenes ++ SceneWeb.webScenes ++ SceneWeb.morphScenes ++ SceneCamera.cameraScenes ++
     SceneWebCamera.films
 
--- `figures%` checks the link of each figure of the gallery again in this one declaration
-set_option maxHeartbeats 1000000 in
+-- `figures%` checks the link of each figure of the gallery again in this one declaration, so the
+-- limit is on their sum
+set_option maxHeartbeats 2000000 in
 /-- Every figure of the gallery has a standing: linked to a theorem, or marked an illustration, so
 `pilean-build --require-standing` builds it. -/
 def standingChecks : Array (String × Bool) :=

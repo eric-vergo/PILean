@@ -26,9 +26,10 @@ diagram draws for it: a number of lines with or without an arrow, or a pair of n
 ## Main definitions
 
 * `Cartan`, `Cartan.entry`, `Cartan.IsCartan`, `Cartan.transpose`, `Cartan.components`.
+* `Cartan.problems`: what keeps a matrix from being a Cartan matrix, in words.
 * `BondSign`, `Cartan.bondAt`, `Cartan.bonds`, `Cartan.ofBonds`.
 * `DynkinType`, `Dynkin.A`, …, `Dynkin.G`, `DynkinType.affine`, `DynkinType.twisted`,
-  `DynkinType.cartan`.
+  `DynkinType.cartan`, `DynkinType.valid`.
 * `Cartan.marks?`: the coefficients of the null root of an affine matrix.
 * `Cartan.type?`: the type of a connected matrix.
 
@@ -83,6 +84,21 @@ def IsCartan (M : Cartan) : Prop :=
     else M.entry i j ≤ 0 ∧ (M.entry i j = 0 ↔ M.entry j i = 0)
 
 instance (M : Cartan) : Decidable M.IsCartan := inferInstanceAs (Decidable (_ ∧ _))
+
+/-- What keeps the matrix from being a Cartan matrix, in words; nothing for a Cartan matrix. Rows
+and columns are counted from 1. -/
+def problems (M : Cartan) : List String :=
+  let n := M.size
+  if M.IsCartan then []
+  else if M.rows.any (·.length ≠ n) then ["the matrix is not square"]
+  else (List.range n).flatMap fun i => (List.range n).filterMap fun j =>
+    let (a, b) := (M.entry i j, M.entry j i)
+    if i = j then
+      if a = 2 then none else some s!"the entry ({i + 1}, {i + 1}) is {a}, and it must be 2"
+    else if 0 < a then some s!"the entry ({i + 1}, {j + 1}) is {a}, and it must not be positive"
+    else if a = 0 ∧ b ≠ 0 then
+      some s!"the entry ({i + 1}, {j + 1}) is 0, and the entry ({j + 1}, {i + 1}) is not"
+    else none
 
 /-- Two matrices with rows of the right length and equal entries are equal. -/
 theorem ext_entry {M N : Cartan} (hs : M.size = N.size) (hM : ∀ r ∈ M.rows, r.length = M.size)
@@ -340,13 +356,14 @@ namespace Dynkin
 
 /-- The type Aₙ. -/
 def A (n : Nat) : DynkinType := ⟨.A, n, 0⟩
-/-- The type Bₙ: the last simple root is short. -/
+/-- The type Bₙ: the last simple root is short. B₁ is A₁. -/
 def B (n : Nat) : DynkinType := ⟨.B, n, 0⟩
-/-- The type Cₙ: the last simple root is long. -/
+/-- The type Cₙ: the last simple root is long. C₁ is A₁. -/
 def C (n : Nat) : DynkinType := ⟨.C, n, 0⟩
-/-- The type Dₙ, for `n ≥ 4`. -/
+/-- The type Dₙ, for `n ≥ 2`. D₂ is A₁ × A₁, and D₃ is A₃. -/
 def D (n : Nat) : DynkinType := ⟨.D, n, 0⟩
-/-- The type Eₙ. It is finite for `n` from 6 to 8; `E 9` is affine and `E 10` is hyperbolic. -/
+/-- The type Eₙ, for `n ≥ 3`. It is exceptional for `n` from 6 to 8, and A₂ × A₁, A₄ and D₅ before;
+`E 9` is affine and `E 10` is hyperbolic. -/
 def E (n : Nat) : DynkinType := ⟨.E, n, 0⟩
 /-- The type F₄. -/
 def F : DynkinType := ⟨.F, 4, 0⟩
@@ -364,15 +381,17 @@ def affine (t : DynkinType) : DynkinType := { t with twist := 1 }
 `(Dynkin.D 4).twisted 3` is D₄⁽³⁾. -/
 def twisted (t : DynkinType) (r : Nat := 2) : DynkinType := { t with twist := r }
 
-/-- True if there is a type with this name: Aₙ for `n ≥ 1`, Bₙ and Cₙ for `n ≥ 2`, Dₙ for `n ≥ 4`,
-Eₙ for `n ≥ 4`, F₄, G₂, their affine types (Bₙ from `n = 3`, Eₙ for `n = 6, 7, 8`), and Kac's
-twisted types A₂ₗ⁽²⁾, A₂ₗ₋₁⁽²⁾ for `l ≥ 3`, Dₗ₊₁⁽²⁾ for `l ≥ 2`, E₆⁽²⁾ and D₄⁽³⁾. -/
+/-- True if there is a type with this name: Aₙ, Bₙ and Cₙ for `n ≥ 1`, Dₙ for `n ≥ 2`, Eₙ for `n ≥
+3`, F₄, G₂, the affine types of Aₙ for `n ≥ 1`, of Bₙ and Cₙ for `n ≥ 2`, of Dₙ for `n ≥ 4`, of Eₙ
+for `n = 6, 7, 8`, of F₄ and of G₂, and Kac's twisted types A₂ₗ⁽²⁾, A₂ₗ₋₁⁽²⁾ for `l ≥ 3`, Dₗ₊₁⁽²⁾
+for `l ≥ 2`, E₆⁽²⁾ and D₄⁽³⁾. The matrix `cartan` has a meaning for these names only, and
+`DynkinType.draw` refuses the others. -/
 def valid (t : DynkinType) : Bool :=
   let n := t.rank
   match t.twist, t.family with
-  | 0, .A => 1 ≤ n | 0, .B | 0, .C => 2 ≤ n | 0, .D => 4 ≤ n | 0, .E => 4 ≤ n
+  | 0, .A => 1 ≤ n | 0, .B | 0, .C => 1 ≤ n | 0, .D => 2 ≤ n | 0, .E => 3 ≤ n
   | 0, .F => n == 4 | 0, .G => n == 2
-  | 1, .A => 1 ≤ n | 1, .B => 3 ≤ n | 1, .C => 2 ≤ n | 1, .D => 4 ≤ n
+  | 1, .A => 1 ≤ n | 1, .B => 2 ≤ n | 1, .C => 2 ≤ n | 1, .D => 4 ≤ n
   | 1, .E => 6 ≤ n && n ≤ 8 | 1, .F => n == 4 | 1, .G => n == 2
   | 2, .A => (2 ≤ n && n % 2 == 0) || (5 ≤ n && n % 2 == 1)
   | 2, .D => 3 ≤ n | 2, .E => n == 6
@@ -413,7 +432,7 @@ def finiteLinks (f : DynkinFamily) (n s : Nat) : List (Nat × Nat × Nat × Nat)
   | .A => chain s (n - 1)
   | .B => chain s (n - 2) ++ [(s + n - 2, s + n - 1, 2, 1)]
   | .C => chain s (n - 2) ++ [(s + n - 2, s + n - 1, 1, 2)]
-  | .D => chain s (n - 2) ++ [(s + n - 3, s + n - 1, 1, 1)]
+  | .D => if n < 3 then [] else chain s (n - 2) ++ [(s + n - 3, s + n - 1, 1, 1)]
   | .E => (s, s + 2, 1, 1) :: (s + 1, s + 3, 1, 1) :: chain (s + 2) (n - 3)
   | .F => [(s, s + 1, 1, 1), (s + 1, s + 2, 2, 1), (s + 2, s + 3, 1, 1)]
   | .G => [(s, s + 1, 3, 1)]
@@ -425,7 +444,9 @@ def links (t : DynkinType) : List (Nat × Nat × Nat × Nat) :=
   | 0, f => finiteLinks f n 0
   | 1, f => (match f with
       | .A => if n = 1 then [(0, 1, 2, 2)] else [(0, 1, 1, 1), (0, n, 1, 1)]
-      | .B | .D => [(0, 2, 1, 1)]
+      -- the affine root of B₂ is joined with the short root
+      | .B => if n = 2 then [(0, 2, 2, 1)] else [(0, 2, 1, 1)]
+      | .D => [(0, 2, 1, 1)]
       | .C => [(0, 1, 2, 1)]
       | .E => [(0, if n = 6 then 2 else if n = 7 then 1 else n, 1, 1)]
       | .F | .G => [(0, 1, 1, 1)]) ++ finiteLinks f n 1
@@ -451,11 +472,18 @@ def cartan (t : DynkinType) : Cartan :=
       | none => 0
 
 /-- The types with `n` vertices that can be the type of a matrix, each matrix having one name:
-finite types first. B₂ stands for C₂, and Ẽ₈ for E₉. -/
+finite types first. B₂ stands for C₂, C̃₂ for B̃₂, Ẽ₈ for E₉, and the names of small rank that are
+names of other types are left out. -/
 def withSize (n : Nat) : List DynkinType :=
   let fam := fun (r : Nat) (k : Nat) => [DynkinFamily.A, .B, .C, .D, .E, .F, .G].filterMap fun f =>
     let t : DynkinType := ⟨f, r, k⟩
-    if t.valid && !(f = .C && r = 2 && k = 0) && !(f = .E && (r < 6 || r = 9)) then some t else none
+    let other := match f with
+      | .B => r = 1 || (r = 2 && k = 1)
+      | .C => r = 1 || (r = 2 && k = 0)
+      | .D => r < 4
+      | .E => r < 6 || r = 9
+      | _ => false
+    if t.valid && !other then some t else none
   let twisted := [⟨.A, 2 * n - 2, 2⟩, ⟨.A, 2 * n - 3, 2⟩, ⟨.D, n, 2⟩, ⟨.E, 6, 2⟩, ⟨.D, 4, 3⟩]
   (fam n 0 ++ (if n = 0 then [] else fam (n - 1) 1) ++ twisted).filter fun t =>
     t.valid && t.size == n

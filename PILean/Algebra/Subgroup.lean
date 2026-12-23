@@ -16,8 +16,7 @@ multiplication table, with their indices, their conjugacy classes, and names by 
 ```
 
 A set of elements is a natural number whose binary digit `i` says if the element number `i` is in
-it.
-`FinMagma.IsSubgroup` decides that a set is a subgroup, and `FinMagma.subgroups` lists sets that
+it. `FinMagma.IsSubgroup` decides that a set is a subgroup, and `FinMagma.subgroups` lists sets that
 are closed under products. For a given table, the kernel can check that every member of the list is
 a subgroup, and for a small table also that no subgroup is missing
 (`FinMagma.subgroups_quaternion`).
@@ -25,11 +24,13 @@ a subgroup, and for a small table also that no subgroup is missing
 ## Main definitions
 
 * `cyclicGroup`, `dihedralGroup`, `quaternionGroup`, `symmetricGroup`, `alternatingGroup`: tables.
+* `FinMagma.withTable`: the products are computed one time and then looked up.
 * `FinMagma.IsSubgroup`, `FinMagma.generated`, `FinMagma.subgroups`, `FinMagma.conjugates`.
 * `FinMagma.subgroupLattice`, and `FinMagma.subgroupClassLattice` up to conjugation.
 
 ## Main results
 
+* `FinMagma.withTable_eq`: looking up the products changes no value.
 * `FinMagma.subgroups_quaternion`: the list has all the subgroups of the quaternion group.
 -/
 
@@ -123,7 +124,28 @@ end PILean.Algebra
 
 namespace PILean.Diagram.FinMagma
 
-open PILean.Algebra
+open PILean.Algebra PILean.Topology
+
+/-! ### The table of the operation -/
+
+/-- The products as a list of rows. -/
+def rows (M : FinMagma) : List (List Nat) :=
+  (List.range M.n).map fun a => (List.range M.n).map fun b => M.prod a b
+
+/-- `f M`, where the kernel first computes the products of `M`, so that `f` looks them up
+(`withTable_eq`). -/
+def withTable {β : Type} (M : FinMagma) (f : FinMagma → β) : β :=
+  withReduced (M.n, M.rows, M.names.toList) fun (n, rows, names) =>
+    f (tableOf n (fun a b => (rows.getD a []).getD b 0) names)
+
+/-- Looking up the products changes no value. -/
+theorem withTable_eq {β : Type} (M : FinMagma) (f : FinMagma → β) : M.withTable f = f M := by
+  obtain ⟨n, mul, names⟩ := M
+  simp only [withTable, withReduced_eq, tableOf]
+  congr 2
+  funext a b
+  apply Fin.ext
+  simp [rows, prod, Nat.mod_eq_of_lt]
 
 /-! ### Subgroups -/
 
@@ -214,7 +236,8 @@ the normal subgroups are marked. `whole` is the name of the group; `names` gives
 place of the generators, in the order of `subgroups`. -/
 def subgroupLattice (M : FinMagma) (whole : String := "G") (names : List String := []) :
     IndexLattice :=
-  let hs := M.subgroups
+  M.withTable fun M =>
+  withReduced M.subgroups fun hs =>
   let sizes := hs.map fun s => (M.members s).length
   let below := fun (s t : Nat) => s != t && s &&& t == s
   let pairs := (List.range hs.length).flatMap fun i => (List.range hs.length).filterMap fun j =>
@@ -243,7 +266,8 @@ of its first member, and the number of its members after it in parentheses when 
 `names` gives other names. This ordered set need not be a lattice. -/
 def subgroupClassLattice (M : FinMagma) (whole : String := "G") (names : List String := []) :
     IndexLattice :=
-  let cs := M.subgroupClasses
+  M.withTable fun M =>
+  withReduced M.subgroupClasses fun cs =>
   let order := fun (c : List Nat) => (M.members (c.headD 0)).length
   -- a conjugate of the first member is enough: conjugation moves both
   let below := fun (c d : List Nat) => c != d && c.any fun s => s &&& d.headD 0 == s

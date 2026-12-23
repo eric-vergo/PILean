@@ -16,6 +16,7 @@ def hopf : SpectralSequence where
   classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)),
     ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
   differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+  converged := true
 
 #eval hopf.problems           -- []
 example : Picture Rat := { elems := hopf.row }
@@ -40,6 +41,9 @@ is defined on the orders, meets classes that are still there, and that `d ∘ d 
 not know where the differentials come from, and it does not solve extension problems: an extension
 line is a statement of the author, whose total degree is checked.
 
+The library does not know either if the list of the differentials is complete. The last page has the
+title `E_\infty` only when the author says so with `converged := true`.
+
 A sum of groups in one place is given by several classes there, and a differential joins one class
 with one class: a differential with a larger matrix must be brought to this form by a choice of
 generators.
@@ -59,7 +63,7 @@ generators.
 
 namespace PILean.Algebra
 
-open PILean.Picture
+open PILean.Picture PILean.Topology
 
 /-! ### Gradings -/
 
@@ -233,6 +237,9 @@ structure SpectralSequence where
   differentials : List Differential := []
   /-- Extensions and products. -/
   lines : List ClassLine := []
+  /-- The statement of the author that `differentials` has all differentials that are not zero. Then
+  the last page is `E_\infty`, and its title says so. -/
+  converged : Bool := false
   deriving DecidableEq, Repr, Inhabited
 
 namespace SpectralSequence
@@ -256,8 +263,8 @@ def stateAfter (E : SpectralSequence) : Nat → String → State
 /-- The state of the class `x` on the page `r`. -/
 def state (E : SpectralSequence) (r : Nat) (x : String) : State := E.stateAfter (r - E.first) x
 
-/-- The number of the page from which on nothing changes: one more than the last page with a
-differential. -/
+/-- The number of the last page that is computed: one more than the last page with a differential of
+the list. By `page_stable`, the list gives no other page after it. -/
 def lastPage (E : SpectralSequence) : Nat :=
   (E.differentials.map (·.page + 1)).foldl max E.first
 
@@ -289,7 +296,7 @@ def problemsOf (E : SpectralSequence) (d : Differential) : List String :=
 
 /-- What is wrong with the spectral sequence, in words; nothing for a correct one: two classes with
 one name, a wrong differential (`problemsOf`), two differentials of one page from or to one class,
-`d ∘ d ≠ 0`, and lines of a wrong degree. -/
+`d ∘ d ≠ 0`, lines of a wrong degree, and extensions of a class that is not on the last page. -/
 def problems (E : SpectralSequence) : List String :=
   let names := E.classes.map (·.1)
   let twice := fun (f : Differential → String) =>
@@ -310,7 +317,12 @@ def problems (E : SpectralSequence) : List String :=
       let good : Bool := match l.degree with
         | some v => q == (p.1 + v.1, p.2 + v.2)
         | none => E.grading.total p == E.grading.total q
-      if good then none else some s!"the line from {l.source} to {l.target} has a wrong degree"
+      let gone := [l.source, l.target].filter fun x => !(E.state E.lastPage x).alive
+      if !good then some s!"the line from {l.source} to {l.target} has a wrong degree"
+      else match l.degree, gone with
+        | none, x :: _ =>
+          some s!"the extension from {l.source} to {l.target}: {x} is not there on the last page"
+        | _, _ => none
     | _, _ => some s!"the line from {l.source} to {l.target}: there is no class with this name"
 
 end SpectralSequence
@@ -343,7 +355,7 @@ structure SpectralPage where
   grading : Grading := .cohomological
   /-- The number of the page. -/
   number : Nat
-  /-- True if all later pages are equal to it. -/
+  /-- True if it is the page `E_\infty`; the title says so. -/
   final : Bool := false
   /-- The classes. -/
   classes : List PageClass
@@ -353,7 +365,22 @@ structure SpectralPage where
   products : List (Nat × Nat) := []
   /-- The extensions, by the numbers of the classes. -/
   extensions : List (Nat × Nat) := []
+  /-- What the page leaves out of the data that it was made from, in words. A picture of a page with
+  such a loss has a problem. -/
+  problems : List String := []
   deriving DecidableEq, Repr, Inhabited
+
+instance : Reduce PageClass where
+  reduce c f := match c with
+    | ⟨p, x, g⟩ => withReduced p fun p => f ⟨p, x, g⟩
+  reduce_eq c f := by simp
+
+instance : Reduce SpectralPage where
+  reduce P f := match P with
+    | ⟨g, n, final, cs, as, ps, es, problems⟩ =>
+      withReduced ((n, final), cs, as, ps, es) fun ((n, final), cs, as, ps, es) =>
+        f ⟨g, n, final, cs, as, ps, es, problems⟩
+  reduce_eq P f := by simp
 
 /-- Each arrow of the page has the bidegree of the differential of the page. -/
 def SpectralPage.Graded (P : SpectralPage) : Prop :=
@@ -369,14 +396,20 @@ instance (P : SpectralPage) : Decidable P.Graded :=
   inferInstanceAs (Decidable (∀ a ∈ P.arrows, _))
 
 /-- A page from its groups, written with their places, and the places where a differential starts.
-The end of a differential is computed from the convention, so its bidegree is right; the class there
-must be in the list, or the differential is left out. -/
+The end of a differential is computed from the convention, so its bidegree is right. A place without
+a group at one of the two ends gives no arrow, and then it is in the `problems` of the page. -/
 def SpectralPage.of (number : Nat) (groups : List ((Int × Int) × String))
     (sources : List (Int × Int) := []) (grading : Grading := .cohomological)
     (final : Bool := false) : SpectralPage :=
   let v := grading.shift number
   let find := fun (p : Int × Int) => groups.findIdx? (·.1 = p)
+  let ends := fun (p : Int × Int) => (p, (p.1 + v.1, p.2 + v.2))
   { grading, number, final
+    problems := sources.filterMap fun p =>
+      let missing := [(ends p).1, (ends p).2].filter fun q => (find q).isNone
+      match missing with
+      | [] => none
+      | q :: _ => some s!"the differential from ({p.1}, {p.2}): there is no group at ({q.1}, {q.2})"
     classes := groups.map fun (p, g) => ⟨p, g, g⟩
     arrows := sources.filterMap fun p => do
       let i ← find p
@@ -404,6 +437,21 @@ theorem SpectralPage.graded_of (number : Nat) (groups : List ((Int × Int) × St
 /-- The group of the order `n` as a formula: ℤ for 0. -/
 def groupTex (ring : String) (n : Nat) : String := if n = 0 then ring else s!"{ring}/{n}"
 
+/-- True if the formula is a sum or starts with a digit, so that a number before it needs
+parentheses: a sign `+` or `-` that is not in parentheses, in braces or the exponent itself. -/
+def needsParentheses (s : String) : Bool :=
+  let step := fun (st : Nat × Bool × Bool) (c : Char) =>
+    let (depth, index, sum) := st
+    if c = '(' || c = '{' then (depth + 1, false, sum)
+    else if c = ')' || c = '}' then (depth - 1, false, sum)
+    else (depth, c = '_' || c = '^', sum || (depth = 0 && !index && (c = '+' || c = '-')))
+  (s.toList.head?.any (·.isDigit)) || (s.toList.foldl step (0, false, false)).2.2
+
+/-- The formula of `k` times the class `x`: `2x`, `2(x+y)`, and `2` for the class `1`. -/
+def multipleTex (k : Nat) (x : String) : String :=
+  if k = 1 then x else if x = "1" then toString k
+  else if needsParentheses x then s!"{k}({x})" else s!"{k}{x}"
+
 /-- The page `r` of the spectral sequence. `ring` is the name of the infinite cyclic group; with
 `\mathbb{Q}` the sequence is one of vector spaces, when every coefficient is 1 or -1. -/
 def SpectralSequence.page (E : SpectralSequence) (r : Nat) (ring : String := "\\mathbb{Z}") :
@@ -414,11 +462,10 @@ def SpectralSequence.page (E : SpectralSequence) (r : Nat) (ring : String := "\\
     let i ← find x
     let j ← find y
     some (i, j)
-  { grading := E.grading, number := r, final := E.lastPage ≤ r
+  { grading := E.grading, number := r, final := E.converged && E.lastPage ≤ r
     classes := alive.map fun (x, p) =>
       let s := E.state r x
-      ⟨p, if s.gen = 1 then x else if x = "1" then toString s.gen else s!"{s.gen}{x}",
-        groupTex ring s.order⟩
+      ⟨p, multipleTex s.gen x, groupTex ring s.order⟩
     arrows := (E.differentials.filter (·.page = r)).filterMap fun d => link d.source d.target
     products := E.lines.filterMap fun l => if l.degree.isSome then link l.source l.target else none
     extensions := if E.lastPage ≤ r then
@@ -436,7 +483,15 @@ structure PageWindow where
   hi : Int × Int
   /-- The width of a place; its height is one unit. -/
   width : Rat := 1
+  /-- The distance of two dots of one place. -/
+  gap : Rat := 1 / 4
   deriving DecidableEq, Repr, Inhabited
+
+instance : Reduce PageWindow where
+  reduce w f := match w with
+    | ⟨lo, hi, width, gap⟩ => withReduced (lo, hi, width, gap) fun (lo, hi, width, gap) =>
+        f ⟨lo, hi, width, gap⟩
+  reduce_eq w f := by simp
 
 namespace SpectralPage
 
@@ -451,17 +506,29 @@ def entry (P : SpectralPage) (entries : PageEntries) (p : Int × Int) : String :
   | .generators => ",\\,".intercalate (cs.map (·.generator))
   | .dots => ""
 
+/-- Half of the width of the name of a class beside its dot, in the size 7. -/
+def halfName (name : String) : Rat := (nameWidth name : Rat) / 24
+
 /-- The least window that has all classes of the pages and the origin's axes near them, with places
-as wide as the texts need. -/
-def windowOf (Ps : List SpectralPage) (entries : PageEntries) : PageWindow :=
+as wide as the texts need. With `names`, the dots of a place are as far apart as their names need.
+-/
+def windowOf (Ps : List SpectralPage) (entries : PageEntries) (names : Bool := false) :
+    PageWindow :=
   let ps := Ps.flatMap (·.places)
   let first := ps.headD (0, 0)
   let widths := Ps.flatMap fun P => P.places.map fun p => match entries with
     | .dots => 2 * (P.classes.countP (·.place = p))
     | _ => nameWidth (P.entry entries p)
+  -- the widest name beside a dot, and beside a dot that is not alone at its place
+  let named := if names && entries = .dots then Ps.flatMap fun P => P.classes.map fun c =>
+      (P.classes.countP (·.place = c.place), 2 * halfName c.generator)
+    else []
+  let gap := (named.filter (1 < ·.1)).foldl (fun g x => max g (x.2 + 1 / 5)) (1 / 4)
+  let room := named.foldl (fun r (n, x) => max r (((n : Rat) - 1) * gap + 2 * x + 3 / 10)) 1
   { lo := ps.foldl (fun a p => (min a.1 p.1, min a.2 p.2)) first
     hi := ps.foldl (fun a p => (max a.1 p.1, max a.2 p.2)) first
-    width := max 1 (((widths.foldl max 0 : Nat) : Rat) / 8 + 1 / 2) }
+    width := max room (((widths.foldl max 0 : Nat) : Rat) / 8 + 1 / 2)
+    gap }
 
 /-- The center of a place, one unit for a row; the corner of the axes is at the origin. -/
 def center (w : PageWindow) (p : Int × Int) : QPoint :=
@@ -473,7 +540,7 @@ def dotAt (P : SpectralPage) (w : PageWindow) (i : Nat) : QPoint :=
   let before := (P.classes.take i).countP (·.place = p)
   let count := P.classes.countP (·.place = p)
   let c := center w p
-  (c.1 + ((before : Rat) - ((count : Rat) - 1) / 2) / 4, c.2)
+  (c.1 + ((before : Rat) - ((count : Rat) - 1) / 2) * w.gap, c.2)
 
 section Draw
 
@@ -521,19 +588,30 @@ def nodeName (p : Int × Int) : String :=
   let n := fun (k : Int) => if k < 0 then s!"m{k.natAbs}" else toString k
   s!"p{n p.1}q{n p.2}"
 
-/-- The place of the name of the class at the dot `c`: on the lower right, off the lines upward. -/
-def nameAt (c : QPoint) (name : String) : QPoint :=
-  (c.1 + 1 / 10 + (nameWidth name : Rat) / 24, c.2 - 1 / 5)
+/-- The boxes of the names beside the dots, class by class. A name is on the lower right of its dot,
+or at the first other corner where it is off the lines of the page, off the dots and off the names
+before it. -/
+def nameBoxes (P : SpectralPage) (w : PageWindow) : List (TextBox Rat) :=
+  let dots := (List.range P.classes.length).map (P.dotAt w)
+  let lines := (P.arrows ++ P.products ++ P.extensions).map fun (i, j) => (P.dotAt w i, P.dotAt w j)
+  (P.classes.zip dots).foldl (init := []) fun done (x, c) =>
+    let h := halfName x.generator
+    let at_ : List (TextBox Rat) := [((1 : Rat), (-1 : Rat)), (-1, -1), (1, 1), (-1, 1)].map
+      fun (a, b) => ⟨(c.1 + a * (1 / 10 + h), c.2 + b / 5), (h, 1 / 10)⟩
+    let clear := fun (b : TextBox Rat) => !(lines.any fun (p, q) => b.onSegment p q) &&
+      !(done.any (·.meets b)) && !(dots.any fun d => b.onSegment d d (1 / 16))
+    done ++ [((at_.find? clear).orElse fun _ => at_.head?).getD ⟨c, (0, 0)⟩]
 
 /-- The texts of the page, or its dots with the names of the generators. -/
 def marks (P : SpectralPage) (w : PageWindow) (entries : PageEntries) (names : Bool) :
     List (Elem K) :=
   match entries with
-  | .dots => (List.range P.classes.length).flatMap fun i =>
-      let c := P.dotAt w i
-      let x := ((P.classes[i]?).map (·.generator)).getD ""
-      dot (at_ c) :: if names then
-        [node "" s!"${x}$" |>.pos (at_ (nameAt c x)) |>.textSize 7] else []
+  | .dots =>
+    withReduced (P.classes.zipIdx.map fun (x, i) => (P.dotAt w i, x.generator)) fun dots =>
+    withReduced (if names then P.nameBoxes w else []) fun boxes =>
+      dots.zipIdx.flatMap fun ((c, x), i) => dot (at_ c) :: match boxes[i]? with
+        | some b => [node "" s!"${x}$" |>.pos (at_ b.center) |>.textSize 7]
+        | none => []
   | _ => P.places.map fun p =>
       node (nodeName p) s!"${P.entry entries p}$" |>.pos (at_ (center w p)) |>.innerSep 2
 
@@ -568,7 +646,7 @@ def lineMarks (P : SpectralPage) (w : PageWindow) (entries : PageEntries) : List
 
 /-- The page as an element of a picture: the axes with their numbers, a text or dots at each place
 with a class, an arrow for each differential, solid lines for products and dashed ones for
-extensions.
+extensions. When the page has `problems`, they are problems of the picture.
 
 * `entries` says what is written at a place. `names` adds the generators to the dots.
 * `window` is the part of the plane; without it, the least one with all classes of the page.
@@ -579,9 +657,10 @@ extensions.
 def draw (P : SpectralPage) (entries : PageEntries := .groups) (names : Bool := false)
     (window : Option PageWindow := none) (grid title label : Bool := true)
     (name : String := s!"page{P.number}") : Elem K :=
-  let w := window.getD (windowOf [P] entries)
-  .scope { name } (frame P.grading w grid ++ P.marks w entries names ++ P.lineMarks w entries ++
-    P.arrowMarks w entries label ++
+  withReduced P fun P =>
+  withReduced (window.getD (windowOf [P] entries names)) fun w =>
+  .scope { name } (P.problems.map refusal ++ frame P.grading w grid ++ P.marks w entries names ++
+    P.lineMarks w entries ++ P.arrowMarks w entries label ++
     if title then [node "" s!"${P.titleTex}$" |>.pos (at_ (titleAt w))] else [])
 
 end Draw
@@ -598,21 +677,23 @@ def pages (E : SpectralSequence) (ring : String := "\\mathbb{Z}") : List Spectra
     E.differentials.any (·.page = r)
   shown.map (E.page · ring)
 
-/-- The page `r` as an element of a picture, in the window of all pages (`SpectralPage.draw`). -/
+/-- The page `r` as an element of a picture, in the window of all pages (`SpectralPage.draw`). The
+title of the last page says that it is `E_\infty` when the spectral sequence is `converged`. -/
 def draw {K : Type} [Scalar K] (E : SpectralSequence) (r : Nat) (entries : PageEntries := .groups)
     (names : Bool := false) (ring : String := "\\mathbb{Z}") (grid : Bool := true)
     (name : String := "page") : Elem K :=
-  (E.page r ring).draw entries names (some (SpectralPage.windowOf (E.pages ring) entries)) grid
-    (name := s!"{name}{r}")
+  withReduced (SpectralPage.windowOf (E.pages ring) entries names) fun w =>
+  (E.page r ring).draw entries names (some w) grid (name := s!"{name}{r}")
 
 /-- The pages that differ beside each other, with the names `page2`, `page3`, …
-for the `name` `page`. -/
+for the `name` `page`. The title of the last page is as in `SpectralSequence.draw`. -/
 def row {K : Type} [Scalar K] (E : SpectralSequence) (entries : PageEntries := .groups)
     (names : Bool := false) (ring : String := "\\mathbb{Z}") (grid : Bool := true)
     (name : String := "page") : List (Elem K) :=
-  let w := SpectralPage.windowOf (E.pages ring) entries
+  withReduced (E.pages ring) fun Ps =>
+  withReduced (SpectralPage.windowOf Ps entries names) fun w =>
   let step := w.width * ((w.hi.1 - w.lo.1 + 1 : Int) : Rat) + 2
-  (E.pages ring).zipIdx.map fun (P, i) =>
+  Ps.zipIdx.map fun (P, i) =>
     (P.draw entries names (some w) grid (name := s!"{name}{P.number}")).shift
       (Scalar.ofRat (step * i), Scalar.ofRat 0)
 

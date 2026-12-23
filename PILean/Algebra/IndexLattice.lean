@@ -34,14 +34,16 @@ same product of degrees. That a field in the picture has the degree that is writ
 fields are there, is not checked: the names are text.
 
 A lower member is drawn below. The heights and the order in a row are chosen for few crossings and
-are illustration.
+are illustration. A cover that passes a row goes straight when its line is off the names there, and
+else round them. A degree that has no free place at its line is left out of the drawing, and
+`IndexLattice.omittedDegrees` lists the covers without one.
 
 ## Main definitions
 
 * `IndexLattice`, `IndexLattice.of`, `IndexLattice.dual`.
 * `IndexLattice.Valid`, `IndexLattice.IsLattice`, `IndexLattice.TowerLaw`, `IndexLattice.problems`.
 * `IndexLattice.Tower`: a chain of covers, with the product of its degrees.
-* `IndexLattice.draw`: the picture.
+* `IndexLattice.draw`: the picture. `IndexLattice.omittedDegrees`: the degrees that it leaves out.
 
 ## Main results
 
@@ -51,7 +53,7 @@ are illustration.
 
 namespace PILean.Algebra
 
-open PILean.Picture PILean.Picture.Vec
+open PILean.Picture PILean.Picture.Vec PILean.Topology
 
 /-- A finite ordered set given by its covers, with a degree on each cover. -/
 structure IndexLattice where
@@ -333,9 +335,18 @@ def arrange (L : IndexLattice) : List (List Nat) × List (Nat × Rat) :=
     let d := L.cost ls t.1 t.2
     if d < c then (t, d) else (best, c)).1
 
-/-- The places of the members. With `rows`, the lowest one first, each row is evenly spaced round
-the middle. -/
-def places (L : IndexLattice) (rows : Option (List (List Nat))) (rise : Rat) :
+/-- The numbers that `layers` gives to the places of each cover in the rows that it passes, from the
+lowest one up. -/
+def passing (L : IndexLattice) : List (List Nat) :=
+  let hs := L.heights
+  (L.covers.foldl (init := (([] : List (List Nat)), L.size)) fun (done, n) (a, b, _) =>
+    let between := hs.getD b 0 - hs.getD a 0 - 1
+    (done ++ [(List.range between).map (n + ·)], n + between)).1
+
+/-- The places of the members, and after them those of the covers that pass a row, by the numbers of
+`layers`. With `rows`, the lowest one first, each row is evenly spaced round the middle, and the
+covers have no places. -/
+def allPlaces (L : IndexLattice) (rows : Option (List (List Nat))) (rise : Rat) :
     List (Nat × QPoint) :=
   match rows with
   | some rows => rows.zipIdx.flatMap fun (r, h) =>
@@ -343,77 +354,121 @@ def places (L : IndexLattice) (rows : Option (List (List Nat))) (rise : Rat) :
     r.zipIdx.map fun (v, i) => (v, (step * ((i : Rat) - ((r.length : Rat) - 1) / 2), rise * h))
   | none =>
     let (rows, xs) := L.arrange
-    rows.zipIdx.flatMap fun (r, h) => (r.filter (· < L.size)).map fun v =>
-      (v, ((xs.lookup v).getD 0, rise * h))
+    let all := rows.zipIdx.flatMap fun (r, h) => r.map fun v =>
+      (v, (((xs.lookup v).getD 0, rise * h) : QPoint))
+    all.filter (·.1 < L.size) ++ all.filter (L.size ≤ ·.1)
 
-/-- The square of the distance of the point `p` from the segment from `a` to `b`. -/
-def distSq (p a b : QPoint) : Rat :=
-  let (v, w) := (vsub b a, vsub p a)
-  let l := vdot v v
-  let t := if l = 0 then 0 else max 0 (min 1 (vdot v w / l))
-  let u := vsub w (vsmul t v)
-  vdot u u
+/-- The places of the members (`allPlaces`). -/
+def places (L : IndexLattice) (rows : Option (List (List Nat))) (rise : Rat) :
+    List (Nat × QPoint) :=
+  (L.allPlaces rows rise).filter (·.1 < L.size)
 
-/-- The places of the degrees: for each cover the part of the way up its line, and true if the text
-is on the left. A place is taken when the text is off the other lines and off the texts before it,
-and if there is none, the one where it is farthest from them. -/
-def degreePlaces (L : IndexLattice) (ps : List (Nat × QPoint)) : List (Rat × Bool) :=
-  let lines := L.covers.map fun (a, b, _) =>
+/-- About the boxes of the names, with the numbers of the members. -/
+def nameBoxes (L : IndexLattice) (ps : List (Nat × QPoint)) : List (Nat × TextBox Rat) :=
+  (ps.filter (·.1 < L.size)).map fun (v, p) => (v, ⟨p, textHalf (L.names.getD v "") ⟩)
+
+/-- The points of each cover from its lower end to its upper end. A cover whose straight line meets
+the name of another member goes through its places in the rows that it passes, or it leaves or reaches a
+name from above or below. -/
+def routes (L : IndexLattice) (ps : List (Nat × QPoint)) : List (List QPoint) :=
+  let boxes := L.nameBoxes ps
+  (L.covers.zip L.passing).map fun ((a, b, _), vs) =>
     let (p, q) := ((ps.lookup a).getD (0, 0), (ps.lookup b).getD (0, 0))
-    -- the part between the names
-    let t : Rat := if q.2 = p.2 then 0 else min (1 / 4) (3 / 10 / (q.2 - p.2).abs)
-    (vlerp p q t, vlerp q p t)
-  let found := L.covers.zipIdx.foldl (init := ([] : List ((Rat × Bool) × QPoint)))
-    fun done ((a, b, _), k) =>
-      let (p, q) := lines.getD k default
-      let v := vsub q p
-      -- the length of `v`, with an error of a few percent
-      let length := max v.1.abs v.2.abs + 3 / 8 * min v.1.abs v.2.abs
-      let side := vsmul (if length = 0 then 0 else 1 / 5 / length) (vperp v)
-      let others := (lines.zipIdx.filter (·.2 ≠ k)).map (·.1)
-      let up := L.covers.countP fun c => c.1 = a
-      let down := L.covers.countP fun c => c.2.1 = b
-      -- nearer to the end with fewer covers, where the lines are farther apart
-      let ts : List Rat := if up < down then [2 / 5, 1 / 2, 3 / 10, 3 / 5, 1 / 5, 7 / 10]
-        else if down < up then [3 / 5, 1 / 2, 7 / 10, 2 / 5, 4 / 5, 3 / 10]
-        else [1 / 2, 2 / 5, 3 / 5, 3 / 10, 7 / 10]
-      let choices := (ts.map ((·, true))) ++ ts.map ((·, false))
-      let rated : List (((Rat × Bool) × QPoint) × Rat) := choices.map fun (t, left) =>
-        let c := vlerp p q t
-        let c := if left then vadd c side else vsub c side
-        let free := (others.map fun (x, y) => distSq c x y) ++ done.map fun (_, d) =>
-          -- two texts need more room than a text and a line
-          distSq c d d / 3
-        (((t, left), c), free.foldl min (1 / 40))
-      done ++ [(rated.foldl (fun best x => if best.2 < x.2 then x else best)
-        (rated.headD default)).1]
-  found.map (·.1)
+    let (low, high) : QPoint × QPoint := ((p.1, p.2 + 1 / 2), (q.1, q.2 - 1 / 2))
+    let ways : List (List QPoint) :=
+      [[], vs.filterMap (ps.lookup ·), [high], [low], [low, high]].map fun w => p :: w ++ [q]
+    let clear := fun (r : List QPoint) => !(r.zip (r.drop 1)).any fun (x, y) =>
+      boxes.any fun (v, box) => v ≠ a && v ≠ b && box.onSegment x y (1 / 16)
+    ((ways.find? clear).orElse fun _ => ways[1]?).getD [p, q]
+
+/-- The borders of the frames round the classes, each as four segments. -/
+def frameSides (L : IndexLattice) (ps : List (Nat × QPoint)) : List (QPoint × QPoint) :=
+  let boxes := L.nameBoxes ps
+  (L.classes.filter (1 < ·.length)).flatMap fun c =>
+    match boxes.filter (c.contains ·.1) with
+    | [] => []
+    | b :: bs =>
+      let all := (b :: bs).map (·.2)
+      let least := fun (f : TextBox Rat → Rat) => (all.map f).foldl min (f b.2)
+      let most := fun (f : TextBox Rat → Rat) => (all.map f).foldl max (f b.2)
+      let (l, r) := (least fun b => b.center.1 - b.half.1 - 1 / 6,
+        most fun b => b.center.1 + b.half.1 + 1 / 6)
+      let (d, u) := (least fun b => b.center.2 - 3 / 8, most fun b => b.center.2 + 3 / 8)
+      [((l, d), (r, d)), ((l, u), (r, u)), ((l, d), (l, u)), ((r, d), (r, u))]
+
+/-- The boxes of the degrees, cover by cover, when the covers have the points `routes`. A degree is
+beside the longest part of its line, at the first place that is off the other lines, the names, the
+frames and the degrees before it. A degree without such a place has none. -/
+def degreePlaces (L : IndexLattice) (ps : List (Nat × QPoint)) (routes : List (List QPoint)) :
+    List (Option (TextBox Rat)) :=
+  let boxes := (L.nameBoxes ps).map (·.2)
+  let sides := L.frameSides ps
+  let parts := routes.map fun r => (r.zip (r.drop 1))
+  withReduced (boxes, sides, parts) fun (boxes, sides, parts) =>
+  List.reverse <| L.covers.zipIdx |> growReduced (done := []) fun done ((a, b, d), k) =>
+    let own := parts.getD k []
+    let (p, q) := own.foldl (fun best x =>
+      if vnormSq (vsub best.2 best.1) < vnormSq (vsub x.2 x.1) then x else best)
+      (own.headD ((0, 0), (0, 0)))
+    let others := (parts.zipIdx.filter (·.2 ≠ k)).flatMap (·.1) ++ sides
+    let v := vsub q p
+    -- the length of `v`, with an error of a few percent
+    let length := max v.1.abs v.2.abs + 3 / 8 * min v.1.abs v.2.abs
+    let side := vsmul (if length = 0 then 0 else 1 / 5 / length) (vperp v)
+    let up := L.covers.countP fun c => c.1 = a
+    let down := L.covers.countP fun c => c.2.1 = b
+    -- nearer to the end with fewer covers, where the lines are farther apart
+    let ts : List Rat :=
+      if up < down then [9 / 20, 1 / 2, 2 / 5, 7 / 20, 3 / 10, 3 / 5, 7 / 10, 1 / 5]
+      else if down < up then [11 / 20, 1 / 2, 3 / 5, 13 / 20, 7 / 10, 2 / 5, 3 / 10, 4 / 5]
+      else [1 / 2, 9 / 20, 11 / 20, 2 / 5, 3 / 5, 3 / 10, 7 / 10]
+    let choices : List (TextBox Rat) := (ts.map fun t => vadd (vlerp p q t) side) ++
+      (ts.map fun t => vsub (vlerp p q t) side) |>.map (⟨·, textHalf (toString d) (4 / 5)⟩)
+    let free := fun (gap : Rat) (c : TextBox Rat) =>
+      !(others.any fun (x, y) => c.onSegment x y gap) && !(boxes.any (·.meets c gap)) &&
+        !(done.any fun o => o.any (·.meets c gap))
+    some ((choices.find? (free (1 / 12))).orElse fun _ => choices.find? (free (1 / 32)))
+
+/-- The covers whose degree the drawing leaves out, because it has no free place there. -/
+def omittedDegrees (L : IndexLattice) (rows : Option (List (List Nat)) := none)
+    (rise : Rat := 3 / 2) : List (Nat × Nat × Nat) :=
+  let ps := L.allPlaces rows rise
+  (L.covers.zip (L.degreePlaces ps (L.routes ps))).filterMap fun (c, box) =>
+    if box.isNone then some c else none
 
 /-- The lattice as an element of a picture. The member number `i` is the node `ni` of the scope
 `name`, so two lattices in one picture need two names.
 
-* `degrees` writes the degree at the line of each cover, off the other lines.
+* `degrees` writes the degree at the line of each cover, off the other lines and off the names. A
+  degree without a free place is left out (`IndexLattice.omittedDegrees`).
 * `rows` gives the members of each row by their numbers, from the lowest row up, instead of the rows
   that `IndexLattice.arrange` finds.
 * `rise` is the distance of two rows. -/
 def draw {K : Type} [Scalar K] (L : IndexLattice) (degrees : Bool := true)
     (rows : Option (List (List Nat)) := none) (rise : Rat := 3 / 2) (name : String := "lattice") :
     Elem K :=
-  let ps := L.places rows rise
-  let nodes : List (Elem K) := ps.map fun (v, p) =>
+  withReduced (L.names, L.covers, L.classes, L.marked) fun (names, covers, classes, marked) =>
+  let L : IndexLattice := { names, covers, classes, marked }
+  withReduced (L.allPlaces rows rise) fun ps =>
+  withReduced (L.routes ps) fun routes =>
+  withReduced (if degrees then L.degreePlaces ps routes else []) fun boxes =>
+  let at_ := fun (p : QPoint) => (.pt (Scalar.ofRat p.1, Scalar.ofRat p.2) : Coord K)
+  let nodes : List (Elem K) := (ps.filter (·.1 < L.size)).map fun (v, p) =>
     let e : Elem K := node s!"n{v}" s!"${L.names.getD v ""}$"
-    let e := e.pos (.pt (Scalar.ofRat p.1, Scalar.ofRat p.2))
+    let e := e.pos (at_ p)
     if L.marked.contains v then e.textInk (.accent 0) else e
   let frames : List (Elem K) := L.classes.filterMap fun c =>
     if c.length < 2 then none
     else some ((fit "" (c.map fun v => s!"n{v}") 1).faint.dashed.rounded 3)
-  let spots := if degrees then L.degreePlaces ps else []
-  let lines : List (Elem K) := L.covers.zipIdx.map fun ((a, b, d), k) =>
-    let e : Elem K := edge (.anchor s!"n{a}") (.anchor s!"n{b}")
-    match spots[k]? with
-    | some (t, left) => (e.label s!"${d}$" (if left then .left else .right) t).textSize 8
-    | none => e
-  .scope { name } (nodes ++ frames ++ lines)
+  let lines : List (Elem K) := (L.covers.zip routes).map fun ((a, b, _), r) =>
+    let (x, y) : Coord K × Coord K := (.anchor s!"n{a}", .anchor s!"n{b}")
+    match (r.drop 1).dropLast.map at_ with
+    | [] => edge x y
+    | c :: cs => polyline ([x.clipToward c] ++ c :: cs ++ [y.clipToward ((c :: cs).getLastD c)])
+        |>.use "every edge" |>.rounded 8
+  let numbers : List (Elem K) := (L.covers.zip boxes).filterMap fun ((_, _, d), box) =>
+    box.map fun b => (node "" s!"${d}$" |>.pos (at_ b.center)).textSize 8
+  .scope { name } (nodes ++ frames ++ lines ++ numbers)
 
 end IndexLattice
 
