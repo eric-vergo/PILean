@@ -462,8 +462,7 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
       .element "summary" #[] (txt s!"{verdicts.size} {what}"), body])
   let downloads := folded "files" downloads
   -- caption, number, uses
-  let caption : Html := .seq <| p.data.caption.map fun (isMath, t) =>
-    if isMath then .element "code" #[("class", math)] (txt t) else txt t
+  let caption := p.data.captionHtml math
   let uses := el "ul" "pilean-page-uses" (.seq (placed.map fun q =>
     let target := (placedLink? st q).getD "#"
     .element "li" #[] (.element "a" #[("href", target), ("class", "pilean-page-use")]

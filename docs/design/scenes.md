@@ -387,8 +387,8 @@ time in one stretch is in the file; what it shows for less may be missing. The s
 times are unequal, so that a periodic change does not look like rest. The speed of a turn is measured
 at each look, and the angle between two looks is what the speeds give (`Course.headings`): the number
 and the direction of the turns are right however far apart the looks are, up to 32768 turns a
-second. A turn whose speed changes too fast to follow, more than 32 changes of the list of shapes
-between two looks, and more than 4096 intervals in all are reasons that there is no file.
+second. A turn whose speed changes too fast to follow (a jump of the angle, as of a clock hand that
+ticks, can be read as one), more than 32 changes of the list of shapes between two looks, and more than 4096 intervals in all are reasons that there is no file.
 `WebData.sampled` lists each object with a sampled property (place, outline, opacity, color, width, dash, clip): an element
 without a name by the id of its mark, the camera as `(camera)`.
 
@@ -396,8 +396,10 @@ without a name by the id of its mark, the camera as `(camera)`.
 that the scene changes at once), the file shows the picture at the start of the clip for 1/20000
 second, so that a player that stands there shows `Scene.at` there. Each jump is written a few
 microseconds before its time (`jumpLead`), because Chromium cuts the time to which its clock is set
-to whole microseconds. Firefox keeps its clock in whole milliseconds: at a jump at another time it
-can show the picture up to half a millisecond away.
+to whole microseconds. The lead grows with the length of the scene (`jumpLead`) and the picture
+before a jump is held for 1/20000 second, so in a scene longer than 384 seconds a player that
+stands at a jump can show the picture after it. Firefox keeps its clock in whole milliseconds: at a
+jump at another time it can show the picture up to half a millisecond away.
 
 **Cost.** The writer draws the whole scene at each look, so its time grows with the number of objects
 times the number of clips that start or end at different times. 60 disks that slide, fade in and

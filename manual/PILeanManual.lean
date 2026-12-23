@@ -32,8 +32,9 @@ in Python. PILean has these parts:
 
 * colors, geometry and vector paths
 * a canvas for drawings
-* writers for SVG and PNG
+* writers for SVG, PNG, PDF, GIF and video
 * plots, and graphs of nodes and edges
+* pictures of geometry, algebra and topology, with exact coordinates
 * animations
 * a trust layer that connects each image to the Lean that made it.
 

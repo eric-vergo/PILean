@@ -243,9 +243,9 @@ tag := "constructions-radical"
 %%%
 
 The power of a point for a circle is the square of its distance to the center minus the square
-of the radius. {name}`PILean.Picture.Geo.radicalAxis` gives the line of the points that have
-equal powers for two circles ({name}`PILean.Picture.Geo.radicalAxis_power`). The three axes of
-three circles meet in {name}`PILean.Picture.Geo.radicalCenter`. No square root is necessary, so
+of the radius. {name}`PILean.Picture.Geo.radicalAxis` gives the radical axis of two circles. Each
+point of this line has equal powers for the two circles
+({name}`PILean.Picture.Geo.radicalAxis_power`). The three axes of three circles meet in {name}`PILean.Picture.Geo.radicalCenter`. No square root is necessary, so
 all results are rational.
 
 ```lean

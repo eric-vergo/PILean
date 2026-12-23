@@ -39,7 +39,11 @@ The theorems of the optional Mathlib package are paraphrased
 tag := "proofs-idea"
 %%%
 
-Each picture is the value of a Lean declaration. Four kinds have an exact specification:
+Each picture is the value of a Lean declaration. This table gives the exact specification of the
+four kinds of picture that this chapter shows. Other kinds also have theorems: plane figures of
+exact points, the diagrams of combinatorics, algebra and number theory, the
+{ref "constructions"}[constructions of plane geometry], and the pictures of computational geometry
+and topology. Their chapters of the guide name the theorems.
 
 :::table +header
 *
@@ -102,8 +106,8 @@ found.
 tag := "proofs-gallery"
 %%%
 
-The gallery of the repository has four pictures with a theorem, one of each kind, in the module
-{sourceFile}`PILeanTest/ProvedExamples.lean`. The manual draws each picture from that
+The module {sourceFile}`PILeanTest/ProvedExamples.lean` of the repository has four pictures with a
+theorem, one for each row of the table. The manual draws each picture from that
 declaration. The `links` option of the `figure` directive accepts the theorem only under the rule
 of `figure_links` ({ref "proofs-link"}[Linking a Theorem to a Picture]). Below each picture is the
 theorem as the library states it.
