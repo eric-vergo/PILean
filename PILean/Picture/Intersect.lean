@@ -34,6 +34,10 @@ open PILean Curve
 the literal is a quotient by `10 ^ 300`, which is worked out one time and not at each use. -/
 def parallelTol : Float := 1e-300
 
+/-- How much wider than a piece its box is in `meets`: more than `endSlack` of any piece of a
+picture. -/
+def boxRoom : Float := 1e-3
+
 /-- How far beyond the ends of a segment, as a fraction of it, a meeting point still counts. -/
 def endSlack : Float := 1e-9
 
@@ -69,10 +73,16 @@ def meets (p q : Outline) (tol : Float := 0.005) (same : Float := 1e-4) : Array 
       let a := pl[i]?.getD ⟨0, 0⟩
       let b := pl[i + 1]?.getD ⟨0, 0⟩
       let mut found : Array (Float × Point) := #[]
+      -- the box of the piece, a little wider: a piece of `q` that is outside of it does not meet it
+      let (x0, x1) := (min a.x b.x - boxRoom, max a.x b.x + boxRoom)
+      let (y0, y1) := (min a.y b.y - boxRoom, max a.y b.y + boxRoom)
       for ql in qs do
         for j in [0:ql.size - 1] do
-          if let some (t, _, x) := segMeet a b (ql[j]?.getD ⟨0, 0⟩) (ql[j + 1]?.getD ⟨0, 0⟩) then
-            found := found.push (t, x)
+          let c := ql[j]?.getD ⟨0, 0⟩
+          let d := ql[j + 1]?.getD ⟨0, 0⟩
+          if (c.x < x0 && d.x < x0) || (c.x > x1 && d.x > x1) || (c.y < y0 && d.y < y0) ||
+            (c.y > y1 && d.y > y1) then continue
+          if let some (t, _, x) := segMeet a b c d then found := found.push (t, x)
       for (_, x) in found.qsort (fun u v => u.1 < v.1) do
         if !(out.any fun y => (y - x).norm < same) then out := out.push x
   return out
