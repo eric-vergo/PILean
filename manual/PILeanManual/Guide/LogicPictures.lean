@@ -33,7 +33,8 @@ import PILean.Trust.Attr
 ```
 
 ```lean
-open PILean PILean.Picture PILean.Exact PILean.Logic
+open PILean PILean.Picture
+open PILean.Exact PILean.Logic
 ```
 
 The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
