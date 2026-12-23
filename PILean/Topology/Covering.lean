@@ -182,10 +182,12 @@ def liftCurve (c : RoseCover) (g x : Nat) (bend : Rat := 1 / 5) : Cubic :=
     let m := vadd (midpoint p q) (vsmul (2 * bend * bendFactor g) (-w.2, w.1))
     ⟨p, vadd p (vsmul (2 / 3) (vsub m p)), vadd q (vsmul (2 / 3) (vsub m q)), q⟩
 
-/-- True if the middles of the curves are at least a quarter of a unit apart. That is the length of
-a tip in a picture with a unit of 28 points. -/
-def middlesApart (zs : List Cubic) : Bool :=
-  withReduced (zs.map (·.mid)) fun ps => decide (ps.Pairwise fun p q => 1 / 16 ≤ vnormSq (vsub p q))
+/-- True if the points `at_ z` of the curves are at least a quarter of a unit apart. That is the
+length of a tip in a picture with a unit of 28 points. Two curves between the same two points in
+opposite directions are not compared, because their tips are side by side. -/
+def tipsApart (zs : List Cubic) (at_ : Cubic → QPoint) : Bool :=
+  withReduced (zs.map fun z => (z.a, z.b, at_ z)) fun ps => decide <| ps.Pairwise fun p q =>
+    p.1 = q.2.1 ∧ p.2.1 = q.1 ∨ 1 / 16 ≤ vnormSq (vsub p.2.2 q.2.2)
 
 /-- True if the lifts of the circle `g` have their tips at the middle of their first half: the
 middles of the lifts are nearly at one place, and those of the first halves are not. For example,
@@ -193,7 +195,7 @@ the lifts of a fourth circle that permutes three sheets in a cycle can all go th
 the drawing. -/
 def tipsEarly (c : RoseCover) (g : Nat) (bend : Rat := 1 / 5) : Bool :=
   let zs := (List.range c.sheets).map fun x => c.liftCurve g x bend
-  !middlesApart zs && middlesApart (zs.map (·.halves.1))
+  !tipsApart zs (·.mid) && tipsApart zs (·.halves.1.mid)
 
 /-- The name of the circle `g` in LaTeX: the letters from `a` to `z`, and then `a_{27}`, `a_{28}`
 and so on. -/

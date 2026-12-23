@@ -42,6 +42,8 @@ last group plants a defect in each kind of data, and the check that names the de
 * `RoseCover.baseTurn` that does not turn the wedge of four circles: "no name of a circle is on the
   arrow of the projection".
 * `RoseCover.tipsEarly` that is always false: "the tips of the lifts of one circle are apart".
+* `RoseCover.tipsApart` that compares two opposite lifts: "short lifts in opposite directions keep
+  their tips side by side", and the golden files of the coverings.
 * `RoseCover.circleNames` that stops after four names: "each circle of the wedge has a name of its
   own, from the fifth one on too".
 * `EdgeWord.draw` without the dashes of the second round: "edges with different names look
@@ -437,6 +439,8 @@ def drawChecks : Array (String × Bool) :=
       !(rotations 3 1 4).tipsEarly 0 && !(rotations 3 1 4).tipsEarly 1 &&
         !(rotations 3 1 4).tipsEarly 2 && (rotations 3 1 4).tipsEarly 3 &&
         !(rotations 40 1 1).tipsEarly 0),
+    ("short lifts in opposite directions keep their tips side by side",
+      !({ sheets := 2, perms := [[1, 0]], points := [(0, 0), (1, 0)] } : RoseCover).tipsEarly 0),
     ("the inks of a word with many names are the series colors of the theme",
       [Style.light, Style.dark].all fun s =>
         s.palette.size == (EdgeWord.orientableWord 2).inks.length),
