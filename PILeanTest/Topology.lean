@@ -41,6 +41,9 @@ last group plants a defect in each kind of data, and the check that names the de
   (`RoseCover.bendFactor_ne`), and "no lift of a covering covers another one".
 * `RoseCover.baseTurn` that does not turn the wedge of four circles: "no name of a circle is on the
   arrow of the projection".
+* `RoseCover.tipsEarly` that is always false: "the tips of the lifts of one circle are apart".
+* `RoseCover.circleNames` that stops after four names: "each circle of the wedge has a name of its
+  own, from the fifth one on too".
 * `EdgeWord.draw` without the dashes of the second round: "edges with different names look
   different, for eighteen names".
 -/
@@ -343,8 +346,7 @@ def liftsDistinct (c : RoseCover) : Bool :=
 /-- The distance in points from the end of the arrow of the projection to the nearest name of a
 circle, in the drawing of the covering of a wedge of `n` circles with one sheet. -/
 def nameToArrow (n : Nat) : Float :=
-  let items := (({ elems := [(loopsOnly 1 n).draw (names :=
-    ["a", "b", "c", "d", "e", "f", "g", "h"])] } : Picture Rat).drawing {}).items
+  let items := (({ elems := [(loopsOnly 1 n).draw] } : Picture Rat).drawing {}).items
   -- the marks: a line and a tip for each lift, the sheet, the arrow and its name, and then a line,
   -- a tip and a name for each circle, and the point
   let ends := (items[2 * n + 1]?.map fun i => i.outline.cmds.toList.flatMap (·.points)).getD []
@@ -353,6 +355,25 @@ def nameToArrow (n : Nat) : Float :=
     match items[2 * n + 3 + 3 * g + 2]?.bind (·.center) with
     | some p => min m (Float.sqrt ((p.x - low.x) ^ 2 + (p.y - low.y) ^ 2))
     | none => 0
+
+/-- The least distance in points between the tips of two lifts of one circle, in the drawing of the
+covering with a unit of 28 points. -/
+def tipGap (c : RoseCover) : Float :=
+  let items := (({ unit := some 28, elems := [c.drawCover] } : Picture Rat).drawing {}).items
+  -- the marks: a line and a tip for each lift, one circle after the other
+  let tips := (List.range c.lifts.length).map fun i =>
+    let ps := ((items[2 * i + 1]?.map fun i => i.outline.cmds.toList.flatMap (·.points)).getD [])
+    let n := ps.length.toFloat
+    ((ps.foldl (· + ·.x) 0) / n, (ps.foldl (· + ·.y) 0) / n)
+  (List.range tips.length).foldl (init := 1e9) fun m i => (List.range i).foldl (init := m) fun m j =>
+    match tips[i]?, tips[j]? with
+    | some p, some q => if i / c.sheets == j / c.sheets then
+        min m (Float.sqrt ((p.1 - q.1) ^ 2 + (p.2 - q.2) ^ 2)) else m
+    | _, _ => m
+
+/-- The covering of a wedge of `n` circles where each circle moves the sheet `x` to `x + k`. -/
+def rotations (sheets k n : Nat) : RoseCover :=
+  { sheets, perms := List.replicate n ((List.range sheets).map fun x => (x + k) % sheets) }
 
 /-- What tells the edges and the corners of the polygon of a word apart in its picture: the ink and
 the dashes of each edge, and the ink and the outline of the mark of each corner. -/
@@ -404,6 +425,18 @@ def drawChecks : Array (String × Bool) :=
         liftsDistinct { sheets := 3, perms := [[1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 0, 1]] }),
     ("no name of a circle is on the arrow of the projection",
       [1, 2, 3, 4, 5, 6, 7, 8].all fun n => nameToArrow n > 14),
+    ("each circle of the wedge has a name of its own, from the fifth one on too",
+      (loopsOnly 1 6).circleNames == ["a", "b", "c", "d", "e", "f"] &&
+        (loopsOnly 1 60).circleNames.Nodup && (loopsOnly 1 60).circleNames.length == 60 &&
+        (P (loopsOnly 1 6).drawBase) == (P ((loopsOnly 1 6).drawBase
+          (names := ["a", "b", "c", "d", "e", "f"])))),
+    ("the tips of the lifts of one circle are apart",
+      [3, 4, 5, 6, 7, 8].all fun s => (List.range (s - 1)).all fun k =>
+        tipGap (rotations s (k + 1) 8) > 7),
+    ("the tips are at the middle of the lifts where they are apart there",
+      !(rotations 3 1 4).tipsEarly 0 && !(rotations 3 1 4).tipsEarly 1 &&
+        !(rotations 3 1 4).tipsEarly 2 && (rotations 3 1 4).tipsEarly 3 &&
+        !(rotations 40 1 1).tipsEarly 0),
     ("the inks of a word with many names are the series colors of the theme",
       [Style.light, Style.dark].all fun s =>
         s.palette.size == (EdgeWord.orientableWord 2).inks.length),

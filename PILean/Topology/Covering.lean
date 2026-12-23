@@ -25,7 +25,8 @@ their covering: only the number of their sheets or turns is data.
 
 ## Main definitions
 
-* `RoseCover`, `RoseCover.IsCovering`, `connected`, `deck`, `regular`, `euler`, `rank`, `draw`.
+* `RoseCover`, `RoseCover.IsCovering`, `connected`, `deck`, `regular`, `euler`, `rank`, `draw`,
+  `tipsEarly`, `circleNames`.
 * `circleCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered`.
 
 ## Main results
@@ -181,24 +182,49 @@ def liftCurve (c : RoseCover) (g x : Nat) (bend : Rat := 1 / 5) : Cubic :=
     let m := vadd (midpoint p q) (vsmul (2 * bend * bendFactor g) (-w.2, w.1))
     ⟨p, vadd p (vsmul (2 / 3) (vsub m p)), vadd q (vsmul (2 / 3) (vsub m q)), q⟩
 
+/-- True if the middles of the curves are at least a quarter of a unit apart. That is the length of
+a tip in a picture with a unit of 28 points. -/
+def middlesApart (zs : List Cubic) : Bool :=
+  withReduced (zs.map (·.mid)) fun ps => decide (ps.Pairwise fun p q => 1 / 16 ≤ vnormSq (vsub p q))
+
+/-- True if the lifts of the circle `g` have their tips at the middle of their first half: the
+middles of the lifts are nearly at one place, and those of the first halves are not. For example,
+the lifts of a fourth circle that permutes three sheets in a cycle can all go through the middle of
+the drawing. -/
+def tipsEarly (c : RoseCover) (g : Nat) (bend : Rat := 1 / 5) : Bool :=
+  let zs := (List.range c.sheets).map fun x => c.liftCurve g x bend
+  !middlesApart zs && middlesApart (zs.map (·.halves.1))
+
+/-- The name of the circle `g` in LaTeX: the letters from `a` to `z`, and then `a_{27}`, `a_{28}`
+and so on. -/
+def circleName (g : Nat) : String :=
+  if g < 26 then (Char.ofNat (97 + g)).toString else s!"a_\{{g + 1}}"
+
+/-- The names of all circles of the wedge (`circleName`). -/
+def circleNames (c : RoseCover) : List String := (List.range c.perms.length).map circleName
+
 section Draw
 
 variable {K : Type} [Scalar K]
 
 /-- An edge of a graph with a tip at its middle, in the ink. `mark` changes the line and not the
-tip. -/
-def edgeWithTip (z : Cubic) (ink : Option Ink) (mark : Elem K → Elem K := id) : List (Elem K) :=
+tip. With another curve `on` the tip is at the middle of that one. -/
+def edgeWithTip (z : Cubic) (ink : Option Ink) (mark : Elem K → Elem K := id) (on : Cubic := z) :
+    List (Elem K) :=
   [LinkDiagram.inked ink (mark (Picture.draw (Cubic.path [z]))),
-    LinkDiagram.inked ink (LinkDiagram.tipOn z)]
+    LinkDiagram.inked ink (LinkDiagram.tipOn on)]
 
 /-- The covering graph as an element of a picture, with the middle of its circle of sheets at the
 origin. The lifts of a circle have one color, `palette` in turn; when there are more circles than
 inks, the lines of the second round of the palette are dashed and those of the third one dotted.
-`bend` says how far the lifts are bent (`liftCurve`). -/
+`bend` says how far the lifts are bent (`liftCurve`). The tips are at the middle of the lifts, or
+nearer to their start when the middles are nearly at one place (`tipsEarly`). -/
 def drawCover (c : RoseCover) (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
-  let edges := withReduced c.lifts (·.flatMap fun (g, x, _) =>
-    edgeWithTip (c.liftCurve g x bend) (LinkDiagram.inkOf palette g)
-      (LinkDiagram.inRound palette g))
+  let early := (List.range c.perms.length).filter (c.tipsEarly · bend)
+  let edges := withReduced (c.lifts, early) fun (lifts, early) => lifts.flatMap fun (g, x, _) =>
+    let z := c.liftCurve g x bend
+    edgeWithTip z (LinkDiagram.inkOf palette g) (LinkDiagram.inRound palette g)
+      (if early.contains g then z.halves.1 else z)
   let dots := (List.range c.sheets).map fun x => spot (c.placeOf x)
   scope (edges ++ dots)
 
@@ -210,8 +236,9 @@ def baseTurn (c : RoseCover) (g : Nat) : Rat :=
   1 / 2 + (g : Rat) / n + if n % 4 = 0 then (1 : Rat) / (2 * n) else 0
 
 /-- The wedge of circles as an element of a picture, with the point at the origin and the names of
-the circles beside them. -/
-def drawBase (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
+the circles beside them. Without `names` they are `a`, `b`, `c` and so on (`circleName`). A circle
+after the end of a list that you give has no name. -/
+def drawBase (c : RoseCover) (names : List String := c.circleNames)
     (palette : List Ink := strandInks) : Elem K :=
   let n := c.perms.length
   let parts := (List.range n).flatMap fun (g : Nat) =>
@@ -228,8 +255,9 @@ def drawBase (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
 def projection (y y' : Rat) (name : String := "$p$") : Elem K :=
   line (0, y) (0, y') |>.tips { head := [{}] } |>.label name
 
-/-- The covering over its base, with the projection between them. -/
-def draw (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
+/-- The covering over its base, with the projection between them. The parameters are those of
+`drawCover` and `drawBase`. -/
+def draw (c : RoseCover) (names : List String := c.circleNames)
     (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
   -- the lowest point of a sheet or of the middle of a lift
   let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>

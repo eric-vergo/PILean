@@ -459,7 +459,9 @@ figure_links covering covering_spec
 {name}`PILean.Topology.RoseCover.deck` and {name}`PILean.Topology.RoseCover.regular` are decidable.
 The lifts of each circle have a color of their own and a bend of their own
 ({name}`PILean.Topology.RoseCover.bendFactor_ne`). With more than four circles the colors repeat,
-with dashed lines.
+with dashed lines. The tip of a lift is at its middle. When the middles of the lifts of a circle are
+nearly at one place, the tips are nearer to the start ({name}`PILean.Topology.RoseCover.tipsEarly`).
+The circles have the names `a`, `b`, `c` and so on, and the parameter `names` gives others.
 
 {name}`PILean.Topology.drawCircleCover`, {name}`PILean.Topology.drawHelix` and
 {name}`PILean.Topology.drawEvenlyCovered` draw the coverings of the circle and an evenly covered
