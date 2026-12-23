@@ -34,7 +34,18 @@ from few key frames and that is the drawing at all tested times (`fit`):
 * a change of **layer**, and every other change of the list of shapes, is two shapes at two places
   of the file of which one is shown at a time;
 * the **camera** is a scaling about the center of the page and a translation inside it, around
-  everything.
+  everything but the insets and what is fixed to the page;
+* an **inset** is a group with a clip to its box, over the page: a second copy of the shapes that
+  come into the box, at the unit of the inset. The copy has coordinates of its own. When the marks
+  are magnified with the region, the camera of the inset is a scaling and a translation of the
+  copy. When they keep their lengths, it is a translation, and a change of its zoom is a change of
+  the outlines, in which the widths of lines, the dots and the texts do not grow;
+* what is **fixed to the page** is drawn after the insets, outside of what the camera moves;
+* a **trail** is the line that it is at its end, of which a dash shows the part that is traced.
+  When its point is followed piece by piece, the last piece is a short line of its own. A trail that
+  fades has such a line for each of its parts;
+* a **number** that changes is its glyphs, one shape for each glyph that a place of the text has
+  over time, shown in turn.
 
 What no such form gives (a place on a curve, a function of time, an element that depends on others)
 is **sampled**: key frames close enough that the straight line between two of them is within the
@@ -60,6 +71,10 @@ there; with a crossfade, its picture fades out and the first one fades in during
 that does not loop plays once and stays on its last picture (`fill="freeze"`); a page with a player
 offers to play it again. Under `prefers-reduced-motion: reduce` the file shows its poster, a still:
 the picture at `Scene.poster`, by default the last one that is not empty.
+
+**Insets do not share shapes.** An inset has its own copy of each shape that comes into its box,
+since a file has no element that draws another one again: `use` is not among the elements that
+`PILean.Svg.Inert` accepts. A shape that is never inside the box is left out.
 
 **Seams for other parts.** A morph and a change of formula are what `Scene.at` draws between their
 ends: `PILean.Scene.morphElem`, now a crossfade, is the one function to replace. The camera is read
@@ -120,6 +135,10 @@ def drawnAt (st : Stage K) (t : Rat) : Write Drawn := do
       | none => { w with errors := w.errors.push (e, t) }
   return d
 
+/-- The inset number `i` at the time `t`. -/
+def paneAt (st : Stage K) (i : Nat) (t : Rat) : Write (Option Pane) := do
+  return ((← drawnAt st t).panes[i]?).join
+
 /-- The scene cannot be followed, for the reason `why`. The first reason is kept. -/
 def giveUp (why : String) : Write Unit :=
   modify fun w => { w with problem := w.problem.or (some why) }
@@ -166,6 +185,47 @@ def courseTimes {K : Type} (s : Scene K) : List Rat :=
       | none => match q.clip with
         | .motion _ m => m.keys.map (q.start + ·)
         | _ => [])
+
+/-- The times at which the rate of a clip passes one of the values `at_`, found in each of its
+pieces by halving. -/
+def passTimes (r : Run) (at_ : List Rat) : List Rat :=
+  let ks := (0, 0) :: r.rate.knots.map fun k => (k.time, k.value)
+  (ks.zip ks.tail).flatMap fun ((a, x), (b, y)) => at_.filterMap fun v =>
+    if (x - v) * (y - v) < 0 then
+      some (r.start + r.dur * halve r.rate v (decide (x < v)) 32 a b)
+    else none
+where
+  /-- The fraction of the time between `a` and `b` at which the rate passes `v`. -/
+  halve (r : Rate) (v : Rat) (up : Bool) : Nat → Rat → Rat → Rat
+    | 0, a, b => (a + b) / 2
+    | n + 1, a, b =>
+      let m := (a + b) / 2
+      let x := r.eval m
+      if x == v then m else if decide (x < v) == up then halve r v up n m b else halve r v up n a m
+
+/-- The values of its progress at which an act goes on in another way: a line that is done and is
+undone from there, an outline that is done before its fill comes. -/
+def Act.turns {K : Type} : Act K → List Rat
+  | .borderThenFill | .fillThenBorder | .effect (.circumscribe ..) => [1 / 2]
+  | .effect (.passingFlash _ w) => [w / (1 + w), 1 / (1 + w)]
+  | _ => []
+
+/-- The times at which a scene can change its course (`courseTimes`), with those at which an act
+goes on in another way and those of its trails. -/
+def Stage.times {K : Type} (st : Stage K) : List Rat :=
+  let turns := st.scene.cues.flatMap fun q => match q.clip, q.run? with
+    | .act _ a _ _, some r => if a.turns.isEmpty || r.dur ≤ 0 then [] else passTimes r a.turns
+    | _, _ => []
+  match turns ++ st.trails.toList.flatMap (·.cuts) with
+  | [] => courseTimes st.scene
+  | more => boundariesOf st.prep.dur (courseTimes st.scene ++ more)
+
+/-- The clips of the scene that have a rate, and those that the parts of its fading trails follow,
+as much later. -/
+def Stage.runs {K : Type} (st : Stage K) : List Run :=
+  let runs := st.scene.cues.filterMap Cue.run?
+  runs ++ st.trails.toList.flatMap fun p => (p.delays.filter (0 < ·)).flatMap fun d =>
+    runs.map fun r => { r with start := r.start + d }
 
 /-- The seconds between the start of an interval and the time that stands for it. -/
 def moment : Rat := 1 / 268435456
@@ -260,15 +320,21 @@ def intervalsBy (st : Stage K) (u v : Rat) (looks : Array Rat) : Write (Array In
   return out.push (interval start v left (v - ε))
 
 /-- The intervals of the span from `u` to `v` of the scene, in which no clip starts or ends; one, at
-rest, when none runs. Where the list of shapes changes, it is followed more closely. -/
+rest, when none runs and no trail fades. Where the list of shapes changes, it is followed more closely. -/
 def intervalsOf (st : Stage K) (u v : Rat) : Write (Array Interval) := do
   let running := st.scene.cues.filter fun q => q.start ≤ u && v ≤ q.stop
-  if running.isEmpty then return #[{ u, v, left := u, right := u, still := true }]
+  -- a trail that fades goes on after the clip that made it
+  let fading := st.trails.any fun p => p.delays.any fun d =>
+    0 < d && st.scene.cues.any fun q => q.start < v && u < q.stop + d
+  if running.isEmpty && !fading then return #[{ u, v, left := u, right := u, still := true }]
   let gap := if running.any (Cue.opaque st.scene) then eventTime else lookGap
-  let looks := lookTimes gap u v
-  let coarse ← intervalsBy st u v looks
-  if (coarse.filter (!·.still)).size ≤ 1 || (← get).problem.isSome then return coarse
-  intervalsBy st u v (lookTimes (min gap (max (1 / 256) ((v - u) / 1024))) u v)
+  -- a text that changes is looked at just before and just after
+  let cuts := st.numbers.filter fun b => u + 4 * moment < b && b + 4 * moment < v
+  let withCuts := fun (looks : Array Rat) => if cuts.isEmpty then looks else
+    (looks ++ cuts.flatMap fun b => #[b - moment, b]).qsort (· < ·)
+  let coarse ← intervalsBy st u v (withCuts (lookTimes gap u v))
+  if (coarse.filter (!·.still)).size ≤ 1 + cuts.size || (← get).problem.isSome then return coarse
+  intervalsBy st u v (withCuts (lookTimes (min gap (max (1 / 256) ((v - u) / 1024))) u v))
 
 /-- The intervals of the cycle of the file. -/
 def intervals (st : Stage K) : Write (Array Interval) := do
@@ -276,7 +342,7 @@ def intervals (st : Stage K) : Write (Array Interval) := do
   let d := st.prep.dur
   let (turn, cycle) := webClock s
   let mut out : Array Interval := #[]
-  for (u, v) in spansOf (courseTimes s) do
+  for (u, v) in spansOf st.times do
     if u < v then out := out ++ (← intervalsOf st u v)
     if out.size > maxChanges.2 then
       giveUp s!"the list of shapes changes too often: more than {maxChanges.2} intervals by \
@@ -308,6 +374,8 @@ structure Course (K : Type) where
   ahead : Array (Array (Nat × List Easing)) := #[]
   /-- The starts and the ends of the intervals. -/
   times : Std.HashSet Rat := {}
+  /-- The times at which a text of the scene changes (`numberCuts`). -/
+  numbers : Std.HashSet Rat := {}
   /-- The length of the cycle. -/
   cycle : Rat
   /-- Whether the file plays one cycle and stays at its end. -/
@@ -316,6 +384,12 @@ structure Course (K : Type) where
   tol : Float
   /-- The decimals of a coordinate. -/
   decimals : Nat
+  /-- For what an inset shows: its number and its box, from the center of the box. A shape outside
+  the box is not written. -/
+  window : Option (Nat × Box) := none
+  /-- For what an inset with a moving camera shows: the name under which all that is sampled in it
+  is listed. -/
+  listed : Option String := none
 
 /-- The intervals in which an item is shown, by their places. -/
 abbrev Shown := Array Bool
@@ -380,6 +454,25 @@ def Course.whole? (c : Course K) (tol : Float) (get : Rat → Write (Option Vec)
       return some ⟨first.u, last.v, some a, some b, e⟩
   return none
 
+/-- The end of the run of intervals from `i` on, at most to before `hi`, in which an item that `shown`
+has goes on where nothing but the text of a number changes: `joins` tells whether the quantity in
+question is one before and after the start of an interval. -/
+def Course.runEnd (c : Course K) (shown : Shown) (i hi : Nat) (joins : Rat → Rat → Write Bool) :
+    Write Nat := do
+  let mut j := i + 1
+  for k in [i + 1:hi] do
+    let (before, iv) := (c.ivs.getD (k - 1) default, c.ivs.getD k default)
+    if iv.still || !c.numbers.contains iv.left || !shown.getD k false then break
+    if !(← joins before.right iv.left) then break
+    j := k + 1
+  return j
+
+/-- The looks of the intervals from `i` to before `j`, with the ends of all but the last. -/
+def Course.looksOver (c : Course K) (i j : Nat) : Array Rat :=
+  (Array.range (j - i)).flatMap fun k =>
+    let iv := c.ivs.getD (i + k) default
+    if i + k + 1 < j then iv.looks.push iv.right else iv.looks
+
 /-- The spans of a quantity over the intervals from `lo` to before `hi`: in the intervals that
 `shown` has, one span as far as one form goes, else the fit of `get` in the interval; no value in
 the others. -/
@@ -406,7 +499,14 @@ def Course.trackOn (c : Course K) (shown : Shown) (tol : Float) (get : Rat → W
           next := j
     match found with
     | some s => out := out.push s
-    | none => out := out ++ (← fit get tol c.runs 24 iv.u iv.v iv.left iv.right iv.looks)
+    | none =>
+      let j ← c.runEnd shown i hi fun s t => do
+        return match ← get s, ← get t with
+          | some x, some y => Vec.near (tol / 2) x y
+          | _, _ => false
+      next := j
+      let last := c.ivs.getD (j - 1) default
+      out := out ++ (← fit get tol c.runs 24 iv.u last.v iv.left last.right (c.looksOver i j))
   return settle (tol / 2) out
 
 /-- The spans of a quantity over the cycle. -/
@@ -775,6 +875,12 @@ def Course.motion (c : Course K) (path : String) (shown : Shown) : Write Motion 
           if let some k := centerOver i j then
             found := some k
             next := j
+      if found.isNone then
+        let j ← c.runEnd shown i c.ivs.size fun _ _ => return true
+        if i + 1 < j then
+          if let some k := centerOver i j then
+            found := some k
+            next := j
       let k := (found.or (centerOver i (i + 1))).getD ⟨0, 0⟩
       -- one center for the turns about one point: the centers are known up to rounding
       let k := ((groups.filterMap (·.2.2)).find? fun k' => (k - k').norm < 0.001).getD k
@@ -878,6 +984,10 @@ def Fade.closed (f : Fade) : Fade :=
       let s := if i == 0 then { s with x0 := some #[0] } else s
       if i == last then { s with x1 := some #[1] } else s }
 
+/-- The box of an inset as an outline, from its lower left corner. -/
+def paneBox (p : PanePlan) : Outline :=
+  Outline.rect p.box.x0 p.box.y1 p.box.width (-p.box.height)
+
 section Paints
 
 variable {K : Type} [Scalar K] [Approx K]
@@ -948,7 +1058,15 @@ def Course.copies (c : Course K) (path : String) (shown : Shown) :
           next := j
     match found with
     | some f => fades := fades.push f
-    | none => fades := fades ++ (← fadesIn c path 12 iv.u iv.v iv.left iv.right iv.looks)
+    | none =>
+      let j ← c.runEnd shown i c.ivs.size fun s t => do
+        return match ← huesAt c.stage path s, ← huesAt c.stage path t with
+          | some x, some y => Hues.same x y
+          | _, _ => false
+      next := j
+      let last := c.ivs.getD (j - 1) default
+      fades := fades ++
+        (← fadesIn c path 12 iv.u last.v iv.left last.right (c.looksOver i j))
   let sampled := fades.any (fun f => !c.times.contains f.t1 || c.follows f.spans)
   -- each copy with the time at which it is needed, how it comes, and when it is covered
   let mut copies : Array (Hues × Array Span × Rat) := #[]
@@ -1040,11 +1158,49 @@ def noteName (name : String) : Write Unit :=
 
 /-- The object `name` noted as sampled when one of the tracks follows a curve. -/
 def Course.note (c : Course K) (name : String) (tracks : List (Array Span)) : Write Unit :=
-  if tracks.any c.follows then noteName name else return
+  if tracks.any c.follows then noteName (c.listed.getD name) else return
+
+/-- The intervals of `shown` in which the shape with the path `path` can be in the window of the
+course. Between two looks a shape is taken to stay near the boxes that it has at both, by half of
+what they differ and four pixels. A shape that does not change stays shown when it is ever in the
+window. -/
+def Course.inWindow (c : Course K) (path : String) (shown : Shown) : Write Shown := do
+  let some (n, window) := c.window | return shown
+  let st := c.stage
+  let mut on : Shown := #[]
+  let mut first : Option Leaf := none
+  let mut varies := false
+  for i in [0:c.ivs.size] do
+    let iv := c.ivs.getD i default
+    if !shown.getD i false then on := on.push false; continue
+    let mut inside := false
+    let mut last : Option Box := none
+    for t in if iv.still then #[iv.left] else #[iv.left] ++ iv.looks ++ #[iv.right] do
+      let (some l, some p) := (← leafAt st path t, ← paneAt st n t) | continue
+      match first with
+      | none => first := some l
+      | some l₀ => if !l₀.looksLike l then varies := true
+      let some b := l.outline.controlBounds | continue
+      -- a sharp corner of a line reaches as far as its miter limit lets it
+      let room := 4 + p.zoom * (l.pen.map fun q =>
+        q.width / 2 * (if q.join == "miter" then max 1.5 q.miter else 1.5)).getD 0
+      let b : Box := ⟨p.zoom * (b.x0 + p.shift.x) - room, p.zoom * (b.y0 + p.shift.y) - room,
+        p.zoom * (b.x1 + p.shift.x) + room, p.zoom * (b.y1 + p.shift.y) + room⟩
+      let a := last.getD b
+      let slack := [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].foldl
+        (fun m x => max m x.abs) 0 / 2
+      let u := a.union b
+      if u.x0 - slack ≤ window.x1 && window.x0 ≤ u.x1 + slack && u.y0 - slack ≤ window.y1 &&
+          window.y0 ≤ u.y1 + slack then inside := true
+      last := some b
+    on := on.push inside
+  return if varies || !on.any id then on else shown
 
 /-- The nodes of the shape with the path `path` of the object `owner`. -/
 def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Array Node) := do
   let st := c.stage
+  let shown ← c.inWindow path shown
+  if !shown.any id then return #[]
   let o := st.opts
   -- the opacity, zero where the shape is not drawn
   let ivs := c.ivs
@@ -1071,9 +1227,12 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
   let plain := l₀.part.isNone || l₀.outline.cmds.any fun
     | .quad .. | .cubic .. => true
     | _ => false
+  let long := max 1 ((Curve.subs l₀.outline).foldl (fun a s => a + s.length) 0)
+  -- the length of a long line that is drawn in part must not change by the rounding of its points
+  let decimals := c.decimals + if l₀.part.isSome && long > 2000 then 2 else 0
   let data := fun (v : Vec) =>
     let o := withPoints l₀.outline ((pointsOfVec v).extract 0 n)
-    pathData (if plain then o else ⟨o.cmds.push (.move ((pointsOf o).getD 0 ⟨0, 0⟩))⟩) c.decimals
+    pathData (if plain then o else ⟨o.cmds.push (.move ((pointsOf o).getD 0 ⟨0, 0⟩))⟩) decimals
   let (d, dAnims) := c.attribute "d" m.shape data
   let mut attrs := #[d]
   let mut anims := dAnims
@@ -1098,7 +1257,7 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
       anims := anims ++ as ++ bs
     if l₀.part.isSome then
       -- the part of the line, as a dash on a line of the length 1
-      let long := max 1 ((Curve.subs l₀.outline).foldl (fun a s => a + s.length) 0)
+      let digits := if long > 5000 then 8 else 6
       let part ← c.track visible (c.tol / 2) fun t => do
         return (← leafAt st path t).bind fun l => l.part.map fun (a, b) => #[a * long, b * long]
       tracks := part :: tracks
@@ -1108,20 +1267,21 @@ def Course.leaf (c : Course K) (path owner : String) (shown : Shown) : Write (Ar
         | none => true
       if fromStart then
         let (b, bs) := c.attribute "stroke-dashoffset" part fun v =>
-          fmtNum (1 - v.getD 1 0 / long) 6
+          fmtNum (1 - v.getD 1 0 / long) digits
         attrs := attrs ++ #[("stroke-dasharray", "1 2"), b]
         anims := anims ++ bs
       else
         let (a, as) := c.attribute "stroke-dasharray" part fun v =>
-          fmtNum (max 0 ((v.getD 1 0 - v.getD 0 0) / long)) 6 ++ " 2"
-        let (b, bs) := c.attribute "stroke-dashoffset" part fun v => fmtNum (-(v.getD 0 0) / long) 6
+          fmtNum (max 0 ((v.getD 1 0 - v.getD 0 0) / long)) digits ++ " 2"
+        let (b, bs) := c.attribute "stroke-dashoffset" part fun v =>
+          fmtNum (-(v.getD 0 0) / long) digits
         attrs := attrs ++ #[a, b]
         anims := anims ++ as ++ bs
   else if l₀.rule == .evenOdd then attrs := attrs.push ("fill-rule", "evenodd")
   -- the paint: a copy of the shape for each of its colors
   let prop := if l₀.pen.isSome then "stroke" else "fill"
   let (copies, mixed) ← c.copies path visible
-  if mixed then noteName (sampledName path owner)
+  if mixed then noteName (c.listed.getD (sampledName path owner))
   let paint ← match l₀.coat with
     | .gradient radial _ => do
       let mut geometry : Array (String × String) := #[]
@@ -1195,10 +1355,7 @@ partial def Course.children (c : Course K) (path owner : String) (shown : Shown)
   for i in [0:c.ivs.size] do
     if !shown.getD i false then keys := keys.push #[]; continue
     let d ← drawnAt st (c.ivs.getD i default).left
-    let items := if path.isEmpty then d.items else match d.index[path]? with
-      | some (.knot _ _ cs) => cs
-      | _ => #[]
-    let seq := items.map Item.key
+    let seq := (d.under path).map Item.key
     keys := keys.push seq
     let mut placed := false
     for j in [0:orders.size] do
@@ -1247,6 +1404,80 @@ where
         anims := anims.push (k.animate c.cycle c.once "animate" #[("attributeName", "opacity")])
     return groupNodes attrs anims inner
 
+/-- The name in `WebData.sampled` of the camera of the inset `name`. -/
+def paneCameraName (name : String) : String := s!"({name} camera)"
+
+/-- The nodes of the inset number `i`: the border of its region, its box in the color of the page
+with what it shows, and the border of the box. -/
+def Course.pane (c : Course K) (i : Nat) : Write (Array Node) := do
+  let st := c.stage
+  let some plan := st.panes[i]? | return #[]
+  let shown ← c.ivs.mapM fun iv => return (← paneAt st i iv.left).isSome
+  if !shown.any id then return #[]
+  -- the opacity, zero where the inset is not on the page
+  let level ← c.track shown 0.002 fun t => do
+    return (← paneAt st i t).map fun p => #[p.opacity]
+  let level := level.map fun s =>
+    if s.x0.isNone then { s with x0 := some #[0], x1 := some #[0] } else s
+  c.note plan.name [level]
+  let k := keyFrames (fun v => fmtNum (v.getD 0 0) 4) level
+  if k.const? == some "0" then return #[]
+  -- the camera of the inset
+  let zoom ← (c.samples shown).foldlM (init := (0 : Float)) fun z (_, t) => do
+    return max z (((← paneAt st i t).map (·.zoom)).getD 0)
+  let zoom := if zoom > 0 then zoom else 1
+  let b := plan.box
+  let mid : Point := ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
+  let half := (b.width + b.height) / 2
+  let own : Course K := { c with
+    tol := st.opts.tolerance / zoom
+    decimals := 2 + (max 1 zoom).log10.ceil.toUInt64.toNat
+    window := some (i, ⟨-b.width / 2, -b.height / 2, b.width / 2, b.height / 2⟩) }
+  let shift ← own.track shown own.tol fun t => do
+    return (← paneAt st i t).map fun p => #[p.shift.x, p.shift.y]
+  let scale ← c.track shown st.opts.tolerance fun t => do
+    return (← paneAt st i t).map fun p => #[p.zoom * half]
+  let name := paneCameraName plan.name
+  if c.follows shift || c.follows scale then noteName name
+  let steady := (keyFrames (fun v => fmtNum (v.getD 0 0) 6) scale).const?.isSome &&
+    (keyFrames (fun v => s!"{fmtNum (v.getD 0 0) 6} {fmtNum (v.getD 1 0) 6}") shift).const?.isSome
+  let zooms := ((prepCues st plan.name).any fun q => match q.clip with
+    | .camera _ (.follow _) .. => false
+    | .camera .. => true
+    | _ => false)
+  let own := { own with listed := if steady && !zooms then none else some name }
+  let content := shareCarriers (← own.children (paneRoot i "view") "" shown)
+  let far := fun (p : Point) (v : Vec) =>
+    let n := own.decimals + 1
+    s!"{fmtNum (v.getD 0 0 + p.x) n} {fmtNum (v.getD 1 0 + p.y) n}"
+  let one := (keyFrames (fun v => fmtNum (v.getD 0 0 / half) 6) scale).const? == some "1"
+  let moved := if one then own.carry "translate" (· == "0 0") shift (far mid) content
+    else
+      c.carry "translate" (· == "0 0")
+        (shown.mapIdx fun k _ => let iv := c.ivs.getD k default
+          (⟨iv.u, iv.v, some #[mid.x, mid.y], some #[mid.x, mid.y], .linear⟩ : Span))
+        (fun v => s!"{fmtNum (v.getD 0 0)} {fmtNum (v.getD 1 0)}")
+        (own.carry "scale" (· == "1") scale (fun v => fmtNum (v.getD 0 0 / half) 7)
+          (own.carry "translate" (· == "0 0") shift (far ⟨0, 0⟩) content))
+  let window := (paneBox plan)
+  let clip ← clipDef st.opts (("d", pathData window c.decimals), #[]) .nonZero
+  let page ← paintHue st.opts "fill" ⟨st.opts.light.page, st.opts.dark.page⟩
+  let edge : Course K := { c with tol := st.opts.tolerance, decimals := 2 }
+  let region ← edge.children (paneRoot i "region") plan.name shown
+  let border ← edge.children (paneRoot i "border") plan.name shown
+  let (opacity, anims) := match k.const? with
+    | some "1" => (#[], #[])
+    | some v => (#[("opacity", v)], #[])
+    | none => (#[("opacity", k.first)],
+        #[k.animate c.cycle c.once "animate" #[("attributeName", "opacity")]])
+  let ground := el "path" (#[("d", pathData window c.decimals)] ++ page)
+  return #[el "g" (#[("data-object", plan.name)] ++ opacity)
+    (anims ++ region ++ #[el "g" clip (#[ground] ++ moved)] ++ border)]
+where
+  /-- The cues of the camera of the inset `name`. -/
+  prepCues (st : Stage K) (name : String) : List (Cue K) :=
+    ((st.prep.insets.find? (·.1 == name)).map (·.2.2)).getD []
+
 end Tree
 
 /-! ### Stills -/
@@ -1293,17 +1524,62 @@ section Stills
 
 variable {K : Type} [Scalar K] [Approx K]
 
+/-- The items under the scaling and translation `m`. -/
+partial def Item.under (m : Affine) : Item → Item
+  | .knot k g cs =>
+    .knot k { g with clip := g.clip.map fun (o, r) => (o.transform m, r) } (cs.map (Item.under m))
+  | .leaf k l =>
+    let z := m.maxScale
+    .leaf k { l with
+      outline := l.outline.transform m, anchors := l.anchors.map m.apply
+      pen := l.pen.map fun p =>
+        { p with width := p.width * z, dash := p.dash.map (· * z), offset := p.offset * z } }
+
+/-- The items without the shapes that are outside the window, in the coordinates of the page to
+which `p` takes them. -/
+partial def Pane.crop (p : Pane) (window : Box) (items : Array Item) : Array Item :=
+  items.filterMap fun i => match i with
+    | .knot k g cs =>
+      let inner := p.crop window cs
+      if inner.isEmpty then none else some (.knot k g inner)
+    | .leaf _ l => l.outline.controlBounds.bind fun b =>
+      let room := 4 + p.zoom * (l.pen.map fun q =>
+        q.width / 2 * (if q.join == "miter" then max 1.5 q.miter else 1.5)).getD 0
+      if p.zoom * (b.x0 + p.shift.x) - room ≤ window.x1 &&
+          window.x0 ≤ p.zoom * (b.x1 + p.shift.x) + room &&
+          p.zoom * (b.y0 + p.shift.y) - room ≤ window.y1 &&
+          window.y0 ≤ p.zoom * (b.y1 + p.shift.y) + room then some i else none
+
 /-- The nodes of the picture of the scene at the time `t`, as the camera shows it then. -/
 def stillAt (st : Stage K) (t : Rat) : Write (Array Node) := do
   let (c, z) := (← drawnAt st t).view
   let view : Affine := { a := z, d := z, e := -z * c.x, f := -z * c.y }
-  let toFile := view.comp st.toFile
   let d ← modifyGet fun w =>
     let memory := w.memory
     let w := { w with memory := { engine := memory.engine } }
-    let (d, memory) := (({ st with toFile } : Stage K).draw t false).run memory
+    let (d, memory) := (st.draw t false view).run memory
     (d, { w with memory })
-  stillNodes st.opts d.items
+  let o := st.opts
+  let mut out ← stillNodes o d.items
+  for i in [0:st.panes.size] do
+    let (some plan, some (some p)) := (st.panes[i]?, d.panes[i]?) | continue
+    if p.opacity ≤ 0 then continue
+    let b := plan.box
+    let mid : Point := ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
+    let window : Box := ⟨-b.width / 2, -b.height / 2, b.width / 2, b.height / 2⟩
+    let at_ := mid + (p.zoom * p.shift)
+    let toPage : Affine := { a := p.zoom, d := p.zoom, e := at_.x, f := at_.y }
+    let content ← stillNodes o
+      ((p.crop window (d.under (paneRoot i "view"))).map (Item.under toPage))
+    let clip ← clipDef o (("d", pathData (paneBox plan)), #[]) .nonZero
+    let page ← paintHue o "fill" ⟨o.light.page, o.dark.page⟩
+    let region ← stillNodes o (d.under (paneRoot i "region"))
+    let border ← stillNodes o (d.under (paneRoot i "border"))
+    let ground := el "path" (#[("d", pathData (paneBox plan))] ++ page)
+    out := out.push (el "g" (#[("data-object", plan.name)] ++
+        if p.opacity == 1 then #[] else #[("opacity", fmtNum p.opacity 4)])
+      (region ++ #[el "g" clip (#[ground] ++ content)] ++ border))
+  return out ++ (← stillNodes o (d.under pinRoot))
 
 end Stills
 
@@ -1434,7 +1710,8 @@ structure WebData where
   /-- The poster: the still that stands for the scene where nothing moves. -/
   poster : Sheet
   /-- The objects of which some property is sampled: a place, an outline, an opacity, a color, a
-  width, a dash. An element without a name has the id of its mark, and the camera `cameraName`. -/
+  width, a dash. An element without a name has the id of its mark, and the camera `cameraName`. What
+  is sampled in an inset whose camera moves is listed as that camera (`paneCameraName`). -/
   sampled : Array String
   deriving Inhabited
 
@@ -1488,10 +1765,11 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let zoom ← ivs.foldlM (init := (1 : Float)) fun z iv => do
     let looks ← (#[iv.left, iv.right] ++ iv.looks).mapM fun t => return (← drawnAt st t).view.2
     return looks.foldl max z
-  let runs := st.scene.cues.filterMap Cue.run?
+  let runs := st.runs
   let c : Course K :=
     { stage := st, ivs, runs, ahead := aheadOf ivs runs, cycle, once
       times := ivs.foldl (fun m iv => (m.insert iv.u).insert iv.v) {}
+      numbers := st.numbers.foldl (·.insert ·) {}
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }
   let all : Shown := ivs.map fun _ => true
   let page ← st.pageNode
@@ -1507,7 +1785,10 @@ def Stage.film (st : Stage K) (poster : Rat) : Write (Sheet × Rat × Array Stri
   let moved := c.carry "translate" (· == "0 0") shift
     (fun v => s!"{fmtNum (v.getD 0 0) (c.decimals + 1)} {fmtNum (v.getD 1 0) (c.decimals + 1)}")
     nodes
-  let seen := c.carry "scale" (· == "1") scale (fun v => fmtNum (v.getD 0 0 / reach) 6) moved
+  let mut seen := c.carry "scale" (· == "1") scale (fun v => fmtNum (v.getD 0 0 / reach) 6) moved
+  for i in [0:st.panes.size] do seen := seen ++ (← c.pane i)
+  let fixed : Course K := { c with tol := st.opts.tolerance, decimals := 2 }
+  seen := seen ++ shareCarriers (← fixed.children pinRoot "" all)
   -- the seam: the last picture fades out and the first one fades in
   let level := fun (a b : Rat) (x y : Float) =>
     if a < b then #[(⟨a, b, some #[x], some #[y], .linear⟩ : Span)] else #[]
@@ -1525,7 +1806,9 @@ last boundary at which something is seen. -/
 def Stage.posterTime (st : Stage K) : Write Rat := do
   let d := st.prep.dur
   for t in d :: st.scene.boundaries.reverse do
-    if !(visibleItems (← drawnAt st t).items).isEmpty then return t
+    let d ← drawnAt st t
+    if !(visibleItems d.items).isEmpty || d.panes.any (·.isSome) ||
+        !(visibleItems (d.under pinRoot)).isEmpty then return t
   return d
 
 /-- The errors of the pictures of the scene at the times `ts`, each with its first time. -/

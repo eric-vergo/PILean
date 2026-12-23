@@ -22,6 +22,18 @@ added is where each shape stands.
 the view of the scene at its start and `y` down (`Stage.toFile`). They do not depend on the camera,
 whose view is `Drawn.view`: the writer moves the whole drawing for it.
 
+**Insets and pinned objects.** What an inset shows is drawn a second time, at the unit that the
+inset has at the time, in coordinates of its own that do not move with its camera (`Pane`). What is
+fixed to the page is drawn once, apart from what moves with the camera (`Drawn.roots`).
+
+**Trails.** A trail grows, so its outline at a time is a part of the outline that it has at the end.
+`TrailPlan` is that outline with the part that is drawn at each time, and a drawing has the whole
+line with its part, as it has a line that a clip draws. A trail that is styled or changed in a way
+that this does not cover is drawn as any other element.
+
+**Texts that change.** The glyphs of a text that is not the same all the time (`numberCuts`) are
+items of their own, so that a digit that comes again is one shape of the file.
+
 **Keys.** Each item of a drawing has a key among its neighbors that says what it is and not where it
 is: the id of its mark, the kind and the number of the shape in the mark, the commands of its
 outline, the style of its line that does not vary, the number of the stops of its gradient. So an
@@ -32,6 +44,8 @@ item with one key at two times has the same outline but for the coordinates of i
 * `Hue`: a color in the light and in the dark theme.
 * `Leaf`, `Knot`, `Item`: a shape with one paint, a group, a tree of them.
 * `Drawn`: a scene drawn at a time.
+* `Pane`, `PanePlan`: an inset at a time, and what of it does not change.
+* `TrailPlan`, `Grown`: a trail as one line of which a part is drawn.
 * `Stage`, `Stage.of`, `Stage.draw`: a scene made ready, and its drawing.
 -/
 
@@ -123,10 +137,28 @@ inductive Item where
 def Item.key : Item → String
   | .leaf k _ | .knot k .. => k
 
+/-- An inset at a time. Its content is drawn in coordinates of its own: the point `q` of the content
+is at `zoom * (q + shift)` from the center of the box of the inset, in the pixels of the page. -/
+structure Pane where
+  /-- The opacity of the inset as a whole. -/
+  opacity : Float := 1
+  /-- The translation of the content. -/
+  shift : Point := ⟨0, 0⟩
+  /-- The scaling of the content: 1 when the marks keep their lengths, since then the content is
+  drawn as large as it is. -/
+  zoom : Float := 1
+  deriving Inhabited
+
 /-- A scene drawn at a time. -/
 structure Drawn where
-  /-- The items, in the order of drawing. -/
+  /-- The items that move with the camera, in the order of drawing. -/
   items : Array Item := #[]
+  /-- The insets, in the order of the scene; `none` for one that is not on the page. -/
+  panes : Array (Option Pane) := #[]
+  /-- The items that do not move with the camera, by the names of their lists: what is fixed to the
+  page (`pinRoot`), and of each inset its content, its border and the border of its region
+  (`paneRoot`). -/
+  roots : Std.HashMap String (Array Item) := {}
   /-- The items by their paths: the keys of the groups around an item and its own key, each with a
   line feed before it. -/
   index : Std.HashMap String Item := {}
@@ -241,7 +273,29 @@ partial def itemsLookAlike (as bs : Array Item) : Bool :=
 /-- True if two drawings look alike: what is not clear in them, and the view of the camera. -/
 def Drawn.looksLike (a b : Drawn) : Bool :=
   (a.view.1 - b.view.1).norm ≤ 0.05 && (a.view.2 - b.view.2).abs ≤ 0.0001 &&
-    itemsLookAlike (visibleItems a.items) (visibleItems b.items)
+    itemsLookAlike (visibleItems a.items) (visibleItems b.items) &&
+    a.panes.size == b.panes.size && ((a.panes.zip b.panes).all fun (p, q) => match p, q with
+      | some p, some q => (p.opacity - q.opacity).abs ≤ 0.01 && (p.zoom - q.zoom).abs ≤ 0.0001 &&
+          (p.shift - q.shift).norm ≤ 0.05
+      | none, none => true
+      | _, _ => false) &&
+    a.roots.size == b.roots.size && a.roots.toList.all fun (n, is) => match b.roots[n]? with
+      | some js => itemsLookAlike (visibleItems is) (visibleItems js)
+      | none => false
+
+/-- The name of the list of what is fixed to the page. -/
+def pinRoot : String := "pins"
+
+/-- The name of the list `part` (`view`, `border`, `region`) of the inset number `i`. -/
+def paneRoot (i : Nat) (part : String) : String := s!"{i} {part}"
+
+/-- The items in the list `path`, or under the path `path`. -/
+def Drawn.under (d : Drawn) (path : String) : Array Item :=
+  if path.isEmpty then d.items
+  else match d.roots[path]?, d.index[path]? with
+    | some is, _ => is
+    | none, some (.knot _ _ cs) => cs
+    | none, _ => #[]
 
 /-- The items by their paths, under the path `path`. -/
 partial def indexItems (path : String) (items : Array Item)
@@ -379,6 +433,49 @@ structure WebOptions where
   (the shape, the turn and the shift of its object) and in the two of the camera. -/
   tolerance : Float := 1 / 100
 
+/-- What of an inset does not change with the time. -/
+structure PanePlan where
+  /-- The name. -/
+  name : String
+  /-- The box, in the pixels of the page, from its center and with `y` down. -/
+  box : Box
+  /-- The point of the world at the origin of the coordinates of the content. -/
+  origin : Point
+  deriving Inhabited
+
+/-- The part of a line of a trail that is drawn at a time. -/
+inductive Grown where
+  /-- The part between two fractions of the length and, for a trail that is followed piece by piece,
+  the segment from the end of that part to the point, in the pixels of the file. -/
+  | part (lo hi : Float) (live : Option (Point × Point))
+  /-- An outline of its own, with as many commands at every time, in the pixels of the file. -/
+  | drawn (o : Outline)
+  deriving Inhabited
+
+/-- A trail of a scene as lines that are the same at every time, of which a part is drawn. -/
+structure TrailPlan (K : Type) where
+  /-- The name of the trail. -/
+  name : String
+  /-- The element that stands for the trail at every time: the trail at the end of the scene, with
+  no fading; a trail that fades has it once in each of its parts. -/
+  elem : Elem K
+  /-- The lines of the trail at the time, before it fades, in the pixels of the file. -/
+  linesAt : Rat → Array Curve.Sub
+  /-- The lines at the end of the scene. -/
+  whole : Array Curve.Sub
+  /-- For a trail that fades, the times between which each part was traced, the oldest part first;
+  `none` for a trail that does not fade. -/
+  windows : Option (Rat → Array (Rat × Rat)) := none
+  /-- True if the point leaves the straight lines between its sampled places by more than a small
+  part of a pixel. Then the last piece of the trail is drawn by itself. -/
+  live : Bool := false
+  /-- For a trail that fades and is followed piece by piece, the most pieces of one part. -/
+  most : Nat := 0
+  /-- The times at which the trail can change its course. -/
+  cuts : List Rat := []
+  /-- For a trail that fades, how much later its parts do what the point does. -/
+  delays : List Rat := []
+
 /-- A scene made ready for its drawings. -/
 structure Stage (K : Type) where
   /-- The scene. -/
@@ -396,6 +493,14 @@ structure Stage (K : Type) where
   /-- The small pictures of the scene, drawn with the light and with the dark theme. -/
   pics : List (String × Array Shape × (Float × Float)) ×
     List (String × Array Shape × (Float × Float))
+  /-- The insets. -/
+  panes : Array PanePlan := #[]
+  /-- The trails that are drawn as parts of lines. -/
+  trails : Array (TrailPlan K) := #[]
+  /-- The times at which a text of a dependent element changes. -/
+  numbers : Array Rat := #[]
+  /-- The ids of the nodes whose texts change then. -/
+  changing : Std.HashSet String := {}
 
 /-- The texts that are set so far, and the drawings made so far. -/
 structure Memory where
@@ -405,13 +510,413 @@ structure Memory where
   texts : Std.HashSet String := {}
   /-- The drawings, by their times. -/
   drawn : Std.HashMap (Int × Nat) Drawn := {}
+  /-- The lines of the trails so far, by the number of the trail and the time. -/
+  grown : Std.HashMap (Nat × Int × Nat) (Array Curve.Sub) := {}
+  /-- The glyphs of the texts that change, by the commands of their outlines: the points from the
+  first one on, and a number. -/
+  glyphs : Std.HashMap UInt64 (Array (Array Point × Nat)) := {}
 
 section Draw
 
 variable {K : Type} [Scalar K] [Approx K]
 
+/-- The picture of the scene at the time `t`. -/
+def Stage.picture (st : Stage K) (t : Rat) : Picture K :=
+  st.scene.pictureOf (st.prep.stateAt st.scene.frame (max 0 (min t st.prep.dur)))
+
+/-- The memory before the first drawing. -/
+def Stage.memory (st : Stage K) : Memory := { engine := st.opts.engine }
+
+/-! ### Texts that change -/
+
+/-- The texts of the nodes and the labels of the element. -/
+partial def textsOf : Elem K → List String
+  | .leaf (.node _ _ t _ _ ls _) => t :: ls.map (·.text)
+  | .leaf (.path _ _ _ ls) => ls.map (·.text)
+  | .leaf _ => []
+  | .scope _ body => body.flatMap textsOf
+
+/-- The times after `a` and up to `b` at which `f` has another value than a moment before, put after
+`acc`: at each of them `f` has the new value, and `2 ^ (-n) * (b - a)` seconds before it the old
+one. `x` and `y` are the values at `a` and at `b`; a value that comes and goes between two times at
+which `f` is asked is not seen. At most `limit` times are looked for. -/
+def changeTimes {α : Type} [BEq α] (f : Rat → α) (limit : Nat) :
+    (n : Nat) → (a : Rat) → (x : α) → (b : Rat) → (y : α) → Array Rat → Array Rat
+  | 0, _, _, b, _, acc => acc.push b
+  | n + 1, a, x, b, y, acc =>
+    if x == y || acc.size ≥ limit then acc
+    else
+      let mid := (a + b) / 2
+      let z := f mid
+      changeTimes f limit n mid z b y (changeTimes f limit n a x mid z acc)
+
+/-- The most times at which the texts of a scene may change, for a file. -/
+def maxNumbers : Nat := 5000
+
+/-- The times at which a text of a dependent element of the scene is not the one of a moment before,
+in increasing order. They are found from the texts alone, at first `1 / 64` seconds apart. -/
+def numberCuts (s : Scene K) (p : Prepared K) : Array Rat := Id.run do
+  if s.derived.isEmpty then return #[]
+  let texts := fun (t : Rat) => let v := p.valueFn t; s.derived.flatMap fun d => textsOf (d v)
+  let sets := s.cues.filterMap fun q => match q.clip with
+    | .set .. => if q.start < q.stop then some (q.start, q.stop) else none
+    | _ => none
+  let mut out : Array Rat := #[]
+  for (u, v) in spansOf (boundariesOf p.dur (sets.flatMap fun (a, b) => [a, b])) do
+    if !(sets.any fun (a, b) => a ≤ u && v ≤ b) then continue
+    let n : Nat := ((v - u) * 64).ceil.toNat
+    let mut a := u
+    let mut x := texts u
+    for i in [0:n] do
+      let b := u + (v - u) * ((i + 1 : Nat) : Rat) / (n : Rat)
+      let y := texts b
+      out := changeTimes texts maxNumbers 28 a x b y out
+      a := b
+      x := y
+  return out
+
+/-- The ids of the nodes of the scene whose texts change at the times `cuts`. -/
+def changingNodes (s : Scene K) (p : Prepared K) (cuts : Array Rat) :
+    Std.HashSet String := Id.run do
+  let texts := fun (t : Rat) =>
+    ((s.basePicture (p.valueFn t) s.frame).marks default).filterMap fun m => match m.shape with
+      | .node _ _ _ text _ => some (m.id, text)
+      | _ => none
+  let first : Std.HashMap String String := .ofList (texts 0)
+  let mut out : Std.HashSet String := {}
+  for t in cuts do
+    for (id, text) in texts t do
+      if first[id]? != some text then out := out.insert id
+  return out
+
+/-- The outline as the outlines of its glyphs: contours that follow each other and whose boxes meet
+are one glyph. -/
+def glyphsOf (o : Outline) : Array Outline := Id.run do
+  let mut out : Array (Outline × Box) := #[]
+  let mut cur : Array OutlineCmd := #[]
+  let mut contours : Array Outline := #[]
+  for c in o.cmds do
+    match c with
+    | .move _ =>
+      if !cur.isEmpty then contours := contours.push ⟨cur⟩
+      cur := #[c]
+    | _ => cur := cur.push c
+  if !cur.isEmpty then contours := contours.push ⟨cur⟩
+  for c in contours do
+    let b := (c.controlBounds).getD ⟨0, 0, 0, 0⟩
+    match out.back? with
+    | some (q, a) =>
+      if a.x0 ≤ b.x1 && b.x0 ≤ a.x1 && a.y0 ≤ b.y1 && b.y0 ≤ a.y1 then
+        out := out.pop.push (⟨q.cmds ++ c.cmds⟩, a.union b)
+      else out := out.push (c, b)
+    | none => out := out.push (c, b)
+  return out.map (·.1)
+
+/-- The items of a text that changes, with one group for each place of a glyph: its shape is one of
+the glyphs that the place has over time, and a glyph that comes again has the key that it had. -/
+def glyphItems (items : Array Item) : StateM Memory (Array Item) := do
+  let mut out : Array Item := #[]
+  for i in items do
+    match i with
+    | .leaf k l =>
+      if l.pen.isSome then out := out.push i; continue
+      let mut n := 0
+      for o in glyphsOf l.outline do
+        let h := outlineHash o
+        let ps := pointsOf o
+        let own := ps.map (· - ps.getD 0 ⟨0, 0⟩)
+        let known := ((← get).glyphs[h]?).getD #[]
+        let number ← match known.find? fun (qs, _) => nearPoints 0.01 own qs with
+          | some (_, m) => pure m
+          | none =>
+            modify fun m => { m with glyphs := m.glyphs.insert h (known.push (own, known.size)) }
+            pure known.size
+        let key := (k.splitOn ":").headD k
+        out := out.push (.knot s!"{key}.{n}" {}
+          #[.leaf s!"{key}.{n}:{h}~{number}" { l with outline := o }])
+        n := n + 1
+    | _ => out := out.push i
+  return out
+
+/-! ### Trails -/
+
+/-- The lines of the marks of the scope `name` in the picture, in their order, under the map `m`;
+`none` when a mark has something else than plain lines (a dash, a tip, a fill, a second line). -/
+def plainLines (pic : Picture K) (cx : Cx) (unit : Float) (m : Affine) (name : String) :
+    Option (Array Curve.Sub) := do
+  let (placed, pass) := drawMarks pic cx unit
+  let mut out : Array Curve.Sub := #[]
+  for (mark, i) in placed.marks.zipIdx do
+    if !mark.id.startsWith (name ++ ".") then continue
+    for sh in pass.out[i]?.getD #[] do
+      match sh with
+      | .path o none (some line) _ _ =>
+        if !line.dash.isEmpty then failure
+        let #[s] := Curve.subs (o.transform m) | failure
+        out := out.push s
+      | _ => failure
+  return out
+
+/-- How far, in the units of the points, the way of a point leaves the straight line between two of
+its places: `q` is a place between `a` and `b`. -/
+def offChord (a b q : Point) : Float :=
+  let d := b - a
+  let n := d.x * d.x + d.y * d.y
+  let f := if n > 0 then max 0 (min 1 (((q.x - a.x) * d.x + (q.y - a.y) * d.y) / n)) else 0
+  (q - (a + (f * d))).norm
+
+/-- The element with each arc cut into arcs of at most a sixteenth of a turn. The pieces of a drawn
+arc are up to a quarter of a turn long and leave the circle by up to `0.00027` of the radius; those
+of a short arc are on it. -/
+partial def fineArcs : Elem K → Elem K
+  | .leaf (.path n (.segs ss) st ls) => .leaf (.path n (.segs (ss.flatMap fun s => match s with
+      | .arcBy o sweep =>
+        let n := (sweep.abs * 16).ceil.toNat
+        List.replicate n (.arcBy o (sweep / (n : Rat)))
+      | s => [s])) st ls)
+  | .leaf l => .leaf l
+  | .scope s body => .scope s (body.map fineArcs)
+
+/-- The lines `ls`, the last of which goes on as the first of the lines `more`. -/
+def goOn (ls more : Array Curve.Sub) : Array Curve.Sub :=
+  match ls.back?, more[0]? with
+  | some a, some b => ls.pop.push { a with pieces := a.pieces ++ b.pieces } ++ more.extract 1 more.size
+  | _, _ => ls ++ more
+
+/-- The trail `tr`, whose point the cues `cues` can move, as lines of which a part is drawn; `none`
+when it is not of that kind: it has a dash, tips or a decoration, or a clip changes more of it than
+its color, its opacity and its layer. The scene is drawn by `cx` with `unit` points to a world unit
+and put in the file by `toFile`, and no view magnifies it more than `zoom` times. -/
+def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile : Affine)
+    (zoom : Float) (tr : Trail K) (cues : List (Cue K)) : Option (TrailPlan K) := do
+  let w ← p.watches.find? (·.track.name == tr.of)
+  let own := s.cues.filter fun q => q.names.contains tr.name
+  guard <| own.all fun q => match q.clip with
+    | .act _ a _ _ => [Channel.opacity, .paint, .presence, .layer].contains a.channel
+    | _ => false
+  -- the picture of the trail alone, with the paths of the stage that it can be a part of
+  let read := p.watches.map (·.track.name)
+  let paths := s.stage.zipIdx.map fun (e, i) =>
+    if (targetsOf {} i e).any fun (n, _) => read.contains n then e else .scope {} []
+  let base := s.basePicture (p.valueFn 0) s.frame
+  -- a part of a trail that fades is short, so its arcs are on their circles
+  let drawn := if tr.fade.isSome then fineArcs else id
+  let linesFrom := fun (c t : Rat) =>
+    let now := drawn (p.trailAt { tr with fade := none, start := c } cues t)
+    plainLines { base with elems := paths ++ [now] } cx unit toFile tr.name
+  let last := min (tr.stop.getD p.dur) p.dur
+  let rate : Rat := ((max tr.samples 1 : Nat) : Rat)
+  let knots := cues.flatMap fun q => q.start :: q.stop :: match q.clip with
+    | .act _ _ d r | .set _ _ d r => r.knots.map fun k => q.start + k.time * max d 0
+    | _ => []
+  -- what the point has traced by some of its sampled places, each from the one before it: the lines
+  -- at a time need only the places after the last of these
+  let isSampled := fun
+    | .sampled => true
+    | (_ : Stretch K) => false
+  let stops := (spansOf (boundariesOf last (tr.start :: knots))).flatMap
+    fun (a, b) => if a < tr.start || !isSampled (p.stretch w tr.point cues a b) then [] else
+      let i₀ := (a * rate).floor + 8
+      (List.range ((((b * rate).ceil - i₀ : Int) : Rat) / 8).ceil.toNat).filterMap fun (i : Nat) =>
+        let c : Rat := ((i₀ + 8 * i : Int) : Rat) / rate
+        if a < c && c < b then some c else none
+  let traced ← stops.foldlM (init := (#[] : Array (Rat × Array Curve.Sub))) fun acc c => do
+    let ls ← match acc.back? with
+      | none => linesFrom tr.start c
+      | some (b, ls) => (linesFrom b c).map (goOn ls)
+    return acc.push (c, ls)
+  let linesAt? := fun (t : Rat) =>
+    match traced.findRev? (·.1 < t) with
+    | none => linesFrom tr.start t
+    | some (c, ls) => (linesFrom c t).map (goOn ls)
+  let whole ← linesAt? p.dur
+  guard (!whole.isEmpty)
+  let linesAt := fun (t : Rat) => (linesAt? t).getD #[]
+  let first := max 0 (tr.start * rate).floor.toNat
+  let grid := (List.range ((last * rate).ceil.toNat + 1 - first)).map fun i =>
+    ((first + i : Nat) : Rat) / rate
+  -- whether the point leaves the straight lines between its sampled places
+  let sampled := (p.trace w tr.point cues tr.samples "p" tr.start last).2
+  let place := fun (t : Rat) => (p.spotAt w tr.point t).map fun x =>
+    toFile.apply ⟨unit * approx x.point.1, unit * approx x.point.2⟩
+  let live := sampled && (grid.zip grid.tail).any fun (a, b) =>
+    match place a, place b with
+    | some x, some y => [1 / 4, 1 / 2, 3 / 4].any fun (f : Rat) =>
+        match place (a + (b - a) * f) with
+        | some q => offChord x y q * zoom > 1 / 50
+        | none => true
+    | _, _ => true
+  let events := tr.start :: last :: knots ++ if live then grid else []
+  match tr.fade with
+  | none =>
+    -- the last piece by itself meets the others in a round joint
+    guard (!live || tr.style.cap.getD .round == .round)
+    return { name := tr.name, elem := p.trailAt tr cues p.dur, linesAt, whole, live
+             cuts := events }
+  | some d =>
+    let n := max tr.steps 1
+    let old := fun (k : Nat) => d * (k : Rat) / (n : Rat)
+    let parts : List (Elem K) := (List.range n).map fun j =>
+      let i := n - 1 - j
+      .scope { opacity := some (1 - ((i : Rat) + 1 / 2) / (n : Rat)) }
+        ((p.trace w tr.point cues tr.samples s!"p{i}_" tr.start (movedUntil cues last)).1.map
+          drawn)
+    let delays := (List.range (n + 1)).map old
+    -- the pieces that the point has traced at each event: those of a part are at most as many as
+    -- come between two events that are a part or a little more apart
+    let ts := (boundariesOf p.dur events).toArray
+    let count := if live then ts.map fun t =>
+      (linesAt t).foldl (fun a s => a + s.pieces.size) 0 else #[]
+    let most := (Array.range count.size).foldl (init := 0) fun m i =>
+      let j := ((List.range ts.size).find? fun j => ts.getD i 0 + old 1 ≤ ts.getD j 0).getD
+        (ts.size - 1)
+      max m (count.getD j 0 - count.getD (i - 1) 0 + 2)
+    return {
+      name := tr.name, elem := .scope { name := tr.name, style := tr.style } parts, linesAt, whole
+      live, most, cuts := delays.flatMap fun k => events.map (· + k), delays
+      windows := some fun t => (Array.range n).map fun j =>
+        let i := n - 1 - j
+        (max tr.start (t - old (i + 1)), min (min (tr.stop.getD t) t) (t - old i)) }
+
+/-- The length along the line `whole` at which it is nearest to the point `p`, near the length `l`.
+-/
+def lengthAt (whole : Curve.Sub) (p : Point) (l : Float) : Float :=
+  let len := whole.length
+  let next := (List.range 4).foldl (init := l) fun l _ =>
+    let (q, d) := whole.pointAt l
+    let n := d.norm
+    if n > 0 then max 0 (min len (l + ((p.x - q.x) * d.x + (p.y - q.y) * d.y) / n)) else l
+  -- a small correction of `l`, else none
+  if (next - l).abs ≤ 0.01 * l + 0.001 * len + 0.01 then next else l
+
+/-- The part of the line `whole` that its part `now` is, as two lengths: `now` starts where `whole`
+starts, or it ends where `whole` ends. -/
+def partIn (whole now : Curve.Sub) : Float × Float :=
+  let (len, l) := (whole.length, now.length)
+  if (whole.first - now.first).norm ≤ (whole.last - now.last).norm then
+    (0, if l < len then lengthAt whole now.last l else len)
+  else (if l < len then lengthAt whole now.first (len - l) else 0, len)
+
+/-- An outline with `most` pieces that is the pieces `ps`, then their last point; `curved` makes
+every piece a cubic one. -/
+def padded (most : Nat) (curved : Bool) (at_ : Point) (ps : Array Curve.Bez) : Outline := Id.run do
+  let first := (ps[0]?.map (·.first)).getD at_
+  let last := (ps.back?.map (·.last)).getD at_
+  let mut out : Array OutlineCmd := #[.move first]
+  for i in [0:most] do
+    let b := ps.getD i ⟨#[last, last]⟩
+    out := out.push <| match b.pts.toList with
+      | [_, c₁, c₂, q] => .cubic c₁ c₂ q
+      | pts =>
+        let (a, q) := (b.first, b.last)
+        if !curved then .line q
+        else match pts with
+          | [_, c, _] =>
+            .cubic (a + ((2 / 3 : Float) * (c - a))) (q + ((2 / 3 : Float) * (c - q))) q
+          | _ => .cubic (a + ((1 / 3 : Float) * (q - a))) (a + ((2 / 3 : Float) * (q - a))) q
+  return ⟨out⟩
+
+/-- The pieces that the line `b`, traced up to a time, has more than the line `a`, traced up to an
+earlier one. The last piece of `a`, when it is straight, ends at the point and need not be on `b`.
+-/
+def tracedAfter (a : Option Curve.Sub) (b : Curve.Sub) : Array Curve.Bez :=
+  match a with
+  | none => b.pieces
+  | some a =>
+    match a.pieces.back? with
+    | none => b.pieces
+    | some p =>
+      if p.pts.size == 2 then
+        let i := a.pieces.size - 1
+        if i + 1 < b.pieces.size || (p.last - b.last).norm > 0 then
+          (b.pieces.extract i b.pieces.size).mapIdx fun j q =>
+            if j == 0 then ⟨#[p.last, q.last]⟩ else q
+        else #[]
+      else (b.cut a.length b.length).pieces
+
+/-- The lines of the trail number `k` at the time `t`, found once. -/
+def Stage.linesAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Curve.Sub) := do
+  let key := (k, t.num, t.den)
+  match (← get).grown[key]? with
+  | some ls => return ls
+  | none =>
+    let ls := (st.trails[k]?.map (·.linesAt t)).getD #[]
+    modify fun m => { m with grown := m.grown.insert key ls }
+    return ls
+
+/-- What is drawn at the time `t` of each line of the trail number `k`: for a trail that fades, of
+the lines of its first part, then of its second, and so on. -/
+def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grown) := do
+  let some plan := st.trails[k]? | return #[]
+  let nothing : Grown := .part 0 0 none
+  match plan.windows with
+  | none =>
+    let now ← st.linesAt k t
+    return plan.whole.mapIdx fun n whole =>
+      let len := max 1e-9 whole.length
+      match now[n]? with
+      | none => nothing
+      | some s =>
+        let (lo, hi) := partIn whole s
+        match (if plan.live && n + 1 == now.size && lo == 0 then s.pieces.back? else none) with
+        | some b =>
+          if b.pts.size == 2 then .part 0 ((s.length - b.length) / len) (some (b.first, b.last))
+          else .part 0 (hi / len) none
+        | none => .part (lo / len) (hi / len) none
+  | some windows =>
+    let mut out : Array Grown := #[]
+    for (a, b) in windows t do
+      let (before, now) ← if a < b then pure (← st.linesAt k a, ← st.linesAt k b) else
+        pure (#[], #[])
+      for h : n in [0:plan.whole.size] do
+        let whole := plan.whole[n]
+        let len := max 1e-9 whole.length
+        out := out.push <| match now[n]? with
+          | none => if plan.live then
+              .drawn (padded plan.most (curved whole) whole.first #[]) else nothing
+          | some s =>
+            if plan.live then
+              let ps := if n + 1 < before.size then #[] else tracedAfter before[n]? s
+              .drawn (padded plan.most (curved whole) s.last ps)
+            else
+              let (lo, hi) := partIn whole s
+              -- what was traced before the part is at the start or at the end of the line
+              let (lo', hi') := match before[n]? with
+                | some r => partIn whole r
+                | none => if lo == 0 then (0, 0) else (len, len)
+              if hi' - lo' ≥ hi - lo then nothing
+              else if lo == 0 then .part (hi' / len) (hi / len) none
+              else .part (lo / len) (lo' / len) none
+    return out
+where
+  /-- True if a piece of the line is curved. -/
+  curved (s : Curve.Sub) : Bool := s.pieces.any (·.pts.size != 2)
+
+/-- The item of a line of a trail with the part `g` of it: `item` is the whole line, and `m` takes
+the pixels of the file to the coordinates of the item. -/
+def grownItem (live : Bool) (m : Affine) (g : Grown) : Item → Item
+  | .leaf key l =>
+    match g with
+    | .drawn o =>
+      let ps := pointsOf o
+      let still := ps.all fun p => (p - ps.getD 0 p).norm ≤ 1e-9
+      .leaf key { l with outline := o.transform m, alpha := if still then 0 else l.alpha }
+    | .part lo hi tail =>
+      let shown := fun (a : Float) => if lo < hi then a else 0
+      if !live then .leaf key { l with part := some (lo, hi), alpha := shown l.alpha }
+      else
+        let (a, b) := tail.getD (⟨0, 0⟩, ⟨0, 0⟩)
+        .knot (key ++ "+") { opacity := l.alpha }
+          #[.leaf key { l with part := some (lo, hi), alpha := shown 1 },
+            .leaf (key ++ "live") { l with
+              outline := Outline.polyline #[m.apply a, m.apply b]
+              alpha := if tail.isSome then 1 else 0 }]
+  | i => i
+
+/-! ### The drawing -/
+
 /-- The scene made ready. -/
-def Stage.of (s : Scene K) (opts : WebOptions) : Stage K :=
+def Stage.of (s : Scene K) (opts : WebOptions) : Stage K := Id.run do
   let pic := s.at 0
   let unit := Exact.toFloat opts.light.unit
   let ((x₀, y₀), (x₁, y₁)) := s.frame.box
@@ -423,39 +928,60 @@ def Stage.of (s : Scene K) (opts : WebOptions) : Stage K :=
   let cy := unit * f ((y₀ + y₁) / 2)
   let pics := fun (th : Theme) =>
     (context pic (th.measure opts.engine) { theme := th, engine := opts.engine }).pics
-  { scene := s, prep := s.prepare, opts
-    objects := s.objects.foldl (fun m n => m.insert n ()) {}
-    size := (width, k * unit * f (y₁ - y₀))
-    toFile := { a := k, d := -k, e := -k * cx, f := k * cy }
-    pics := (pics opts.light, pics opts.dark) }
+  let prep := s.prepare
+  let st : Stage K :=
+    { scene := s, prep, opts
+      objects := s.objects.foldl (fun m n => m.insert n ()) {}
+      size := (width, k * unit * f (y₁ - y₀))
+      toFile := { a := k, d := -k, e := -k * cx, f := k * cy }
+      pics := (pics opts.light, pics opts.dark) }
+  if s.insets.isEmpty && s.trails.isEmpty && s.derived.isEmpty then return st
+  -- the cameras at the times at which a clip starts or ends, and in the middle between them
+  let ts := s.boundaries ++ s.segments.map fun (a, b) => (a + b) / 2
+  let across := fun (c : Camera K) => f (c.frame.height / s.frame.height)
+  let mut zoom : Float := 1
+  let mut panes : Array PanePlan := #[]
+  for t in ts do
+    zoom := max zoom (1 / across (cameraOf prep.centerAt { frame := s.frame } prep.camera t))
+  for i in s.insets do
+    let some (_, source, cues) := prep.insets.find? (·.1 == i.name) | continue
+    let at_ := fun (p : Rat × Rat) =>
+      (⟨(f p.1 - 1 / 2) * st.size.1, (1 / 2 - f p.2) * st.size.2⟩ : Point)
+    let (lo, hi) := (at_ i.lo, at_ i.hi)
+    let mut origin : Point := ⟨0, 0⟩
+    let mut near : Float := 0
+    for t in ts do
+      let c := cameraOf prep.centerAt { frame := source } cues t
+      let z := (lo.y - hi.y) / (st.size.2 * across c)
+      if z.isFinite && z > near then
+        near := z
+        origin := ⟨approx c.center.1, approx c.center.2⟩
+    zoom := max zoom near
+    panes := panes.push { name := i.name, box := ⟨lo.x, hi.y, hi.x, lo.y⟩, origin }
+  let plain : Cx := { th := opts.light, engine := opts.engine, m := opts.light.measure opts.engine }
+  let trails := prep.trails.filterMap fun (tr, cues, _) =>
+    trailPlan? s prep plain unit st.toFile zoom tr cues
+  let numbers := numberCuts s prep
+  return { st with
+    panes, trails := trails.toArray, numbers, changing := changingNodes s prep numbers }
 
-/-- The picture of the scene at the time `t`. -/
-def Stage.picture (st : Stage K) (t : Rat) : Picture K :=
-  st.scene.pictureOf (st.prep.stateAt st.scene.frame (max 0 (min t st.prep.dur)))
+/-- The state of the scene at the time `t`; with `parts`, each trail that has a plan is the element
+of the plan. -/
+def Stage.stateAt (st : Stage K) (t : Rat) (parts : Bool) : State K :=
+  let trails := st.prep.trails.map fun (tr, cues, i) =>
+    (i, tr.name, match (if parts then st.trails.find? (·.name == tr.name) else none) with
+      | some plan => plan.elem
+      | none => st.prep.trailAt tr cues t)
+  { ({ st.prep with trails := [] } : Prepared K).stateAt st.scene.frame t with trails }
 
-/-- The memory before the first drawing. -/
-def Stage.memory (st : Stage K) : Memory := { engine := st.opts.engine }
-
-/-- The scene drawn at the time `t`, with each line that is drawn in part given as the whole line
-and its part when `parts` is true. -/
-def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory Drawn := do
-  let t := max 0 (min t st.prep.dur)
-  let state := st.prep.stateAt st.scene.frame t
-  let pic := st.scene.pictureOf state
-  -- the texts that are new are set once
-  let mem : Memory ← get
-  let texts : List (String × String × TextStyle) :=
-    (markTexts { th := st.opts.light, engine := mem.engine, m := default }
-      (pic.marks default)).filterMap fun (s, size, w) =>
-      let style : TextStyle := { size := TextEngine.ratOfSize size, width := w }
-      let k := TextEngine.tableKey s style
-      if mem.texts.contains k then none else some (k, s, style)
-  if !texts.isEmpty then
-    let engine := mem.engine.prepare (texts.toArray.map fun (_, s, style) => (s, style))
-    let known := texts.foldl (fun m (k, _) => m.insert k) mem.texts
-    set { mem with engine, texts := known }
+/-- The items of the marks of the picture `pic` of the scene in the state `state`, drawn with `unit`
+points to a world unit and put in their coordinates by `m`: those that move with the camera, and
+those that are fixed to the page; and the errors. `grown` has what is drawn of each trail, and
+`back` takes the pixels of the file to these coordinates. -/
+def Stage.itemsAt (st : Stage K) (pic : Picture K) (state : State K) (unit : Float) (m : Affine)
+    (parts : Bool) (grown : Array (Array Grown)) (back : Affine) :
+    StateM Memory (Array Item × Array Item × List String) := do
   let engine := (← get).engine
-  let unit := Exact.toFloat st.opts.light.unit
   let cx := fun (th : Theme) (pics : List (String × Array Shape × (Float × Float))) =>
     ({ th, engine, m := st.opts.light.measure engine, shapes := pic.shapes, pics } : Cx)
   let (placed, light) := drawMarks pic (cx st.opts.light st.pics.1) unit
@@ -478,11 +1004,14 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
             .nonZero rule
           if out.isNone then
             errors := errors ++ [s!"{g.id}: the clip path of the scope has no outline"]
-          clip := some ((out.getD {}).transform st.toFile, .nonZero)
-        else clip := some (o.transform st.toFile, rule)
+          clip := some ((out.getD {}).transform m, .nonZero)
+        else clip := some (o.transform m, rule)
       | none => errors := errors ++ [s!"{g.id}: the clip path of the scope has no outline"]
     knots := knots.insert g.id { opacity := (g.opacity.map Exact.toFloat).getD 1, clip }
-  let marks := placed.marks.zipIdx.map fun (mark, i) =>
+  -- the lines of each trail that are seen so far
+  let mut lines : Array Nat := grown.map fun _ => 0
+  let mut marks : Array (Bool × Int × List (String × Knot) × Array Item) := #[]
+  for (mark, i) in placed.marks.zipIdx do
     let id := elementId mark.id
     let around := (chains[id]?).getD mark.groups
     let own := around ++ (if around.contains id then [] else [id])
@@ -495,11 +1024,59 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
         some (s!"{mark.layer.rank}|{g}{sig}", { k with object })
       | none => if object.isEmpty then none else some (s!"{mark.layer.rank}|{g}", { object })
     let turned := own.foldl (fun a g => a + (angles[g]?).getD 0) 0
-    let items := itemsOf { parts, turned } st.toFile s!"{mark.layer.rank}|{mark.id}|"
-      (light.out[i]?.getD #[]) (dark.out[i]?.getD #[])
-    (mark.layer.rank, groups, items)
-  let ordered := marks.mergeSort fun a b => a.1 ≤ b.1
-  let items := distinctKeys (knotTrees (ordered.map (·.2)))
+    let pre := s!"{mark.layer.rank}|{mark.id}|"
+    let (ls, ds) := (light.out[i]?.getD #[], dark.out[i]?.getD #[])
+    let trail := if !parts then none else st.trails.findIdx? fun p => own.head? == some p.name
+    let mut items : Array Item := #[]
+    if let some k := trail then
+      let plan := st.trails[k]?
+      let first := lines.getD k 0
+      let whole := itemsOf { parts := false, turned } m pre ls ds
+      items := whole.mapIdx fun j item =>
+        grownItem ((plan.map fun p => p.live && p.windows.isNone).getD false) back
+          ((grown.getD k #[]).getD (first + j) (.part 0 0 none)) item
+      lines := lines.modify k (· + whole.size)
+    else if parts && st.changing.contains mark.id then
+      let n := match light.textStarts[i]?, mark.shape with
+        | some n, _ => n
+        | none, .node _ _ .plain .. => 0
+        | none, _ => ls.size
+      items := itemsOf { parts, turned } m pre (ls.extract 0 n) (ds.extract 0 n) ++
+        (← glyphItems (itemsOf { parts, turned } m (pre ++ "t") (ls.extract n ls.size)
+          (ds.extract n ds.size)))
+    else items := itemsOf { parts, turned } m pre ls ds
+    let pinned := st.scene.pinned.any fun n => mark.id == n || (n ++ ".").isPrefixOf mark.id
+    marks := marks.push (pinned, mark.layer.rank, groups, items)
+  let tree := fun (pinned : Bool) =>
+    let ordered := ((marks.filter (·.1 == pinned)).toList.map (·.2)).mergeSort fun a b => a.1 ≤ b.1
+    distinctKeys (knotTrees (ordered.map (·.2)))
+  return (tree false, tree true, errors)
+
+/-- The scene drawn at the time `t`, with each line that is drawn in part given as the whole line
+and its part when `parts` is true. The items that move with the camera are put through `camera`. -/
+def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) (camera : Affine := {}) :
+    StateM Memory Drawn := do
+  let t := max 0 (min t st.prep.dur)
+  let state := st.stateAt t parts
+  let pic := st.scene.pictureOf state
+  -- the texts that are new are set once
+  let mem : Memory ← get
+  let texts : List (String × String × TextStyle) :=
+    (markTexts { th := st.opts.light, engine := mem.engine, m := default }
+      (pic.marks default)).filterMap fun (s, size, w) =>
+      let style : TextStyle := { size := TextEngine.ratOfSize size, width := w }
+      let k := TextEngine.tableKey s style
+      if mem.texts.contains k then none else some (k, s, style)
+  if !texts.isEmpty then
+    let engine := mem.engine.prepare (texts.toArray.map fun (_, s, style) => (s, style))
+    let known := texts.foldl (fun m (k, _) => m.insert k) mem.texts
+    set { mem with engine, texts := known }
+  let unit := Exact.toFloat st.opts.light.unit
+  let mut grown : Array (Array Grown) := #[]
+  if parts then
+    for k in [0:st.trails.size] do grown := grown.push (← st.grownAt k t)
+  let (items, pins, mainErrors) ← st.itemsAt pic state unit (camera.comp st.toFile) parts grown
+    camera
   let view := match pic.view with
     | some ((x₀, y₀), (x₁, y₁)) =>
       let mid := fun (a b : K) => unit * (approx a + approx b) / 2
@@ -507,8 +1084,67 @@ def Stage.draw (st : Stage K) (t : Rat) (parts : Bool := true) : StateM Memory D
       (st.toFile.apply ⟨mid x₀ x₁, mid y₀ y₁⟩,
         if across > 0 then st.size.1 / across / st.toFile.a else 1)
     | none => (⟨0, 0⟩, 1)
-  return { items, index := indexItems "" items {}, view, shape := shapeHash items
-           errors }
+  let mut errors := mainErrors
+  let mut roots : Std.HashMap String (Array Item) := {}
+  if !pins.isEmpty then
+    -- what is fixed to the page does not go through the camera
+    let fixed ← if parts then pure pins else
+      Prod.fst <$> Prod.snd <$> st.itemsAt pic state unit st.toFile parts grown {}
+    roots := roots.insert pinRoot fixed
+  let mut panes : Array (Option Pane) := #[]
+  for h : i in [0:st.panes.size] do
+    let plan := st.panes[i]
+    let some l := pic.lenses.find? (·.name == plan.name) | panes := panes.push none; continue
+    let (a, b) := l.view
+    let height := (approx b.2 - approx a.2).abs
+    let center : Point := ⟨(approx a.1 + approx b.1) / 2, (approx a.2 + approx b.2) / 2⟩
+    -- the pixels of the page to a world unit, and to a point of the marks
+    let world := plan.box.height / height
+    let point := match l.marks with
+      | some m => st.toFile.a * Exact.toFloat (m * st.scene.frame.height / state.frame.height)
+      | none => st.toFile.a
+    let own := match l.marks with
+      | some _ => world / point
+      | none => unit
+    if !(world > 0 && world.isFinite && point > 0 && point.isFinite) then
+      errors := errors ++ [s!"the second view {l.name}: its region or its box has no area on the \
+        page, or the lengths of its marks are not positive"]
+      panes := panes.push none
+      continue
+    let s := point * own
+    let toOwn : Affine :=
+      { a := point, d := -point, e := -s * plan.origin.x, f := s * plan.origin.y }
+    let back := (st.toFile.inverse?.map fun inv =>
+      (toOwn.comp (.scale (own / unit) (own / unit))).comp inv).getD {}
+    let (content, _, es) ← st.itemsAt pic state own toOwn parts grown back
+    errors := errors ++ es.map fun e => s!"the second view {l.name}: {e}"
+    let off := center - plan.origin
+    panes := panes.push (some
+      { opacity := max 0 (min 1 (Exact.toFloat l.opacity)), zoom := world / s
+        shift := ⟨-s * off.x, s * off.y⟩ })
+    -- a border around a box of the page, from its lower left corner
+    let engine := (← get).engine
+    let around := fun (part : String) (style : StyleDelta) (b : Box) =>
+      let shapes := fun (th : Theme) =>
+        ({ th, engine, m := st.opts.light.measure engine, shapes := pic.shapes } : Cx).outline
+          (th.expand style) (Outline.rect 0 0 (b.width / pxPerPt) (b.height / pxPerPt)) .nonZero
+          false
+      itemsOf {} { a := pxPerPt, d := -pxPerPt, e := b.x0, f := b.y1 } s!"|{part}|"
+        (shapes st.opts.light) (shapes st.opts.dark)
+    let corner := fun (x y : K) => view.2 *
+      (st.toFile.apply ⟨unit * approx x, unit * approx y⟩ - view.1)
+    roots := roots.insert (paneRoot i "view") content
+    roots := roots.insert (paneRoot i "border") (around "border" l.border plan.box)
+    if let some style := l.region then
+      if let some b := Box.ofPoints #[corner a.1 a.2, corner b.1 b.2] then
+        roots := roots.insert (paneRoot i "region") (around "region" style b)
+  let mut index := indexItems "" items {}
+  let mut shape := shapeHash items
+  for (n, is) in roots.toList.mergeSort fun a b => a.1 ≤ b.1 do
+    index := indexItems n is index
+    shape := mixHash shape (mixHash (hash n) (shapeHash is))
+  for p in panes do if p.isSome then shape := mixHash shape 5 else shape := mixHash shape 6
+  return { items, panes, roots, index, view, shape, errors := errors.eraseDups }
 
 /-- The scene drawn at the time `t`, once for each time. -/
 def Stage.at (st : Stage K) (t : Rat) : StateM Memory Drawn := do
