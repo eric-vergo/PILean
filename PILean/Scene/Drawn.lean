@@ -453,6 +453,40 @@ inductive Grown where
   | drawn (o : Outline)
   deriving Inhabited
 
+/-- A line with the length from its start to the end of each of its pieces, for many questions about
+one line. -/
+structure Measured where
+  /-- The line. -/
+  line : Curve.Sub
+  /-- The lengths. -/
+  ends : Array Float
+  deriving Inhabited
+
+/-- The line, measured. -/
+def Measured.of (line : Curve.Sub) : Measured :=
+  { line, ends := (line.pieces.foldl (init := (#[], 0)) fun ((out, acc) : Array Float × Float) b =>
+      let l := acc + b.length
+      (out.push l, l)).1 }
+
+/-- The length of the line. -/
+def Measured.length (m : Measured) : Float := m.ends.back?.getD 0
+
+/-- The point and the direction at the length `l` from the start of the line (`Curve.Sub.pointAt`). -/
+def Measured.pointAt (m : Measured) (l : Float) : Point × Point :=
+  let i := (m.ends.findIdx? (l ≤ ·)).getD (m.ends.size - 1)
+  let b := m.line.pieces[i]?.getD default
+  let t := b.paramAt (l - if i == 0 then 0 else m.ends.getD (i - 1) 0)
+  (b.at_ t, b.dir t)
+
+/-- The length of the line `now`, whose first pieces can be those of the line. -/
+def Measured.lengthOf (m : Measured) (now : Curve.Sub) : Float := Id.run do
+  let mut n := 0
+  for (a, b) in m.line.pieces.zip now.pieces do
+    if a.pts != b.pts then break
+    n := n + 1
+  return (now.pieces.extract n now.pieces.size).foldl (fun acc b => acc + b.length)
+    (if n == 0 then 0 else m.ends.getD (n - 1) 0)
+
 /-- A trail of a scene as lines that are the same at every time, of which a part is drawn. -/
 structure TrailPlan (K : Type) where
   /-- The name of the trail. -/
@@ -463,7 +497,7 @@ structure TrailPlan (K : Type) where
   /-- The lines of the trail at the time, before it fades, in the pixels of the file. -/
   linesAt : Rat → Array Curve.Sub
   /-- The lines at the end of the scene. -/
-  whole : Array Curve.Sub
+  whole : Array Measured
   /-- For a trail that fades, the times between which each part was traced, the oldest part first;
   `none` for a trail that does not fade. -/
   windows : Option (Rat → Array (Rat × Rat)) := none
@@ -669,14 +703,16 @@ def offChord (a b q : Point) : Float :=
   let f := if n > 0 then max 0 (min 1 (((q.x - a.x) * d.x + (q.y - a.y) * d.y) / n)) else 0
   (q - (a + (f * d))).norm
 
-/-- The element with each arc cut into arcs of at most a sixteenth of a turn. The pieces of a drawn
+/-- The element with each arc cut into arcs of a sixteenth of a turn and a rest. The pieces of a drawn
 arc are up to a quarter of a turn long and leave the circle by up to `0.00027` of the radius; those
-of a short arc are on it. -/
+of a short arc are on it. An arc on its way has the first pieces of the whole arc. -/
 partial def fineArcs : Elem K → Elem K
   | .leaf (.path n (.segs ss) st ls) => .leaf (.path n (.segs (ss.flatMap fun s => match s with
       | .arcBy o sweep =>
-        let n := (sweep.abs * 16).ceil.toNat
-        List.replicate n (.arcBy o (sweep / (n : Rat)))
+        let n := (sweep.abs * 16).floor.toNat
+        let piece : Rat := if sweep < 0 then -1 / 16 else 1 / 16
+        let rest := sweep - (n : Rat) * piece
+        List.replicate n (.arcBy o piece) ++ if rest == 0 then [] else [.arcBy o rest]
       | s => [s])) st ls)
   | .leaf l => .leaf l
   | .scope s body => .scope s (body.map fineArcs)
@@ -737,7 +773,7 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
     match traced.findRev? (·.1 < t) with
     | none => linesFrom tr.start t
     | some (c, ls) => (linesFrom c t).map (goOn ls)
-  let whole ← linesAt? p.dur
+  let whole := (← linesAt? p.dur).map Measured.of
   guard (!whole.isEmpty)
   let linesAt := fun (t : Rat) => (linesAt? t).getD #[]
   let first := max 0 (tr.start * rate).floor.toNat
@@ -789,7 +825,7 @@ def trailPlan? (s : Scene K) (p : Prepared K) (cx : Cx) (unit : Float) (toFile :
 
 /-- The length along the line `whole` at which it is nearest to the point `p`, near the length `l`.
 -/
-def lengthAt (whole : Curve.Sub) (p : Point) (l : Float) : Float :=
+def lengthAt (whole : Measured) (p : Point) (l : Float) : Float :=
   let len := whole.length
   let next := (List.range 4).foldl (init := l) fun l _ =>
     let (q, d) := whole.pointAt l
@@ -800,9 +836,9 @@ def lengthAt (whole : Curve.Sub) (p : Point) (l : Float) : Float :=
 
 /-- The part of the line `whole` that its part `now` is, as two lengths: `now` starts where `whole`
 starts, or it ends where `whole` ends. -/
-def partIn (whole now : Curve.Sub) : Float × Float :=
-  let (len, l) := (whole.length, now.length)
-  if (whole.first - now.first).norm ≤ (whole.last - now.last).norm then
+def partIn (whole : Measured) (now : Curve.Sub) : Float × Float :=
+  let (len, l) := (whole.length, whole.lengthOf now)
+  if (whole.line.first - now.first).norm ≤ (whole.line.last - now.last).norm then
     (0, if l < len then lengthAt whole now.last l else len)
   else (if l < len then lengthAt whole now.first (len - l) else 0, len)
 
@@ -883,11 +919,11 @@ def Stage.grownAt (st : Stage K) (k : Nat) (t : Rat) : StateM Memory (Array Grow
         let len := max 1e-9 whole.length
         out := out.push <| match now[n]? with
           | none => if plan.live then
-              .drawn (padded plan.most (curved whole) whole.first #[]) else nothing
+              .drawn (padded plan.most (curved whole.line) whole.line.first #[]) else nothing
           | some s =>
             if plan.live then
               let ps := if n + 1 < before.size then #[] else tracedAfter before[n]? s
-              .drawn (padded plan.most (curved whole) s.last ps)
+              .drawn (padded plan.most (curved whole.line) s.last ps)
             else
               let (lo, hi) := partIn whole s
               -- what was traced before the part is at the start or at the end of the line
