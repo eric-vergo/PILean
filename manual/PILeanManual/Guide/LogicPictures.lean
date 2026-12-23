@@ -20,11 +20,24 @@ tag := "logic-pictures"
 
 ```lean -show
 namespace PILeanManual.LogicPicturesGuide
-open PILean PILean.Picture PILean.Exact PILean.Logic
 ```
 
 The modules `PILean.Logic.*` draw matrices and tables, eliminations, derivations, syntax trees,
 finite automata, sorting networks, the Hasse diagram of an order and Venn diagrams.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Picture PILean.Exact PILean.Logic
+```
+
+The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
+about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 You write the data, and the function `draw` gives an element of a picture
 ({ref "pictures"}[Pictures]). One unit of the picture is 28 points. The function `picture` gives a
