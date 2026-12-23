@@ -148,6 +148,25 @@ A {name}`PILean.Diagram.FinPoset` is a relation `le` on `Fin n`. Its diagram dra
 nothing strictly between). The elements are in layers by height, with the lowest at the bottom.
 Each layer is in the order of the mean position of the elements that it covers.
 
+The subsets of a set with three elements, as the bits of a number:
+
+```lean
+/-- The subsets of `{1, 2, 3}`, ordered by inclusion. -/
+def subsets : FinPoset where
+  n := 8
+  le i j := i.val &&& j.val == i.val
+  names := #["∅", "1", "2", "1,2", "3", "1,3", "2,3", "1,2,3"]
+
+@[figure]
+def subsetsFigure : Diagram :=
+  { subsets.figure with title := "Subsets of {1, 2, 3}", width := 300 }
+
+#guard subsetsFigure.edges.length == 12
+```
+
+:::figure PILeanManual.CombinatoricsGuide.subsetsFigure (alt := "A cube on its corner. The empty set is at the bottom, then the three sets with one element, the three sets with two elements, and the full set at the top. Twelve lines go up from a set to each set with one more element.") (width := "50%")
+:::
+
 * {name}`PILean.Diagram.FinPoset.mem_coverPairs`: a pair is drawn exactly when it is a cover.
 * {name}`PILean.Diagram.FinPoset.draw_faithful`: the drawn edges are the covering pairs, in order.
 * {name}`PILean.Diagram.FinPoset.transGen_covers_iff`: for a partial order, `i < j` exactly when a
@@ -164,6 +183,31 @@ A {name}`PILean.Diagram.YoungShape` is a list of row lengths `λ` and a conventi
 is English or French. In English, row 0 is at the top, and cell `(i, j)` is the unit square
 `[j, j + 1] × [-(i + 1), -i]`. In French, row 0 is at the bottom. A
 {name}`PILean.Diagram.Tableau` is a filling, row by row.
+
+```lean
+/-- A Young diagram in the English convention. -/
+def shape : YoungShape := { rows := [5, 3, 3, 1] }
+
+@[figure]
+def shapeFigure : Diagram :=
+  { shape.figure with
+    title := "The Young diagram of (5, 3, 3, 1)", width := 220 }
+
+/-- A semistandard tableau in the French convention. -/
+def filling : Tableau :=
+  { entries := [[1, 1, 2, 4], [2, 3, 4], [4]], convention := .french }
+
+@[figure]
+def fillingFigure : Diagram :=
+  { filling.figure with
+    title := "A tableau of shape (4, 3, 1)", width := 200 }
+```
+
+:::figure PILeanManual.CombinatoricsGuide.shapeFigure (alt := "Rows of 5, 3, 3 and 1 unit squares from the top to the bottom, with their left ends in line.") (width := "40%")
+:::
+
+:::figure PILeanManual.CombinatoricsGuide.fillingFigure (alt := "Three rows of squares, with the longest at the bottom. The entries are 1, 1, 2, 4 in the bottom row, 2, 3, 4 above it, and 4 at the top.") (width := "40%")
+:::
 
 * {name}`PILean.Diagram.mem_cellList`: cell `(i, j)` is drawn exactly when `j < λᵢ`.
   {name}`PILean.Diagram.cellList_nodup`: it is drawn one time.
@@ -186,6 +230,28 @@ A {name}`PILean.Diagram.FinPerm` is a permutation in one-line notation. It is dr
 * the cycle diagram, which is the functional graph on a circle, cycle by cycle
 * the wiring diagram, with strand `i` from `(i, 2)` to `(σ i, 0)`.
 
+```lean
+/-- The permutation 42513. Its values start at 0. -/
+def perm : FinPerm := { values := [3, 1, 4, 0, 2] }
+
+@[figure]
+def wiring : Diagram :=
+  { perm.figure FinPerm.wiring with title := "The wiring of 42513" }
+
+@[figure]
+def cycles : Diagram :=
+  { perm.figure FinPerm.cycles with
+    title := "The cycles of 42513", width := 260 }
+```
+
+:::figure PILeanManual.CombinatoricsGuide.wiring (alt := "Five strands from the numbers 1 to 5 at the top to the numbers 1 to 5 at the bottom. Each pair of strands crosses at most one time.") (width := "60%")
+:::
+
+:::figure PILeanManual.CombinatoricsGuide.cycles (alt := "The numbers 1 to 5 on a circle. Arrows go from 1 to 4 and back, and from 3 to 5 and back. The number 2 has a loop.") (width := "50%")
+:::
+
+These statements are proved:
+
 * {name}`PILean.Diagram.FinPerm.matrix_faithful`: the marked cells are exactly `(i, σ i)`.
 * {name}`PILean.Diagram.FinPerm.mem_cycles_edges`: an arrow `i → j` is drawn exactly when
   `σ i = j`.
@@ -206,6 +272,23 @@ and Tilford ({name}`PILean.Diagram.tidy`), in exact rationals:
 * Each parent is centered over its first and its last child.
 * A binary child without a sibling is to the side of its parent.
 
+```lean
+/-- A tree with the root 0, as the list of the parents. -/
+def parents : List (Option Nat) :=
+  [none, some 0, some 0, some 0, some 1, some 1, some 2, some 3, some 3,
+    some 3, some 7, some 7]
+
+@[figure]
+def tree : Diagram :=
+  { (⟨12, fun v => parents.getD v none, #[]⟩ : Forest).figure with
+    title := "A rooted tree" }
+```
+
+:::figure PILeanManual.CombinatoricsGuide.tree (alt := "A tree with the root 0 at the top and twelve vertices on four levels. Each parent is centered above its children.") (width := "70%")
+:::
+
+This statement is proved:
+
 * {name}`PILean.Diagram.Forest.mem_edges`: an edge `(p, c)` is drawn exactly when `p` is the parent
   of `c`.
 
@@ -216,6 +299,23 @@ tag := "diagram-sets"
 
 A {name}`PILean.Diagram.SetSystem` is drawn as a Venn diagram of one to three sets, or as an
 incidence drawing of any number of sets.
+
+```lean
+/-- The multiples of 2, of 3 and of 5 among the numbers 1 to 12. -/
+def multiples : SetSystem where
+  n := 12
+  sets := [2, 3, 5].map fun m =>
+    (List.range 12).filter fun x => (x + 1) % m == 0
+  names := ((List.range 12).map fun x => toString (x + 1)).toArray
+  setNames := #["2ℤ", "3ℤ", "5ℤ"]
+
+@[figure]
+def venn : Diagram :=
+  { multiples.vennFigure with title := "Multiples of 2, 3 and 5" }
+```
+
+:::figure PILeanManual.CombinatoricsGuide.venn (alt := "Three circles that overlap, for the multiples of 2, of 3 and of 5. The numbers 6 and 12 are in the first two circles and 10 is in the first and the third. The numbers 1, 7 and 11 are outside all circles.") (width := "70%")
+:::
 
 * {name}`PILean.Diagram.SetSystem.venn_inside`: for each set `s`, the name of an element is
   inside the circle of `s` exactly when the element belongs to `s`. This is
@@ -231,6 +331,17 @@ tag := "diagram-paths"
 A {name}`PILean.Diagram.LatticePath` is a list of integer steps. A Dyck path has the steps
 `(1, ±1)`. A {name}`PILean.Diagram.Polyomino` is a list of cells. A Ferrers board is the
 polyomino of a partition.
+
+```lean
+@[figure]
+def dyck : Diagram :=
+  { (LatticePath.ofDyck [true, true, false, true, true, false, false,
+      false, true, false]).figure with
+    title := "The Dyck path UUDUUDDDUD" }
+```
+
+:::figure PILeanManual.CombinatoricsGuide.dyck (alt := "A blue path of ten diagonal steps on a grid. It goes up two, down one, up two, down three to the start level, up one and down one.") (width := "70%")
+:::
 
 * {name}`PILean.Diagram.LatticePath.draw_faithful`: step `k` is drawn from point `k` to point
   `k + 1`. {name}`PILean.Diagram.LatticePath.point_succ`: point `k + 1` is point `k` plus step

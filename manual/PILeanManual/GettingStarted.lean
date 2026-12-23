@@ -7,7 +7,6 @@ import PILean
 import PILean.Trust.Attr
 import PILeanVersoManual
 import PILeanManual.Meta
-import PILeanManual.Pictures
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -24,27 +23,20 @@ htmlSplit := .never
 namespace PILeanManual.Start
 ```
 
-PILean is a Lean library that makes pictures. It is written only in Lean. It has these parts:
+This page adds PILean to a project and makes a picture, a plot and an animation. The code of this
+page is in a file that starts with these lines:
 
-* colors, geometry and vector paths
-* a canvas for drawings
-* plots, and graphs of nodes and edges
-* animations
-* an anti-aliased rasterizer
-* pictures of geometry, algebra and topology, with exact coordinates
-* writers for SVG, PNG, PDF, animated PNG, GIF, QuickTime and MP4.
+```
+import PILean
+import PILean.Trust.Attr
+```
 
-`import PILean` uses only the Lean libraries `Init` and `Std`, and LeAnTeX, a Lean package that sets
-the text and the formulas of the pictures. It does not use Mathlib. Thus any Lean program can use
-PILean.
+```lean
+open PILean
+```
 
-The build of the manual elaborates each Lean example on this page and in the guide. The results
-under an example are the output of the build. PILean draws each picture from the declaration
-that the page shows, when the manual is generated.
-
-The build elaborates the examples of a page in sequence, in a namespace that the page does not
-show. Thus an example can use the definitions of an earlier example. The whole program at the
-end of this page is a separate file. That file does not use hidden text.
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 # Adding PILean to a Project
 %%%
@@ -72,13 +64,51 @@ The `lean-toolchain` of the project must name the same toolchain as the `lean-to
 repository at that commit. When this manual was built, that toolchain was {toolchain}[]. Then
 write `import PILean` in a file of the project.
 
-The attribute `@[figure]` and the commands of the trust layer ({ref "trust"}[Trust and Proofs])
-are in `PILean.Trust.Attr`. That module imports `Lean`. Thus only the code that uses the
-attribute or the commands imports it, with a separate `import`.
+`import PILean` uses only the Lean libraries `Init` and `Std`, and LeAnTeX, a Lean package that sets
+the text and the formulas of the pictures. You do not need Mathlib or a LaTeX program.
 
 Each optional package of the repository is in its own folder. To add an optional package, write
 its folder after the commit (`/ "verso/manual"`, `/ "mathlib"`, …). Refer to
 {ref "packages"}[Optional Packages].
+
+# A First Picture
+%%%
+tag := "first-picture"
+%%%
+
+A picture is a list of elements. Points are pairs of rational numbers. The circumcenter and the foot
+of the altitude are exact points, because they are calculated in the rational numbers.
+
+```lean
+open PILean.Picture in
+@[figure]
+def triangle : Picture Rat where
+  title := "A triangle, its circumcircle and an altitude"
+  elems :=
+    let A : QPoint := (0, 0)
+    let B : QPoint := (6, 0)
+    let C : QPoint := (4, 5)
+    let O := Geo.circumcenter A B C
+    let F := Geo.foot C A B
+    [ circle O A |>.faint,
+      polygon [A, B, C],
+      segment C F |>.dashed,
+      rightAngle C F B,
+      dot A |>.label "$A$" .belowLeft,
+      dot B |>.label "$B$" .belowRight,
+      dot C |>.label "$C$" .above,
+      dot F |>.label "$F$" .below,
+      dot O |>.label "$O$" .right |>.faint ]
+
+def writeTriangle : IO Unit := do
+  IO.FS.writeFile "triangle.svg" (← IO.ofExcept triangle.toSvg)
+```
+
+:::figure PILeanManual.Start.triangle (alt := "A triangle A B C with the gray circle through its vertices and the center O of the circle. A dashed line goes from C straight down to the point F on the side A B, with the mark of a right angle at F.") (width := "70%")
+:::
+
+To write the file from the editor, add the line `#eval writeTriangle`. {ref "pictures"}[Pictures]
+describes the elements, and {ref "picture-drawing"}[Drawing a Picture] describes the files.
 
 # A First Plot
 %%%
@@ -90,7 +120,7 @@ panels. Each panel has two axes and a list of series. This plot has two series, 
 is the graph of a function:
 
 ```lean (name := firstPlotEx)
-open PILean PILean.Plot in
+open PILean.Plot in
 /-- The sine and the cosine on one period. -/
 @[figure]
 def trig : Figure where
@@ -113,12 +143,10 @@ value again, you get the same bytes. The manual draws the figure from the declar
 :::figure PILeanManual.Start.trig (alt := "Two curves on one plot: the sine and the cosine of x from -3.14 to 3.14, between -1 and 1. A legend names them.") (label := "first-plot")
 :::
 
-The line `@[figure]` is necessary only for pictures that a build collects
-({ref "trust"}[Trust and Proofs]). Without that line, the definition is an ordinary Lean value.
-A program writes the files itself:
+This program writes the plot in the light and in the dark theme, and as a PNG file:
 
 ```lean
-open PILean PILean.Plot in
+open PILean.Plot in
 def writeTrig : IO Unit := do
   IO.FS.writeFile "trig.svg" trig.toSvg
   IO.FS.writeFile "trig-dark.svg" { trig with style := Style.dark }.toSvg
@@ -132,67 +160,56 @@ function adaptively, and this method is tested, not proved. The plots that have 
 the plots of exact functions on the rationals and of exact data
 ({ref "plot-exact"}[Exact Functions], {ref "proofs"}[What a Picture Proves]).
 
-# A First PNG
+# A First Animation
 %%%
-tag := "first-png"
+tag := "first-animation"
 %%%
 
-{name}`PILean.Raster.Draw` draws images pixel by pixel, as Pillow's `ImageDraw` does. Start
-from a canvas with a size and a background. Then draw shapes with paints, and take the
-{name}`PILean.Image`.
-
-```lean (name := firstPngEx)
-open PILean PILean.Raster in
-def banner : Image :=
-  let d := Draw.new 300 200
-  let d := d.rectangle 20 20 280 60 (fill := some (.linear ⟨20, 0⟩ ⟨280, 0⟩
-    #[⟨0, ⟨230, 30, 30, 255⟩⟩, ⟨1, ⟨20, 60, 220, 255⟩⟩]))
-  let d := d.line #[⟨20, 100⟩, ⟨120, 160⟩, ⟨200, 90⟩]
-    (.solid ⟨0, 0, 0, 255⟩) 6
-    .round .round
-  let d := d.ellipse 220 110 280 170
-    (fill := some (.solid ⟨0, 158, 115, 255⟩))
-  d.toImage
-
-#eval (banner.width, banner.height, banner.getpixel 150 40)
-#eval match banner.writePng with
-  | .ok bytes =>
-    s!"{bytes.size} bytes, starting {(bytes.extract 0 8).toList}"
-  | .error e => e.toString
-```
-
-```leanResult firstPngEx
-```
-
-The first eight bytes are the PNG signature. To show the image on this page, the manual puts it
-in a small type of its own that PILean can render ({name}`PILeanManual.Picture`). Your own
-program does not use this type:
+A scene is an animation as a value. Its stage is a list of elements, and an element that moves has a
+name. Its play is a list of clips. This scene shows the theorem of Pythagoras. Each move is an exact
+translation.
 
 ```lean
-/-- The image of the first PNG example. -/
+open PILean.Picture PILean.Scene in
+/-- Four copies of a right triangle in a square leave the area `c²`.
+After three moves they leave `a² + b²`. -/
 @[figure]
-def bannerPicture : PILeanManual.Picture := ⟨banner⟩
+def pythagoras : Scene Rat where
+  title := "The theorem of Pythagoras by rearrangement"
+  frame := { center := (7 / 2, 7 / 2), height := 15 / 2, aspect := 1 }
+  width := 360
+  stage :=
+    [ rect at(0, 0) at(7, 7),
+      polygon [at(0, 0), at(4, 0), at(0, 3)] |>.tint |>.named "p",
+      polygon [at(4, 0), at(7, 0), at(7, 4)] |>.tint |>.named "q",
+      polygon [at(7, 4), at(7, 7), at(3, 7)] |>.tint,
+      polygon [at(0, 3), at(3, 7), at(0, 7)] |>.tint |>.named "s",
+      formula "c" "c^2" |>.pos at(7 / 2, 7 / 2) |>.textSize 24,
+      formula "a" "a^2" |>.pos at(3 / 2, 11 / 2) |>.textSize 24,
+      formula "b" "b^2" |>.pos at(5, 2) |>.textSize 24 ]
+  play :=
+    [ wait 1, fadeOut "c",
+      slide "p" (3, 4), slide "s" (0, -3), slide "q" (-4, 0),
+      together [fadeIn "a", fadeIn "b"], wait 2 ]
+  loop := some (.crossfade 1)
+
+def writePythagoras : IO Unit := do
+  let film ← IO.ofExcept pythagoras.web
+  IO.FS.writeFile "pythagoras.svg" film.svg
 ```
 
-:::figure PILeanManual.Start.bannerPicture (alt := "Three shapes on white. A horizontal bar fades from red to blue. A thick black line has round ends and a corner in it. The third shape is a green ellipse.") (format := "png") (width := "300px")
+:::figure PILeanManual.Start.pythagoras (alt := "A large square with four blue right triangles in its corners. The free area in the middle is a square with the label c². Three triangles move, and then the free area is two squares with the labels a² and b².") (width := "60%")
 :::
 
-To write the file, a program adds one more line:
-
-```lean
-def writeBanner : IO Unit := do
-  match banner.writePng with
-  | .ok bytes => IO.FS.writeBinFile "banner.png" bytes
-  | .error e => IO.eprintln e.toString
-```
+The file is one animated SVG file without scripts. It has the light and the dark theme. {ref "scenes"}[Scenes]
+describes the clips and the other outputs: GIF, video and slides.
 
 # A Whole Program
 %%%
 tag := "first-program"
 %%%
 
-The examples above are parts of one program. This is that program as a separate file,
-`Main.lean`, with no part left out:
+This program is a separate file, `Main.lean`. It has the three examples and writes their files:
 
 ```fileText "manual/FirstProgram/Main.lean"
 ```
@@ -201,29 +218,29 @@ In the `lakefile.lean` of the project, add these lines next to the `require` lin
 is below.
 
 ```
-lean_exe «first-plot» where
+lean_exe «first-pictures» where
   root := `Main
 ```
 
-Then `lake exe first-plot` builds the program. The program writes `trig.svg`, `trig-dark.svg`,
-`trig.png` and `banner.png` into the folder that it runs from.
-
-The manual's `lake test` runs this file and makes sure that it writes those four files. The test
-uses the toolchain that runs the test, and the library that is built in the same checkout.
+Then `lake exe first-pictures` builds the program. The program writes `triangle.svg`, `trig.svg`,
+`trig-dark.svg`, `trig.png` and `pythagoras.svg` into the folder that it runs from. The compiled
+program is much faster than `#eval`, which interprets the code. Use a program for long animations.
 
 In a `lakefile.toml`, the executable is `[[lean_exe]]` with `name =
-"first-plot"` and `root = "Main"`.
+"first-pictures"` and `root = "Main"`.
 
 # Where to Go Next
 %%%
 tag := "next"
 %%%
 
-* The {ref "guide"}[guide] describes the library part by part. It has chapters about colors
-  and styles, the canvas and paths, each kind of plot, and graphs. Other chapters are about
-  animations, {ref "motions"}[motions of plane figures], raster images and the readers, and text.
-* {ref "trust"}[Trust and Proofs] tells what the source record, the fingerprint and the manifest
-  of a picture show. It also tells what the theorems about pictures say, and where floating
+* The {ref "guide"}[guide] starts with the drawing tools and then goes through the fields of
+  mathematics. {ref "what-can-i-draw"}[What Can I Draw?] is the short list.
+* {ref "trust"}[Trust and Proofs] tells what a theorem about a picture says, and where floating
   point starts.
 * The {ref "api"}[API reference] lists each public declaration of the library with its
   docstring.
+
+```lean -show
+end PILeanManual.Start
+```

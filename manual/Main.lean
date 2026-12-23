@@ -174,7 +174,19 @@ main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--
 }
 "#
 
-/-- Add the Reference stylesheet, the style of the code blocks and the range layout to the
+/-- The grid of pictures of the front page: as many columns as fit, one on a phone. -/
+private def picturesStyle : String := r#"
+.manual-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem;
+  align-items: end;
+  margin-block: 1.5rem;
+}
+.manual-pictures > * { min-width: 0; margin: 0; }
+"#
+
+/-- Add the Reference stylesheet, the style of the code blocks, the grid and the range layout to the
 standard styles of the manual. -/
 private def manualConfig (revision : Option String) : RenderConfig :=
   let base : RenderConfig := {}
@@ -185,8 +197,8 @@ private def manualConfig (revision : Option String) : RenderConfig :=
         "Local preview. The generator and a clean checkout have no confirmed common revision.")
   { base with
     extraContents := base.extraContents.push footer
-    extraCss := ((base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
-      ⟨codeStyle⟩).insert ⟨rangeStyle⟩ }
+    extraCss := (((base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
+      ⟨codeStyle⟩).insert ⟨picturesStyle⟩).insert ⟨rangeStyle⟩ }
 
 private def builtRevision : Option String := manual_revision%
 

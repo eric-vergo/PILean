@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import VersoManual
 import PILean
+import PILean.Trust.Attr
 import PILeanVersoManual
 import PILeanManual.Meta
 
@@ -29,11 +30,15 @@ The code of this chapter is in a file that starts with these lines:
 
 ```
 import PILean
+import PILean.Trust.Attr
 ```
 
 ```lean
 open PILean PILean.Picture
 ```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 This page tells you how to write a picture and what a theorem can state about it. The page
 "Drawing a Picture" tells you how to write the files of a picture.
@@ -54,6 +59,7 @@ field, so
 their results are exact points.
 
 ```lean
+@[figure]
 def triangle : Picture Rat where
   title := "A triangle, its circumcircle and an altitude"
   elems :=
@@ -72,6 +78,9 @@ def triangle : Picture Rat where
       dot F |>.label "$F$" .below,
       dot O |>.label "$O$" .right |>.faint ]
 ```
+
+:::figure PictureGuide.triangle (alt := "A triangle A B C with the gray circle through its vertices and the center O of the circle. A dashed line goes from C straight down to the point F on the side A B, with the mark of a right angle at F.") (width := "70%")
+:::
 
 The element {name}`PILean.Picture.rightAngle` is a mark of a right angle. The picture has a
 problem if the angle is not a right angle. {name}`PILean.Picture.problems` gives the problems of
@@ -99,6 +108,7 @@ name, the reference is to the element with that name outside the scope. An id of
 without a name, for example `#3`, is not a reference: give a name to an element to refer to it.
 
 ```lean
+@[figure]
 def pullback : Picture Rat where
   title := "A pullback square"
   elems :=
@@ -112,6 +122,9 @@ def pullback : Picture Rat where
       arrow "B" "C" |>.label "$g$" |>.mirror,
       cornerMark "P" "C" ]
 ```
+
+:::figure PictureGuide.pullback (alt := "A square of four objects: the fiber product of A and B over C at the top left, A at the top right, B at the bottom left and C at the bottom right. Arrows with the labels p1, p2, f and g go to the right and down, and a small corner mark is at the fiber product.") (width := "60%")
+:::
 
 The modifier {name}`PILean.Picture.Elem.rightOf` puts the center of a node at a distance in
 world units from the center of a different node. Thus the centers are on a grid, and their
@@ -143,6 +156,7 @@ A length on the page is a number of points. It does not change with the scale of
 position has two parts: a world point, and an offset on the page.
 
 ```lean
+@[figure]
 def automaton : Picture Rat where
   title := "An automaton with two states"
   elems :=
@@ -155,6 +169,9 @@ def automaton : Picture Rat where
       fit "frame" ["q0", "q1"] (sep := 22)
         |>.dashed |>.onLayer .background ]
 ```
+
+:::figure PictureGuide.automaton (alt := "Two states in circles, q0 with an incoming arrow and q1 with a double circle. Bent arrows with the labels a and b connect them, and each has a loop. A dashed frame is around the two states.") (width := "70%")
+:::
 
 The modifier {name}`PILean.Picture.Elem.beside` puts a node 48 points from the border of a
 different node. The offset of the second state is 48 points and the half widths of the two
@@ -178,6 +195,7 @@ def axes (x y : Rat) : Elem Rat :=
     [ arrow at(-1 / 2, 0) at(x, 0) |>.label "$x$" .below (pos := 1),
       arrow at(0, -1 / 2) at(0, y) |>.label "$y$" .left (pos := 1) ]
 
+@[figure]
 def parabola : Picture Rat where
   title := "The area under a parabola"
   elems :=
@@ -193,6 +211,9 @@ def parabola : Picture Rat where
       node "" "$y = x^2$" |>.pos at(3 / 2, 9 / 4) .southEast,
       brace O a |>.mirror |>.label "$2$" ]
 ```
+
+:::figure PictureGuide.parabola (alt := "The parabola y = x² from 0 to 2 in blue, with its axes. The region below the curve is hatched up to the dashed line at x = 2, and a brace below the axis has the label 2.") (width := "60%")
+:::
 
 The arc of the parabola is one quadratic curve, so it is exact. The name of the curve is a node
 at a point of the curve. A label at a fraction of the length of a straight line is exact. A label
@@ -218,6 +239,7 @@ def petal : Elem Rat :=
         |>.use "petal" |>.named "outline",
       segment at(0, 0) at(3, 0) |>.use "vein" ]
 
+@[figure]
 def rosette : Picture Rat where
   title := "Four copies of a petal"
   styles :=
@@ -233,6 +255,9 @@ def rosette : Picture Rat where
       petal |>.rotate (deg 270) |>.named "s",
       circle at(0, 0) at(3, 0) |>.faint |>.dashed |>.onLayer .background ]
 ```
+
+:::figure PictureGuide.rosette (alt := "Four petals from one center to the right, up, to the left and down, in a dashed circle. Three petals are blue, and the left one is orange. Each has a dashed line along its middle.") (width := "50%")
+:::
 
 ```lean (name := rosetteIds)
 #eval rosette.ids
@@ -255,6 +280,7 @@ picture core calculates the intersection in the field if the two paths are lines
 arcs of circles. The operators `∩`, `∪` and `\` make a region from two paths.
 
 ```lean
+@[figure]
 def lens : Picture Rat where
   title := "The lens of two disks"
   elems :=
@@ -272,6 +298,9 @@ def lens : Picture Rat where
       dot B |>.label "$B$" .below,
       dot "X" |>.label "$X$" .above ]
 ```
+
+:::figure PictureGuide.lens (alt := "Two circles that overlap, with centers A and B. The lens between them is filled. Dashed lines go from A and from B to the upper point X where the circles meet.") (width := "70%")
+:::
 
 The two circles have the intersections `(3, 4)` and `(3, -4)`. The order of the intersections is
 the order along the first path, so `X` is the point `(3, 4)`.
