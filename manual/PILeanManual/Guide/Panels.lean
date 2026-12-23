@@ -64,7 +64,7 @@ def parabola : Panel Rat :=
 
 @[figure] def together : Picture Rat :=
   Panel.row [panel "cd" square, panel "plot" parabola]
-    |>.add [arrow "cd.v1" "plot.top" |>.bend |>.label "$F$"]
+    |>.add [arrow "cd.v1" "plot.top" |>.bend (3 / 10) |>.label "$F$"]
     |>.picture
 ```
 
@@ -189,7 +189,7 @@ def degrees : Panel Rat :=
     { x := { Axis.names ["0", "1", "2", "3"] with label := "vertex" }
       y := { Axis.every 0 3 with grid := true }
       size := (3, 2) }
-    [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)]]
+    [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)] (1 / 2)]
 
 def places : Array (Rat × Rat) := #[(0, 0), (0, 2), (1, 1), (2, 1)]
 

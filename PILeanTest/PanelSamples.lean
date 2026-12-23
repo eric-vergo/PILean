@@ -71,7 +71,7 @@ def parabola : Panel Rat :=
 /-- The panel of a square beside the parabola, and an arrow between them. -/
 def diagramPlotOf (d : Diagram.CommDiagram) : Picture Rat :=
   Panel.row [panel "cd" d, panel "plot" parabola]
-    |>.add [arrow "cd.v1" "plot.top" |>.bend |>.label "$F$" |>.named "F"]
+    |>.add [arrow "cd.v1" "plot.top" |>.bend (3 / 10) |>.label "$F$" |>.named "F"]
     |>.picture (title := "A commutative square beside a parabola")
 
 /-- A commutative square beside a parabola. -/
@@ -146,7 +146,7 @@ def degreePlot (ds : List Nat) : Panel Rat :=
     { x := { Axis.names (ds.zipIdx.map fun d => toString d.2) with label := "vertex" }
       y := { Axis.every 0 3 with grid := true, label := "degree" }
       size := (3, 2) }
-    [bars "deg" (ds.zipIdx.map fun d => (((d.2 + 1 : Nat) : Rat), ((d.1 : Nat) : Rat)))]
+    [bars "deg" (ds.zipIdx.map fun d => (((d.2 + 1 : Nat) : Rat), ((d.1 : Nat) : Rat))) (1 / 2)]
 
 /-- The graph beside the numbers `ds` as bars, and an arrow from node 3 to the fourth bar. -/
 def graphDegreesOf (ds : List Nat) : Picture Rat :=

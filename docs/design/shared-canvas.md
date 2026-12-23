@@ -52,7 +52,7 @@ def parabola : Panel Rat :=
 
 def fig1 : Picture Rat :=
   Panel.row [panel "cd" square, panel "plot" parabola]
-    |>.add [arrow "cd.v1" "plot.top" |>.bend |>.label "$F$"]
+    |>.add [arrow "cd.v1" "plot.top" |>.bend (3 / 10) |>.label "$F$"]
     |>.picture
 ```
 
@@ -78,7 +78,7 @@ def g : Graph := .ofPairs [(0, 1), (1, 2), (2, 0), (2, 3)] false
 def degrees : Panel Rat :=
   Axes.plot { x := { Axis.names ["0", "1", "2", "3"] with label := "vertex" },
               y := { Axis.every 0 3 with grid := true }, size := (3, 2) }
-    [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)]]
+    [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)] (1 / 2)]
 
 def fig3 : Picture Rat :=
   Panel.row [panel "g" (g.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)])), panel "plot" degrees]
