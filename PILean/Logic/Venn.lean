@@ -272,12 +272,14 @@ def frame : Nat → QPoint × QPoint
   | _ => ((-11 / 4, -11 / 4), (11 / 4, 2))
 
 /-- The boundary of the set of the expression in a diagram of `n` sets, as one path that is filled
-by the rule of even and odd. When the points in no set belong to it, the rectangle is a part. -/
-def boundary (n : Nat) (e : SetExpr) : Picture.Path (Coord (QSqrt 3)) :=
+by the rule of even and odd. When the points in no set belong to it, the rectangle `all` is a
+part. -/
+def boundary (n : Nat) (e : SetExpr) (all : QPoint × QPoint := frame n) :
+    Picture.Path (Coord (QSqrt 3)) :=
   let ss := sides n e
   let curve := chain (ss.length + 1) none ss
   if e.eval fun _ => false then
-    let ((x0, y0), (x1, y1)) := frame n
+    let ((x0, y0), (x1, y1)) := all
     .segs (.move (pt (x0, y0)) :: .line (pt (x1, y0)) :: .line (pt (x1, y1)) ::
       .line (pt (x0, y1)) :: .close :: curve) (rule := .evenOdd)
   else .segs curve (rule := .evenOdd)
@@ -293,7 +295,7 @@ def place (n : Nat) (r : List Nat) : QSqrt 3 × QSqrt 3 :=
   | 2, 1 => point (-5) 0 0 0
   | 2, 2 => point 5 0 0 0
   | 2, _ => point 0 0 0 0
-  | _, 0 => point 8 0 (-17 / 2) 0
+  | _, 0 => point 8 0 (-19 / 2) 0
   | _, 1 => point (-3) (-1) 1 1
   | _, 2 => point 3 1 1 1
   | _, 3 => point 0 0 (7 / 2) 0
@@ -302,14 +304,26 @@ def place (n : Nat) (r : List Nat) : QSqrt 3 × QSqrt 3 :=
   | _, 6 => point 0 (7 / 4) (-7 / 4) 0
   | _, _ => point 0 0 0 0
 
-/-- The place of the name of set `i`, outside of all circles. -/
-def namePlace : Nat → Nat → QSqrt 3 × QSqrt 3
-  | 0, _ | 1, _ => point (-23 / 5) 0 (19 / 5) 0
-  | 2, 0 => point (-33 / 5) 0 (24 / 5) 0
-  | 2, _ => point (33 / 5) 0 (24 / 5) 0
-  | _, 0 => point (-3) (-3) 3 1
-  | _, 1 => point 3 3 3 1
-  | _, _ => point 5 0 (-4) (-2)
+/-- The place of the name of set `i`, outside of all circles: the corner of the name that faces its
+circle. A longer name goes away from the circle. -/
+def namePlace : Nat → Nat → (QSqrt 3 × QSqrt 3) × Anchor
+  | 0, _ | 1, _ => (point (-17 / 4) 0 (7 / 2) 0, .southEast)
+  | 2, 0 => (point (-25 / 4) 0 (9 / 2) 0, .southEast)
+  | 2, _ => (point (25 / 4) 0 (9 / 2) 0, .southWest)
+  | _, 0 => (point (-31 / 4) 0 (11 / 4) 1, .southEast)
+  | _, 1 => (point (31 / 4) 0 (11 / 4) 1, .southWest)
+  | _, _ => (point (9 / 2) 0 (-7 / 2) (-2), .northWest)
+
+/-- The rectangle that stands for all points, in a diagram of sets with the names `names`: that of
+`frame`, and wider for long names. -/
+def frameOf (names : List String) : QPoint × QPoint :=
+  let n := names.length
+  let ((x0, y0), (x1, y1)) := frame n
+  names.zipIdx.foldl (init := ((x0, y0), (x1, y1))) fun ((x0, y0), (x1, y1)) (s, i) =>
+    let (p, a) := namePlace n i
+    let room := roomOf (Diagram.cdText s) + points 8
+    if a = .southEast then ((min x0 (p.1.a - room), y0), (x1, y1))
+    else ((x0, y0), (max x1 (p.1.a + room), y1))
 
 end Venn
 
@@ -330,16 +344,18 @@ def vennElems (names : List String) (shade : SetExpr := .empty)
   | [] =>
     let n := names.length
     let all := frame || shade.eval fun _ => false
+    withReduced (Venn.frameOf names) fun box =>
     let region : List (Elem (QSqrt 3)) := if shade.regions n = [] then [] else
-      [Picture.draw (Venn.boundary n shade) |>.tint (.accent 0) |>.noStroke |>.named "region"
+      [Picture.draw (Venn.boundary n shade box) |>.tint (.accent 0) |>.noStroke |>.named "region"
         |>.onLayer .background]
     region ++
-      (if all then [rect (pt (Venn.frame n).1) (pt (Venn.frame n).2) |>.width (3 / 5)
+      (if all then [rect (pt box.1) (pt box.2) |>.width (3 / 5)
         |>.named "all"] else []) ++
       (Venn.centers n).zipIdx.map (fun (c, i) =>
         circle (.pt c) (.pt (vadd c (Venn.point 5 0 0 0))) |>.named s!"set{i}") ++
       names.zipIdx.map (fun (s, i) =>
-        node s!"name{i}" (Diagram.cdText s) |>.innerSep 1 |>.pos (.pt (Venn.namePlace n i))) ++
+        let (p, a) := Venn.namePlace n i
+        node s!"name{i}" (Diagram.cdText s) |>.innerSep 1 |>.pos (.pt p) a) ++
       cells.zipIdx.map fun ((r, s), i) =>
         node s!"cell{i}" (Diagram.cdText s) |>.innerSep 1 |>.pos (.pt (Venn.place n r))
 

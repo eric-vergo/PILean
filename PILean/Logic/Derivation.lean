@@ -78,8 +78,9 @@ inductive Derivation (J : Type) where
   /-- A derivation of `j` that is left out: its name, a formula, stands above dots. It is never
   valid. -/
   | omitted (name : String) (j : J)
-  /-- The rule `rule`, a formula, from the premises to the conclusion `concl`. It closes the
-  hypotheses of the premises whose marks are in `closes`. -/
+  /-- The rule `rule` from the premises to the conclusion `concl`. The name of the rule is a
+  formula, or words with the formulas between dollar signs. The rule closes the hypotheses of the
+  premises whose marks are in `closes`. -/
   | infer (rule : String) (premises : List (Derivation J)) (concl : J) (closes : List String := [])
   deriving Repr, Inhabited
 
@@ -217,7 +218,7 @@ structure BarAt where
   x0 : Rat
   /-- The right end. -/
   x1 : Rat
-  /-- The name of the rule, a formula. -/
+  /-- The name of the rule, as LaTeX without dollar signs unless it has words. -/
   rule : String
   deriving DecidableEq, Repr
 
@@ -244,12 +245,18 @@ def gap : Rat := points 16
 
 /-- The name of a rule with the marks that it closes. -/
 def ruleText (rule : String) (closes : List String) : String :=
-  if closes.isEmpty then rule else s!"{rule}^\{{",".intercalate closes}}"
+  if closes.isEmpty then rule
+  else
+    let marks := s!"^\{{",".intercalate closes}}"
+    if rule.toList.contains '$' then joined rule s!"${marks}$" else rule ++ marks
 
-/-- The text of a hypothesis: in brackets with its mark, when it has one. -/
+/-- The text of a hypothesis: in brackets with its mark, when it has one. A judgement in words stays
+in words between the brackets. -/
 def hypText [Judgement J] (j : J) (mark : String) : String :=
   let s := Judgement.tex j
-  if mark.isEmpty then Diagram.cdText s else s!"$[{s}]^\{{mark}}$"
+  if mark.isEmpty then Diagram.cdText s
+  else if s.toList.contains '$' then joined (joined "$[$" s) s!"$]^\{{mark}}$"
+  else s!"$[{s}]^\{{mark}}$"
 
 /-- The layout of one text at level 0. -/
 def textLayout (name s : String) : Layout :=
@@ -316,7 +323,8 @@ def elems [Judgement J] (D : Derivation J) : List (Elem K) :=
       |>.named s!"bar{b.place}"
     if b.rule.isEmpty then [bar]
     else [bar, withReduced (b.x1 + points 3, y b.level - axis * (4 / 5)) fun p =>
-      node s!"rule{b.place}" s!"${b.rule}$" |>.textSize 8 |>.innerSep 0 |>.pos (pt p) .baseWest]) ++
+      node s!"rule{b.place}" (Diagram.cdText b.rule) |>.textSize 8 |>.innerSep 0
+        |>.pos (pt p) .baseWest]) ++
   L.texts.map fun t => withReduced (t.x, y t.level - axis) fun p =>
     node t.name t.text |>.innerSep 2 |>.pos (pt p) .base
 

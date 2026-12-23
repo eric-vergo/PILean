@@ -21,6 +21,7 @@ can reach over a shallow one.
 ## Main definitions
 
 * `points`, `roomOf`, `tallOf`: lengths in units of the picture.
+* `joined`: two texts, one after the other.
 * `Contour`, `Contour.shiftFor`, `Contour.join`, `packed`: subtrees side by side.
 * `sheet`: a picture with 28 points to the unit.
 
@@ -75,6 +76,13 @@ def axis : Rat := points (13 / 5)
 
 /-- The greatest of the numbers, and at least `least`. -/
 def greatest (least : Rat) (xs : List Rat) : Rat := xs.foldl max least
+
+/-- The text `s` and then the text `t`. When `s` ends with a formula and `t` starts with one, the
+two are one formula, so no `$$` comes between them. -/
+def joined (s t : String) : String :=
+  match s.toList.reverse, t.toList with
+  | '$' :: a, '$' :: b => String.ofList (a.reverse ++ b)
+  | _, _ => s ++ t
 
 /-- A picture with 28 points to the unit. -/
 def sheet {K : Type} (elems : List (Elem K)) (title : String := "") (description : String := "") :

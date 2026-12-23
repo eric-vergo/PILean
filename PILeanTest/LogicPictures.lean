@@ -25,7 +25,7 @@ namespace PILeanTest.LogicPictures
 
 open PILean PILean.Picture PILean.Exact PILean.Logic
 open PILean.Logic.Natural (hyp impI orE orL orR andI andL andR)
-open PILean.Logic.SyntaxTree (tree roof)
+open PILean.Logic.SyntaxTree (tree roof empty)
 open scoped PILean.Logic.Formula PILean.Logic.SetExpr
 
 /-- Matrices with marked parts, and a table. -/
@@ -40,8 +40,8 @@ def matrices : Picture Rat where
         |>.highlight (0, 0) (1, 1) |>.highlight (2, 2)).draw "jordan",
       (matrix [[0, 1, 1], [1, 0, 0], [1, 0, 0]] .bracket |>.rowNames ["$u$", "$v$", "$w$"]
         |>.colNames ["$u$", "$v$", "$w$"] |>.boxed (1, 1) (2, 2)).draw "adjacency" |>.shift (5, 0),
-      (matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) |>.arrow (1, 0) (0, 1)).draw "det"
-        |>.shift (0, -7 / 2),
+      (matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) "+" |>.arrow (1, 0) (0, 1) "-").draw
+        "det" |>.shift (0, -7 / 2),
       (table ["$f$", "$Df$"] [["x^n", "nx^{n - 1}"], ["\\sin x", "\\cos x"], ["e^x", "e^x"]]).draw
         "derivatives" |>.shift (5, -7 / 2) ]
 
@@ -57,13 +57,13 @@ theorem matrices_spec :
             |>.highlight (0, 0) (1, 1) |>.highlight (2, 2)).draw "jordan",
           (matrix [[0, 1, 1], [1, 0, 0], [1, 0, 0]] .bracket |>.rowNames ["$u$", "$v$", "$w$"]
             |>.colNames ["$u$", "$v$", "$w$"] |>.boxed (1, 1) (2, 2)).draw "adjacency" |>.shift (5, 0),
-          (matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) |>.arrow (1, 0) (0, 1)).draw "det"
-            |>.shift (0, -7 / 2),
+          (matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) "+" |>.arrow (1, 0) (0, 1) "-").draw
+            "det" |>.shift (0, -7 / 2),
           (table ["$f$", "$Df$"] [["x^n", "nx^{n - 1}"], ["\\sin x", "\\cos x"], ["e^x", "e^x"]]).draw
             "derivatives" |>.shift (5, -7 / 2) ] } ∧
       (∀ t ∈ [matrix [["\\lambda", 1, 0], [0, "\\lambda", 0], [0, 0, "\\mu"]]
             |>.highlight (0, 0) (1, 1) |>.highlight (2, 2),
-          matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) |>.arrow (1, 0) (0, 1)],
+          matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) "+" |>.arrow (1, 0) (0, 1) "-"],
         t.problems = []) ∧
       figure_pins% matrices := by
   refine ⟨rfl, ?_, by figure_pins⟩ <;> decide +kernel
@@ -117,7 +117,7 @@ def elimination : Picture Rat where
         |>.augmented 2).draw "steps" |>.shift (6, -3) ]
 
 /-- The last matrix of the first elimination is reduced, so `x = 1` and `y = 2`; this vector solves
-the first system too (`Elimination.solves_last`). -/
+the first system too (`Elimination.solvesSystem_last`). -/
 theorem elimination_spec :
     elimination = {
       title := "Row operations"
@@ -131,7 +131,7 @@ theorem elimination_spec :
           (Elimination.of [[1, 2, 5], [3, 4, 6]] [[.add 1 0 (-3)], [.scale 1 (-1 / 2), .add 0 1 (-2)]]
             |>.augmented 2).draw "steps" |>.shift (6, -3) ] } ∧
       (let E := Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2;
-        E.last = [[1, 0, 1], [0, 1, 2]] ∧ IsReduced 2 E.last ∧ Solves [1, 2, -1] E.start ∧
+        E.last = [[1, 0, 1], [0, 1, 2]] ∧ IsReduced 2 E.last ∧ SolvesSystem [1, 2] E.start ∧
           E.problems = []) ∧
       figure_pins% elimination := by
   refine ⟨rfl, ?_, by figure_pins⟩ <;> decide +kernel
@@ -220,36 +220,45 @@ theorem sequents_spec :
 
 figure_links sequents sequents_spec
 
-/-- The syntax trees of a sentence and of a term. -/
+/-- The syntax trees of a sentence, of a term and of a word. -/
 @[figure]
 def syntaxTrees : Picture Rat where
   title := "Syntax trees"
   description := "The tree of the sentence, every even number is a sum, with a roof over the last \
-    words, and the tree of the term 2 times x plus 1."
+    words, the tree of the term 2 times x plus 1, and the tree of the word a a b b, whose lowest \
+    branch is the empty word."
   unit := some 28
   elems :=
     [ (tree "S" [tree "NP" [tree "D" ["every"], tree "A" ["even"], tree "N" ["number"]],
         tree "VP" [tree "V" ["is"], roof "NP" "a sum"]]).draw (name := "sentence"),
       (tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"]).draw (name := "term")
-        |>.shift (6, 0) ]
+        |>.shift (6, 0),
+      (tree "$S$" ["$a$", tree "$S$" ["$a$", tree "$S$" [empty], "$b$"], "$b$"]).draw
+        (name := "word") |>.shift (9, 0) ]
 
-/-- The term follows a grammar, so the grammar derives its words (`SyntaxTree.derives`). -/
+/-- The term and the word follow grammars, so these derive their words (`SyntaxTree.derives`). -/
 theorem syntaxTrees_spec :
     syntaxTrees = {
       title := "Syntax trees"
       description := "The tree of the sentence, every even number is a sum, with a roof over the last \
-        words, and the tree of the term 2 times x plus 1."
+        words, the tree of the term 2 times x plus 1, and the tree of the word a a b b, whose lowest \
+        branch is the empty word."
       unit := some 28
       elems :=
         [ (tree "S" [tree "NP" [tree "D" ["every"], tree "A" ["even"], tree "N" ["number"]],
             tree "VP" [tree "V" ["is"], roof "NP" "a sum"]]).draw (name := "sentence"),
           (tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"]).draw (name := "term")
-            |>.shift (6, 0) ] } ∧
+            |>.shift (6, 0),
+          (tree "$S$" ["$a$", tree "$S$" ["$a$", tree "$S$" [empty], "$b$"], "$b$"]).draw
+            (name := "word") |>.shift (9, 0) ] } ∧
       (let t := tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"];
         t.words = ["$2$", "$x$", "$1$"] ∧
           t.Follows ⟨"$+$", [("$+$", ["$\\times$", "$1$"]), ("$\\times$", ["$2$", "$x$"])]⟩) ∧
+      (let t := tree "$S$" ["$a$", tree "$S$" ["$a$", tree "$S$" [empty], "$b$"], "$b$"];
+        t.words = ["$a$", "$a$", "$b$", "$b$"] ∧
+          t.Follows ⟨"$S$", [("$S$", ["$a$", "$S$", "$b$"]), ("$S$", [])]⟩) ∧
       figure_pins% syntaxTrees := by
-  refine ⟨rfl, ?_, by figure_pins⟩ <;> decide +kernel
+  refine ⟨rfl, ?_, ?_, by figure_pins⟩ <;> decide +kernel
 
 figure_links syntaxTrees syntaxTrees_spec
 
@@ -303,68 +312,80 @@ figure_links machines machines_spec
 def silentMoves : Picture Rat where
   title := "An automaton with silent transitions"
   description := "From the state s, two transitions with the letter epsilon go to two cycles, and \
-    from each cycle a transition goes to the accepting state c."
+    from each cycle a transition goes to the accepting state c. The path of the word 00 is orange."
   unit := some 28
   elems :=
     [ ({ transitions := [("s", "", "a_1"), ("s", "", "b_1"), ("a_1", "0", "a_2"),
             ("a_2", "1", "a_1"), ("a_2", "0", "c"), ("b_1", "1", "b_2"), ("b_2", "0", "b_1"),
             ("b_2", "1", "c"), ("c", "0", "c"), ("c", "1", "c")]
-         initial := ["s"], accepting := ["b_2", "c"] } : Automaton).draw ]
+         initial := ["s"], accepting := ["b_2", "c"] } : Automaton).draw
+        (word := ["0", "0"]) ]
 
-/-- The automaton is not deterministic, and it accepts 1 and 0100 but not 010. -/
+/-- The automaton is not deterministic, and it accepts 1 and 0100 but not 010. The path of 00 starts
+with a silent transition and ends in an accepting state (`Automaton.trace_of_accepts`). -/
 theorem silentMoves_spec :
     silentMoves = {
       title := "An automaton with silent transitions"
       description := "From the state s, two transitions with the letter epsilon go to two cycles, and \
-        from each cycle a transition goes to the accepting state c."
+        from each cycle a transition goes to the accepting state c. The path of the word 00 is orange."
       unit := some 28
       elems :=
         [ ({ transitions := [("s", "", "a_1"), ("s", "", "b_1"), ("a_1", "0", "a_2"),
                 ("a_2", "1", "a_1"), ("a_2", "0", "c"), ("b_1", "1", "b_2"), ("b_2", "0", "b_1"),
                 ("b_2", "1", "c"), ("c", "0", "c"), ("c", "1", "c")]
-             initial := ["s"], accepting := ["b_2", "c"] } : Automaton).draw ] } ∧
+             initial := ["s"], accepting := ["b_2", "c"] } : Automaton).draw
+            (word := ["0", "0"]) ] } ∧
       (let A : Automaton :=
           { transitions := [("s", "", "a_1"), ("s", "", "b_1"), ("a_1", "0", "a_2"),
               ("a_2", "1", "a_1"), ("a_2", "0", "c"), ("b_1", "1", "b_2"), ("b_2", "0", "b_1"),
               ("b_2", "1", "c"), ("c", "0", "c"), ("c", "1", "c")]
             initial := ["s"], accepting := ["b_2", "c"] };
-        ¬ A.Deterministic ∧ A.Accepts ["1"] ∧ A.Accepts ["0", "1", "0", "0"] ∧
+        ¬ A.Deterministic ∧ A.Accepts ["0", "0"] ∧
+          A.trace ["0", "0"] = [("s", "", "a_1"), ("a_1", "0", "a_2"), ("a_2", "0", "c")] ∧
+          A.Accepts ["1"] ∧ A.Accepts ["0", "1", "0", "0"] ∧
           ¬ A.Accepts ["0", "1", "0"]) ∧
       figure_pins% silentMoves := by
   refine ⟨rfl, ?_, by figure_pins⟩ <;> decide +kernel
 
 figure_links silentMoves silentMoves_spec
 
-/-- Two sorting networks. -/
+/-- Three sorting networks. -/
 @[figure]
 def sorting : Picture Rat where
   title := "Sorting networks"
   description := "A network of five comparators on four wires with the values 3, 1, 4 and 2 at its \
-    start, the values after each step and the sorted values at its end, and the network of Batcher \
-    on eight wires."
+    start, the values after each step and the sorted values at its end, the network of Batcher on \
+    eight wires, and a bitonic network on four wires, where an arrow puts the greater value on the \
+    upper wire."
   unit := some 28
   elems :=
     [ (SortingNetwork.mk 4 [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]).draw [3, 1, 4, 2] true
         (name := "four"),
-      (SortingNetwork.batcher 3).draw (name := "batcher") |>.shift (7, 1) ]
+      (SortingNetwork.batcher 3).draw (name := "batcher") |>.shift (7, 1),
+      (SortingNetwork.mk 4 [(0, 1), (3, 2), (0, 2), (1, 3), (0, 1), (2, 3)]).draw
+        (name := "bitonic") |>.shift (14, 0) ]
 
 /-- The networks sort every list, by the principle of zeros and ones (`SortingNetwork.sorts_all`). -/
 theorem sorting_spec :
     sorting = {
       title := "Sorting networks"
       description := "A network of five comparators on four wires with the values 3, 1, 4 and 2 at its \
-        start, the values after each step and the sorted values at its end, and the network of Batcher \
-        on eight wires."
+        start, the values after each step and the sorted values at its end, the network of Batcher on \
+        eight wires, and a bitonic network on four wires, where an arrow puts the greater value on the \
+        upper wire."
       unit := some 28
       elems :=
         [ (SortingNetwork.mk 4 [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]).draw [3, 1, 4, 2] true
             (name := "four"),
-          (SortingNetwork.batcher 3).draw (name := "batcher") |>.shift (7, 1) ] } ∧
+          (SortingNetwork.batcher 3).draw (name := "batcher") |>.shift (7, 1),
+          (SortingNetwork.mk 4 [(0, 1), (3, 2), (0, 2), (1, 3), (0, 1), (2, 3)]).draw
+            (name := "bitonic") |>.shift (14, 0) ] } ∧
       (SortingNetwork.mk 4 [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]).Sorts ∧
       ((SortingNetwork.batcher 3).Sorts ∧ (SortingNetwork.batcher 3).comparators.length = 19 ∧
         (SortingNetwork.batcher 3).depth = 6) ∧
+      (SortingNetwork.mk 4 [(0, 1), (3, 2), (0, 2), (1, 3), (0, 1), (2, 3)]).Sorts ∧
       figure_pins% sorting := by
-  refine ⟨rfl, ?_, ?_, by figure_pins⟩ <;> decide +kernel
+  refine ⟨rfl, ?_, ?_, ?_, by figure_pins⟩ <;> decide +kernel
 
 figure_links sorting sorting_spec
 

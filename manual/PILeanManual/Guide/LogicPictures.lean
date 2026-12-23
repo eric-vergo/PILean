@@ -95,12 +95,16 @@ These functions change a matrix:
   {name}`PILean.Logic.Table.highlightCol` shade a block, and {name}`PILean.Logic.Table.boxed` draws
   a frame around it.
 * {name}`PILean.Logic.Table.arrow` draws an arrow between two entries. It has a label and a bend.
+  The label is in the middle of the arrow, or nearer to an end when another arrow crosses it there.
+  The parameter `pos` moves the label: `pos := some (3 / 4)` puts it after three quarters of the
+  way.
 * {name}`PILean.Logic.Table.rowNames` and {name}`PILean.Logic.Table.colNames` write names at the
   sides.
 * {name}`PILean.Logic.Table.delimited` changes the delimiters, and
   {name}`PILean.Logic.Table.aligned` the alignment of the columns.
 
-{name}`PILean.Logic.blocks` puts a matrix together from blocks. {name}`PILean.Logic.table` makes a
+{name}`PILean.Logic.blocks` puts a matrix together from blocks. The blocks of a row must have one
+height and those of a column one width. {name}`PILean.Logic.table` makes a
 table with a row of headings and three lines:
 
 ```lean
@@ -145,7 +149,7 @@ theorem system_spec :
       unit := some 28
       elems :=
         [(Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).draw] } ∧
-    Solves [1, 2, -1] [[0, 2, 4], [1, 1, 3]] ∧
+    SolvesSystem [1, 2] [[0, 2, 4], [1, 1, 3]] ∧
     IsReduced 2
       (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).last := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
@@ -167,9 +171,15 @@ def byHand : Elimination :=
 
 * Exact: each matrix is computed from the one before it.
 * Proved: an operation that can be undone does not change the solutions
-  ({name}`PILean.Logic.RowOp.solves_apply`, {name}`PILean.Logic.Elimination.solves_last`).
-* Decidable: that a matrix is reduced ({name}`PILean.Logic.IsReduced`), and that a vector is a
-  solution ({name}`PILean.Logic.Solves`).
+  ({name}`PILean.Logic.RowOp.solves_apply`, {name}`PILean.Logic.Elimination.solvesSystem_last`).
+* Decidable: that a matrix is reduced ({name}`PILean.Logic.IsReduced`), and that a vector solves the
+  system of an augmented matrix ({name}`PILean.Logic.SolvesSystem`). The vector must have one
+  coordinate for each unknown.
+
+The more general {name}`PILean.Logic.Solves` says that a vector is orthogonal to each row. The
+vector `x` followed by `-1` is orthogonal to the row `(a, b)` exactly when `a ⬝ x = b`
+({name}`PILean.Logic.rowDot_append`), so `Solves [1, 2, -1]` is the same statement about the system
+above. `Solves` does not compare the lengths.
 
 # Derivations
 %%%
@@ -245,6 +255,9 @@ example : two.Valid evenRules := by decide +kernel
   ({name}`PILean.Logic.Natural.tautology`).
 * Illustration: the places.
 
+A judgement and the name of a rule are formulas. A string with dollar signs is words with formulas
+between the dollar signs, such as `"all $M$ are $P$"`.
+
 {name}`PILean.Logic.Derivation.omitted` draws dots for a part that you leave out. A derivation with
 such a part is not valid.
 
@@ -254,10 +267,11 @@ tag := "logic-syntax"
 %%%
 
 A string is a leaf of a {name}`PILean.Logic.SyntaxTree`. A roof stands over words whose structure
-is left out.
+is left out. The leaf {name}`PILean.Logic.SyntaxTree.empty` is the empty word: it stands alone below
+a label, for a rule with an empty right side, and it is drawn as `ε`.
 
 ```lean
-open PILean.Logic.SyntaxTree (tree roof)
+open PILean.Logic.SyntaxTree (tree roof empty)
 
 def term : SyntaxTree :=
   tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"]
@@ -295,6 +309,16 @@ theorem trees_spec :
   decide +kernel
 
 figure_links trees trees_spec
+
+/-- The words `ab`, `aabb`, … and the empty word. -/
+def balanced : Grammar where
+  start := "S"
+  rules := [("S", ["a", "S", "b"]), ("S", [])]
+
+example : balanced.Generates ["a", "b"] :=
+  SyntaxTree.generates
+    (t := tree "S" ["a", tree "S" [empty], "b"])
+    (by decide +kernel) rfl
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.trees (alt := "On the left the syntax tree of the sentence, every proof has a last line, with a triangle over the last three words. On the right the tree of the term 2 times x plus 1.")
@@ -311,7 +335,9 @@ tag := "logic-automata"
 %%%
 
 An {name}`PILean.Logic.Automaton` is the list of its transitions, with the initial and the
-accepting states. The parameter `word` colors the path of a word.
+accepting states. The parameter `word` colors a path of a word. When the automaton accepts the word,
+the path ends in an accepting state, also when the automaton is not deterministic or has transitions
+that read nothing. If not, the path goes as far as the word can be read.
 
 ```lean
 def thirds : Automaton where
@@ -362,6 +388,9 @@ in a row, in columns, on a circle, or at the places that you give
 * Exact: the letters at the arrows are the transitions ({name}`PILean.Logic.Automaton.mem_edges`).
 * Decidable: that a word is accepted, also for an automaton that is not deterministic
   ({name}`PILean.Logic.Automaton.accepts_iff`), and that the automaton is deterministic.
+* Proved: for a word that is accepted, the colored path goes along transitions from an initial state
+  to an accepting one and reads the word ({name}`PILean.Logic.Automaton.trace_of_accepts`). There
+  can be other such paths.
 * Illustration: the places, the bends and the sides of the loops. Arrows of an automaton with many
   transitions can cross.
 
@@ -370,8 +399,9 @@ in a row, in columns, on a circle, or at the places that you give
 tag := "logic-sorting"
 %%%
 
-The comparator `(i, j)` puts the lesser value on wire `i`. The wires are counted from 0, from the
-top.
+The comparator `(i, j)` puts the lesser value on wire `i` and the greater one on wire `j`. The wires
+are counted from 0, from the top. A comparator with `i < j` is a line with two dots. A comparator
+with `j < i`, as in a bitonic network, is an arrow to the upper wire, which gets the greater value.
 
 ```lean
 def four : SortingNetwork where
@@ -407,7 +437,7 @@ The networks {name}`PILean.Logic.SortingNetwork.bubble`,
 {name}`PILean.Logic.SortingNetwork.oddEven` and {name}`PILean.Logic.SortingNetwork.batcher` are in
 the library.
 
-* Exact: the wires, the comparators and the values.
+* Exact: the wires, the comparators with their directions, and the values.
 * Decidable: that the network sorts all lists of truth values
   ({name}`PILean.Logic.SortingNetwork.Sorts`).
 * Proved: then it sorts all lists, for each total and transitive order
@@ -420,7 +450,8 @@ tag := "logic-sets"
 
 {name}`PILean.Logic.hasse` draws the Hasse diagram of a relation on a list, with the names as
 nodes. A line is drawn exactly when one member covers the other one
-({name}`PILean.Logic.mem_covers_hasse`).
+({name}`PILean.Logic.mem_covers_hasse`). When the relation is not a partial order on the list, or a
+member is in the list twice, the picture has a problem ({name}`PILean.Logic.fault_hasse`).
 
 ```lean
 def divisorsOfTwelve : Picture Rat where
@@ -428,6 +459,10 @@ def divisorsOfTwelve : Picture Rat where
   elems :=
     [(hasse [1, 2, 3, 4, 6, 12] fun a b => b % a = 0).draw
       (degrees := false)]
+
+example : (finPoset [1, 2, 3, 4, 6, 12]
+    (fun a b => b % a = 0) toString).IsPartialOrder := by
+  decide +kernel
 ```
 
 {name}`PILean.Logic.venn` shades the set of an expression in a diagram of one, two or three sets,

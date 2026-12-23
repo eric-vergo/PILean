@@ -44,7 +44,7 @@ convention of the drawing. A table whose data do not fit is a problem of the pic
 * `Table`, `matrix`, `determinant`, `table`.
 * `Table.augmented`, `partition`, `ruled`, `highlight`, `boxed`, `arrow`, `rowNames`, `colNames`,
   `aligned`, `delimited`.
-* `beside`, `above`, `blocks`: a matrix put together from blocks.
+* `beside`, `above`, `blocks`, `blocksFit`: a matrix put together from blocks.
 * `Table.elems`, `Table.draw`, `Table.picture`.
 
 ## Main results
@@ -194,6 +194,9 @@ structure EntryArrow where
   bend : Rat := 0
   /-- The ink. -/
   ink : Ink := .accent 1
+  /-- The place of the label, from 0 at the start to 1 at the end. Without it the label is in the
+  middle, or away from there when another arrow crosses (`Table.labelPlace`). -/
+  pos : Option Rat := none
   deriving DecidableEq, Repr
 
 /-- A matrix or a table: entries in rows and columns, with what is drawn around and over them. -/
@@ -220,6 +223,8 @@ structure Table where
   colSep : Rat := 13
   /-- The room between two rows, in points. -/
   rowSep : Rat := 7
+  /-- What is wrong with the data that the table comes from, such as blocks that do not fit. -/
+  fault : Option String := none
   deriving DecidableEq, Repr
 
 /-- The matrix with the rows `rows`, in parentheses. -/
@@ -288,11 +293,12 @@ def highlightCol (t : Table) (j : Nat) (ink : Ink := .accent 0) : Table :=
   t.highlight (0, j) (t.nRows - 1, j) ink
 
 /-- The matrix with an arrow from an entry to another one. The rows and the columns get room for
-arrows between neighbors. -/
+arrows between neighbors. The label is in the middle of the arrow, or nearer to an end when another
+arrow crosses there; `pos := some (3 / 4)` puts it after three quarters of the way. -/
 def arrow (t : Table) (src tgt : Nat × Nat) (label : String := "") (bend : Rat := 0)
-    (ink : Ink := .accent 1) : Table :=
+    (ink : Ink := .accent 1) (pos : Option Rat := none) : Table :=
   { t with
-    arrows := t.arrows ++ [{ src, tgt, label, bend, ink }]
+    arrows := t.arrows ++ [{ src, tgt, label, bend, ink, pos }]
     colSep := max t.colSep 24, rowSep := max t.rowSep 18 }
 
 /-- The matrix with the labels `ls` of its rows. -/
@@ -313,11 +319,13 @@ def delimited (t : Table) (left : Delim) (right : Delim := left) : Table :=
 /-- True if the table has the row `p.1` and the column `p.2`. -/
 def has (t : Table) (p : Nat × Nat) : Bool := p.1 < t.nRows && p.2 < t.nCols
 
-/-- What is wrong with the data of the table: rows of different lengths, labels that are too many or
-too few, and rules, blocks and arrows outside the table. -/
+/-- What is wrong with the data of the table: its fault, rows of different lengths, labels that are
+too many or too few, rules, blocks and arrows outside the table, and labels outside of their
+arrows. -/
 def problems (t : Table) : List String :=
   let (m, n) := (t.nRows, t.nCols)
   let place := fun (p : Nat × Nat) => s!"({p.1}, {p.2})"
+  t.fault.toList ++
   (if m = 0 ∨ n = 0 then ["there is no entry"] else []) ++
   (t.rows.zipIdx.filter (·.1.length ≠ n)).map (fun (r, i) =>
     s!"row {i} has {r.length} entries, and another row has {n}") ++
@@ -332,7 +340,9 @@ def problems (t : Table) : List String :=
   ((t.arrows.flatMap fun a => [a.src, a.tgt]).filter (!t.has ·)).map
     (fun p => s!"an arrow with the end {place p}, which is not in the matrix") ++
   (t.arrows.filter fun a => a.src == a.tgt).map
-    (fun a => s!"an arrow from {place a.src} to itself")
+    (fun a => s!"an arrow from {place a.src} to itself") ++
+  (t.arrows.filter fun a => a.pos.any fun u => u < 0 || 1 < u).map
+    (fun a => s!"a label outside of the arrow from {place a.src} to {place a.tgt}")
 
 /-! ### The layout -/
 
@@ -389,15 +399,38 @@ def hline (P : Places) (sep : Rat) (i : Nat) : Rat :=
   else (P.row (i - 1)).1 - (P.row (i - 1)).2 - sep / 2
 
 /-- The lower left and the upper right corner of a block. It leaves a part of the room to the next
-block free. -/
-def block (P : Places) (colSep rowSep : Rat) (b : Block) : QPoint × QPoint :=
+block free, and it goes at most `most` over the left and the right side of the entries, where the
+delimiters are. -/
+def block (P : Places) (colSep rowSep : Rat) (b : Block) (most : Rat := colSep) :
+    QPoint × QPoint :=
   let (i, k) := (min b.corner.1 b.opposite.1, max b.corner.1 b.opposite.1)
   let (j, l) := (min b.corner.2 b.opposite.2, max b.corner.2 b.opposite.2)
   let (dx, dy) := (colSep * (2 / 5), rowSep * (2 / 5))
-  (((P.col j).1 - (P.col j).2 - dx, (P.row k).1 - (P.row k).2 - dy),
-    ((P.col l).1 + (P.col l).2 + dx, (P.row i).1 + (P.row i).2 + dy))
+  let left := if j = 0 then min dx most else dx
+  let right := if l + 1 = P.cols.length then min dx most else dx
+  (((P.col j).1 - (P.col j).2 - left, (P.row k).1 - (P.row k).2 - dy),
+    ((P.col l).1 + (P.col l).2 + right, (P.row i).1 + (P.row i).2 + dy))
 
 end Places
+
+/-- Where the segment from `p` to `q` crosses the one from `r` to `s`, as a part of the way from `p`
+to `q`; nothing when they have no common point between their ends. -/
+def crossing (p q r s : QPoint) : Option Rat :=
+  let det := fun (a b : QPoint) => a.1 * b.2 - a.2 * b.1
+  let (d, e, f) : QPoint × QPoint × QPoint :=
+    ((q.1 - p.1, q.2 - p.2), (s.1 - r.1, s.2 - r.2), (r.1 - p.1, r.2 - p.2))
+  let n := det d e
+  let (t, u) := (det f e / n, det f d / n)
+  if n = 0 ∨ t ≤ 0 ∨ 1 ≤ t ∨ u ≤ 0 ∨ 1 ≤ u then none else some t
+
+/-- The place of the label of arrow `k`: the one that is given, or the first of the middle, the
+quarters and the eighths that is not near a crossing with another arrow. The bends do not count. -/
+def labelPlace (t : Table) (P : Places) (k : Nat) (a : EntryArrow) : Rat :=
+  let at_ := fun (p : Nat × Nat) => P.center p.1 p.2
+  let near := (t.arrows.zipIdx.filter (·.2 ≠ k)).filterMap fun (b, _) =>
+    crossing (at_ a.src) (at_ a.tgt) (at_ b.src) (at_ b.tgt)
+  a.pos.getD <| ([1 / 2, 1 / 4, 3 / 4, 1 / 8, 7 / 8].find? fun u =>
+    near.all fun v => 1 / 5 ≤ (u - v).abs).getD (1 / 4)
 
 /-! ### The drawing -/
 
@@ -461,13 +494,14 @@ def entryElems (P : Places) (align : List ColAlign) (rows : List (List Entry)) :
     if e.isEmpty then withReduced (P.center i j) fun p => coord (entryName i j) (pt p)
     else cellText (entryName i j) e.text (P.center i j) (P.col j).2 (align.getD j .center)
 
-/-- An arrow between two entries. -/
-def _root_.PILean.Logic.EntryArrow.elem (a : EntryArrow) (k : Nat) : Elem K :=
+/-- An arrow between two entries, with its label after the part `pos` of the way. -/
+def _root_.PILean.Logic.EntryArrow.elem (a : EntryArrow) (k : Nat)
+    (pos : Rat := a.pos.getD (1 / 2)) : Elem K :=
   let e : Elem K := Picture.arrow (entryName a.src.1 a.src.2) (entryName a.tgt.1 a.tgt.2)
   let e := (if a.bend = 0 then e else e.bend a.bend).stroke a.ink |>.named s!"a{k}"
   if a.label.isEmpty then e
   else
-    let e := e.label (Diagram.cdText a.label)
+    let e := e.label (Diagram.cdText a.label) (pos := pos)
     if a.bend < 0 then e.mirror else e
 
 /-- A rule from `p` to `q`. -/
@@ -512,8 +546,10 @@ def elems (t : Table) : List (Elem K) :=
     let P : Places := { cols, rows }
     withReduced (t.frameBox P) fun ((x0, y0), (x1, y1)) =>
     let (sx, sy) := (points t.colSep, points t.rowSep)
+    -- the delimiters are 7 points from the entries
+    let edge := if t.delims = (.none, .none) then sx else points (26 / 5)
     let blocks : List (Elem K) := t.blocks.zipIdx.map fun (b, k) =>
-      withReduced (P.block sx sy b) fun (p, q) =>
+      withReduced (P.block sx sy b edge) fun (p, q) =>
         let e : Elem K := blockElem p q |>.named s!"block{k}"
         if b.frame then e.stroke b.ink |>.width (9 / 10)
         else e.tint b.ink |>.noStroke |>.onLayer .background
@@ -529,7 +565,7 @@ def elems (t : Table) : List (Elem K) :=
     blocks ++ delimiter t.delims.1 x0 y0 y1 (-1) "left" ++
       delimiter t.delims.2 x1 y0 y1 1 "right" ++
       rules ++ rowLabels ++ colLabels ++ entryElems P t.align t.rows ++
-      t.arrows.zipIdx.map fun (a, k) => a.elem k
+      t.arrows.zipIdx.map fun (a, k) => withReduced (t.labelPlace P k a) fun u => a.elem k u
 
 /-- The table as an element of a picture, with 28 points to the unit. With `name := "M"` the entry
 in row 0 and column 1 is `M.t0-1`. -/
@@ -579,9 +615,16 @@ theorem entry_above {α : Type} (A B : List (List α)) (i j : Nat) :
   rw [List.getElem?_append]
   split <;> rfl
 
+/-- True if the blocks make a matrix: each block is a rectangle, the blocks of a row have one
+height, and those of a column have one width. -/
+def blocksFit {α : Type} (bs : List (List (List (List α)))) : Bool :=
+  let width := fun (A : List (List α)) => (A.head?.getD []).length
+  bs.all fun r =>
+    r.map width == (bs.head?.getD []).map width &&
+      r.all fun A => A.length == (r.head?.getD []).length && A.all (·.length == width A)
+
 /-- The matrix that the blocks `bs` make, with dashed lines between them: the blocks of a row have
-one height, and those of a column one width, or the picture has a problem (`Table.problems`, for
-rows of different lengths). -/
+one height, and those of a column one width, or the picture has a problem (`blocksFit`). -/
 def blocks (bs : List (List (List (List Entry)))) (delim : Delim := .paren) : Table :=
   let rows := bs.map fun r => match r with
     | [] => []
@@ -589,8 +632,9 @@ def blocks (bs : List (List (List (List Entry)))) (delim : Delim := .paren) : Ta
   -- the ends of the blocks, without the last one
   let ends := fun (ns : List Nat) =>
     (ns.dropLast.foldl (fun (s, xs) n => (s + n, xs ++ [s + n])) ((0, []) : Nat × List Nat)).2
-  let fits := bs.all fun r => r.all fun A => A.length == (r.head?.getD []).length
-  let table := matrix (if fits then rows.foldl above [] else [[], [""]]) delim
+  let table := { matrix (rows.foldl above []) delim with
+    fault := if blocksFit bs then none
+      else some "the blocks of a row have different heights, or those of a column different widths" }
   table.partition (ends (rows.map List.length))
     (ends ((bs.head?.getD []).map fun A => (A.head?.getD []).length))
 

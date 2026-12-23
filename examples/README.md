@@ -207,10 +207,10 @@ PDF file and a PNG file, and `lake test` checks that every file is reproduced by
 | **Row operations** (`picture-logic-elimination`) | ![](picture-logic-elimination.svg) | ![](picture-logic-elimination-dark.svg) |
 | **Natural deduction** (`picture-logic-natural-deduction`) | ![](picture-logic-natural-deduction.svg) | ![](picture-logic-natural-deduction-dark.svg) |
 | **Derivations of sequents, with a part left out** (`picture-logic-sequents`) | ![](picture-logic-sequents.svg) | ![](picture-logic-sequents-dark.svg) |
-| **Syntax trees** (`picture-logic-syntax-trees`) | ![](picture-logic-syntax-trees.svg) | ![](picture-logic-syntax-trees-dark.svg) |
+| **Syntax trees, one with the empty word** (`picture-logic-syntax-trees`) | ![](picture-logic-syntax-trees.svg) | ![](picture-logic-syntax-trees-dark.svg) |
 | **Two deterministic automata, with the path of a word** (`picture-logic-machines`) | ![](picture-logic-machines.svg) | ![](picture-logic-machines-dark.svg) |
-| **An automaton with silent transitions** (`picture-logic-silent-moves`) | ![](picture-logic-silent-moves.svg) | ![](picture-logic-silent-moves-dark.svg) |
-| **Sorting networks** (`picture-logic-sorting`) | ![](picture-logic-sorting.svg) | ![](picture-logic-sorting-dark.svg) |
+| **An automaton with silent transitions, with the path of a word** (`picture-logic-silent-moves`) | ![](picture-logic-silent-moves.svg) | ![](picture-logic-silent-moves-dark.svg) |
+| **Sorting networks, one with a comparator that puts the greater value up** (`picture-logic-sorting`) | ![](picture-logic-sorting.svg) | ![](picture-logic-sorting-dark.svg) |
 | **The divisors of 60** (`picture-logic-divisors`) | ![](picture-logic-divisors.svg) | ![](picture-logic-divisors-dark.svg) |
 | **A Venn diagram of three sets** (`picture-logic-venn-three`) | ![](picture-logic-venn-three.svg) | ![](picture-logic-venn-three-dark.svg) |
 | **A law of De Morgan** (`picture-logic-venn-two`) | ![](picture-logic-venn-two.svg) | ![](picture-logic-venn-two-dark.svg) |

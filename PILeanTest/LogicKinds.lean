@@ -30,13 +30,25 @@ with a planted defect, and the check that names the defect must find it.
 * `SortingNetwork.columns` with one column: "comparators whose lines overlap are in two columns".
 * `Venn.sides` with the whole circles: "the boundary has an arc for each change of the shading".
 * `SyntaxTree.follows` that permits every leaf: the build (`SyntaxTree.derives`).
+* `SyntaxTree.words` with the empty word: the build (`SyntaxTree.derives`).
+* `Automaton.along` that takes a transition with another letter, and `Automaton.traceFrom` that does
+  not look for an accepting state: the build (`Automaton.trace_of_accepts`).
+* `SortingNetwork.elems` with a line for each comparator: "a comparator that puts the greater value
+  up is an arrow".
+* `blocksFit` without the widths of the columns, or without those of the rows of a block: "blocks of
+  different widths, and a block that is no rectangle, are problems".
+* `Derivation.hypText` that puts words into a formula: "a closed hypothesis in words stays in words".
+* `Places.block` that grows by the room between the columns: "a block stays between the delimiters".
+* `Table.labelPlace` with the middle for each arrow: "the labels of arrows that cross are off the
+  crossing".
+* `Venn.frameOf` that does not look at the names: "a long name is off the circles and in the frame".
 -/
 
 namespace PILeanTest.LogicKinds
 
 open PILean PILean.Picture PILean.Picture.Vec PILean.Exact PILean.Logic
 open PILean.Logic.Natural (hyp impI impE andI andL andR orL orR orE botE raa)
-open PILean.Logic.SyntaxTree (tree roof)
+open PILean.Logic.SyntaxTree (tree roof empty)
 open scoped PILean.Logic.Formula PILean.Logic.SetExpr
 
 /-- True if the picture has no problem and each of its places is exact. -/
@@ -66,6 +78,21 @@ theorem deMorgan (α : Type) (S : Nat → α → Prop) (x : α) :
     (SetExpr.compl (.set 0 ⊓ .set 1)).Mem S x ↔
       (SetExpr.compl (.set 0) ⊔ .compl (.set 1)).Mem S x :=
   (SetExpr.regions_eq_iff (n := 2) (by decide) (by decide)).1 (by decide +kernel) α S x
+
+/-- A system and its reduced matrix have the same solutions. -/
+theorem system_solutions (x y : Rat) :
+    SolvesSystem [x, y] (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).last ↔
+      SolvesSystem [x, y] [[0, 2, 4], [1, 1, 3]] :=
+  Elimination.solvesSystem_last (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2) [x, y]
+    (by simp only [List.length_cons, List.length_nil]; decide +kernel) (by decide +kernel)
+
+/-- The words `aⁿbⁿ`. -/
+def anbn : Grammar := ⟨"S", [("S", ["a", "S", "b"]), ("S", [])]⟩
+
+/-- The grammar with the empty word generates `aabb`, by a tree that uses the empty rule. -/
+theorem anbn_generates : anbn.Generates ["a", "a", "b", "b"] :=
+  SyntaxTree.generates (t := tree "S" ["a", tree "S" ["a", tree "S" [empty], "b"], "b"])
+    (by decide +kernel) rfl
 
 /-- The solution of a system is that of its reduced matrix. -/
 theorem system (v : List Rat) :
@@ -105,6 +132,35 @@ def matrixChecks : List (String × Bool) :=
         refused ((matrix [[1, 2]]).arrow (0, 0) (0, 2)).draw),
     ("blocks of different heights are a problem",
       refused (blocks [[[[1], [2]], [[3]]]]).draw),
+    ("blocks of different widths, and a block that is no rectangle, are problems",
+      refused (blocks [[[[1, 2]], [[3]]], [[[4]], [[5, 6]]]]).draw &&
+        refused (blocks [[[[1], [2, 3]], [[4, 5], [6]]]]).draw &&
+        !refused (blocks [[[[1, 2]], [[3]]], [[[4, 5]], [[6]]]]).draw),
+    ("a block stays between the delimiters",
+      let t := matrix [[1, 2], [3, 4]] |>.highlight (0, 0) (1, 0) |>.arrow (0, 0) (1, 1) "f"
+      let bare := t.delimited .none
+      let sides := fun (t : Table) => (t.elems : List (Elem Rat)).filterMap fun
+        | .leaf (.path "block0" (.segs (_ :: .line (.pt p) :: _ :: .line (.pt q) :: _) _) _ _) =>
+          some (q.1, p.1)
+        | _ => none
+      let ((x0, _), (x1, _)) := t.places.box
+      (match sides t with
+        | [(a, b)] => x0 - Logic.points 6 < a && a < x0 && b < x1
+        | _ => false) &&
+        (match sides bare with
+        | [(a, _)] => a == x0 - Logic.points (48 / 5)
+        | _ => false)),
+    ("the labels of arrows that cross are off the crossing",
+      let t := matrix [["a", "b"], ["c", "d"]] |>.arrow (0, 0) (1, 1) "+"
+      let at_ := fun (t : Table) => t.arrows.zipIdx.map fun (a, k) => t.labelPlace t.places k a
+      at_ t == [1 / 2] && at_ (t.arrow (0, 1) (1, 0) "-") == [1 / 4, 1 / 4] &&
+        at_ (t.arrow (0, 1) (1, 0) "-" (pos := some (4 / 5))) == [1 / 4, 4 / 5] &&
+        at_ (t.arrow (0, 0) (1, 0) "f") == [1 / 2, 1 / 2] &&
+        refused (t.arrow (0, 1) (1, 0) "-" (pos := some 2)).draw),
+    ("a solution has one coordinate for each unknown",
+      decide (SolvesSystem [1, 2] [[1, 1, 3]]) && !decide (SolvesSystem [] [[1, 1, 3]]) &&
+        !decide (SolvesSystem [1] [[1, 1, 3]]) && !decide (SolvesSystem [2, 2] [[1, 1, 3]]) &&
+        !decide (SolvesSystem [1, 2, 0] [[1, 1, 3]])),
     ("an elimination of five steps has two rows of matrices",
       let E := Elimination.gauss [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]] 3
       let ys := E.layout.map fun (_, _, v, _) => v.2
@@ -150,6 +206,23 @@ def treeChecks : List (String × Bool) :=
     ("a tree with a rule that is not there is found",
       !decide ((tree "S" ["a", "S", "b"]).Follows G) &&
         !decide ((tree "S" ["b", "a"]).Follows G) && !decide ((roof "S" "ab").Follows G)),
+    ("the empty word is a leaf without a word",
+      let t := tree "S" ["a", tree "S" [empty], "b"]
+      decide (t.Follows anbn) && t.words == ["a", "b"] && fine t.picture &&
+        !decide ((tree "S" ["a", tree "S" [], "b"]).Follows anbn) &&
+        !decide ((tree "S" [empty]).Follows G) &&
+        !decide ((tree "S" ["a", empty, "S", "b"]).Follows anbn) &&
+        !decide ((empty).Follows anbn)),
+    ("a closed hypothesis in words stays in words",
+      Derivation.hypText "$n$ is even" "1" == "$[n$ is even$]^{1}$" &&
+        Derivation.hypText "all $M$ are $P$" "1" == "$[$all $M$ are $P]^{1}$" &&
+        Derivation.hypText "A \\to B" "1" == "$[A \\to B]^{1}$" &&
+        Derivation.hypText "$n$ is even" "" == "$n$ is even"),
+    ("the name of a rule can have words",
+      Derivation.ruleText "${\\to}$I" ["1"] == "${\\to}$I$^{1}$" &&
+        Derivation.ruleText "by $f$" ["1", "2"] == "by $f^{1,2}$" &&
+        Derivation.ruleText "{\\to}I" ["1"] == "{\\to}I^{1}" &&
+        fine (Derivation.infer "${\\to}$I" [.assume "$n$ is even" "1"] "B" ["1"]).picture),
     ("no two labels of a level overlap",
       let t := tree "S" [tree "A" ["a long label", "b"], tree "B" [tree "C" ["c"]], "word"]
       let labels := (t.layout "" none none).labels
@@ -173,6 +246,26 @@ def machineChecks : List (String × Bool) :=
         [("p", "", "q"), ("q", "", "p"), ("q", "a", "r"), ("r", "", "p")] }
       A.accepts ["a"] && A.accepts ["a", "a"] && !A.accepts [] && !A.accepts ["b"] &&
         !A.accepts [""]),
+    ("the path of a word is an accepting one when there is one",
+      let A : Automaton := { initial := ["p"], accepting := ["r"], transitions :=
+        [("p", "a", "p"), ("p", "b", "p"), ("p", "a", "q"), ("q", "b", "r")] }
+      let B : Automaton := { initial := ["p"], accepting := ["r"], transitions :=
+        [("p", "", "q"), ("q", "b", "r")] }
+      A.trace ["a", "b"] == [("p", "a", "q"), ("q", "b", "r")] &&
+        A.trace ["b", "a", "b"] == [("p", "b", "p"), ("p", "a", "q"), ("q", "b", "r")] &&
+        B.trace ["b"] == [("p", "", "q"), ("q", "b", "r")]),
+    ("the path of a word that is not accepted goes as far as it can be read",
+      over.trace ["a", "b", "c", "a"] == [("p", "a", "q"), ("q", "b", "q")] &&
+        over.trace ["c"] == [] && over.trace [] == [] &&
+        ({ over with initial := [] } : Automaton).trace ["a"] == []),
+    ("the arrows of the path of a word are marked",
+      let B : Automaton := { initial := ["p"], accepting := ["r"], transitions :=
+        [("p", "", "q"), ("q", "b", "r"), ("q", "c", "q")] }
+      let widths := fun (w : List String) => (B.elems (word := w) : List (Elem Rat)).filterMap fun
+        | .leaf (.path n _ st _) => if n.startsWith "e" then some (n, st.width) else none
+        | _ => none
+      let marked := fun w => ((widths w).filter (·.2 == some (13 / 10))).map (·.1)
+      marked ["b"] == ["e0-1", "e1-2"] && marked [] == []),
     ("the states of an automaton are all that it names", over.allStates == ["p", "q", "r"]),
     ("two transitions from one state with one letter are not deterministic",
       !decide ({ over with transitions := ("q", "a", "p") :: over.transitions } :
@@ -197,6 +290,15 @@ def machineChecks : List (String × Bool) :=
       [(SortingNetwork.bubble 5, 10, 7), (.oddEven 5, 10, 5), (.batcher 2, 5, 3),
         (.batcher 3, 19, 6)].all fun (M, size, depth) =>
           decide M.Sorts && M.comparators.length == size && M.depth == depth),
+    ("a comparator that puts the greater value up is an arrow",
+      let one := fun (c : Nat × Nat) => ((SortingNetwork.mk 2 [c]).elems : List (Elem Rat))
+      let tips := fun c => (one c).filterMap fun
+        | .leaf (.path "cmp0" (.segs [.move (.pt p), .line (.pt q)] _) st _) =>
+          some (p.2 < q.2, st.tips.any (!·.head.isEmpty))
+        | _ => none
+      tips (0, 1) == [(false, false)] && tips (1, 0) == [(true, true)] &&
+        one (0, 1) != one (1, 0) &&
+        fine ((SortingNetwork.mk 2 [(1, 0)]).picture [1, 2])),
     ("comparators whose lines overlap are in two columns",
       SortingNetwork.columns [(0, 0, 2), (1, 1, 3), (2, 4, 5)] ==
         [[(0, 0, 2), (2, 4, 5)], [(1, 1, 3)]]),
@@ -213,6 +315,28 @@ def setChecks : List (String × Bool) :=
   [("the covers of the divisors of 12",
       (hasse [1, 2, 3, 4, 6, 12] fun a b => b % a = 0).covers ==
         [(0, 1, 1), (0, 2, 1), (1, 3, 1), (1, 4, 1), (2, 4, 1), (3, 5, 1), (4, 5, 1)]),
+    ("a relation that is no order, and a member that is there twice, are problems",
+      refused ((hasse [1, 1, 2] fun a b => b % a = 0).draw (degrees := false)) &&
+        refused ((hasse [1, 2, 3] fun a b => a ≤ b + 1).draw (degrees := false)) &&
+        refused ((hasse [1, 2] fun a b => a < b).draw (degrees := false)) &&
+        !refused ((hasse [1, 2, 3] fun a b => b % a = 0).draw (degrees := false))),
+    ("a long name is off the circles and in the frame",
+      let names := fun (n : Nat) => (List.range n).map fun _ => "\\text{Principal ideal domains}"
+      [1, 2, 3].all fun n =>
+        let ((x0, _), (x1, _)) := Venn.frameOf (names n)
+        let room := roomOf "$\\text{Principal ideal domains}$"
+        Venn.frameOf ((names n).map fun _ => "A") == Venn.frame n &&
+        (List.range n).all fun i =>
+          let (p, a) := Venn.namePlace n i
+          -- the corner is off its circle, and the name goes away from there
+          (Venn.centers n).zipIdx.all fun (c, k) =>
+            let d := (p.1 - c.1, p.2 - c.2)
+            klt (⟨25 / 16, 0⟩ : QSqrt 3) (d.1 * d.1 + d.2 * d.2) &&
+              (k != i || (match a with
+                | .southEast => klt d.1 0 && klt 0 d.2 && x0 < p.1.a - room
+                | .southWest => klt 0 d.1 && klt 0 d.2 && p.1.a + room < x1
+                | .northWest => klt 0 d.1 && klt d.2 0 && p.1.a + room < x1
+                | _ => false))),
     ("the boundary has an arc for each change of the shading",
       let sides := fun e => (Venn.sides 3 e).length
       sides .empty == 0 && sides .univ == 0 && sides (.set 0) == 4 &&

@@ -18,7 +18,8 @@ def sentence : SyntaxTree :=
 ```
 
 Labels are words, as LaTeX with the formulas between dollar signs. A `roof` is a part whose
-structure is left out: a triangle over its words.
+structure is left out: a triangle over its words. `empty` is the empty word, drawn as `ε`: the tree
+`tree "S" [empty]` uses the rule from `S` to nothing.
 
 `SyntaxTree.words` is what stands at the leaves from left to right. A `Grammar` is a list of rules,
 and `t.Follows G` says that each branching of the tree is one of them; the kernel decides it.
@@ -47,6 +48,9 @@ inductive SyntaxTree where
   | tree (label : String) (children : List SyntaxTree)
   /-- A label over words whose structure is left out. -/
   | roof (label words : String)
+  /-- The empty word, below a label whose rule has an empty right side. It is drawn as `ε` and adds
+  no word. -/
+  | empty
   deriving Repr, Inhabited
 
 instance : Coe String SyntaxTree := ⟨fun s => .tree s []⟩
@@ -119,14 +123,17 @@ namespace SyntaxTree
 /-- The label of the root. -/
 def label : SyntaxTree → String
   | .tree s _ | .roof s _ => s
+  | .empty => "$\\varepsilon$"
 
 mutual
 
-/-- The labels of the leaves from left to right. A roof has its words as one string. -/
+/-- The labels of the leaves from left to right. A roof has its words as one string, and the empty
+word is not in the list. -/
 def words : SyntaxTree → List String
   | .tree s [] => [s]
   | .tree _ (c :: cs) => words c ++ wordsList cs
   | .roof _ w => [w]
+  | .empty => []
 
 /-- The labels of the leaves of trees beside each other. -/
 def wordsList : List SyntaxTree → List String
@@ -138,12 +145,13 @@ end
 mutual
 
 /-- True if each branching of the tree is a rule of the grammar, each leaf is a word, and no part is
-left out. -/
+left out. The empty word stands alone below a label, for a rule with an empty right side. -/
 def follows (G : Grammar) : SyntaxTree → Bool
   | .tree s [] => G.IsWord s
+  | .tree s [.empty] => G.rules.contains (s, [])
   | .tree s (c :: cs) => G.rules.contains (s, (c :: cs).map label) &&
     follows G c && followsList G cs
-  | .roof _ _ => false
+  | .roof _ _ | .empty => false
 
 /-- True if each branching of the trees is a rule of the grammar. -/
 def followsList (G : Grammar) : List SyntaxTree → Bool
@@ -165,7 +173,14 @@ private theorem derives_aux {G : Grammar} : (t : SyntaxTree) → t.follows G = t
     G.Derives [t.label] t.words ∧ ∀ a ∈ t.words, G.IsWord a
   | .tree s [], h => ⟨.refl _, by simpa [words, follows] using h⟩
   | .tree s (c :: cs), h => by
-    simp only [follows, Bool.and_eq_true, List.contains_iff_mem] at h
+    by_cases he : c = .empty ∧ cs = []
+    · obtain ⟨rfl, rfl⟩ := he
+      simp only [follows, List.contains_iff_mem] at h
+      have := Grammar.Step.rule [] [] s _ h
+      exact ⟨.tail (.refl _) (by simpa [label, words, wordsList] using this),
+        by simp [words, wordsList]⟩
+    rw [follows.eq_3 _ _ _ _ (by grind)] at h
+    simp only [Bool.and_eq_true, List.contains_iff_mem] at h
     have h1 := derives_aux c h.1.2
     have h2 := derives_list cs h.2
     refine ⟨?_, fun a ha => ?_⟩
@@ -174,6 +189,7 @@ private theorem derives_aux {G : Grammar} : (t : SyntaxTree) → t.follows G = t
       exact (Grammar.Derives.tail (.refl _) this).trans (h1.1.append h2.1)
     · exact (List.mem_append.1 ha).elim (h1.2 a) (h2.2 a)
   | .roof _ _, h => by simp [follows] at h
+  | .empty, h => by simp [follows] at h
 
 private theorem derives_list {G : Grammar} : (ts : List SyntaxTree) → followsList G ts = true →
     G.Derives (ts.map label) (wordsList ts) ∧ ∀ a ∈ wordsList ts, G.IsWord a
@@ -245,6 +261,7 @@ mutual
 def depth : SyntaxTree → Nat
   | .tree _ cs => depthList cs + 1
   | .roof _ _ => 2
+  | .empty => 1
 
 /-- The greatest number of the levels of trees. -/
 def depthList : List SyntaxTree → Nat
@@ -253,17 +270,22 @@ def depthList : List SyntaxTree → Nat
 
 end
 
+/-- The layout of one label at the place `place`, on the lowest of `bottom` levels when `bottom` is
+given. -/
+def leaf (place : String) (parent : Option String) (bottom : Option Nat) (s : String) : Layout :=
+  let half := roomOf s / 2
+  let down := (bottom.getD 1) - 1
+  withReduced half fun half =>
+    { labels := [⟨place, parent, down, 0, s, none⟩]
+      contour := List.replicate (down + 1) (-half, half) }
+
 mutual
 
 /-- The layout of a tree at the place `place`. When `bottom` is the number of the levels from this
 one to the lowest one, the leaves stand on the lowest level. -/
 def layout (place : String) (parent : Option String) (bottom : Option Nat) : SyntaxTree → Layout
-  | .tree s [] =>
-    let half := roomOf s / 2
-    let down := (bottom.getD 1) - 1
-    withReduced half fun half =>
-      { labels := [⟨place, parent, down, 0, s, none⟩]
-        contour := List.replicate (down + 1) (-half, half) }
+  | .tree s [] => leaf place parent bottom s
+  | .empty => leaf place parent bottom (label .empty)
   | .tree s (c :: cs) => under place parent s (layoutList place (bottom.map (· - 1)) 0 (c :: cs))
   | .roof s w =>
     let half := roomOf w / 2

@@ -28,17 +28,19 @@ that is added to the row that changes, with the factor beside it.
 ## Main definitions
 
 * `RowOp`, `RowOp.apply`, `RowOp.inverse`, `RowOp.Valid`.
-* `Solves`: a vector is orthogonal to each row. For an augmented matrix and the vector `(x, -1)`, it
-  says that `x` solves the system.
+* `SolvesSystem`: a vector solves the system of an augmented matrix.
+* `Solves`: a vector is orthogonal to each row. For an augmented matrix and the vector `x` followed
+  by `-1`, it says that `x` solves the system.
 * `IsReduced`: a matrix is in reduced row echelon form.
 * `Elimination`, `Elimination.gauss`, `Elimination.matrices`, `Elimination.draw`.
 * `Table.withRowOps`.
 
 ## Main results
 
+* `solvesSystem_iff`: a vector solves a system when it solves each equation.
 * `RowOp.solves_apply`: a row operation does not change the solutions.
 * `Elimination.solves_last`: the first and the last matrix of an elimination have the same
-  solutions.
+  solutions. `Elimination.solvesSystem_last` says it for systems.
 -/
 
 namespace PILean.Logic
@@ -112,7 +114,8 @@ end RowOp
 def rowDot (r v : List Rat) : Rat := (List.zipWith (· * ·) r v).sum
 
 /-- The property that the vector `v` is orthogonal to each row of `M`. When `M` is the augmented
-matrix of a system and `v` is `x` followed by `-1`, it says that `x` solves the system. -/
+matrix of a system and `v` is `x` followed by `-1`, it says that `x` solves the system. The lengths
+are not compared, and entries without a partner do not count; `SolvesSystem` compares them. -/
 def Solves (v : List Rat) (M : RatRows) : Prop := ∀ r ∈ M, rowDot r v = 0
 
 instance (v : List Rat) (M : RatRows) : Decidable (Solves v M) :=
@@ -123,6 +126,43 @@ def HasWidth (n : Nat) (M : RatRows) : Prop := ∀ r ∈ M, r.length = n
 
 instance (n : Nat) (M : RatRows) : Decidable (HasWidth n M) :=
   inferInstanceAs (Decidable (∀ r ∈ M, _))
+
+/-- The property that the vector `x` solves the system with the augmented matrix `M`: each row has
+one entry for each coordinate of `x` and the right side after them, and the equation of the row holds.
+The equation `a₁x₁ + … + aₙxₙ = b` is written as `a₁x₁ + … + aₙxₙ - b = 0`. -/
+def SolvesSystem (x : List Rat) (M : RatRows) : Prop :=
+  HasWidth (x.length + 1) M ∧ Solves (x ++ [-1]) M
+
+instance (x : List Rat) (M : RatRows) : Decidable (SolvesSystem x M) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+/-- The product of the row `(a, b)` and the vector `(x, -1)` is `a ⬝ x - b`. -/
+theorem rowDot_append (a x : List Rat) (b : Rat) (h : a.length = x.length) :
+    rowDot (a ++ [b]) (x ++ [-1]) = rowDot a x - b := by
+  unfold rowDot
+  rw [List.zipWith_append h, List.sum_append]
+  simp only [List.zipWith_cons_cons, List.zipWith_nil_right, List.sum_cons, List.sum_nil]
+  grind
+
+/-- A vector solves a system exactly when each row is `(a, b)` with as many entries in `a` as the
+vector has, and with `a ⬝ x = b`. -/
+theorem solvesSystem_iff (x : List Rat) (M : RatRows) : SolvesSystem x M ↔
+    ∀ r ∈ M, ∃ a b, r = a ++ [b] ∧ a.length = x.length ∧ rowDot a x = b := by
+  constructor
+  · rintro ⟨hw, hs⟩ r hr
+    have hl := hw r hr
+    have hne : r ≠ [] := by rintro rfl; simp at hl
+    have he := (List.dropLast_concat_getLast hne).symm
+    have hd : r.dropLast.length = x.length := by simp [hl]
+    refine ⟨r.dropLast, r.getLast hne, he, hd, ?_⟩
+    have := hs r hr
+    rw [he, rowDot_append _ _ _ hd] at this
+    grind
+  · intro h
+    refine ⟨fun r hr => ?_, fun r hr => ?_⟩ <;> obtain ⟨a, b, rfl, hl, hb⟩ := h r hr
+    · simp [hl]
+    · rw [rowDot_append _ _ _ hl, hb]
+      grind
 
 private theorem rowDot_scaled (c : Rat) (r v : List Rat) :
     rowDot (RowOp.scaled c r) v = c * rowDot r v := by
@@ -386,6 +426,14 @@ def problems (E : Elimination) : List String :=
     ((E.bar.filter ((E.start.headD []).length < ·)).toList.map fun n =>
       s!"a line after {n} columns")
 
+private theorem hasWidth_applyAll (ops : List RowOp) (M : RatRows) (n : Nat)
+    (hw : HasWidth n M) (h : ∀ op ∈ ops, op.Valid M.length) : HasWidth n (applyAll M ops) := by
+  induction ops generalizing M with
+  | nil => exact hw
+  | cons op ops ih =>
+    exact ih (op.apply M) (RowOp.hasWidth_apply (h op (List.mem_cons_self ..)) hw) fun o ho => by
+      rw [RowOp.length_apply]; exact h o (List.mem_cons_of_mem _ ho)
+
 private theorem solves_applyAll (ops : List RowOp) (M : RatRows) (n : Nat) (v : List Rat)
     (hw : HasWidth n M) (h : ∀ op ∈ ops, op.Valid M.length) :
     Solves v (applyAll M ops) ↔ Solves v M := by
@@ -403,6 +451,14 @@ theorem solves_last (E : Elimination) (n : Nat) (v : List Rat) (hw : HasWidth n 
     (h : ∀ op ∈ E.steps.flatten, op.Valid E.start.length) :
     Solves v E.last ↔ Solves v E.start :=
   solves_applyAll _ _ n v hw h
+
+/-- The first and the last system of an elimination have the same solutions among the vectors with a
+coordinate for each column but the last one, when each operation can be undone. -/
+theorem solvesSystem_last (E : Elimination) (x : List Rat) (hw : HasWidth (x.length + 1) E.start)
+    (h : ∀ op ∈ E.steps.flatten, op.Valid E.start.length) :
+    SolvesSystem x E.last ↔ SolvesSystem x E.start := by
+  have := E.solves_last _ (x ++ [-1]) hw h
+  exact ⟨fun hx => ⟨hw, this.1 hx.2⟩, fun hx => ⟨hasWidth_applyAll _ _ _ hw h, this.2 hx.2⟩⟩
 
 /-! ### The drawing -/
 

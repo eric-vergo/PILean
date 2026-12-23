@@ -25,6 +25,7 @@ the automaton of a transition function, over any type of states.
 `A.Accepts w` says that a path from an initial state to an accepting one reads the word `w`.
 `A.accepts w` computes it, and `accepts_iff` proves that the two agree, also for automata that are
 not deterministic. So the kernel decides whether the automaton of a picture accepts a word.
+`A.trace w` is a path of the word, an accepting one when there is one; the drawing colors it.
 
 ## The drawing
 
@@ -51,6 +52,7 @@ possible.
 ## Main results
 
 * `Automaton.accepts_iff`: the computed answer is right.
+* `Automaton.trace_of_accepts`: the path of a word that is accepted is an accepting path.
 * `Automaton.mem_edges`: the letters at the arrows are exactly the transitions.
 -/
 
@@ -120,7 +122,7 @@ def closureFrom (A : Automaton) : Nat → List String → List String
   | fuel + 1, S =>
     match (A.next "" S).filter (· ∉ S) with
     | [] => S
-    | q :: _ => closureFrom A fuel (q :: S)
+    | q :: _ => closureFrom A fuel (S ++ [q])
 
 /-- The states that are reached from `S` without reading. -/
 def closure (A : Automaton) (S : List String) : List String := A.closureFrom A.transitions.length S
@@ -152,7 +154,7 @@ private theorem subset_closureFrom (A : Automaton) (fuel : Nat) (S : List String
     simp only [closureFrom]
     split
     · exact hq
-    · exact ih _ q (List.mem_cons_of_mem _ hq)
+    · exact ih _ q (List.mem_append_left _ hq)
 
 private theorem closureFrom_sound (A : Automaton) (fuel : Nat) (S : List String) :
     ∀ q ∈ A.closureFrom fuel S, ∃ p ∈ S, A.Path p [] q := by
@@ -165,11 +167,11 @@ private theorem closureFrom_sound (A : Automaton) (fuel : Nat) (S : List String)
     · exact ⟨q, hq, .refl q⟩
     · next r rs hr =>
       obtain ⟨p, hp, hpq⟩ := ih _ q hq
-      rcases List.mem_cons.1 hp with e | hp
+      rcases List.mem_append.1 hp with hp | e
+      · exact ⟨p, hp, hpq⟩
       · have : r ∈ (A.next "" S).filter (· ∉ S) := hr ▸ List.mem_cons_self ..
         obtain ⟨p', hp', h⟩ := mem_next.1 (List.mem_filter.1 this).1
-        exact ⟨p', hp', .silent h (e ▸ hpq)⟩
-      · exact ⟨p, hp, hpq⟩
+        exact ⟨p', hp', .silent h (List.mem_singleton.1 e ▸ hpq)⟩
 
 /-- The transitions without a letter whose end is not in `S`. -/
 private def missing (A : Automaton) (S : List String) : Nat :=
@@ -197,14 +199,14 @@ private theorem closureFrom_closed (A : Automaton) (fuel : Nat) (S : List String
       have hr' : r ∈ (A.next "" S).filter (· ∉ S) := hr ▸ List.mem_cons_self ..
       obtain ⟨hr1, hr2⟩ := List.mem_filter.1 hr'
       obtain ⟨p, _, hpr⟩ := mem_next.1 hr1
-      have : A.missing (r :: S) < A.missing S := by
+      have : A.missing (S ++ [r]) < A.missing S := by
         unfold missing
-        have hs : (A.transitions.filter fun t => t.2.1 = "" ∧ t.2.2 ∉ r :: S) =
+        have hs : (A.transitions.filter fun t => t.2.1 = "" ∧ t.2.2 ∉ S ++ [r]) =
             (A.transitions.filter fun t => t.2.1 = "" ∧ t.2.2 ∉ S).filter fun t => t.2.2 ≠ r := by
           rw [List.filter_filter]
           congr 1
           funext t
-          simp only [List.mem_cons, not_or, ne_eq, Bool.decide_and]
+          simp only [List.mem_append, List.mem_singleton, not_or, ne_eq, Bool.decide_and]
           cases decide (t.2.1 = "") <;> cases decide (¬ t.2.2 = r) <;>
             cases decide (t.2.2 ∉ S) <;> rfl
         rw [hs]
@@ -285,13 +287,234 @@ def Deterministic (A : Automaton) : Prop :=
 
 instance (A : Automaton) : Decidable A.Deterministic := inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 
-/-- The transitions that the word takes from the first initial state, for a deterministic automaton;
-where there is a choice, the first transition of the list. -/
+/-! ### The path of a word -/
+
+/-- States, each with the transitions of a path that ends there. -/
+abbrev Reached := List (String × List (String × String × String))
+
+/-- The path of the first state of `S` with a transition with the letter `a` to `q`, and that
+transition after it. -/
+def along (A : Automaton) (S : Reached) (a q : String) : List (String × String × String) :=
+  ((S.find? fun s => (s.1, a, q) ∈ A.transitions).map fun s => s.2 ++ [(s.1, a, q)]).getD []
+
+/-- The states of `closureFrom`, each with a path. -/
+def silentFrom (A : Automaton) : Nat → Reached → Reached
+  | 0, S => S
+  | fuel + 1, S =>
+    match (A.next "" (S.map (·.1))).filter (· ∉ S.map (·.1)) with
+    | [] => S
+    | q :: _ => silentFrom A fuel (S ++ [(q, A.along S "" q)])
+
+/-- The states that are reached from those of `S` without reading, each with a path. -/
+def silent (A : Automaton) (S : Reached) : Reached := A.silentFrom A.transitions.length S
+
+/-- The states that are reached from those of `S` by one transition with the letter `a`, each with a
+path. -/
+def readFrom (A : Automaton) (S : Reached) (a : String) : Reached :=
+  (A.next a (S.map (·.1))).eraseDups.map fun q => (q, A.along S a q)
+
+/-- The path of the word from the states of `S` on (`trace`). -/
+def traceFrom (A : Automaton) : Reached → List String → List (String × String × String)
+  | S, [] =>
+    let S := A.silent S
+    (((S.find? fun s => s.1 ∈ A.accepting).or S.head?).map (·.2)).getD []
+  | S, a :: w =>
+    let S := A.silent S
+    if a = "" then (S.head?.map (·.2)).getD []
+    else match A.readFrom S a with
+      | [] => (S.head?.map (·.2)).getD []
+      | s :: T => traceFrom A (s :: T) w
+
+/-- The transitions of a path of the word from an initial state, with those that read nothing. For a
+word that the automaton accepts the path ends in an accepting state (`trace_of_accepts`), and for
+each other word it goes as far as the word can be read. When there is more than one such path, it is
+one of them. -/
 def trace (A : Automaton) (w : List String) : List (String × String × String) :=
-  (w.foldl (init := (A.initial.head?, ([] : List (String × String × String))))
-    fun (q, ts) a => match q.bind fun q => A.transitions.find? fun t => t.1 = q ∧ t.2.1 = a with
-      | some t => (some t.2.2, ts ++ [t])
-      | none => (none, ts)).2
+  A.traceFrom (A.initial.map (·, [])) w
+
+/-- The property that the transitions are a walk from the first state to the second one: each is a
+transition of the automaton and starts where the one before it ends. -/
+def IsWalk (A : Automaton) : String → List (String × String × String) → String → Prop
+  | p, [], q => p = q
+  | p, t :: ts, q => t ∈ A.transitions ∧ t.1 = p ∧ IsWalk A t.2.2 ts q
+
+/-- The letters that a walk reads. -/
+def lettersOf (ts : List (String × String × String)) : List String :=
+  (ts.map (·.2.1)).filter (· ≠ "")
+
+/-- A walk reads its letters. -/
+theorem IsWalk.path {A : Automaton} {p q : String} {ts : List (String × String × String)}
+    (h : A.IsWalk p ts q) : A.Path p (lettersOf ts) q := by
+  induction ts generalizing p with
+  | nil => exact h ▸ .refl p
+  | cons t ts ih =>
+    obtain ⟨p', a, r⟩ := t
+    obtain ⟨ht, rfl, hw⟩ := h
+    by_cases ha : a = ""
+    · subst ha
+      simpa [lettersOf] using Path.silent ht (ih hw)
+    · simpa [lettersOf, ha] using Path.read ha ht (ih hw)
+
+private theorem IsWalk.concat {A : Automaton} {p q a r : String}
+    {ts : List (String × String × String)} (h : A.IsWalk p ts q) (ht : (q, a, r) ∈ A.transitions) :
+    A.IsWalk p (ts ++ [(q, a, r)]) r := by
+  induction ts generalizing p with
+  | nil =>
+    obtain rfl : p = q := h
+    exact ⟨ht, rfl, rfl⟩
+  | cons t ts ih => exact ⟨h.1, h.2.1, ih h.2.2⟩
+
+/-- The property that each path of `S` is a walk from an initial state to its state, and reads
+`v`. -/
+private def Good (A : Automaton) (S : Reached) (v : List String) : Prop :=
+  ∀ s ∈ S, ∃ p ∈ A.initial, A.IsWalk p s.2 s.1 ∧ lettersOf s.2 = v
+
+private theorem good_along {A : Automaton} {S : Reached} {v : List String} {a q : String}
+    (h : A.Good S v) (hq : q ∈ A.next a (S.map (·.1))) : ∃ p ∈ A.initial,
+      A.IsWalk p (A.along S a q) q ∧ lettersOf (A.along S a q) = v ++ [a].filter (· ≠ "") := by
+  obtain ⟨p, hp, hpq⟩ := mem_next.1 hq
+  obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hp
+  cases hf : S.find? fun s => (s.1, a, q) ∈ A.transitions with
+  | none => exact absurd hpq (by simpa using List.find?_eq_none.1 hf s hs)
+  | some s' =>
+    obtain ⟨p', hp', hw, hv⟩ := h s' (List.mem_of_find?_eq_some hf)
+    have ht : (s'.1, a, q) ∈ A.transitions := by simpa using List.find?_some hf
+    refine ⟨p', hp', ?_, ?_⟩
+    · simpa [along, hf] using hw.concat ht
+    · rw [← hv]
+      simp [along, hf, lettersOf]
+
+private theorem good_silentFrom {A : Automaton} (fuel : Nat) {S : Reached} {v : List String}
+    (h : A.Good S v) : A.Good (A.silentFrom fuel S) v := by
+  induction fuel generalizing S with
+  | zero => exact h
+  | succ fuel ih =>
+    simp only [silentFrom]
+    split
+    · exact h
+    · next q qs hq =>
+      refine ih fun s hs => ?_
+      rcases List.mem_append.1 hs with hs | hs
+      · exact h s hs
+      · obtain rfl := List.mem_singleton.1 hs
+        have hm : q ∈ (A.next "" (S.map (·.1))).filter (· ∉ S.map (·.1)) :=
+          hq ▸ List.mem_cons_self ..
+        simpa using good_along h (List.mem_filter.1 hm).1
+
+private theorem good_readFrom {A : Automaton} {S : Reached} {v : List String} {a : String}
+    (ha : a ≠ "") (h : A.Good S v) : A.Good (A.readFrom S a) (v ++ [a]) := by
+  intro s hs
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hs
+  simpa [ha] using good_along h (List.mem_eraseDups.1 hq)
+
+private theorem map_silentFrom (A : Automaton) (fuel : Nat) (S : Reached) :
+    (A.silentFrom fuel S).map (·.1) = A.closureFrom fuel (S.map (·.1)) := by
+  induction fuel generalizing S with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [silentFrom, closureFrom]
+    split
+    · rfl
+    · simp [ih]
+
+private theorem map_readFrom (A : Automaton) (S : Reached) (a : String) :
+    (A.readFrom S a).map (·.1) = (A.next a (S.map (·.1))).eraseDups := by
+  simp [readFrom, Function.comp_def]
+
+private theorem silentFrom_ne_nil (A : Automaton) (fuel : Nat) {S : Reached} (h : S ≠ []) :
+    A.silentFrom fuel S ≠ [] := by
+  induction fuel generalizing S with
+  | zero => exact h
+  | succ fuel ih =>
+    simp only [silentFrom]
+    split
+    · exact h
+    · exact ih (by simp)
+
+private theorem not_mem_reach_nil (A : Automaton) (w : List String) (q : String) :
+    q ∉ A.reach [] w := by simp [mem_reach]
+
+private theorem traceFrom_accepting {A : Automaton} {S : Reached} {v w : List String}
+    (h : A.Good S v) {q : String} (hq : q ∈ A.reach (S.map (·.1)) w) (ha : q ∈ A.accepting) :
+    ∃ p ∈ A.initial, ∃ q ∈ A.accepting,
+      A.IsWalk p (A.traceFrom S w) q ∧ lettersOf (A.traceFrom S w) = v ++ w := by
+  induction w generalizing S v with
+  | nil =>
+    simp only [reach, closure, ← map_silentFrom] at hq
+    obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hq
+    cases hf : (A.silent S).find? fun s => s.1 ∈ A.accepting with
+    | none => exact absurd ha (by simpa using List.find?_eq_none.1 hf s hs)
+    | some s' =>
+      obtain ⟨p, hp, hw⟩ := good_silentFrom _ h s' (List.mem_of_find?_eq_some hf)
+      exact ⟨p, hp, s'.1, by simpa using List.find?_some hf, by simpa [traceFrom, hf] using hw⟩
+  | cons a w ih =>
+    simp only [reach] at hq
+    by_cases h0 : a = ""
+    · simp only [h0, ite_true] at hq
+      exact absurd hq (not_mem_reach_nil A w q)
+    · simp only [h0, ite_false, closure, ← map_silentFrom, ← map_readFrom] at hq
+      have hg := good_readFrom h0 (good_silentFrom A.transitions.length h)
+      simp only [traceFrom, h0, ite_false]
+      split
+      · next hn =>
+        simp only [silent] at hn
+        rw [hn] at hq
+        exact absurd hq (not_mem_reach_nil A w q)
+      · next s T hT =>
+        rw [← hT]
+        simpa [silent] using ih hg hq
+
+private theorem traceFrom_prefix {A : Automaton} {S : Reached} {v w : List String}
+    (h : A.Good S v) (hS : S ≠ []) : ∃ p ∈ A.initial, ∃ q,
+      A.IsWalk p (A.traceFrom S w) q ∧ lettersOf (A.traceFrom S w) <+: v ++ w := by
+  have hg := good_silentFrom A.transitions.length h
+  obtain ⟨s, T, hs⟩ := List.exists_cons_of_ne_nil (A.silentFrom_ne_nil A.transitions.length hS)
+  have hhead : ∀ w, ∃ p ∈ A.initial, ∃ q, A.IsWalk p s.2 q ∧ lettersOf s.2 <+: v ++ w := by
+    intro w
+    obtain ⟨p, hp, hw, hv⟩ := hg s (by simp [hs])
+    exact ⟨p, hp, _, hw, hv ▸ List.prefix_append ..⟩
+  induction w generalizing S v s T with
+  | nil =>
+    cases hf : (A.silent S).find? fun s => s.1 ∈ A.accepting with
+    | none =>
+      have hd : (A.silent S).head? = some s := by simp [silent, hs]
+      simpa [traceFrom, hf, hd] using hhead []
+    | some s' =>
+      obtain ⟨p, hp, hw, hv⟩ := hg s' (List.mem_of_find?_eq_some hf)
+      exact ⟨p, hp, _, by simpa [traceFrom, hf] using hw, by simp [traceFrom, hf, hv]⟩
+  | cons a w ih =>
+    by_cases h0 : a = ""
+    · simpa [traceFrom, h0, silent, hs] using hhead (a :: w)
+    · simp only [traceFrom, h0, ite_false]
+      split
+      · simpa [silent, hs] using hhead (a :: w)
+      · next s' T' hT =>
+        have hg' : A.Good (s' :: T') (v ++ [a]) := hT ▸ good_readFrom h0 hg
+        obtain ⟨s₁, T₁, h₁⟩ := List.exists_cons_of_ne_nil
+          (A.silentFrom_ne_nil A.transitions.length (List.cons_ne_nil s' T'))
+        have hg₁ := good_silentFrom A.transitions.length hg'
+        simpa using ih hg' (by simp) hg₁ s₁ T₁ h₁ fun w => by
+          obtain ⟨p, hp, hw, hv⟩ := hg₁ s₁ (by simp [h₁])
+          exact ⟨p, hp, _, hw, hv ▸ List.prefix_append ..⟩
+
+private theorem good_initial (A : Automaton) : A.Good (A.initial.map (·, [])) [] := by
+  intro s hs
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hs
+  exact ⟨p, hp, rfl, rfl⟩
+
+/-- **The path of an accepted word is accepting**: it goes along transitions from an initial state
+to an accepting one, and it reads the word. -/
+theorem trace_of_accepts {A : Automaton} {w : List String} (h : A.Accepts w) :
+    ∃ p ∈ A.initial, ∃ q ∈ A.accepting, A.IsWalk p (A.trace w) q ∧ lettersOf (A.trace w) = w := by
+  obtain ⟨p, hp, q, hq, hw⟩ := h
+  refine traceFrom_accepting (v := []) A.good_initial (q := q) ?_ hq
+  exact (mem_reach A w _ q).2 ⟨p, by simpa [Function.comp_def] using hp, hw⟩
+
+/-- The path of each word goes along transitions from an initial state, and it reads the start of
+the word. -/
+theorem trace_prefix {A : Automaton} (h : A.initial ≠ []) (w : List String) :
+    ∃ p ∈ A.initial, ∃ q, A.IsWalk p (A.trace w) q ∧ lettersOf (A.trace w) <+: w :=
+  traceFrom_prefix (v := []) A.good_initial (by simpa using h)
 
 /-! ### The arrows of the drawing -/
 
@@ -531,9 +754,10 @@ def loopAt (i : Nat) (accepting : Bool) (side : Side) : Elem K :=
     (.nudge b (28 * dx + 14 * dy, 28 * dy - 14 * dx)) b]) |>.use "every edge"
     |>.tips { head := [{}] }
 
-/-- The elements of the automaton at the places `how`. The transitions that the word `word` takes
-(`Automaton.trace`) are drawn in an accent. For an automaton with a problem (`Automaton.problems`)
-it is a problem of the picture. -/
+/-- The elements of the automaton at the places `how`. The arrows of a path of the word `word`
+(`Automaton.trace`) are drawn in an accent: an accepting path when there is one, with its silent
+transitions, and else a path as far as the word can be read. For an automaton with a problem
+(`Automaton.problems`) it is a problem of the picture. -/
 def elems (A : Automaton) (how : Arrange := .auto) (word : List String := []) : List (Elem K) :=
   match A.problems how with
   | p :: _ => [refusal s!"the picture of an automaton: {p}"]
@@ -585,7 +809,9 @@ def box (A : Automaton) (how : Arrange := .auto) : QPoint × QPoint :=
   | p :: ps => ps.foldl (init := (vsub p (r, r), vadd p (r, r))) fun (a, b) q =>
     ((min a.1 (q.1 - r), min a.2 (q.2 - r)), (max b.1 (q.1 + r), max b.2 (q.2 + r)))
 
-/-- The automaton as an element of a picture, with 28 points to the unit. -/
+/-- The automaton as an element of a picture, with 28 points to the unit. The arrows of a path of
+the word `word` are drawn in an accent: an accepting path when the automaton accepts the word
+(`Automaton.trace_of_accepts`), and else a path as far as the word can be read. -/
 def draw (A : Automaton) (how : Arrange := .auto) (word : List String := [])
     (name : String := "") : Elem K :=
   .scope { name } (A.elems how word)

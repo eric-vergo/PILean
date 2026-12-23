@@ -24,15 +24,21 @@ is sorted, which is a finite check that the kernel decides. By the principle of 
 (`SortingNetwork.sorts_all`, proved here) such a network sorts the lists of every type with a total
 and transitive order.
 
+A comparator `(i, j)` with `i < j` puts the lesser value on the upper wire, and it is drawn as a
+line with two dots. In a comparator with `j < i`, as bitonic networks have, the greater value goes up: it
+is drawn as an arrow to the wire that gets the greater value.
+
 The comparators are drawn in columns: comparators that work at one time are in one group, and those
 of a group whose lines would overlap stand beside each other. The number of the groups is the depth.
 
 | Part | Name |
 |---|---|
 | wire `i` | `wire0`, … |
-| comparator `k` | `cmp0`, …, with the dots `cmp0-lo` and `cmp0-hi` |
+| comparator `k` | `cmp0`, …, with the ends `cmp0-lo` and `cmp0-hi` |
 | the input on wire `i`, and the output | `in0`, …, `out0`, … |
 | the value on wire `i` after group `g` | `value0-1` |
+
+The end `lo` is on the wire that gets the lesser value, and `hi` on that of the greater one.
 
 ## Main definitions
 
@@ -336,7 +342,8 @@ def roomAfter (input : List Int) (steps : Bool) : Rat :=
   else points 17
 
 /-- The elements of the network. With `input` the values at the start and at the end are written at
-the wires, and with `steps := true` the values after each group too. For a network with a problem
+the wires, and with `steps := true` the values after each group too. A comparator that puts the
+greater value on the upper wire is an arrow to that wire. For a network with a problem
 (`SortingNetwork.problems`) it is a problem of the picture. -/
 def elems (N : SortingNetwork) (input : List Int := []) (steps : Bool := false) : List (Elem K) :=
   match N.problems input.length with
@@ -349,8 +356,14 @@ def elems (N : SortingNetwork) (input : List Int := []) (steps : Bool := false) 
     let wires : List (Elem K) := (List.range N.wires).map fun i =>
       line (0, y i) (stop, y i) |>.width (3 / 5) |>.named s!"wire{i}"
     let marks : List (Elem K) := cols.flatMap fun (x, col) => col.flatMap fun (k, i, j) =>
-      [line (x, y i) (x, y j) |>.width (9 / 10) |>.named s!"cmp{k}",
-        spot (x, y i) |>.named s!"cmp{k}-lo", spot (x, y j) |>.named s!"cmp{k}-hi"]
+      if i < j then
+        [line (x, y i) (x, y j) |>.width (9 / 10) |>.named s!"cmp{k}",
+          spot (x, y i) |>.named s!"cmp{k}-lo", spot (x, y j) |>.named s!"cmp{k}-hi"]
+      else
+        [withReduced ((x, y i), (x, y j)) fun (p, q) =>
+            arrow (pt p) (pt q) |>.width (9 / 10) |>.named s!"cmp{k}",
+          spot (x, y i) |>.named s!"cmp{k}-lo",
+          withReduced (x, y j) fun p => coord s!"cmp{k}-hi" (pt p)]
     let value := fun (name : String) (x : Rat) (i : Nat) (v : Int) (side : Anchor) =>
       withReduced (x, y i - axis) fun p =>
         node (K := K) name s!"${v}$" |>.innerSep 0 |>.pos (pt p) side
