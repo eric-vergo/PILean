@@ -333,6 +333,8 @@ def KeyFrames.animate (k : KeyFrames) (cycle : Rat) (once : Bool) (tag : String)
           let t := max t' (t - jumpLead cycle)
           if t' == t then out := out.pop.push (t, v) else out := out.push (t, v)
       | none => out := out.push (t, v)
+    -- WebKit does not apply a list of one value
+    if let #[(_, v)] := out then out := out.push (cycle / 2, v)
     return el tag (head ++ #[("values", list (out.map (·.2))),
       ("keyTimes", list (out.map fun (t, _) => time t)), ("calcMode", "discrete")] ++ clock)
   -- the key frames with each jump before its time
