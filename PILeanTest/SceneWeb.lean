@@ -565,14 +565,19 @@ def atFrame (times : List Rat) (cuts : Array Rat) (t : Rat) : Rat :=
       let n : Rat := (((v - u) / frameTime).ceil.toNat : Rat)
       u + (v - u) * (((t - u) * n / (v - u)).floor : Rat) / n
 
+/-- The time at which the scene and its file are compared for the time `t`: `t` itself, or a frame of
+the file (`atFrame`). -/
+def comparedAt (s : Scene Rat) : Rat → Rat :=
+  let st := Stage.of s {}
+  if st.numbers.size < 9 then id else atFrame st.times st.numbers
+
 /-- The times at which the file of a scene is compared: each boundary, just before and after it,
 times inside each segment and, for a scene that does not loop, times after its end, where it stays
 on its last picture. Where the file has the pictures of its frames alone, the times are those of
 frames (`atFrame`). -/
 def fileTimes (s : Scene Rat) : List Rat :=
   let d := s.dur
-  let st := Stage.of s {}
-  List.map (if st.numbers.size < 9 then id else atFrame st.times st.numbers) <|
+  List.map (comparedAt s) <|
   s.boundaries.flatMap (fun t => [t, t - 1 / 500, t + 1 / 500].filter fun x => 0 ≤ x && x ≤ d) ++
     (s.segments.flatMap fun (a, b) =>
       [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map
@@ -590,15 +595,15 @@ partial def switches (acc : Array Float := #[]) : Node → Array Float
     cs.foldl (init := acc ++ own) fun acc c => switches acc c
 
 /-- Times a thousandth of a second before and after up to 12 of the switches of the file, evenly
-spread over all of them, with the times of the scene. -/
+spread over all of them, with the times of the scene (`comparedAt`). -/
 def switchTimes (s : Scene Rat) (cycle : Rat) (root : Node) : List Rat :=
   let ts := (((switches #[] root).map fun x =>
     ((x * 1e8).round.toUInt64.toNat : Rat) / 100000000 * cycle).qsort (· < ·)).toList.eraseReps
   let ts := (ts.filter fun t => 1 / 1000 < t && t + 1 / 1000 < s.dur).toArray
   let n := min 12 ts.size
-  (List.range n).flatMap fun i =>
+  ((List.range n).flatMap fun i =>
     let t := ts.getD (i * ts.size / n) 0
-    [t - 1 / 1000, t + 1 / 1000]
+    [t - 1 / 1000, t + 1 / 1000]).map (comparedAt s)
 
 /-- True if the file has an animation of a single value, which WebKit does not apply. -/
 partial def hasLoneValue : Node → Bool
