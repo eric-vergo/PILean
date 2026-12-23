@@ -1990,7 +1990,7 @@ def Stage.film (st : Stage K) (poster : Rat) :
   let c : Course K :=
     { stage := st, ivs, runs, moved
       ahead := aheadOf ivs runs, cycle, once
-      times := .ofList (turn :: cycle :: st.times ++ st.numbers.toList ++
+      times := .ofList (turn :: cycle :: st.times ++
         (ivs.toList.filter (·.still)).map (·.v))
       numbers := st.numbers.foldl (·.insert ·) {}
       tol := st.opts.tolerance / zoom, decimals := 2 + (zoom.log10).ceil.toUInt64.toNat }

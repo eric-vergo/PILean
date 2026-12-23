@@ -552,11 +552,27 @@ def difference? : (fuel : Nat) → List Seen → List Seen → Option String
 
 /-! ### The checks of a file -/
 
+/-- The time `t`, or the frame of the file before it when a text of the scene changes faster than the
+frames of a screen around `t`: the file has the pictures of such a clip at its frames, sixty a
+second, and `cuts` are the times at which a text changes, in spans of the scene between `times`. -/
+def atFrame (times : List Rat) (cuts : Array Rat) (t : Rat) : Rat :=
+  match (times.zip times.tail).find? fun (u, v) => u ≤ t && t < v with
+  | none => t
+  | some (u, v) =>
+    let inside := cuts.filter fun c => u < c && c < v
+    if !(inside.zip (inside.extract 8 inside.size)).any fun (a, b) => b - a < 8 * frameTime then t
+    else
+      let n : Rat := (((v - u) / frameTime).ceil.toNat : Rat)
+      u + (v - u) * (((t - u) * n / (v - u)).floor : Rat) / n
+
 /-- The times at which the file of a scene is compared: each boundary, just before and after it,
 times inside each segment and, for a scene that does not loop, times after its end, where it stays
-on its last picture. -/
+on its last picture. Where the file has the pictures of its frames alone, the times are those of
+frames (`atFrame`). -/
 def fileTimes (s : Scene Rat) : List Rat :=
   let d := s.dur
+  let st := Stage.of s {}
+  List.map (if st.numbers.size < 9 then id else atFrame st.times st.numbers) <|
   s.boundaries.flatMap (fun t => [t, t - 1 / 500, t + 1 / 500].filter fun x => 0 ≤ x && x ≤ d) ++
     (s.segments.flatMap fun (a, b) =>
       [1 / 97, 5 / 61, 11 / 53, 17 / 47, 23 / 43, 29 / 41, 31 / 37, 71 / 73].map
