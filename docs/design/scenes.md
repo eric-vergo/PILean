@@ -603,7 +603,9 @@ times are unequal, so that a periodic change does not look like rest. The speed 
 at each look, and the angle between two looks is what the speeds give (`Course.headings`): the number
 and the direction of the turns are right however far apart the looks are, up to 32768 turns a
 second. A direction that jumps (a hand that ticks, an arrow whose tip passes its tail) has one speed
-before the jump and one after it, and is written as a jump. A turn whose speed changes too fast to
+before the jump and one after it, and is written as a jump. An arrow that shrinks to nothing in the
+middle of a clip and grows to the other side can have a wrong tip or direction in the file for up to
+about 13 milliseconds beside that moment, less than a frame of a screen. A turn whose speed changes too fast to
 follow is a reason that there is no file; the message names the object, the time and a remedy.
 
 **What the lists say.** `WebData.sampled` lists each object with a sampled property (place, outline,

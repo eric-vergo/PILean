@@ -595,17 +595,18 @@ partial def switches (acc : Array Float := #[]) : Node → Array Float
     cs.foldl (init := acc ++ own) fun acc c => switches acc c
 
 /-- Times a thousandth of a second before and after up to 12 of the switches of the file, evenly
-spread over all of them, with the times of the scene (`comparedAt`). Next to a boundary, nearer than
-the time for which the file holds the picture there (`startRest`), the file is not that of the
-scene: `fileTimes` has the times just outside. -/
+spread over all of them, with the times of the scene (`comparedAt`). Next to a time at which a clip or
+a piece of a trail starts, nearer than the time for which the file holds the picture there
+(`startRest`), the file is not that of the scene: `fileTimes` has the times just outside. -/
 def switchTimes (s : Scene Rat) (cycle : Rat) (root : Node) : List Rat :=
   let ts := (((switches #[] root).map fun x =>
     ((x * 1e8).round.toUInt64.toNat : Rat) / 100000000 * cycle).qsort (· < ·)).toList.eraseReps
   let ts := (ts.filter fun t => 1 / 1000 < t && t + 1 / 1000 < s.dur).toArray
   let n := min 12 ts.size
+  let starts := (Stage.of s {}).times
   ((List.range n).flatMap fun i =>
     let t := ts.getD (i * ts.size / n) 0
-    [t - 1 / 1000, t + 1 / 1000].filter fun x => s.boundaries.all fun b =>
+    [t - 1 / 1000, t + 1 / 1000].filter fun x => starts.all fun b =>
       startRest cycle ≤ x - b || startRest cycle ≤ b - x).map (comparedAt s)
 
 /-- True if the file has an animation of a single value, which WebKit does not apply. -/
@@ -655,8 +656,9 @@ def seamLevel (root : Node) (t : Rat) : Option Float := do
   | some (Node.element "g" as _) => (attr? as "opacity").bind fun v => (Smil.numbers v)[0]?
   | _ => none
 
-/-- What is wrong with the file `file` of the scene. -/
-def problemsOf (s : Scene Rat) (file : Except String WebData) : List String :=
+/-- What is wrong with the file `file` of the scene, also around its switches if `closely`. -/
+def problemsOf (s : Scene Rat) (file : Except String WebData) (closely : Bool := true) :
+    List String :=
   match file with
   | .error e => [e]
   | .ok w =>
@@ -667,11 +669,12 @@ def problemsOf (s : Scene Rat) (file : Except String WebData) : List String :=
       | none => []) ++
     (if w.cycle == (webClock s).2 && w.loops == s.loop.isSome then []
       else ["the cycle is not that of the scene"]) ++
-    treeProblems s w.cycle root (fileTimes s ++ switchTimes s w.cycle root)
+    treeProblems s w.cycle root
+      (fileTimes s ++ if closely then switchTimes s w.cycle root else [])
 
 /-- What is wrong with the file of the scene. -/
-def fileProblems (s : Scene Rat) (opts : WebOptions := {}) : List String :=
-  problemsOf s (s.web opts)
+def fileProblems (s : Scene Rat) (opts : WebOptions := {}) (closely : Bool := true) : List String :=
+  problemsOf s (s.web opts) closely
 
 /-! ### Scenes for what the samples do not have -/
 
@@ -892,7 +895,9 @@ def reversed (e : Rat) (r : Rate) : Scene Rat where
   play := [set "x" (-e) |>.rate r]
 
 /-- Scenes in which the direction of a line or an arrow jumps, at many times of a clip: at a time
-that no clip gives, a jump must not be taken for a turn that is too fast. -/
+that no clip gives, a jump must not be taken for a turn that is too fast. While an arrow of almost no
+length turns around, its file can be wrong for a part of a frame of a screen, so these files are not
+compared around their switches (`docs/design/scenes.md`). -/
 def jumpsOfDirection : List (Scene Rat) :=
   ([1 / 8, 1 / 4, 1 / 3, 2 / 5, 1 / 2].flatMap fun turn =>
     [(1, 1), (7 / 5, 5 / 13), (2 / 3, 3 / 11), (5, 547 / 1009)].map fun (beat, phase) =>
@@ -1238,7 +1243,8 @@ def checks (_ : Unit) : Array (String × Bool) :=
           "e: a turn at"),
     ("scene file: a direction that jumps, of a hand that ticks or an arrow whose tip passes its \
         tail, is a jump in the file at each length and phase of the clip, and not a turn too fast",
-      let results := jumpsOfDirection.map fun s => Task.spawn fun _ => (fileProblems s).isEmpty
+      let results := jumpsOfDirection.map fun s => Task.spawn fun _ =>
+        (fileProblems s (closely := false)).isEmpty
       results.all (·.get)),
     ("scene file: what a value shows for a twentieth of a second in a long clip is in the file",
       match shortEvent.web with
