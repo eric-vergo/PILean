@@ -544,6 +544,21 @@ def algebraKindMutations : Array SpecMutation :=
       anchor := "def pathFibration : Picture Rat where",
       edits := [("E.draw 5 |>", "E.draw 3 |>")], spec := "pathFibration_spec" }]
 
+/-- Changes to the pictures of matrices, proofs and machines (`PILeanTest.LogicPictures`) that their
+specifications must catch. -/
+def logicMutations : Array SpecMutation :=
+  let f : System.FilePath := "PILeanTest" / "LogicPictures.lean"
+  #[{ file := f, what := "an entry of the first system is 3 in place of 2",
+      anchor := "def elimination : Picture Rat where",
+      edits := [("[[0, 2, 4], [1, 1, 3]]", "[[0, 3, 4], [1, 1, 3]]")], spec := "elimination_spec" },
+    { file := f, what := "the last transition of the first automaton goes to the first state",
+      anchor := "def machines : Picture Rat where",
+      edits := [("(\"r_2\", \"1\", \"r_2\")", "(\"r_2\", \"1\", \"r_0\")")],
+      spec := "machines_spec" },
+    { file := f, what := "the network has no last comparator",
+      anchor := "def sorting : Picture Rat where",
+      edits := [("(1, 3), (1, 2)]", "(1, 3)]")], spec := "sorting_spec" }]
+
 /-- The changes to the core's figures with specifications (`PILeanTest.Examples` and
 `PILeanTest.PlaneExact`), with those of the diagrams' galleries, the proved explorers and the
 fields a reader sees (`visibleMutations`). -/
@@ -592,7 +607,7 @@ def mutations : Array SpecMutation :=
         "Plane.Exact.point (Zeta5.pow j)")], spec := "zetaSteps_spec" }] ++ diagramMutations ++
     algebraMutations ++ numberMutations ++ explorerMutations ++ complexMutations ++
     visibleMutations ++ pictureMutations ++ topologyMutations ++
-    algebraKindMutations
+    algebraKindMutations ++ logicMutations
 
 /-- The checks of `mutations`. -/
 def ioChecks : IO (Array (String × Bool)) := checkAll mutations
