@@ -700,7 +700,8 @@ ACTIVE = """() => [...document.querySelectorAll('.pilean-player-caption, .pilean
 
 
 # How far the page scrolls sideways, and the captions with a formula whose drawing (its pictures, or
-# the innermost boxes of its text) goes past the caption's box above or below.
+# the innermost boxes of its text) goes past the caption's box above or below by more than
+# a pixel (the box of a letter is higher than the letter).
 ROOM = """() => [document.documentElement.scrollWidth - innerWidth,
   [...document.querySelectorAll('.pilean-player-caption, .pilean-page-motion-keys ' +
     '.pilean-motion-key-caption')].flatMap(e => {
@@ -708,7 +709,7 @@ ROOM = """() => [document.documentElement.scrollWidth - innerWidth,
       return [...e.querySelectorAll('.bp_math_static > svg, .katex-html *')].filter(x =>
         x.localName === 'svg' || (!x.childElementCount && x.textContent.trim())).map(
           x => x.getBoundingClientRect()).filter(
-            r => r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5).map(
+            r => r.top < box.top - 1 || r.bottom > box.bottom + 1).map(
               r => [e.textContent.slice(0, 60), r.top - box.top, r.bottom - box.bottom]); })]"""
 
 
