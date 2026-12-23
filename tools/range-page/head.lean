@@ -53,6 +53,9 @@ Each row is one capability. The tables have these columns:
   Manim Community, and Mathlib at the revision `fc4f59e5`. The words "name not confirmed" tell
   you that a name was not compared.
 * *PILean today* is `present`, `partial` or `absent`, with the module or the declaration. The
+  words "built in" name the package that built the capability. The words "before it" tell you
+  what PILean had before that package. The column does not yet show all of the newest work: the
+  guide and the API reference show what PILean has. The
   value `partial` has one of these meanings: a part of the capability is in the library, the
   capability is in only one kind of picture, or the capability is only on the canvas, which uses
   floating point.
@@ -66,8 +69,10 @@ Each row is one capability. The tables have these columns:
   page, a chart shows each variant of an arrow tip, a line style, a pattern, a decoration, a
   shape, an arrow style or a rate. The package that supplies the variants makes the chart, and
   the style sheet of package S1 shows the page in each theme. The words "S1 style sheet" refer
-  to the style-sheet page. The words "none needed" tell you that the capability is the Lean
-  language itself, or that it has nothing of its own to show.
+  to the style-sheet page. After the words "built (C1)", the cell gives what package C1 built: a
+  picture of the gallery, a function, a theorem or a test. The letters and the digit in the
+  parentheses are the name of the package. The words "none needed" tell you that the capability
+  is the Lean language itself, or that it has nothing of its own to show.
 * *What a link can state* tells what a theorem that is linked to a picture can state about the
   part of the picture that uses the capability.
 
@@ -144,8 +149,7 @@ These are the packages of the work:
     gallery.
 :::
 
-The last column is strict. A label that says more than the proof shows is the most dangerous
-defect of this project. The last column uses these words:
+The last column is strict. It must not say more than the proof shows. It uses these words:
 
 :::table +header
 *
@@ -223,9 +227,9 @@ A reference to a node or to a path is a string, for example `"P"`. The type of a
 picture core is `Path`. The floating-point path of the canvas has the name `PILean.Outline`. In the
 column "PILean today", `Path` is that type of the canvas.
 
-A figure has one of the standings `linked`, `partial`, `conditional` and `illustration`. A fifth
-standing is for a picture that mixes exact parts and floating-point parts. The name of the fifth
-standing is not chosen at this time, so this page writes "the fifth standing".
+A figure has one of the standings `linked`, `linked-floating`, `partial`, `conditional` and
+`illustration`. The standing `linked-floating` is for a picture that mixes exact parts and
+floating-point parts and has a linked theorem. This page calls it "the fifth standing".
 
 # Rows Marked Not Supported This Round
 %%%

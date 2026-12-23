@@ -31,10 +31,12 @@ PILean is a Lean library that makes pictures. It is written only in Lean. It has
 * plots, and graphs of nodes and edges
 * animations
 * an anti-aliased rasterizer
-* writers for SVG, PNG, animated PNG and GIF.
+* pictures of geometry, algebra and topology, with exact coordinates
+* writers for SVG, PNG, PDF, animated PNG, GIF, QuickTime and MP4.
 
-`import PILean` gives access to the Lean libraries `Init` and `Std` and to nothing more. Thus
-any Lean program can use PILean.
+`import PILean` uses only the Lean libraries `Init` and `Std`, and LeAnTeX, a Lean package that sets
+the text and the formulas of the pictures. It does not use Mathlib. Thus any Lean program can use
+PILean.
 
 The build of the manual elaborates each Lean example on this page and in the guide. The results
 under an example are the output of the build. PILean draws each picture from the declaration

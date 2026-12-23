@@ -53,6 +53,9 @@ Each row is one capability. The tables have these columns:
   Manim Community, and Mathlib at the revision `fc4f59e5`. The words "name not confirmed" tell
   you that a name was not compared.
 * *PILean today* is `present`, `partial` or `absent`, with the module or the declaration. The
+  words "built in" name the package that built the capability. The words "before it" tell you
+  what PILean had before that package. The column does not yet show all of the newest work: the
+  guide and the API reference show what PILean has. The
   value `partial` has one of these meanings: a part of the capability is in the library, the
   capability is in only one kind of picture, or the capability is only on the canvas, which uses
   floating point.
@@ -66,8 +69,10 @@ Each row is one capability. The tables have these columns:
   page, a chart shows each variant of an arrow tip, a line style, a pattern, a decoration, a
   shape, an arrow style or a rate. The package that supplies the variants makes the chart, and
   the style sheet of package S1 shows the page in each theme. The words "S1 style sheet" refer
-  to the style-sheet page. The words "none needed" tell you that the capability is the Lean
-  language itself, or that it has nothing of its own to show.
+  to the style-sheet page. After the words "built (C1)", the cell gives what package C1 built: a
+  picture of the gallery, a function, a theorem or a test. The letters and the digit in the
+  parentheses are the name of the package. The words "none needed" tell you that the capability
+  is the Lean language itself, or that it has nothing of its own to show.
 * *What a link can state* tells what a theorem that is linked to a picture can state about the
   part of the picture that uses the capability.
 
@@ -144,8 +149,7 @@ These are the packages of the work:
     gallery.
 :::
 
-The last column is strict. A label that says more than the proof shows is the most dangerous
-defect of this project. The last column uses these words:
+The last column is strict. It must not say more than the proof shows. It uses these words:
 
 :::table +header
 *
@@ -223,9 +227,9 @@ A reference to a node or to a path is a string, for example `"P"`. The type of a
 picture core is `Path`. The floating-point path of the canvas has the name `PILean.Outline`. In the
 column "PILean today", `Path` is that type of the canvas.
 
-A figure has one of the standings `linked`, `partial`, `conditional` and `illustration`. A fifth
-standing is for a picture that mixes exact parts and floating-point parts. The name of the fifth
-standing is not chosen at this time, so this page writes "the fifth standing".
+A figure has one of the standings `linked`, `linked-floating`, `partial`, `conditional` and
+`illustration`. The standing `linked-floating` is for a picture that mixes exact parts and
+floating-point parts and has a linked theorem. This page calls it "the fifth standing".
 
 # Rows Marked Not Supported This Round
 %%%
@@ -306,15 +310,15 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Horizontal-then-vertical and vertical-then-horizontal line-to
   * Path Specifications, Horizontal and Vertical Lines
-  * absent (graph routes have orthogonal edges, no path operation)
+  * present: built in C1
   * C1 (`Seg` hv and vh)
   * G-40 Sorting network; built (C1): `picture-range-paths` (row 1, cell 2)
   * exact: both ends and the corner
 *
   * Cubic curve-to with one or two control points
   * Path Specifications, The Curve-To Operation
-  * partial: `Path.cubicTo` and `quadTo` (floating); `CommDiagram` samples its curves at exact
-    parameters
+  * present: built in C1; before it, `Path.cubicTo` and `quadTo` (floating); `CommDiagram` samples
+    its curves at exact parameters
   * C1 (`Seg.quad`, `Seg.cubic`), R5
   * C1 sample picture 2; G-31 Pullback square; built (C1): `picture-range-paths` (row 1, cell 3);
     `picture-range-paths` (row 1, cell 4)
@@ -337,15 +341,15 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Rounded corners on any path
   * Path Specifications, Rounding Corners
-  * partial: `Path.roundedRect` only
+  * present: built in C1; before it, `Path.roundedRect` only
   * C1 (a style of a path)
   * G-41 Petri net; built (C1): `picture-range-paths` (row 1, cell 6)
   * exact: the corner points and the radius as data; the rounded outline: illustration
 *
   * Circle and ellipse
   * Path Specifications, The Circle and Ellipse Operations
-  * partial: `Path.ellipse` (floating), `Plane.circle` and `Plane.disk` (exact center and radius);
-    no ellipse in plane figures
+  * present: built in C1; before it, `Path.ellipse` (floating), `Plane.circle` and `Plane.disk`
+    (exact center and radius); no ellipse in plane figures
   * C1 (`Seg.circle`, `Seg.ellipse`, `Seg.conic`), F1
   * G-04 Conics; G-03 Inscribed angle; built (C1): `picture-range-paths` (row 1, cell 7)
   * exact: the center and a point of the circle, or the center and the ends of the two axes
@@ -361,21 +365,21 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Elliptical arc
   * Path Specifications, The Arc Operation
-  * absent
+  * present: built in C1
   * C1 (`Seg.conic`)
   * G-04 Conics; built (C1): `picture-range-paths` (row 2, cell 3)
   * exact: the conic and the two end points
 *
   * Grid of lines
   * Path Specifications, The Grid Operation
-  * partial: plot grids, `CellPlot`, `Layout.grid`; no path operation
+  * present: built in C1; before it, plot grids, `CellPlot`, `Layout.grid`; no path operation
   * C1 (a helper that makes line elements)
   * R-03 VectorOnGrid; built (C1): `picture-range-paths` (row 1, cell 8)
   * exact: every line
 *
   * Parabola through points
   * Path Specifications, The Parabola Operation
-  * absent
+  * present: built in C1
   * C1 (`Seg.conic`; a parabola arc is one quadratic segment)
   * G-04 Conics; built (C1): `picture-range-paths` (row 1, cell 4)
   * exact: the control points
@@ -403,7 +407,7 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Curved `to` path with out and in angles, bend, looseness
   * Path Specifications, The To Path Operation; To Path Library
-  * partial: bent arrows in `CommDiagram` and `Graph.Fixed`
+  * partial: built in C1, in part; before it, bent arrows in `CommDiagram` and `Graph.Fixed`
   * C1 (`Seg.bend`: a bend by a rational fraction of the chord; out and in directions as turns), F4
   * G-38 Markov chain; built (C1): `picture-range-paths` (row 2, cell 4) by directions;
     `picture-range-paths` (row 2, cell 5) by a bend
@@ -412,7 +416,7 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Loops at a node
   * To Path Library, Loops
-  * partial: loops in `FinGraph`, `CommDiagram`, `Graph`
+  * present: built in F4; before it, loops in `FinGraph`, `CommDiagram`, `Graph`
   * F4
   * G-39 DFA; built (F4): `GraphPanel.loopSide` in `PILeanTest/PanelGraphs.lean`
   * exact: the node and the loop's side; position only for the loop's size
@@ -442,7 +446,8 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Reusable small pictures (`pic`)
   * Pics: Small Pictures on Paths
-  * partial: a Lean function that returns items; no named anchors on the result
+  * present: built in C1; before it, a Lean function that returns items; no named anchors on the
+    result
   * C1 (`Elem.scope` with names)
   * G-19 Young's lattice; built (C1): `picture-rosette` (the petal is a function that returns a
     scope)
@@ -450,7 +455,8 @@ tag := "range-table-1-1-1-path-construction"
 *
   * Named paths and named coordinates
   * Specifying Coordinates, Named Coordinates; Intersections Library
-  * partial: `Item.withId`, `Item.named` (metadata, not usable in coordinates)
+  * present: built in C1; before it, `Item.withId`, `Item.named` (metadata, not usable in
+    coordinates)
   * C1 (`Elem.coord`; names are strings, as in `"P"`; read-backs `pathOf`, `center?`)
   * C1 sample picture 3; built (C1): `picture-range-nodes` (row 3, cell 2); `picture-lens`
   * exact: the named point or path
@@ -487,7 +493,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Miter limit
   * Actions on Paths, Graphic Parameters: Line Width, Line Cap, and Line Join
-  * partial: the rasterizer has it; `Canvas.Line` does not
+  * present: built in C1; before it, the rasterizer has it; `Canvas.Line` does not
   * C1
   * Charts page (line style chart); built (C1): `picture-range-paths` (row 3, cell 1) (the fourth
     line)
@@ -495,7 +501,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Dash pattern and dash phase
   * Actions on Paths, Graphic Parameters: Dash Pattern
-  * partial: `Line.dash`; no phase on the canvas
+  * present: built in C1; before it, `Line.dash`; no phase on the canvas
   * C1
   * Charts page (line style chart); built (C1): `picture-range-paths` (row 3, cell 2)
   * choice only
@@ -509,7 +515,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Double line
   * Actions on Paths, Graphic Parameters: Double Lines and Bordered Lines
-  * partial: the equality arrow of `CommDiagram`
+  * present: built in C1; before it, the equality arrow of `CommDiagram`
   * C1
   * G-33 2-cells and pasting; built (C1): `picture-range-paths` (row 3, cell 3)
   * choice only
@@ -524,7 +530,8 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Fill rules nonzero and even-odd
   * Actions on Paths, Graphic Parameters: Interior Rules
-  * partial: the rasterizer and the PDF writer know both; the canvas uses nonzero only
+  * present: built in C1; before it, the rasterizer and the PDF writer know both; the canvas uses
+    nonzero only
   * C1 (fill rule in canvas, SVG, PDF, PNG)
   * G-28 Simplicial complex; built (C1): `picture-range-paths` (row 3, cell 5)
   * choice only for the rule; exact: the path
@@ -538,21 +545,21 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Pattern fill
   * Actions on Paths, Graphic Parameters: Fill Pattern
-  * absent
+  * present: built in C1
   * C1 (pattern paints)
   * G-24 Lozenge tiling; built (C1): `picture-range-fills` (bottom row)
   * choice only
 *
   * Fill a path with a picture (`path picture`)
   * Actions on Paths, Generalized Filling: Using Arbitrary Pictures to Fill a Path
-  * partial: a group clipped to a path on the canvas
+  * present: built in C1; before it, a group clipped to a path on the canvas
   * C1 (a scope clipped to the path)
   * G-24 Lozenge tiling (variant); built (C1): `picture-range-paths` (row 3, cell 6)
   * exact: the clip path and the elements of the scope; what stays visible: illustration
 *
   * Shade (gradient fill)
   * Actions on Paths, Shading a Path
-  * partial: linear and radial `Raster.Paint` on the canvas only
+  * present: built in C1; before it, linear and radial `Raster.Paint` on the canvas only
   * C1
   * S1 style sheet; built (C1): `picture-range-fills` (third row)
   * choice only
@@ -566,7 +573,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Set the bounding box by hand
   * Actions on Paths, Establishing a Bounding Box
-  * partial: `Plane.Figure` view
+  * present: built in C1; before it, `Plane.Figure` view
   * C1 (fit to width, or a fixed unit and box)
   * S1 style sheet; built (C1): the check "view: the drawing is clipped to the view, and the view
     starts at its corner" of `PILeanTest.PictureRender`
@@ -574,7 +581,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * View box: a region of the world mapped to a rectangle of the page
   * Views Library; basic layer, Canvas Transformations: Establishing View Boxes
-  * partial: `Plane.Frame` (one fitted scale)
+  * present: built in C1; before it, `Plane.Frame` (one fitted scale)
   * C1 (fit to width or a fixed unit), A7b (camera)
   * R-19 CameraFollowsGraph; built (C1): the check "fit: a view is the page" of
     `PILeanTest.PictureRender`
@@ -582,7 +589,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Actions before and after the main action
   * Actions on Paths, Doing Multiple Actions on a Path
-  * absent as a key; the same path can be listed twice
+  * present: built in C1
   * C1 (two elements that share one path value)
   * G-25 Trefoil (white under-stroke at a crossing); built (C1): `picture-range-paths` (row 3,
     cell 8)
@@ -590,7 +597,7 @@ tag := "range-table-1-1-2-actions-on-paths"
 *
   * Arrow tips on a path
   * Actions on Paths, Adding Arrow Tips to a Path
-  * partial: one arrowhead kind (`Look.arrowHead`, `Plane.arrow`)
+  * present: built in C1; before it, one arrowhead kind (`Look.arrowHead`, `Plane.arrow`)
   * C1 (tips as data of a path)
   * part 1.7; built (C1): `picture-range-tips`
   * see part 1.7
@@ -620,8 +627,8 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
 *
   * Polar coordinates
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
-  * partial: `Plane.polar` (floating); exact points on a circle for fifth roots (`Zeta5`) and
-    rational points (`circlePoint`)
+  * present: built in C1; before it, `Plane.polar` (floating); exact points on a circle for fifth
+    roots (`Zeta5`) and rational points (`circlePoint`)
   * C1, F1 (directions as exact fractions of a turn)
   * P-04 PentagonTurns; built (C1): `picture-range-paths` (row 2, cell 6)
   * exact when the field of the picture holds the direction of the turn; else floating (angle unit:
@@ -629,7 +636,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
 *
   * Units and scaling of the x and y vectors
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
-  * partial: `Plane.Frame` (one scale, fitted)
+  * present: built in C1; before it, `Plane.Frame` (one scale, fitted)
   * C1 (fit to width by default, optional fixed unit)
   * S1 style sheet; built (C1): the check "fit: a picture with a unit has that unit, and the page
     has the margin of the theme" of `PILeanTest.PictureRender`
@@ -653,14 +660,14 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * Node anchor as a coordinate
   * Specifying Coordinates, Node Coordinate System; Nodes and Edges, Connecting Nodes: Using Nodes
     as Coordinates
-  * absent
+  * present: built in C1
   * C1 (`Coord` anchor)
   * C1 sample picture 3; built (C1): `picture-range-nodes` (row 1, cell 2)
   * position only (a cut at the node's border is not stated, and it does not make the part floating)
 *
   * Point on a node's border at an angle
   * Specifying Coordinates, Node Coordinate System
-  * absent
+  * partial: built in C1, in part
   * C1 for rectangle, circle and ellipse; F5 for the other shapes
   * G-38 Markov chain; built (C1): `picture-range-nodes` (row 1, cell 3)
   * position only; the direction is an exact fraction of a turn (angle unit: open question 1)
@@ -674,15 +681,15 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
 *
   * Perpendicular combination of two coordinates
   * Specifying Coordinates, Coordinates at Intersections: Intersections of Perpendicular Lines
-  * absent
+  * present: built in C1
   * C1 (the corner of an hv or vh segment, as a coordinate)
   * G-40 Sorting network; built (C1): `picture-range-paths` (row 2, cell 8)
   * exact
 *
   * Intersection of two lines as a coordinate
   * Specifying Coordinates, Coordinates at Intersections
-  * partial: `Exact.Algebraic` (`foot`, `lineCircle`, `circleCircle`) outside any coordinate
-    language
+  * present: built in C1; before it, `Exact.Algebraic` (`foot`, `lineCircle`, `circleCircle`)
+    outside any coordinate language
   * C1 (`Coord` meet), F1
   * G-05 Desargues; built (C1): `picture-range-paths` (row 2, cell 7)
   * exact in any field
@@ -697,7 +704,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
 *
   * Relative coordinate that does not move the current point
   * Specifying Coordinates, Relative and Incremental Coordinates
-  * absent
+  * present: built in C1
   * C1 (`Coord` shift)
   * C1 sample picture 1; built (C1): `picture-range-paths` (row 3, cell 7)
   * exact
@@ -711,7 +718,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
 *
   * Coordinate transformed by the current scope
   * Transformations
-  * partial: `Shape.group` transform (floating)
+  * present: built in C1; before it, `Shape.group` transform (floating)
   * C1 (scope transform, exact for affine maps over the point type)
   * G-18 Free group Cayley graph; built (C1): `picture-range-paths` (row 4, cell 1) and the cells
     after it
@@ -792,14 +799,14 @@ tag := "range-table-1-1-5-nodes"
 *
   * Text node at a point
   * Nodes and Edges, Nodes and Their Shapes
-  * partial: `Plane.label`, `Shape.text`, node labels of graphs
+  * present: built in C1; before it, `Plane.label`, `Shape.text`, node labels of graphs
   * C1 (`Elem.node`), C2
   * C1 sample picture 3; built (C1): `picture-range-nodes` (row 1, cell 1)
   * position only
 *
   * Node text typeset as LaTeX mathematics
   * Nodes and Edges, The Node Text
-  * partial: the optional package `pilean-leantex`
+  * present: built in C2; before it, the optional package `pilean-leantex`
   * C2 (LeAnTeX by default; measured boxes)
   * every labeled example; built (C2): `PILean.Text.TeX`, the default text engine, and the check
     "engine: the box is LeAnTeX's box in sp divided by 65536, exactly" of `PILeanTest/TeX.lean`
@@ -821,7 +828,7 @@ tag := "range-table-1-1-5-nodes"
 *
   * Text color and text opacity
   * Nodes and Edges, Text Parameters: Color and Opacity
-  * partial: `Tone` of a label (color; no opacity of its own)
+  * present: built in C1; before it, `Tone` of a label (color; no opacity of its own)
   * C1, S1
   * S1 style sheet; built (C1): `picture-range-nodes` (row 1, cell 5)
   * choice only
@@ -842,35 +849,35 @@ tag := "range-table-1-1-5-nodes"
 *
   * Minimum width and height, inner and outer separation
   * Nodes and Edges, Common Options: Separations, Margins, Padding and Border Rotation
-  * partial: `Graph.Node.size`
+  * present: built in C1; before it, `Graph.Node.size`
   * C1
   * G-38 Markov chain; built (C1): `picture-range-nodes` (row 1, cell 6)
   * exact: the separations as data; position only for the box
 *
   * Shapes rectangle, circle, ellipse and coordinate
   * Nodes and Edges, Predefined Shapes
-  * partial: `Graph.NodeShape` (`box`, `round`, `ellipse`) in graphs only
+  * present: built in C1; before it, `Graph.NodeShape` (`box`, `round`, `ellipse`) in graphs only
   * C1 (the base shapes and their anchors)
   * G-39 DFA; built (C1): `picture-range-fills` (second row)
   * position only; choice only for the shape
 *
   * Compass anchors, center, base and mid anchors
   * Nodes and Edges, Positioning Nodes Using Anchors
-  * partial: `Plane.Placement` (eight sides and center) for labels
+  * present: built in C1; before it, `Plane.Placement` (eight sides and center) for labels
   * C1 (`anchor?`, `center?`)
   * C1 sample picture 3; built (C1): `picture-range-nodes` (row 1, cell 2)
   * position only
 *
   * Anchor at any angle of the border
   * Nodes and Edges, Predefined Shapes
-  * absent
+  * partial: built in C1, in part
   * C1, F5
   * G-38 Markov chain; built (C1): `picture-range-nodes` (row 1, cell 3)
   * position only
 *
   * Node placed with an anchor at a point, with shifts
   * Nodes and Edges, Positioning Nodes: Basic Placement Options
-  * partial: `Placement` and `offset` of a label
+  * present: built in C1; before it, `Placement` and `offset` of a label
   * C1
   * C1 sample picture 3; built (C1): `picture-range-nodes` (row 1, cell 4)
   * position only
@@ -878,21 +885,21 @@ tag := "range-table-1-1-5-nodes"
   * Node on a path at a fraction of it (`pos`, `midway`, `near start`)
   * Nodes and Edges, Placing Nodes on a Line or Curve Explicitly; Placing Nodes on a Line or Curve
     Implicitly
-  * partial: `labelBeside`, edge labels at the middle
+  * present: built in C1; before it, `labelBeside`, edge labels at the middle
   * C1 (path length and trim)
   * G-31 Pullback square; built (C1): `picture-range-nodes` (row 2, cell 1)
   * exact on a line segment at a rational fraction; on a curve by its length: floating
 *
   * Sloped label that follows the path
   * Nodes and Edges, Placing Nodes on a Line or Curve Explicitly
-  * partial: rotation of `Shape.text`
+  * present: built in C1; before it, rotation of `Shape.text`
   * C1
   * G-26 Torus as a square; built (C1): `picture-range-nodes` (row 2, cell 2)
   * illustration: the rotation; position only for the anchor
 *
   * Label and pin attached to a node
   * Nodes and Edges, The Label and Pin Options
-  * partial: `Item.labelFor` with automatic side
+  * present: built in C1; before it, `Item.labelFor` with automatic side
   * C1
   * G-02 Nine-point circle; built (C1): `picture-range-nodes` (row 2, cell 3); `picture-automaton`
     (the start arrow)
@@ -950,14 +957,14 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
 *
   * Place a node above, below, left or right of another by a distance
   * Nodes and Edges, Advanced Placement Options (`positioning` library)
-  * absent
+  * present: built in C1
   * C1 (`Coord` anchor with shift)
   * G-41 Petri net; built (C1): `picture-range-nodes` (row 2, cell 4)
   * position only
 *
   * Node distance measured between borders or between centers
   * Nodes and Edges, Advanced Placement Options (`on grid`)
-  * absent
+  * present: built in C1
   * C1
   * G-41 Petri net; built (C1): `picture-range-nodes` (row 2, cell 4) between centers;
     `picture-range-nodes` (row 2, cell 5) between borders
@@ -965,14 +972,14 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
 *
   * Diagonal placement (above left and so on)
   * Nodes and Edges, Advanced Placement Options
-  * absent
+  * present: built in C1
   * C1
   * G-41 Petri net; built (C1): `picture-range-nodes` (row 2, cell 4)
   * position only
 *
   * Box that fits a set of nodes or points
   * Fitting Library; Nodes and Edges, Fitting Nodes to a Set of Coordinates
-  * absent
+  * present: built in C1
   * C1 (`Elem.fit`)
   * G-41 Petri net; built (C1): `picture-range-nodes` (row 2, cell 6); `picture-automaton`
   * position only: the box holds the fitted boxes for every measure
@@ -1029,7 +1036,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
 *
   * Tip at the start, the end, or both
   * Arrows, Where and When Arrow Tips Are Placed
-  * partial: end tip (`Look.arrowHead`); `CommDiagram` tail and double tips
+  * present: built in C1; before it, end tip (`Look.arrowHead`); `CommDiagram` tail and double tips
   * C1 (`Picture.Tips`)
   * G-31 Pullback square; built (C1): `picture-range-nodes` (row 3, cell 3)
   * exact: which end has which tip, and the authored end point (a cut at a node's border is not
@@ -1037,14 +1044,14 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
 *
   * Barbed tips: Straight Barb, Arc Barb, Tee Barb, Bar, Bracket, Parenthesis, Hooks
   * Arrows, Reference: Arrow Tips, Barbed Arrow Tips
-  * partial: hook and bar marks of `CommDiagram`
+  * present: built in C1; before it, hook and bar marks of `CommDiagram`
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (bottom row)
   * choice only
 *
   * Mathematical tips: Computer Modern Rightarrow, Classical TikZ Rightarrow, To, Implies
   * Arrows, Reference: Arrow Tips, Mathematical Barbed Arrow Tips
-  * partial: one head; the double line of the equality arrow
+  * present: built in C1; before it, one head; the double line of the equality arrow
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (second row from the bottom)
   * choice only
@@ -1052,7 +1059,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * Geometric tips: Stealth, Latex, Triangle, Kite, Square, Circle, Diamond, Ellipse, Rectangle,
     Turned Square, round variants
   * Arrows, Reference: Arrow Tips, Geometric Arrow Tips
-  * partial: one filled triangle head
+  * present: built in C1; before it, one filled triangle head
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (second and third rows from the
     bottom)
@@ -1060,21 +1067,21 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
 *
   * Cap tips: Butt Cap, Round Cap, Triangle Cap, Fast Round, Fast Triangle
   * Arrows, Reference: Arrow Tips, Caps
-  * partial: stroke caps butt, round, square
+  * present: built in C1; before it, stroke caps butt, round, square
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (fourth row from the bottom)
   * choice only
 *
   * Rays tip
   * Arrows, Reference: Arrow Tips, Special Arrow Tips
-  * absent
+  * present: built in C1
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (fourth row from the bottom, last)
   * choice only
 *
   * Tip size: length, width, inset, scale
   * Arrows, Arrow Keys: Size and Scaling
-  * partial: one size from the style
+  * present: built in C1; before it, one size from the style
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (top row, the wide line); the check
     "tips: a tip is larger for a wider line, and for a larger scale" of `PILeanTest.PictureRender`
@@ -1082,7 +1089,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
 *
   * Tip shape options: open, fill, color, line width, round, sharp, slant, arc angle
   * Arrows, Arrow Keys: Coloring, Line Styling, Slanting, Arc Angles
-  * absent
+  * partial: built in C1, in part
   * C1
   * Charts page (tip chart); built (C1): `picture-range-tips` (top row: hollow); the arc angle is
     not built in C1
@@ -1090,21 +1097,21 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
 *
   * Reversed, harpoon (half) and swapped tips
   * Arrows, Arrow Keys: Reversing, Halving, Swapping
-  * absent
+  * present: built in C1
   * C1
   * Table 3 (harpoon arrows); built (C1): `picture-range-tips` (top row, the last two)
   * choice only
 *
   * Several tips in a row with separation
   * Arrows, Arrow Tip Specifications: Syntax
-  * partial: the two heads of an epimorphism
+  * present: built in C1; before it, the two heads of an epimorphism
   * C1
   * G-31 Pullback square; built (C1): `picture-range-tips` (top row, first)
   * exact: the number and order of the tips, as data
 *
   * Tip in the middle of a path
   * Decoration Library, Markings (the usual idiom)
-  * absent
+  * present: built in C1
   * C1 (tips at fractions of the length of a path)
   * G-26 Torus as a square; built (C1): `picture-range-nodes` (row 3, cell 4)
   * exact: the position on a line at a rational fraction; on a curve by its length: floating; the
@@ -1112,14 +1119,14 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
 *
   * Tips that bend with a curved path (`bend`, `flex`)
   * Arrows, Arrow Keys: Bending and Flexing
-  * absent (a tip follows the last piece of the path)
+  * partial: built in C1, in part
   * C1 (flex: the tip is turned to the tangent at the end; no bending of the tip outline)
   * G-33 2-cells and pasting; built (C1): `picture-range-tips` (top row, second: a tip on an arc)
   * choice only
 *
   * Shortening a path at its ends
   * Arrows, Arrow Tip Specifications: Specifying Paddings; the `shorten` keys
-  * partial: arrows cut at label boxes in `CommDiagram`
+  * present: built in C1; before it, arrows cut at label boxes in `CommDiagram`
   * C1 (stroke trim)
   * G-31 Pullback square; built (C1): `picture-range-nodes` (row 3, cell 3)
   * exact: the trim length as data; a cut at a node's border: not stated, and the part stays exact
@@ -1155,7 +1162,7 @@ tag := "range-table-1-1-8-styles-keys-scopes"
 *
   * Scope with options inherited by its content
   * Hierarchical Structures, Using Scopes to Structure a Picture
-  * partial: `Shape.group`, `Plane.group` (no style inheritance)
+  * present: built in C1; before it, `Shape.group`, `Plane.group` (no style inheritance)
   * C1 (`Elem.scope`, `StyleDelta` with inheritance)
   * C1 sample picture 4; built (C1): `picture-range-nodes` (row 3, cell 1); `picture-rosette`
   * exact: which elements the scope holds; choice only: the resolved style of each element is data
@@ -1163,7 +1170,7 @@ tag := "range-table-1-1-8-styles-keys-scopes"
 *
   * Baseline of a picture, for a picture in a line of text
   * Hierarchical Structures, Creating a Picture (`baseline`)
-  * absent
+  * present: built in C1
   * C1 (a named baseline point of a picture)
   * manual: inline diagram; built (C1): the check "range: the frame of a picture is drawn, and its
     baseline is the base of its node" of `PILeanTest.PictureRender`
@@ -1171,7 +1178,7 @@ tag := "range-table-1-1-8-styles-keys-scopes"
 *
   * Styles for every node, every path, every edge
   * Nodes and Edges, Common Options
-  * absent
+  * present: built in C1
   * C1, S1
   * S1 style sheet; built (C1): `picture-range-nodes` (row 3, cell 1)
   * choice only
@@ -1214,21 +1221,21 @@ tag := "range-table-1-1-9-transformations"
 *
   * Shift
   * Transformations, Coordinate Transformations
-  * partial: `Affine.translate` on the canvas (floating)
+  * present: built in C1; before it, `Affine.translate` on the canvas (floating)
   * C1 (exact over the point type)
   * G-18 Free group Cayley graph; built (C1): `picture-range-paths` (row 4, cell 1)
   * exact
 *
   * Scale, separate x and y scale
   * Transformations, Coordinate Transformations
-  * partial: `Affine.scale` (floating)
+  * present: built in C1; before it, `Affine.scale` (floating)
   * C1
   * G-18 Free group Cayley graph; built (C1): `picture-range-paths` (row 4, cell 2)
   * exact
 *
   * Rotate about the origin or about a point
   * Transformations, Coordinate Transformations
-  * partial: `Affine.rotate` (floating); exact turns in motions
+  * present: built in C1; before it, `Affine.rotate` (floating); exact turns in motions
   * C1, F1
   * P-04 PentagonTurns; built (C1): `picture-range-paths` (row 4, cell 3)
   * exact for a turn that the field of the picture holds (quarter turns over the rationals, eighth
@@ -1238,14 +1245,14 @@ tag := "range-table-1-1-9-transformations"
 *
   * Slant and general matrix (`cm`)
   * Transformations, Coordinate Transformations
-  * partial: `Affine` (floating)
+  * present: built in C1; before it, `Affine` (floating)
   * C1
   * X-07 Matrix on the grid; built (C1): `picture-range-paths` (row 4, cell 4)
   * exact
 *
   * Reflection
   * Transformations (by a negative scale); tkz-euclide
-  * absent in exact form
+  * present: built in C1
   * C1, F1
   * G-37 Reflection principle; built (C1): `picture-range-paths` (row 4, cell 5)
   * exact
@@ -1297,7 +1304,7 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
 *
   * Inverse clip
   * Actions on Paths (the even-odd idiom)
-  * absent
+  * present: built in C1
   * C1 (even-odd fill rule on the clip, or a path difference)
   * G-25 Trefoil; built (C1): the check "clip: an inverse clip leaves the inside clear and the
     outside filled" of `PILeanTest.PictureRender`
@@ -1305,7 +1312,8 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
 *
   * Union, intersection and difference of two paths, as a path
   * not in TikZ (done there with clips and fill rules; PILean's own)
-  * partial: the three operations on two disks (`Plane.lens`, `diskUnion`, `diskDifference`)
+  * present: built in C1; before it, the three operations on two disks (`Plane.lens`, `diskUnion`,
+    `diskDifference`)
   * C1 (`Path.op`)
   * G-42 Venn regions; built (C1): `picture-range-fills` (top row); `picture-lens`
   * exact: the operands and the operation; the outline of the result: computed and tested for two
@@ -1342,14 +1350,14 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
 *
   * Drawing order by layers (background, main, foreground)
   * basic layer, Layered Graphics; Background Library
-  * absent as named layers; order is list order
+  * present: built in C1
   * C1 (three fixed layers: background, main, foreground)
   * G-41 Petri net; built (C1): `picture-range-paths` (row 4, cell 7); `picture-rosette`
   * exact: the layer of each element as data
 *
   * Background rectangle, grid or frame behind a picture
   * Background Library; Hierarchical Structures, Adding a Background
-  * partial: page background of a style
+  * present: built in C1; before it, page background of a style
   * C1, S1
   * S1 style sheet; built (C1): the check "range: the frame of a picture is drawn, and its baseline
     is the base of its node" of `PILeanTest.PictureRender`
@@ -1372,14 +1380,14 @@ tag := "range-table-1-1-11-decorations"
 *
   * Zigzag, straight zigzag and saw
   * Decoration Library, Path Morphing Decorations
-  * absent
+  * present: built in C1
   * C1 (`Picture.Decorate`)
   * Charts page (decoration chart); built (C1): `picture-range-decorations` (bottom row)
   * exact: the base path and the parameters; the generated outline: illustration
 *
   * Snake and coil
   * Decoration Library, Path Morphing Decorations
-  * absent
+  * present: built in C1
   * C1
   * G-33 2-cells and pasting (squiggly arrow); built (C1): `picture-range-decorations` (bottom row,
     and the top row on curves)
@@ -1387,7 +1395,7 @@ tag := "range-table-1-1-11-decorations"
 *
   * Bumps and bent
   * Decoration Library, Path Morphing Decorations
-  * absent
+  * present: built in C1
   * C1
   * Charts page (decoration chart); built (C1): `picture-range-decorations` (bottom row, last;
     second row, first)
@@ -1402,7 +1410,7 @@ tag := "range-table-1-1-11-decorations"
 *
   * Brace
   * Decoration Library, Path Replacing Decorations
-  * absent
+  * present: built in C1
   * C1
   * R-02 BraceOnSegment; G-34 Lattice-point count; built (C1): `picture-range-decorations` (second
     row); `picture-parabola`
@@ -1410,28 +1418,28 @@ tag := "range-table-1-1-11-decorations"
 *
   * Ticks along a path
   * Decoration Library, Path Replacing Decorations
-  * partial: `Plane.tick`, `tickOn`
+  * present: built in C1; before it, `Plane.tick`, `tickOn`
   * C1
   * G-36 Normal density; built (C1): `picture-range-decorations` (second row)
   * exact on a line at rational positions
 *
   * Border (hatched side of a line)
   * Decoration Library, Path Replacing Decorations
-  * absent
+  * present: built in C1
   * C1
   * Charts page (decoration chart); built (C1): `picture-range-decorations` (second row)
   * exact: base path; outline: illustration
 *
   * Waves and expanding waves
   * Decoration Library, Path Replacing Decorations
-  * absent
+  * present: built in C1
   * C1
   * Charts page (decoration chart); built (C1): `picture-range-decorations` (second and third rows)
   * exact: base path; outline: illustration
 *
   * Marks at positions along a path (arrows, nodes, small pictures)
   * Decoration Library, Marking Decorations: Arbitrary Markings, Arrow Tip Markings
-  * partial: `tickOn`, tips at ends
+  * present: built in C1; before it, `tickOn`, tips at ends
   * C1 (path length and marks)
   * G-26 Torus as a square; built (C1): `picture-range-decorations` (third row);
     `picture-range-nodes` (row 3, cell 4)
@@ -1439,7 +1447,7 @@ tag := "range-table-1-1-11-decorations"
 *
   * Shapes along a path: crosses, triangles, any shape
   * Decoration Library, Marking Decorations: Shape Background Markings
-  * absent
+  * present: built in C1
   * C1
   * Charts page (decoration chart); built (C1): `picture-range-decorations` (second row: crosses;
     third row: triangles, circles)
@@ -1476,7 +1484,7 @@ tag := "range-table-1-1-11-decorations"
   * Decoration of a part of a path, with pre and post lengths
   * Decorated Paths, Decorating a Subpath Using the Decorate Path Command; Adjusting Decorations:
     Starting and Ending Decorations Early or Late
-  * absent
+  * present: built in C1
   * C1 (stroke trim and path length)
   * R-02 BraceOnSegment; built (C1): `picture-range-decorations` (top row, first: a snake between
     two ends that are not decorated)
@@ -1514,21 +1522,21 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
 *
   * Line patterns: horizontal, vertical, north east, north west, grid, crosshatch
   * Pattern Library, Form-Only Patterns
-  * absent
+  * present: built in C1
   * C1 (`Picture.Pattern`)
   * G-24 Lozenge tiling; built (C1): `picture-range-fills` (bottom row)
   * choice only
 *
   * Dot and star patterns, bricks, checkerboard
   * Pattern Library, Form-Only and Inherently Colored Patterns
-  * absent
+  * present: built in C1
   * C1
   * Charts page (pattern chart); built (C1): `picture-range-fills` (bottom row)
   * choice only
 *
   * Patterns with parameters (distance, angle, line width)
   * Pattern Library, User-Defined Patterns (`patterns.meta`: `Lines`, `Hatch`, `Dots`, `Stars`)
-  * absent
+  * present: built in C1
   * C1
   * Charts page (pattern chart); built (C1): `picture-range-fills` (bottom row); the check
     "patterns: parallel lines at fixed places of the page, over the box" of
@@ -1537,7 +1545,7 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
 *
   * User-defined pattern from a small picture
   * Pattern Library, User-Defined Patterns (`\tikzdeclarepattern`)
-  * absent
+  * present: built in C1
   * C1 (a pattern is a small picture with a period)
   * Charts page (pattern chart); built (C1): the check "range: a pattern of a small picture, and a
     small picture as a mark on a path" of `PILeanTest.PictureRender`
@@ -1545,14 +1553,14 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
 *
   * Axis (linear) shading with several colors
   * Shadings Library; Actions on Paths, Shading a Path
-  * partial: `Raster.Paint.linear` on the canvas
+  * present: built in C1; before it, `Raster.Paint.linear` on the canvas
   * C1
   * S1 style sheet; built (C1): `picture-range-fills` (third row)
   * choice only
 *
   * Radial shading and the ball shading
   * Shadings Library
-  * partial: `Raster.Paint.radial`
+  * present: built in C1; before it, `Raster.Paint.radial`
   * C1
   * R-01 LogoAssembly; built (C1): `picture-range-fills` (third row)
   * choice only
@@ -1567,7 +1575,7 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
 *
   * Drop shadow and copy shadow (shifted copies, not blurred)
   * Shadows Library, Drop Shadows; Copy Shadows
-  * partial: `Raster.Draw.dropShadow` (raster only, blurred)
+  * present: built in C1; before it, `Raster.Draw.dropShadow` (raster only, blurred)
   * C1 (a shifted copy at an opacity, as a style)
   * S1 style sheet (Lecture theme); built (C1): `picture-range-fills` (top row, last)
   * choice only
@@ -1598,7 +1606,7 @@ tag := "range-table-1-1-13-intersections-through-angles"
 *
   * Intersection of two lines
   * Specifying Coordinates, Coordinates at Intersections
-  * partial: `Exact.Algebraic` constructions
+  * present: built in C1; before it, `Exact.Algebraic` constructions
   * C1 (`Picture.Intersect`), F1
   * G-05 Desargues; built (C1): `picture-range-paths` (row 2, cell 7)
   * exact in any field
@@ -1614,7 +1622,7 @@ tag := "range-table-1-1-13-intersections-through-angles"
 *
   * Intersections of arbitrary paths (curves)
   * Specifying Coordinates, Intersections of Arbitrary Paths (`intersections` library)
-  * absent
+  * present: built in C1
   * C1 (`Picture.Intersect`, floating)
   * G-12 Contours with gradient; built (C1): the check "intersect: a line and a cubic curve, which
     the exact operation does not give" of `PILeanTest.PictureRender`
@@ -1622,7 +1630,7 @@ tag := "range-table-1-1-13-intersections-through-angles"
 *
   * Choose and name the first, second, or all intersections
   * Specifying Coordinates, Intersections of Arbitrary Paths (`name intersections`, `sort by`)
-  * partial: `Meeting.two` gives an ordered pair
+  * present: built in C1; before it, `Meeting.two` gives an ordered pair
   * C1
   * G-07 Pentagon construction; built (C1): `picture-lens` (the first meeting point of the two
     circles)
@@ -1688,7 +1696,7 @@ tag := "range-table-1-1-14-shape-libraries"
 *
   * Rounded rectangle and chamfered rectangle
   * Shape Library, Miscellaneous Shapes
-  * partial: `NodeShape.round`
+  * partial: built in C1, in part; before it, `NodeShape.round`
   * C1 (rounded), F5 (chamfered)
   * G-38 Markov chain; built (C1): `picture-range-fills` (second row: rounded); the chamfered
     rectangle is not built in C1
@@ -1745,7 +1753,7 @@ tag := "range-table-1-1-14-shape-libraries"
 *
   * New shapes declared by the user
   * basic layer, Nodes and Shapes: Declaring New Shapes
-  * absent
+  * present: built in C1
   * C1 (a shape is data: its outline and its named anchors in fractions of the box, with offsets in
     points)
   * Charts page (shape chart); built (C1): the check "range: a node shape that the picture defines
@@ -1930,7 +1938,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Magnified part of a picture
   * Spy Library: Magnifying Parts of Pictures
-  * absent in static pictures
+  * present: built in A7b
   * A7b (zoomed inset; a scope drawn again under a scale and a clip)
   * R-20 ZoomedInset; built (A7b): `Picture.lenses`; `zoomedInset`, `fifths`; the lengths of marks
     on the page are kept, or magnified by `Inset.magnifyMarks`; in the web file a second view with
@@ -1939,7 +1947,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Animated attributes in SVG output
   * Animations
-  * partial: `Anim.Animation`, `Plane.Motion` (SMIL, no script)
+  * present: built in A0 and A2; before it, `Anim.Animation`, `Plane.Motion` (SMIL, no script)
   * A0, A2 (one scene model)
   * Table 6; built (A0): `Scene.at`, the scene model that the writers read; built (A2): `Scene.web`,
     one animated SVG file (`Scene/Web.lean`, checks of `PILeanTest/SceneWeb.lean`), insets, trails
@@ -1977,7 +1985,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Output as PNG, with a pixel scale for dense screens
   * Supported Formats (through conversion)
-  * partial: `Shape.toPng` at a size; no scale option
+  * present: built in C1; before it, `Shape.toPng` at a size; no scale option
   * C1 (`pngScale`, default 2)
   * every example; built (C1): every picture file; the check "bounds: an image over the limit of
     pixels is an error, and the size of an image is whole" of `PILeanTest.PictureRender`
@@ -2007,7 +2015,8 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Raster image inside a vector picture
   * Nodes (included graphics); basic layer, Declaring and Using Images
-  * partial: the PDF writer embeds rasters; the SVG inert check refuses them
+  * partial: built in C1, in part; before it, the PDF writer embeds rasters; the SVG inert check
+    refuses them
   * C1 (`Elem.raster`)
   * G-13 Phase portrait; R-04 RasterGradient; built (C1): the check "raster: runs of one color are
     one cell, and a clear pixel is not drawn" of `PILeanTest.PictureRender` (cells of the vector
@@ -2664,7 +2673,7 @@ tag := "range-table-3-3-1-grid-and-cells"
 *
   * Cells typeset as mathematics
   * Getting started, Creating a diagram; General options (`math mode`)
-  * partial: cells set by LeAnTeX (C2); the rules of tikz-cd's cells in R5
+  * partial: built in C2 and F4, in part; the rules of tikz-cd's cells in R5
   * C2, R5
   * G-31 Pullback square; built (F4): `pullback`
   * position only
@@ -2926,7 +2935,7 @@ tag := "range-table-3-3-3-labels"
 *
   * Labels typeset in script size mathematics
   * Options for labels (`every label`, `labels`)
-  * partial: label size from the style
+  * partial: built in F4, in part; before it, label size from the style
   * C2, S1
   * G-31 Pullback square; built (F4): `CDOptions.labelSize`: a text size in points
   * choice only
@@ -3181,7 +3190,7 @@ tag := "range-table-4-4-1-points"
 *
   * Point by polar coordinates
   * Definition of a point (`\tkzDefPoint` with an angle and a length)
-  * partial: `Plane.polar` (floating), `Zeta5`
+  * present: built in F1; before it, `Plane.polar` (floating), `Zeta5`
   * F1
   * G-07 Pentagon construction; built (F1): `Geo.rotate?`, `steiner`
   * exact for a turn that the field holds; else floating (angle unit: open question 1)
@@ -3202,7 +3211,7 @@ tag := "range-table-4-4-1-points"
 *
   * Barycenter with weights
   * Special points (`\tkzDefBarycentricPoint`)
-  * absent
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; built (F1): `barycentric`
   * exact in any field
@@ -3210,35 +3219,35 @@ tag := "range-table-4-4-1-points"
   * Point that divides a segment in a ratio, golden ratio point
   * Special points (`\tkzDefGoldenRatio`); Defining points using a vector (`\tkzDefPointWith` with
     `linear`)
-  * partial: `Exact.lerp`; `QSqrt5.phi`
+  * present: built in F1; before it, `Exact.lerp`; `QSqrt5.phi`
   * F1
   * G-07 Pentagon construction; built (F1): `golden`
   * exact; the golden point: exact over the rationals with root 5
 *
   * Harmonic conjugate
   * Special points (`\tkzDefHarmonic` with `both`, `ext`, `int`)
-  * absent
+  * present: built in F1
   * F1
   * G-05 Desargues (variant); built (F1): `harmonicConjugate?`, a check
   * exact in any field
 *
   * Centers of similitude of two circles
   * Special points (`\tkzDefSimilitudeCenter` with `ext`, `int`)
-  * absent
+  * present: built in F1
   * F1
   * G-06 Steiner chain; built (F1): `outerSimilitude?`, `innerSimilitude?`
   * exact in any field (radii in the field)
 *
   * Points at equal distance on a line from a point
   * Special points (`\tkzDefEquiPoints`)
-  * absent
+  * present: built in F1
   * F1
   * G-07 Pentagon construction; built (F1): `golden`
   * exact with a root, else an enclosure
 *
   * Middle of an arc
   * Special points (`\tkzDefMidArc`)
-  * absent
+  * present: built in F1
   * F1
   * G-03 Inscribed angle; built (F1): `midArc?`
   * exact with a root, else an enclosure
@@ -3246,7 +3255,7 @@ tag := "range-table-4-4-1-points"
   * Triangle centers: centroid, circumcenter, orthocenter, nine-point (Euler) center
   * Special points relating to a triangle (`\tkzDefTriangleCenter` with `centroid` or `median`,
     `circum`, `ortho` or `orthic`, `euler`)
-  * absent as helpers
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; X-08 Triangle centers; built (F1): `nine-point`
   * exact in any field
@@ -3255,7 +3264,7 @@ tag := "range-table-4-4-1-points"
     mittenpunkt, Feuerbach
   * Special points relating to a triangle (`in`, `ex`, `gergonne`, `nagel`, `spieker`,
     `mittenpunkt`, `feuerbach`)
-  * absent
+  * present: built in F1
   * F1
   * X-08 Triangle centers; built (F1): `touching`, and checks of the others
   * exact when the three side lengths are in the field (for example a Pythagorean triangle); else an
@@ -3263,7 +3272,7 @@ tag := "range-table-4-4-1-points"
 *
   * Symmedian (Lemoine) point
   * Special points relating to a triangle (`symmedian`, `lemoine`, `grebe`)
-  * absent
+  * present: built in F1
   * F1
   * X-08 Triangle centers (variant); built (F1): `symmedianPoint`
   * exact in any field (weights are squared side lengths)
@@ -3271,14 +3280,14 @@ tag := "range-table-4-4-1-points"
   * Point by translation, central symmetry, reflection in a line, homothety, projection
   * Definition of points by transformation (`\tkzDefPointBy` with `translation`, `symmetry`,
     `reflection`, `homothety`, `projection`)
-  * partial: `Exact.foot` (projection)
+  * present: built in F1; before it, `Exact.foot` (projection)
   * F1
   * G-37 Reflection principle; built (F1): `reflection`, `inscribed`
   * exact in any field
 *
   * Point by rotation
   * Definition of points by transformation (`rotation`, `rotation in rad`, `rotation with nodes`)
-  * partial: exact turns of motions (fifth turns, quarter turns)
+  * present: built in F1; before it, exact turns of motions (fifth turns, quarter turns)
   * F1
   * G-07 Pentagon construction; built (F1): `steiner`, `times-table`
   * exact for a turn that the field holds; `rotation with nodes`: exact with a root; else floating
@@ -3286,7 +3295,7 @@ tag := "range-table-4-4-1-points"
 *
   * Point by inversion in a circle
   * Definition of points by transformation (`inversion`, `inversion negative`)
-  * absent
+  * present: built in F1
   * F1
   * G-06 Steiner chain; built (F1): `chain`
   * exact in any field
@@ -3301,7 +3310,7 @@ tag := "range-table-4-4-1-points"
   * Point from a vector: collinear, orthogonal, with a given length
   * Defining points using a vector (`\tkzDefPointWith` with `linear`, `orthogonal`, `colinear`, the
     `normed` forms and `K`; `\tkzGetVectxy`)
-  * absent
+  * present: built in F1
   * F1
   * G-01 Pythagoras; built (F1): `golden`
   * exact in any field; the normed forms: exact with a root, else an enclosure
@@ -3315,7 +3324,7 @@ tag := "range-table-4-4-1-points"
 *
   * Point on a line or circle at a parameter
   * Point on line or circle (`\tkzDefPointOnLine`, `\tkzDefPointOnCircle`)
-  * partial: `Exact.lerp`; `circlePoint` (rational points of a circle)
+  * present: built in F1; before it, `Exact.lerp`; `circlePoint` (rational points of a circle)
   * F1
   * G-03 Inscribed angle; built (F1): `loci`
   * exact on a line; on a circle: exact by the rational parametrization, or by a turn that the field
@@ -3346,28 +3355,28 @@ tag := "range-table-4-4-2-lines-and-segments"
 *
   * Dimension line beside a segment, with a label
   * Drawing, Draw a segment (`\tkzDrawSegment` with `dim`)
-  * absent
+  * present: built in F1
   * F1 (open question 4)
   * G-01 Pythagoras (variant); built (F1): `marks`
   * exact: the two ends and the offset as data; position only for the label
 *
   * Perpendicular bisector (mediator)
   * Straight lines (`\tkzDefLine` with `mediator`)
-  * absent
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; built (F1): `compass`, `traces`
   * exact in any field
 *
   * Perpendicular and parallel through a point
   * Straight lines (`perpendicular`, `orthogonal`, `parallel`)
-  * partial: `Exact.foot`
+  * present: built in F1; before it, `Exact.foot`
   * F1
   * G-01 Pythagoras; built (F1): `traces`
   * exact in any field
 *
   * Angle bisector, inner and outer
   * Straight lines (`bisector`, `bisector out`)
-  * absent
+  * partial: built in F1, in part
   * F1
   * G-03 Inscribed angle; built (F1): `traces`; not built in F1: enclosures, so a root outside the
     field is a problem of the picture
@@ -3376,42 +3385,42 @@ tag := "range-table-4-4-2-lines-and-segments"
   * Altitude, median, symmedian and Euler line of a triangle
   * Straight lines (`altitude`, `symmedian`, `euler`; `\tkzDefLine` has no option for the median,
     which is drawn through the midpoint)
-  * absent
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; built (F1): `nine-point`, `fano`
   * exact in any field
 *
   * Tangent to a circle at a point
   * Straight lines (`tangent at`)
-  * absent
+  * present: built in F1
   * F1
   * G-08 Tangent and secant (circle variant); built (F1): `tangentAt_perpendicular`
   * exact in any field
 *
   * Tangents to a circle from a point
   * Straight lines (`tangent from`)
-  * absent
+  * partial: built in F1, in part
   * F1
   * G-06 Steiner chain; built (F1): `tangents`; not built in F1: enclosures
   * exact with a root, else an enclosure
 *
   * Common tangents of two circles
   * Special points, Internal and external similitude centers (an example builds the common tangents)
-  * absent
+  * present: built in F1
   * F1
   * G-23 Ford circles; built (F1): `outerTangents`, `innerTangents`, two checks
   * exact with a root, else an enclosure
 *
   * Radical axis of two circles
   * Miscellaneous and mathematical tools, Radical axis (`\tkzDefRadicalAxis`)
-  * absent
+  * present: built in F1
   * F1
   * G-06 Steiner chain (variant); built (F1): `radical`
   * exact in any field
 *
   * Marks on segments and arcs for equal lengths
   * Marking (`\tkzMarkSegment`, `\tkzMarkSegments`, `\tkzMarkArc`)
-  * partial: `Plane.tick`, `tickOn`
+  * present: built in R1 and F1; before it, `Plane.tick`, `tickOn`
   * F1
   * G-02 Nine-point circle; built (R1): one tick at a point (`tickAt`) in
     `PILeanTest/PanelPlane.lean`; built (F1): `compass`, `parabola`
@@ -3419,7 +3428,7 @@ tag := "range-table-4-4-2-lines-and-segments"
 *
   * Marks for parallel lines
   * Predefined styles, How to use arrows (arrows on the middle point of a line segment)
-  * absent
+  * present: built in F1
   * F1
   * G-01 Pythagoras (variant); built (F1): `marks`
   * decidable: the mark is allowed only when the cross product is zero
@@ -3441,14 +3450,14 @@ tag := "range-table-4-4-3-triangles-and-polygons"
 *
   * Triangle from a base: equilateral, isosceles right, half-equilateral
   * Triangles (`\tkzDefTriangle` with `equilateral`, `isosceles right`, `half`)
-  * absent
+  * present: built in F1
   * F1
   * G-07 Pentagon construction; built (F1): `equilateral?`, `isoscelesRight`, `halfEquilateral?`
   * exact: isosceles right in any field; equilateral and half-equilateral with root 3
 *
   * Triangle from a base and two angles
   * Triangles (`two angles`)
-  * absent
+  * present: built in F1
   * F1
   * G-03 Inscribed angle; built (F1): `triangleOn?`
   * exact when the field holds the two directions; else floating (angle unit: open question 1)
@@ -3456,7 +3465,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * Named triangles: 3-4-5, school, the golden kinds, Cheops
   * Triangles (`pythagore`, `pythagoras`, `egyptian`, `school`, `gold`, `euclid`, `golden`,
     `sublime`, `cheops`; `swap` for the other side)
-  * absent
+  * partial: built in F1, in part
   * F1
   * G-01 Pythagoras; built (F1): `pythagoras`, `rightTriangle`; not built in F1: the golden kinds
     over ℚ(√5), which does not hold their heights
@@ -3469,7 +3478,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * Triangles (`\tkzDefSpcTriangle` with `orthic`, `centroid` or `medial`, `in` or `incentral`, `ex`
     or `excentral`, `extouch`, `intouch` or `contact`, `euler`, `symmedial`, `tangential`,
     `feuerbach`)
-  * absent
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; built (F1): `nine-point`, `touching`, and checks
   * exact in any field for medial, orthic, tangential, symmedial and Euler; the others as the
@@ -3477,21 +3486,22 @@ tag := "range-table-4-4-3-triangles-and-polygons"
 *
   * Square, rectangle and parallelogram from points
   * Definition of polygons (`\tkzDefSquare`, `\tkzDefRectangle`, `\tkzDefParallelogram`)
-  * partial: `Plane.polygon` with computed vertices
+  * present: built in F1; before it, `Plane.polygon` with computed vertices
   * F1
   * G-01 Pythagoras; built (F1): `pythagoras`, `marks`
   * exact in any field
 *
   * Golden rectangle
   * Definition of polygons (`\tkzDefGoldenRectangle`, `\tkzDefGoldRectangle`)
-  * absent
+  * present: built in F1
   * F1
   * G-07 Pentagon construction (variant); built (F1): `goldenRectangle?`
   * exact with root 5
 *
   * Regular polygon from center and vertex, or from a side
   * Definition of polygons (`\tkzDefRegPolygon` with `center`, `side`)
-  * present: `Picture.vertex` over `PolygonField n`; `Plane.regularPolygon` (floating)
+  * present: built in F1, and by `Picture.vertex` over `PolygonField n`; before it,
+    `Plane.regularPolygon` (floating), exact pentagon with `Zeta5`
   * F1
   * G-07 Pentagon construction; built (F1): `steiner`, `disk`; a pentagon needs a field that holds
     its two roots
@@ -3521,57 +3531,57 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
 *
   * Circle by center and point, or center and radius
   * Circles (`\tkzDefCircle` with `R`); Drawing (`\tkzDrawCircle`, `\tkzDrawCircles`)
-  * partial: by center and radius (`Plane.circle`, `Plane.Exact.circle`); no helper for a circle
-    through a point
+  * present: built in F1; before it, by center and radius (`Plane.circle`, `Plane.Exact.circle`); no
+    helper for a circle through a point
   * R1, F1
   * G-03 Inscribed angle; built (F1): `radical`
   * exact: center and the point; the radius: exact squared, or exact when given
 *
   * Circle on a diameter
   * Circles (`diameter`)
-  * absent as a helper
+  * present: built in F1
   * F1
   * G-03 Inscribed angle (Thales variant); built (F1): `circleOnDiameter`
   * exact in any field
 *
   * Circumcircle
   * Circles (`circum`)
-  * absent
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; built (F1): `circumcircle_contains`
   * exact: center in any field; radius squared in the field
 *
   * Incircle and excircles
   * Circles (`in`, `ex`; `\tkzDefProjExcenter`)
-  * absent
+  * present: built in F1
   * F1
   * X-08 Triangle centers; built (F1): `touching`
   * as the incenter row
 *
   * Nine-point (Euler) circle
   * Circles (`euler` or `nine`)
-  * absent
+  * present: built in F1
   * F1
   * G-02 Nine-point circle; built (F1): `nine-point`
   * exact: center and squared radius in any field; decidable: the nine points lie on it
 *
   * Spieker circle
   * Circles (`spieker`)
-  * absent
+  * present: built in F1
   * F1
   * X-08 Triangle centers (variant); built (F1): `spiekerCircle`
   * as the incenter row
 *
   * Apollonius circle of two points and a ratio
   * Circles (`apollonius`)
-  * absent
+  * present: built in F1
   * F1
   * G-04 Conics (locus variant); built (F1): `apollonius_contains`
   * exact: center and squared radius in any field, for a rational ratio
 *
   * Circle orthogonal to a circle, through one or two points
   * Circles (`orthogonal from`, `orthogonal through`)
-  * absent
+  * present: built in F1
   * F1
   * G-29 Hyperbolic tiling (one geodesic); built (F1): `half-plane`, `orthogonalCircle_orthogonal`
   * exact: center and squared radius in any field
@@ -3580,14 +3590,14 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
     inversion
   * Circles by transformation (`\tkzDefCircleBy` with `translation`, `homothety`, `reflection`,
     `symmetry`, `projection`, `rotation`, `inversion`, `inversion negative`)
-  * absent
+  * present: built in F1
   * F1
   * G-06 Steiner chain; built (F1): `chain`, `steiner`
   * exact in any field (rotation: for a turn in the field)
 *
   * Semicircle
   * Drawing (`\tkzDrawSemiCircle`, `\tkzDrawSemiCircles`)
-  * partial: `Plane.arc`
+  * present: built in F1; before it, `Plane.arc`
   * F1
   * G-03 Inscribed angle (Thales variant); built (F1): `chain`
   * exact: the diameter's ends
@@ -3595,7 +3605,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Arc by center and two points, or by angles, or by radius
   * Drawing, Drawing arcs (`\tkzDrawArc` with `towards`, `rotate`, `R`, `R with nodes`, `angles`,
     `delta`, `reverse`)
-  * partial: `Plane.arc` by angles (floating)
+  * present: built in F1; before it, `Plane.arc` by angles (floating)
   * C1 (`Seg.arc`), F1
   * G-03 Inscribed angle; built (F1): `golden`
   * exact: center and end points; by angles: exact when the field holds the turns, else floating
@@ -3626,21 +3636,21 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
 *
   * Ellipse by center and axes
   * Drawing (`\tkzDrawEllipse`)
-  * absent in plane figures
+  * present: built in F1
   * F1 (`Seg.conic`)
   * G-04 Conics; built (F1): `PILean.Picture.ellipse`
   * exact: center and axes
 *
   * Conics by focus, directrix and eccentricity; by five points
   * not in tkz-euclide (the companion package tkz-elements: name not confirmed)
-  * absent
+  * present: built in F1
   * F1
   * G-04 Conics; built (F1): `eccentricities`, `parabola`, `loci`
   * exact: the conic's equation in any field; decidable: a given rational point lies on it
 *
   * Locus of a point that depends on a parameter
   * Examples (a locus is made by repeated construction; this chapter was not compared)
-  * absent
+  * present: built in F1
   * F1 (a list of exact points, joined)
   * G-04 Conics (locus variant); built (F1): `loci`
   * exact: each sampled point; the joined curve between samples: illustration
@@ -3648,7 +3658,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Power of a point, radical center
   * Miscellaneous and mathematical tools (`\tkzPowerCircle`; Radical axis; the radical center has no
     macro)
-  * absent
+  * present: built in F1
   * F1
   * G-06 Steiner chain (variant); built (F1): `radical`
   * exact in any field
@@ -3670,7 +3680,7 @@ tag := "range-table-4-4-5-intersections"
 *
   * Intersection of two lines
   * Intersections (`\tkzInterLL`)
-  * partial: by hand over the rationals
+  * present: built in F1; before it, by hand over the rationals
   * C1 (`Coord` meet), F1
   * G-05 Desargues; built (F1): `desargues`
   * exact in any field; decidable: parallel lines are refused
@@ -3692,14 +3702,14 @@ tag := "range-table-4-4-5-intersections"
   * Test if two circles meet, if points are collinear, if lines are orthogonal
   * Intersections (`\tkzTestInterCC`, `\tkzTestInterLC`); Miscellaneous and mathematical tools
     (`\tkzIsLinear`, `\tkzIsOrtho`)
-  * partial: `Meeting`, `diskIncidence?`
+  * present: built in F1; before it, `Meeting`, `diskIncidence?`
   * F1
   * G-05 Desargues; built (F1): `desargues_spec`, `steiner_spec`
   * decidable in any field
 *
   * Which of the two intersection points (order by side)
   * Intersections (options `common`, `near`; the documented order rule)
-  * partial: `Meeting.two` is an ordered pair
+  * present: built in F1; before it, `Meeting.two` is an ordered pair
   * F1
   * G-07 Pentagon construction; built (F1): `Geo.Circ.meets?`
   * exact: the order is fixed by the data (a sign of a cross product)
@@ -3722,7 +3732,7 @@ tag := "range-table-4-4-6-angles-and-marks"
   * Angle mark: arc, double and triple arcs, with ticks
   * Marking (`\tkzMarkAngle` with `arc`, `size`, `mark`, `mksize`, `mkcolor`, `mkpos`;
     `\tkzMarkAngles`)
-  * partial: `Plane.angleMark` (one arc with an arrowhead option)
+  * present: built in F1; before it, `Plane.angleMark` (one arc with an arrowhead option)
   * F1
   * G-03 Inscribed angle; built (F1): `inscribed`, `traces`
   * exact: the three points; decidable: equal marks only for angles with equal exact squared cosine,
@@ -3730,28 +3740,29 @@ tag := "range-table-4-4-6-angles-and-marks"
 *
   * Right-angle mark: the square kind, and the arc with a dot
   * Marking (`\tkzMarkRightAngle` with `german`, `size`; `\tkzMarkRightAngles`)
-  * absent
+  * present: built in F1
   * F1
   * G-01 Pythagoras; built (F1): `tangents`, `golden`
   * decidable: only when the dot product is zero
 *
   * Filled angle
   * Filling (`\tkzFillAngle`, `\tkzFillAngles`)
-  * partial: `Plane.sector`
+  * present: built in F1; before it, `Plane.sector`
   * F1
   * G-03 Inscribed angle; built (F1): `marks`
   * exact: the three points
 *
   * Angle label
   * Labelling angles (`\tkzLabelAngle`, `\tkzLabelAngles`)
-  * partial: `Plane.label` placed by hand (`Item.labelFor` serves point items only)
+  * present: built in F1; before it, `Plane.label` placed by hand (`Item.labelFor` serves point
+    items only)
   * F1, C2
   * G-03 Inscribed angle; built (F1): `angleLabel`
   * position only
 *
   * Measure of an angle or of a slope, as a number
   * Angles (`\tkzFindAngle`, `\tkzGetAngle`, `\tkzFindSlopeAngle`)
-  * absent
+  * partial: built in F1, in part
   * F1
   * G-03 Inscribed angle (measure shown); built (F1): `cosineSq`; not built in F1: the measure as a
     printed number
@@ -3775,14 +3786,14 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
 *
   * Compass trace (a short arc through a point)
   * Using the compass (`\tkzCompass`, `\tkzCompasss` with `delta`, `length`)
-  * absent
+  * present: built in F1
   * F1
   * G-07 Pentagon construction; built (F1): `compass`, `golden`
   * exact: the center and the point; the extent of the trace: choice only
 *
   * Construction traces of a line or of a transformation
   * The Show (`\tkzShowLine`, `\tkzShowTransformation`)
-  * absent
+  * partial: built in F1, in part
   * F1
   * G-07 Pentagon construction; built (F1): `traces`; not built in F1: the traces of a
     transformation
@@ -3828,14 +3839,14 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
 *
   * Length of a segment as a number; copy a length
   * Miscellaneous tools (`\tkzCalcLength`, `\tkzGetLength`, `\tkzDuplicateSegment`)
-  * partial: `Point.dist` (floating), `SqrtOf`
+  * present: built in F1; before it, `Point.dist` (floating), `SqrtOf`
   * F1
   * G-01 Pythagoras; built (F1): `atDistance?`
   * exact: the squared length; the length with a root, else an enclosure
 *
   * Dot product, slope and collinearity as numbers
   * Miscellaneous tools (`\tkzDotProduct`, `\tkzIsLinear`)
-  * absent as helpers
+  * present: built in F1
   * F1
   * G-05 Desargues; built (F1): `desargues_spec`
   * exact and decidable in any field
@@ -3871,8 +3882,8 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
 *
   * Recorded incidences: a point on or inside an element
   * not in tkz-euclide (PILean's own)
-  * partial: `Item.incident` records an incidence, and the layout checks hold it to the drawing;
-    only a point against a disk is decided on exact data (`diskIncidence?`)
+  * present: built in F1; before it, `Item.incident` records an incidence, and the layout checks
+    hold it to the drawing; only a point against a disk is decided on exact data (`diskIncidence?`)
   * R1, F1 (marks that the data must satisfy)
   * G-05 Desargues; built (F1): `Geo.Line.contains`, `Geo.Circ.contains`
   * decidable: each recorded incidence is checked on the exact data
@@ -4163,7 +4174,7 @@ the syntax of these packages.
 *
   * Pictures of proofs without words (dissections)
   * no special package
-  * partial: polygons with exact vertices
+  * present: built in F1; before it, polygons with exact vertices
   * F1
   * G-01 Pythagoras; built (F1): `pythagoras`
   * exact: the pieces; decidable: equal areas by exact arithmetic
@@ -4275,14 +4286,14 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * PointMovingOnShapes: a circle grows, a dot moves along it and turns about a point
   * Example Gallery, Animations
-  * partial: turns and slides of `Plane.Motion`; no motion along a path
+  * present: built in A0; before it, turns and slides of `Plane.Motion`; no motion along a path
   * A0 (turns; motion along a path with the path length of C1)
   * R-06 DotOnShapes; built (A0): `dotOnShapes`
   * exact: the pose at rational times for turns; along a path by its length: floating
 *
   * MovingAround: a square shifts, changes color, scales and rotates in turn
   * Example Gallery, Animations
-  * partial: slides, turns, fades; no color change, no scale step
+  * present: built in A0; before it, slides, turns, fades; no color change, no scale step
   * A0, A2 (color between named theme colors)
   * R-07 SquareTour; built (A0): `movingAround`, `movingAround_pose`, `movingAround_turn`; the
     colors cross-fade in the SVG writer (A2)
@@ -4297,21 +4308,21 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * MovingDots: two dots move, a line between them follows
   * Example Gallery, Animations
-  * partial: slides; no dependent element
+  * present: built in A0; before it, slides; no dependent element
   * A7a
   * R-09 LinkedDots; built (A0): `linkedDots`
   * exact: the ends of the line are the dots at every rational time
 *
   * MovingGroupToDestination: a group shifts so that one member reaches a target
   * Example Gallery, Animations
-  * partial: an actor can be a group
+  * present: built in A0; before it, an actor can be a group
   * A0
   * R-10 GroupToTarget; built (A0): `groupToTarget`, `groupToTarget_arrives`
   * exact: the shift vector is the difference of the two points
 *
   * MovingFrameBox: a box moves from one part of a formula to another
   * Example Gallery, Animations
-  * absent (no formula parts)
+  * present: built in A5 and A6
   * A6, L1 (named parts)
   * R-11 FormulaFrameBox; built (A5, A6): the scene "a box from part to part" of
     `PILeanTest/Morphs.lean`
@@ -4320,14 +4331,14 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * RotationUpdater: a line turns one way, then the other, by an updater
   * Example Gallery, Animations
-  * partial: turns by exact fractions
+  * present: built in A0; before it, turns by exact fractions
   * A0, A7a
   * R-12 SpinningLine; built (A0): `spinningLine`, `spinningLine_closes`
   * exact: the turn at every rational time
 *
   * PointWithTrace: a moving dot leaves its path behind it
   * Example Gallery, Animations
-  * absent
+  * present: built in A7a
   * A7a (trail of a tracked point), C1 (stroke trim)
   * R-13 DotWithTrail; built (A7a): `dotWithTrail`, `fadingTrail`, `fifths_trail`
   * exact: the trail is the path of the point up to the time, for piecewise-linear and circular
@@ -4343,7 +4354,7 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * ArgMinExample: a dot slides on a curve to its minimum
   * Example Gallery, Plotting with Manim
-  * absent
+  * present: built in A0
   * A7a, F2a
   * R-15 MinimumSeeker; built (A0): `minimumSeeker`, `minimumSeeker_on_graph`
   * exact: the dot is on the graph at rational times for a rational function
@@ -4357,7 +4368,7 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * PolygonOnAxes: a rectangle under a hyperbola changes with a tracked value
   * Example Gallery, Plotting with Manim
-  * absent
+  * present: built in A0
   * A7a, F2a
   * R-17 RectangleUnderHyperbola; built (A0): `rectangleUnderHyperbola`,
     `rectangleUnderHyperbola_area`
@@ -4372,7 +4383,7 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * FollowingGraphCamera: the camera zooms in and follows a dot along a curve
   * Example Gallery, Special Camera Settings
-  * absent
+  * present: built in A7b
   * A7b (camera)
   * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `slidingTangent_follow`;
     `Scene.cameraAt_follow`; polar points and meeting points too (`placeChecks`)
@@ -4381,7 +4392,7 @@ tag := "range-table-6-6-1-the-example-gallery"
 *
   * MovingZoomedSceneAround: a zoomed inset of a region, moved and scaled
   * Example Gallery, Special Camera Settings
-  * absent
+  * partial: built in A7b, in part
   * A7b (zoomed inset)
   * R-20 ZoomedInset; built (A7b): `zoomedInset`; the region moves and is scaled; not built in A7b:
     a box of the page that moves or changes its size
@@ -4425,7 +4436,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * OpeningManim: a title and a formula are written, changed to a new title, a grid appears and is
     warped
   * Example Gallery, Advanced Projects
-  * absent
+  * partial: built in A5 and A6, in part
   * A6, A5 for the writing, the change of the title and the grid; the warp of the grid is not
     supported this round (no warps)
   * R-21 Opening (without the warp); built (A5, A6): the scenes "write" and "equation" of
@@ -4457,7 +4468,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Create and Uncreate: a path is drawn progressively
   * `animation.creation`
-  * absent
+  * present: built in A0
   * A0, A2 (stroke trim; `stroke-dashoffset` on the web)
   * R-06 DotOnShapes; built (A0): `squareToCircle` (`create`); `uncreate` as the reverse of `create`
     (check "the reverse of a group runs its clips backward"); the drawn part is exact on outlines of
@@ -4468,14 +4479,14 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Write and Unwrite: text or a formula is written stroke by stroke
   * `animation.creation`
-  * absent
+  * present: built in A5 and A6
   * A6
   * R-21 Opening; built (A5, A6): the scenes "write" and "write a part" of `PILeanTest/Morphs.lean`
   * choice only: the order of the parts; illustration: the strokes
 *
   * DrawBorderThenFill
   * `animation.creation`
-  * absent
+  * partial: built in A0, in part
   * A0, A2
   * R-01 LogoAssembly; built (A0): `create`, whose fill has the opacity of the drawn fraction (check
     "the fill of an outline that is being drawn"); built (A7c): `borderThenFill` in `entrances`
@@ -4483,7 +4494,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ShowIncreasingSubsets, ShowSubmobjectsOneByOne
   * `animation.creation`
-  * partial: actors appear and vanish at keys
+  * present: built in A0; before it, actors appear and vanish at keys
   * A0 (lag starts)
   * R-16 AreaAndRectangles; built (A0): `row` (`lagged` entrances), `row_starts`
   * exact: which elements are shown at each rational time
@@ -4491,7 +4502,7 @@ tag := "range-table-6-6-2-animation-classes"
   * AddTextLetterByLetter, RemoveTextLetterByLetter, AddTextWordByWord, TypeWithCursor,
     UntypeWithCursor
   * `animation.creation`
-  * absent
+  * partial: built in A5 and A6, in part
   * A6 (parts shown in order)
   * R-21 Opening; built (A5, A6): the scene "letters one by one" (`lagged` over the parts) of
     `PILeanTest/Morphs.lean`; not built in A6: a cursor
@@ -4499,7 +4510,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * SpiralIn
   * `animation.creation`
-  * absent
+  * present: built in A7c
   * A7c (effects)
   * R-01 LogoAssembly; built (A7c): `spiralIn` in `entrances` (a slide and a turn about the center)
   * exact: the moves at every rational time, as data; floating: the turns that the field does not
@@ -4507,7 +4518,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ShowPartial
   * `animation.creation`
-  * absent
+  * present: built in A0
   * A0 (stroke trim between two fractions)
   * R-13 DotWithTrail; built (A0): `trim n lo hi` (check "a trim goes from the drawn part to the
     part between two fractions"); exact on outlines of straight segments whose lengths the field
@@ -4516,14 +4527,14 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * FadeIn and FadeOut, with shift and scale
   * `animation.fading`
-  * partial: fades of `Plane.Motion` (opacity only)
+  * present: built in A0; before it, fades of `Plane.Motion` (opacity only)
   * A0, A2
   * R-21 Opening; built (A0): `fadeIn`, `fadeOut` with `together` (`row`, `growFrom`)
   * exact: the opacity at rational times; choice only for how it looks
 *
   * GrowFromCenter, GrowFromPoint, GrowFromEdge, GrowArrow, SpinInFromNothing
   * `animation.growing`
-  * absent
+  * partial: built in A0, in part
   * A0 (scale about a point), A7c
   * R-06 DotOnShapes; built (A0): `growFrom` (check "an object that grows from a point"); built
     (A7c): `growArrow`, `spinIn` in `entrances`
@@ -4531,7 +4542,8 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Transform, ReplacementTransform, TransformFromCopy
   * `animation.transform`
-  * partial: morphs between paths with the same commands; crossfade otherwise
+  * present: built in A5 and A6; before it, morphs between paths with the same commands; crossfade
+    otherwise
   * A5 (`PILean.Path.Morph`)
   * R-21 Opening; built (A5, A6): the scenes "square to circle", "replacement" and "copy" of
     `PILeanTest/Morphs.lean`
@@ -4539,7 +4551,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ClockwiseTransform, CounterclockwiseTransform
   * `animation.transform`
-  * absent
+  * present: built in A5 and A6
   * A5 (a morph with a turn)
   * R-06 DotOnShapes (variant); built (A5, A6): the scene "replacement with a turn" (`Clip.turning`)
     of `PILeanTest/Morphs.lean`
@@ -4547,21 +4559,21 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * MoveToTarget, ApplyMethod, the `.animate` syntax
   * `animation.transform`
-  * partial: a step states the next key figure
+  * present: built in A0; before it, a step states the next key figure
   * A0 (an act from the present pose to a target pose)
   * R-07 SquareTour; built (A0): `slide`, `scaleAbout`, `turnAbout` in `movingAround`
   * exact: the target pose
 *
   * ApplyMatrix
   * `animation.transform`
-  * absent
+  * present: built in A0
   * A0 (a linear act, exact)
   * X-07 Matrix on the grid; built (A0): `applyMatrix` in `tour` (`tour_exact`)
   * exact: at time t the map is the stated combination of the identity and the matrix
 *
   * ApplyFunction: the object changes to the result of a function on the whole object
   * `animation.transform`
-  * absent
+  * partial: built in A0, in part
   * A0, A5 (an act to a computed target, or a morph)
   * R-07 SquareTour (variant); built (A0): `become` (check "a turn about the center of an object
     uses the shape as it is drawn") and `morph` (`squareToCircle`); built (A5, A6): the shapes
@@ -4570,7 +4582,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ApplyPointwiseFunctionToCenter: the object moves as its center is mapped
   * `animation.transform`
-  * absent
+  * present: built in A0
   * A0 (a shift to a computed point)
   * R-10 GroupToTarget (variant); built (A0): `slide` by a computed vector (`groupToTarget`)
   * exact: the shift vector, for a function over the field
@@ -4599,7 +4611,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ScaleInPlace, ShrinkToCenter, Restore
   * `animation.transform`
-  * absent
+  * present: built in A0
   * A0
   * R-20 ZoomedInset; built (A0): `scale` about the center of the object, `shrinkTo`, `Clip.reverse`
     (checks "a turn and a scaling that name no center", "a clip and then its reverse")
@@ -4607,14 +4619,14 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Swap, CyclicReplace
   * `animation.transform`
-  * partial: slides
+  * partial: built in A0, in part; before it, slides
   * A0
   * P-02 SortingStrands; built (A0): `slide`; not built in A0: P-02 (A9)
   * exact: the permutation of the places
 *
   * FadeTransform, FadeTransformPieces
   * `animation.transform`
-  * partial: crossfade where a morph cannot be made
+  * present: built in A5 and A6; before it, crossfade where a morph cannot be made
   * A5
   * R-11 FormulaFrameBox (variant); built (A5, A6): the scenes "fade transform" and "groups by
     fades" of `PILeanTest/Morphs.lean`
@@ -4622,7 +4634,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * TransformMatchingTex
   * `animation.transform_matching_parts`
-  * absent
+  * present: built in A5 and A6
   * A6 (matching named parts of LeAnTeX)
   * R-21 Opening; built (A5, A6): the scenes "equation", "quadratic formula" and "keys" of
     `PILeanTest/Morphs.lean`
@@ -4631,7 +4643,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * TransformMatchingShapes
   * `animation.transform_matching_parts`
-  * absent
+  * present: built in A5 and A6
   * A6 (matching equal glyph outlines)
   * R-21 Opening (variant); built (A5, A6): the scene "fraction" of `PILeanTest/Morphs.lean`
   * choice only: the build computes the matching from the glyph outlines, and no theorem states it;
@@ -4639,7 +4651,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * MoveAlongPath
   * `animation.movement`
-  * absent
+  * partial: built in A0, in part
   * A0 (with the path length of C1)
   * R-06 DotOnShapes; built (A0): `along` in `dotOnShapes` (check "an object on a path"), exact on
     straight paths whose lengths the field holds where they are drawn (check "a part of an outline
@@ -4666,7 +4678,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Indicate, Flash, FocusOn, Circumscribe, ShowPassingFlash, ApplyWave, Wiggle, Blink
   * `animation.indication`
-  * absent
+  * present: built in A0 and A7c
   * A7c (effects)
   * R-11 FormulaFrameBox; R-16 AreaAndRectangles; built (A0): `indicate`, `flash`, `wiggle`; built
     (A7c): `focusOn`, `circumscribe`, `passingFlash`, `wave`, `blink` in `effects`
@@ -4682,14 +4694,14 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Broadcast
   * `animation.specialized`
-  * absent
+  * present: built in A7c
   * A7c (effects)
   * R-09 LinkedDots (variant); built (A7c): `broadcast` in `effects`
   * illustration
 *
   * ChangingDecimal, ChangeDecimalToValue, DecimalNumber and Variable displays
   * `animation.numbers`
-  * absent
+  * present: built in A7a
   * A7a, C2 (the number is typeset again at each shown value)
   * R-17 RectangleUnderHyperbola; built (A7a): `readout` and `number` in `slidingTangent`,
     `slope_shown`; `abs_sub_roundTo_le`
@@ -4698,7 +4710,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * TracedPath
   * `animation.changing`
-  * absent
+  * present: built in A7a
   * A7a
   * R-13 DotWithTrail; built (A7a): `trail`, `trailOf`; `dotWithTrail`, `cycloid`
   * exact, as in the PointWithTrace row
@@ -4712,7 +4724,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ValueTracker
   * `mobject.value_tracker`
-  * absent
+  * present: built in A0
   * A7a
   * R-08 OpeningAngle; built (A0): `tangent`, `tangent_value`
   * exact: the value at rational times (a rational function of time for exact rates)
@@ -4720,28 +4732,29 @@ tag := "range-table-6-6-2-animation-classes"
   * Updaters, `always_redraw`, `always_rotate`, `always_shift`
   * `animation.updaters.update` (UpdateFromFunc, UpdateFromAlphaFunc, MaintainPositionRelativeTo);
     `animation.updaters.mobject_update_utils`
-  * partial: a figure as a function of a parameter in `Explorer` and `Animation.frame`
+  * present: built in A0; before it, a figure as a function of a parameter in `Explorer` and
+    `Animation.frame`
   * A7a (dependent elements: a pure function of the tracked values)
   * R-09 LinkedDots; built (A0): `linkedDots`
   * exact: the dependent element is the stated function of the values at every rational time
 *
   * AnimationGroup
   * `animation.composition`
-  * partial: moves of one step run together; panels on one clock
+  * present: built in A0; before it, moves of one step run together; panels on one clock
   * A0 (clips in parallel)
   * R-07 SquareTour; built (A0): `together` in `exactClock`, `linkedDots`
   * exact: start and end time of every clip
 *
   * Succession
   * `animation.composition`
-  * partial: steps in order on a `Timeline`
+  * present: built in A0; before it, steps in order on a `Timeline`
   * A0 (clips in sequence; tiling proved)
   * R-07 SquareTour; built (A0): the play and `seq`, `Scene.steps_tile`
   * exact: clip times tile the scene
 *
   * LaggedStart and LaggedStartMap
   * `animation.composition`
-  * absent
+  * present: built in A0
   * A0 (lag starts)
   * R-21 Opening; built (A0): `lagged` in `row`, `twoThemes`; `row_starts`, `Clip.lagStarts_uniform`
   * exact: each start time
@@ -4756,7 +4769,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ChangeSpeed
   * `animation.speedmodifier`
-  * absent
+  * present: built in A0
   * A0 (a rate on a group of clips)
   * P-01 ExactClock (variant); built (A0): `Clip.speed`, `Clip.during`, `Clip.rate` (check "`during`
     stretches a group of clips")
@@ -4766,7 +4779,7 @@ tag := "range-table-6-6-2-animation-classes"
     `smoothererstep`, `running_start`, `lingering`, and the wrappers `squish_rate_func` and
     `not_quite_there`
   * `utils.rate_functions`
-  * partial: cubic Bézier `Easing` (floating between key times)
+  * present: built in A0; before it, cubic Bézier `Easing` (floating between key times)
   * A0 (`Scene.Rate`: polynomial and piecewise-polynomial rates, exact)
   * Charts page (rate chart); built (A0): `Rate.linear`, `smooth`, `smoother`, `smoothest`,
     `runningStart`, `lingering`, `squish`, `scaled` (check "the rates by name"); not built in A0:
@@ -4776,7 +4789,7 @@ tag := "range-table-6-6-2-animation-classes"
   * Rate functions that Manim builds on a sigmoid: `smooth`, `rush_into`, `rush_from`,
     `double_smooth`, `there_and_back`, `there_and_back_with_pause`
   * `utils.rate_functions`
-  * partial: cubic Bézier `Easing` (floating between key times)
+  * present: built in A0; before it, cubic Bézier `Easing` (floating between key times)
   * A0 (polynomial rates of the same shape, from the smoothstep family; the values are not Manim's:
     open question 6)
   * Charts page (rate chart); built (A0): `Rate.rushInto`, `rushFrom`, `doubleSmooth`,
@@ -4786,7 +4799,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Standard easing family by polynomials: quad, cubic, quart, quint, back, bounce
   * `utils.rate_functions` (the `ease_in_`, `ease_out_`, `ease_in_out_` functions)
-  * partial: `Easing` covers some by cubic Bézier
+  * present: built in A0; before it, `Easing` covers some by cubic Bézier
   * A0
   * Charts page (rate chart); built (A0): `Rate.powIn`, `powOut`, `backIn`, `backOut`, `bounceOut`
     (`bounceOut_knots`); not built in A0: the rate chart
@@ -4804,7 +4817,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * MovingCameraScene: camera frame moved, zoomed, saved and restored
   * `scene.moving_camera_scene`
-  * absent
+  * partial: built in A7b, in part
   * A7b (camera; strokes scale with the zoom)
   * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `fifths_follow`; not built in A7b: a
     clip that restores a saved frame by a name (`cameraTo` with its numbers does it)
@@ -4812,7 +4825,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * ZoomedScene
   * `scene.zoomed_scene`
-  * absent
+  * present: built in A7b
   * A7b
   * R-20 ZoomedInset; built (A7b): `inset`, `Clip.inView`; `zoomedInset`; `openingInset` (an inset
     that enters and leaves)
@@ -4827,7 +4840,7 @@ tag := "range-table-6-6-2-animation-classes"
 *
   * Sections and named parts of a scene
   * `scene.section`
-  * partial: captions for the steps of a motion
+  * partial: built in A0, in part; before it, captions for the steps of a motion
   * A0, A8 (named clips give the slide breaks)
   * P-05 FrameExactVideo; built (A0): `pause`, `Scene.slides` in `pythagoras` (`pythagoras_pauses`);
     not built in A0: the slides (A8)
@@ -4906,7 +4919,8 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
 *
   * MathTex and Tex
   * `mobject.text.tex_mobject`
-  * partial: text set by LeAnTeX, with named pieces (C2); their animation in A6
+  * present: built in A5 and A6; before it, text set by LeAnTeX, with named pieces (C2); their
+    animation in A6
   * C2, A6
   * R-21 Opening; built (A5, A6): the scenes "parts" and "a painted part travels" of
     `PILeanTest/Morphs.lean`
@@ -4936,7 +4950,7 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
 *
   * DecimalNumber, Integer, Variable
   * `mobject.text.numbers`
-  * absent
+  * present: built in A7a
   * A7a, C2
   * R-17 RectangleUnderHyperbola; built (A7a): `number`, `readout`; `slidingTangent`
   * exact: the shown value
@@ -5109,7 +5123,8 @@ tag := "range-table-6-6-4-outputs"
 *
   * Compressed video that plays everywhere (H.264 in MP4, or WebM)
   * Output settings (`--format mp4`, `--format webm`)
-  * partial: H.264 in MP4 (`FrameSeq.toMp4`, `Scene.toMp4`), which not every player opens; no WebM
+  * partial: built in A14, in part: H.264 in MP4 (`FrameSeq.toMp4`, `Scene.toMp4`), which not every
+    player opens; no WebM
   * A14: `Scene.toMp4`; a file that every player opens, and WebM, are not built
   * P-05 FrameExactVideo; built (A14): `Scene.toMp4`
   * tested only
@@ -6052,9 +6067,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 1: TikZ and PGF core
   * 205
-  * 46
-  * 71
-  * 88
+  * 135
+  * 21
+  * 49
   * 186
   * 19
 *
@@ -6076,25 +6091,25 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 4: tkz-euclide
   * 82
-  * 16
-  * 23
-  * 43
+  * 71
+  * 9
+  * 2
   * 80
   * 2
 *
   * Table 5: specialized mathematical pictures
   * 41
-  * 28
-  * 4
+  * 29
+  * 3
   * 9
   * 38
   * 3
 *
   * Table 6: Manim Community
   * 115
-  * 18
-  * 42
-  * 55
+  * 59
+  * 33
+  * 23
   * 97
   * 18
 *
@@ -6108,9 +6123,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * All capability tables
   * 602
-  * 216
-  * 146
-  * 240
+  * 402
+  * 72
+  * 128
   * 542
   * 60
 :::
@@ -6126,6 +6141,6 @@ tag := "range-questions"
 
 The file {sourceFile}`docs/TIKZ-RANGE.md` ends with the decisions of scope
 and with numbered questions that are open. Each question has a recommended answer. The questions
-are about the unit of angles in an exact picture, the name of the fifth standing, the size of
-the gallery list, rows that are not in the accepted lists, the rate functions of Manim, and the
-showpieces that use real numbers of Mathlib.
+are about the unit of angles in an exact picture, the size of the gallery list, rows that are not
+in the accepted lists, the rate functions of Manim, and the showpieces that use real numbers of
+Mathlib.

@@ -442,9 +442,9 @@ def squareSlides : Scene Rat where
   title := "A square moves"
   stage := [ box (-1, -1) (1, 1) |>.tint |>.named "square" ]
   play :=
-    [ pause "start" "The center is at the origin.",
+    [ pause "start" "The square starts at the origin.",
       slide "square" (3, 0),
-      pause "end" "The center is at $(3, 0)$." ]
+      pause "end" "The square moves to $(3, 0)$." ]
 ```
 
 ```
@@ -464,6 +464,16 @@ A square moves.
   gives its time.
 * *Stills*: print, and a page without scripts, show the picture of each pause point with its
   caption. They show the poster when the scene has no pause point.
+
+The page shows the caption of a step while the scene moves to the pause point of that step.
+
+{name}`PILean.Scene.web` has these limits:
+
+* It can give an error and no file if a shape turns and the speed of the turn changes very quickly.
+  The message contains the words "too fast to follow". `toGif`, `toApng` and `toMov` do not have this
+  limit. A jump of the angle, as of a clock hand that ticks, is not an error.
+* If a number or a text changes more than sixty times in a second, the file shows sixty pictures in
+  each second of that clip.
 
 An HTML page that is not a Verso document shows the same. {name}`PILeanVerso.scenePage` gives the
 text of a page, in one file. {name}`PILeanVerso.sceneFigure` and {name}`PILeanVerso.sceneHead` give

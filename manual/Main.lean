@@ -54,6 +54,17 @@ footer[id$="-source-revision"] code {
   }
 }
 
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
 @media (max-width: 70rem), print {
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
