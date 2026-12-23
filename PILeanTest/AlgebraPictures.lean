@@ -113,8 +113,8 @@ def affineTypes : Picture Rat where
       Dynkin.F.affine.draw .marks |>.shift (10, -17 / 2),
       Dynkin.G.affine.draw .marks |>.shift (5, -5) ]
 
-/-- The matrices are Cartan matrices that are found again from their bonds. The marks of the types of
-E₈ and F₄ are written out; by `Cartan.marks?_sound` they are orthogonal to all simple roots. -/
+/-- The matrices are Cartan matrices that are found again from their bonds. The marks of the types
+of E₈ and F₄ are written out; by `Cartan.marks?_sound` they are orthogonal to all simple roots. -/
 theorem affineTypes_spec :
     affineTypes = {
       title := "Affine Dynkin diagrams with their marks"
@@ -158,8 +158,8 @@ def otherDiagrams : Picture Rat where
       (Dynkin.A 4).draw (crossed := [1]) |>.shift (0, -4),
       (Dynkin.A 5).draw (filled := [0, 2, 4]) |>.shift (9 / 2, -4) ]
 
-/-- The matrix of the twisted type, the bond of the second matrix, which has no type here, and the type
-E₁₀, which has no null root. -/
+/-- The matrix of the twisted type, the bond of the second matrix, which has no type here, and the
+type E₁₀, which has no null root. -/
 theorem otherDiagrams_spec :
     otherDiagrams = {
       title := "Dynkin diagrams of other matrices"
@@ -199,8 +199,8 @@ def rootSystems : Picture (QSqrt 3) where
       node "" "$B_2$" |>.pos at(5, -3),
       node "" "$G_2$" |>.pos at(10, -3) ]
 
-/-- The vectors satisfy the axioms of a root system with the two simple roots as a base, and there are
-6, 8 and 12 of them. -/
+/-- The vectors satisfy the axioms of a root system with the two simple roots as a base, and there
+are 6, 8 and 12 of them. -/
 theorem rootSystems_spec :
     rootSystems = {
       title := "Root systems of rank 2"
@@ -270,8 +270,8 @@ def weightDiagrams : Picture (QSqrt 3) where
       Rank2.A2.weightDiagram 3 1 (walls := true) (chamber := true) |>.shift (5, 0),
       Rank2.G2.weightDiagram 1 1 (mult := .numbers) |>.shift (11, 0) ]
 
-/-- The multiplicities add up to the dimensions 8, 24 and 64 of Weyl's formula, and they are equal on
-the orbits of the Weyl group. -/
+/-- The multiplicities add up to the dimensions 8, 24 and 64 of Weyl's formula, and they are equal
+on the orbits of the Weyl group. -/
 theorem weightDiagrams_spec :
     weightDiagrams = {
       title := "Weight diagrams of the types A2 and G2"
@@ -304,8 +304,8 @@ def monoidLaws : Picture Rat where
     [ equation [(m ⊗ .id ["A"]) ≫ m, (.id ["A"] ⊗ m) ≫ m],
       equation [(u ⊗ .id ["A"]) ≫ m, .id ["A"], (.id ["A"] ⊗ u) ≫ m] |>.shift (15 / 2, 0) ]
 
-/-- What the strands of the two sides of associativity join. The two sides have different wirings: the
-equation is a law, and the picture does not prove it. -/
+/-- What the strands of the two sides of associativity join. The two sides have different wirings:
+the equation is a law, and the picture does not prove it. -/
 theorem monoidLaws_spec :
     monoidLaws = {
       title := "The laws of a monoid"
@@ -396,7 +396,8 @@ def galoisCorrespondence : Picture Rat where
         |>.shift (0, -6) ]
 
 /-- The ten sets are subgroups, the picture has a lattice with multiplicative indices, and the six
-normal subgroups are marked. That the names of the fields are those of the fixed fields is not checked. -/
+normal subgroups are marked. That the names of the fields are those of the fixed fields is not
+checked. -/
 theorem galoisCorrespondence_spec :
     galoisCorrespondence = {
       title := "The Galois correspondence of the polynomial X^4 - 2"
@@ -438,7 +439,8 @@ def subgroupLattices : Picture Rat where
       (cyclicGroup 12).subgroupLattice "C_{12}" |>.draw (name := "C") |>.shift (5, 0),
       (alternatingGroup 4).subgroupLattice "A_4" |>.draw (name := "A") |>.shift (0, -6) ]
 
-/-- The groups have 6, 6 and 10 subgroups, and the pictures have lattices with multiplicative indices. -/
+/-- The groups have 6, 6 and 10 subgroups, and the pictures have lattices with multiplicative
+indices. -/
 theorem subgroupLattices_spec :
     subgroupLattices = {
       title := "Three lattices of subgroups"
@@ -484,11 +486,12 @@ def circleBundle : Picture Rat where
     let E : SpectralSequence :=
       { classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)), ("e", (0, 1)),
           ("ex", (2, 1)), ("ex^2", (4, 1))]
-        differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩] }
+        differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+        converged := true }
     E.row
 
-/-- The differentials are well defined and have the bidegree `(2, -1)`, and only the classes at `(0, 0)` and
-`(4, 1)` are left: the cohomology of the 5-sphere. -/
+/-- The differentials are well defined and have the bidegree `(2, -1)`, and only the classes at `(0,
+0)` and `(4, 1)` are left: the cohomology of the 5-sphere. -/
 theorem circleBundle_spec :
     circleBundle = {
       title := "The spectral sequence of a circle bundle"
@@ -500,12 +503,14 @@ theorem circleBundle_spec :
         let E : SpectralSequence :=
           { classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)), ("e", (0, 1)),
               ("ex", (2, 1)), ("ex^2", (4, 1))]
-            differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩] }
+            differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+            converged := true }
         E.row } ∧
       (let E : SpectralSequence :=
         { classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)), ("e", (0, 1)),
             ("ex", (2, 1)), ("ex^2", (4, 1))]
-          differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩] };
+          differentials := [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+          converged := true };
         E.problems = [] ∧ (E.page 2).Graded ∧
           (E.page 3).classes.map (·.place) = [(0, 0), (4, 1)]) ∧
       figure_pins% circleBundle := by
@@ -513,13 +518,18 @@ theorem circleBundle_spec :
 
 figure_links circleBundle circleBundle_spec
 
-/-- Two pages of the path fibration over an Eilenberg–Mac Lane space. -/
+/-- Two pages of the path fibration over an Eilenberg–Mac Lane space. The classes are those of the
+total degrees up to 7, and `y`, the end of the longer differential. The
+differentials to and from a class of a degree up to 7 that are not zero are in the list, so such a
+class is right on each page. The classes of
+higher degree, such as `x^3u`, are left out, and the picture says so. -/
 @[figure]
 def pathFibration : Picture Rat where
-  title := "The path fibration over K(Z, 3)"
+  title := "The path fibration over K(Z, 3) in the total degrees up to 7"
   description := "The third page of a spectral sequence with four differentials, and the \
-    fifth page, where a group of order 3 is left with one longer \
-    differential."
+    fifth page, where a group of order 3 is left with one longer differential. \
+    The pages show the classes of the total degrees up to 7, and of the degree 8 \
+    only the class y; other places of higher degree are empty here and not zero."
   unit := some 34
   elems :=
     let E : SpectralSequence :=
@@ -529,16 +539,20 @@ def pathFibration : Picture Rat where
         orders := [("u^2", 2), ("y", 3)]
         differentials := [⟨3, "x", "u", 1⟩, ⟨3, "x^2", "xu", 2⟩, ⟨3, "x^3", "x^2u", 3⟩,
           ⟨3, "xu", "u^2", 1⟩, ⟨5, "x^2u", "y", 1⟩] }
-    [E.draw 3 .generators, E.draw 5 |>.shift (12, 0)]
+    [E.draw 3 .generators, E.draw 5 |>.shift (12, 0),
+      node "" "Shown: all classes with $p + q \\le 7$, and $y$ of degree 8."
+        |>.pos at(21 / 2, -5 / 4)]
 
-/-- The differentials are well defined, with `d ∘ d = 0`. On the fifth page two groups of order 3 are left
-beside the class 1, and on the sixth page nothing else is. -/
+/-- The differentials are well defined, with `d ∘ d = 0`. Of the classes of the list, two groups of
+order 3 are left on the fifth page beside the class 1, and on the sixth page only the class 1 is.
+All classes of the list but `y` have a total degree up to 7. -/
 theorem pathFibration_spec :
     pathFibration = {
-      title := "The path fibration over K(Z, 3)"
+      title := "The path fibration over K(Z, 3) in the total degrees up to 7"
       description := "The third page of a spectral sequence with four differentials, and the \
-        fifth page, where a group of order 3 is left with one longer \
-        differential."
+        fifth page, where a group of order 3 is left with one longer differential. \
+        The pages show the classes of the total degrees up to 7, and of the degree 8 \
+        only the class y; other places of higher degree are empty here and not zero."
       unit := some 34
       elems :=
         let E : SpectralSequence :=
@@ -548,7 +562,9 @@ theorem pathFibration_spec :
             orders := [("u^2", 2), ("y", 3)]
             differentials := [⟨3, "x", "u", 1⟩, ⟨3, "x^2", "xu", 2⟩, ⟨3, "x^3", "x^2u", 3⟩,
               ⟨3, "xu", "u^2", 1⟩, ⟨5, "x^2u", "y", 1⟩] }
-        [E.draw 3 .generators, E.draw 5 |>.shift (12, 0)] } ∧
+        [E.draw 3 .generators, E.draw 5 |>.shift (12, 0),
+          node "" "Shown: all classes with $p + q \\le 7$, and $y$ of degree 8."
+            |>.pos at(21 / 2, -5 / 4)] } ∧
       (let E : SpectralSequence :=
         { first := 3
           classes := [("1", (0, 0)), ("x", (0, 2)), ("x^2", (0, 4)), ("x^3", (0, 6)),
@@ -558,7 +574,8 @@ theorem pathFibration_spec :
             ⟨3, "xu", "u^2", 1⟩, ⟨5, "x^2u", "y", 1⟩] };
         E.problems = [] ∧
           (E.page 5).classes.map (·.group) = ["\\mathbb{Z}", "\\mathbb{Z}/3", "\\mathbb{Z}/3"] ∧
-          (E.page 6).classes.map (·.place) = [(0, 0)]) ∧
+          (E.page 6).classes.map (·.place) = [(0, 0)] ∧
+          (E.classes.filter fun c => 7 < c.2.1 + c.2.2).map (·.1) = ["y"]) ∧
       figure_pins% pathFibration := by
   refine ⟨rfl, ?_, by figure_pins⟩ <;> decide +kernel
 
@@ -568,10 +585,10 @@ figure_links pathFibration pathFibration_spec
 @[figure]
 def gradings : Picture Rat where
   title := "Spectral sequences in two other gradings"
-  description := "On the left the start of a page for the prime 2 in the grading of Adams: \
-    dots with lines for the products with h0 and h1. On the right two pages \
-    of a homological spectral sequence, with a dashed line for an extension \
-    on the last one."
+  description := "On the left the start of a page for the prime 2 in the grading of Adams, \
+    for the stems 0 to 3 and the filtrations 0 to 3: dots with lines for the \
+    products with h0 and h1. On the right two pages of a homological \
+    spectral sequence, with a dashed line for an extension on the last one."
   unit := some 34
   elems :=
     let E : SpectralSequence :=
@@ -589,18 +606,19 @@ def gradings : Picture Rat where
       { grading := .homological
         classes := [("a", (0, 0)), ("b", (2, 0)), ("c", (0, 1)), ("g", (1, 0))]
         differentials := [⟨2, "b", "c", 2⟩]
-        lines := [⟨"c", "g", none⟩] }
+        lines := [⟨"c", "g", none⟩]
+        converged := true }
     E.draw 2 .dots true (name := "adams") :: F.row.map (·.shift (7, 1))
 
-/-- The lines have the degrees that they claim, and the differential, which is the multiplication by 2,
-leaves a group of order 2. -/
+/-- The lines have the degrees that they claim, and the differential, which is the multiplication by
+2, leaves a group of order 2. -/
 theorem gradings_spec :
     gradings = {
       title := "Spectral sequences in two other gradings"
-      description := "On the left the start of a page for the prime 2 in the grading of Adams: \
-        dots with lines for the products with h0 and h1. On the right two pages \
-        of a homological spectral sequence, with a dashed line for an extension \
-        on the last one."
+      description := "On the left the start of a page for the prime 2 in the grading of Adams, \
+        for the stems 0 to 3 and the filtrations 0 to 3: dots with lines for the \
+        products with h0 and h1. On the right two pages of a homological \
+        spectral sequence, with a dashed line for an extension on the last one."
       unit := some 34
       elems :=
         let E : SpectralSequence :=
@@ -618,7 +636,8 @@ theorem gradings_spec :
           { grading := .homological
             classes := [("a", (0, 0)), ("b", (2, 0)), ("c", (0, 1)), ("g", (1, 0))]
             differentials := [⟨2, "b", "c", 2⟩]
-            lines := [⟨"c", "g", none⟩] }
+            lines := [⟨"c", "g", none⟩]
+            converged := true }
         E.draw 2 .dots true (name := "adams") :: F.row.map (·.shift (7, 1)) } ∧
       (let E : SpectralSequence :=
         { grading := .adams
@@ -636,7 +655,8 @@ theorem gradings_spec :
         { grading := .homological
           classes := [("a", (0, 0)), ("b", (2, 0)), ("c", (0, 1)), ("g", (1, 0))]
           differentials := [⟨2, "b", "c", 2⟩]
-          lines := [⟨"c", "g", none⟩] };
+          lines := [⟨"c", "g", none⟩]
+          converged := true };
         F.problems = [] ∧
           (F.page 3).classes.map (·.group) = ["\\mathbb{Z}", "\\mathbb{Z}/2", "\\mathbb{Z}"]) ∧
       figure_pins% gradings := by

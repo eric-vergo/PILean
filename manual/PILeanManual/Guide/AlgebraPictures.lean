@@ -91,6 +91,23 @@ example : Dynkin.G.cartan.type? = some (Dynkin.G, [0, 1]) := by
 circles, and `crossed` puts a cross in them. The labels are the numbers of the roots, their names,
 the marks of the null root, or your own formulas ({name}`PILean.Algebra.DynkinLabels`).
 
+Data that is not a diagram is a problem of the picture, and the picture is not drawn. This is so for
+a matrix that is not a Cartan matrix ({name}`PILean.Algebra.Cartan.problems` lists what is wrong)
+and for a name that is not the name of a type ({name}`PILean.Algebra.DynkinType.valid`), such as the
+affine type of `E₉`:
+
+```lean
+example : (Dynkin.E 9).valid ∧ ¬ (Dynkin.E 9).affine.valid := by
+  decide +kernel
+
+example : (⟨[[2, -1], [0, 2]]⟩ : Cartan).problems =
+    ["the entry (2, 1) is 0, and the entry (1, 2) is not"] := by
+  decide +kernel
+```
+
+A name of low rank has the diagram of its matrix. Thus `D₂` has two circles without a line, and `B₁`
+is one circle.
+
 * Exact: the lines and the arrows. The diagram draws the bonds
   ({name}`PILean.Algebra.Cartan.bonds`), and the matrix is read back from them
   ({name}`PILean.Algebra.Cartan.ofBonds_bonds`). An arrow points to the shorter root.
@@ -143,7 +160,9 @@ figure_links roots roots_spec
 * Exact: each root, each fundamental weight and the edges of the dominant chamber.
 * Proved: the six systems satisfy the axioms of a root system, with the two simple roots as a base
   ({name}`PILean.Algebra.Rank2.IsRootSystem`).
-* Illustration: the size of the chamber on the page, and the places of the labels.
+* Illustration: the size of the chamber on the page, and the places of the labels. A label goes to a
+  place where it is off the arrows and off the other labels. The line of a reflection has a gap
+  where a label stands on it.
 
 # Weight Diagrams
 %%%
@@ -152,7 +171,9 @@ tag := "algebra-weights"
 
 {name}`PILean.Algebra.Rank2.weightDiagram` draws the weights of the irreducible representation with
 the highest weight `x ω₁ + y ω₂`. A weight has a circle round its dot for each multiplicity more
-than 1. With `(mult := .numbers)` it has a number.
+than 1. When the circles of two weights would meet, the weights have numbers. The parameter `mult`
+chooses one of the two for each size ({name}`PILean.Algebra.WeightMarks`). The label `name` of the
+highest weight is outside the hull.
 
 ```lean
 /-- Two weight diagrams of A₂. -/
@@ -274,6 +295,14 @@ tag := "algebra-lattices"
 their lattice. The numbers at the lines are the indices. The normal subgroups are blue, and
 conjugate subgroups have one dashed frame. Name the subgroups yourself with the parameter `names`.
 
+A line goes round a name that is in its way. An index is drawn when it has a place beside its line
+where it is off the names and the other lines, and else it is left out:
+{name}`PILean.Algebra.IndexLattice.omittedDegrees` lists the lines without their index. In the
+lattice of the 30 subgroups of S₄ there are 19 of them, of 66. For a group with many subgroups, draw the
+classes of conjugate subgroups
+({name}`PILean.Diagram.FinMagma.subgroupClassLattice`), or draw the lattice without indices, with
+`(degrees := false)`.
+
 You write a lattice of fields with its towers. `("L", 2, "K")` is a cover: `L` has the degree 2
 over `K`.
 
@@ -334,7 +363,6 @@ figure_links lattices lattices_spec
 
 {name}`PILean.Algebra.IndexLattice.dual` turns a lattice upside down and gives new names to its
 members. Thus the fields of a Galois extension come from the subgroups of its group.
-{name}`PILean.Diagram.FinMagma.subgroupClassLattice` draws the classes of conjugate subgroups.
 
 * Decidable: that each set is a subgroup, that the lines are the covers of a lattice, and that the
   degrees multiply along the towers ({name}`PILean.Algebra.IndexLattice.problems`). Then two towers
@@ -358,6 +386,7 @@ def circleBundle : SpectralSequence where
     ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
   differentials :=
     [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+  converged := true
 
 /-- The pages for the bundle of the 5-sphere over the
 complex projective plane. -/
@@ -378,7 +407,8 @@ theorem pages_spec :
       classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)),
         ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
       differentials :=
-        [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩] } ∧
+        [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
+      converged := true } ∧
     circleBundle.problems = [] ∧
     (circleBundle.page 2).Graded ∧
     (circleBundle.page 3).classes.map (·.place) =
@@ -394,6 +424,12 @@ figure_links pages pages_spec
 {name}`PILean.Algebra.SpectralSequence.draw` draws one page, and
 {name}`PILean.Algebra.SpectralSequence.row` draws all pages with a change. The entries are the
 groups, the generators or dots ({name}`PILean.Algebra.PageEntries`).
+
+The last page with a change has the title `E_r`. Set the field `converged` to `true` to say that no
+differential follows, also none that the list does not have. Then the title is `E_r = E_∞`. PILean
+does not check this statement: it knows only the differentials of the list. In the same way, an
+empty place shows that the list has no class there. When your list is a part of a page, say so in
+the picture.
 
 The field `grading` sets the convention ({name}`PILean.Algebra.Grading`):
 
@@ -418,18 +454,22 @@ between two places of one total degree.
 ```
 
 It also finds a differential from a class that is gone, a composite of two differentials that is not
-zero, a map that does not respect the orders, and a line of a wrong degree.
+zero, a map that does not respect the orders, a line of a wrong degree, and an extension of a class
+that is not there on the last page.
 
 * Decidable: the bidegrees, and `d ∘ d = 0`.
 * Computed: the next page. Its kernels and images are those of the multiplication by a number
   ({name}`PILean.Algebra.kernelGen_spec`,
   {name}`PILean.Algebra.image_spec`). A page without a differential is equal to the
   next one ({name}`PILean.Algebra.SpectralSequence.page_stable`).
-* Not claimed: that the data is the spectral sequence of a given space or complex.
+* Not claimed: that the data is the spectral sequence of a given space or complex, that the list of
+  classes is complete, and that the last page is `E_∞`. These are statements of the author.
 
 A differential maps one generator to a multiple of one generator. To draw a page with other maps,
-write the page with {name}`PILean.Algebra.SpectralPage.of`. This function gives a page only when
-each arrow has the correct bidegree. PILean does not compute the page after it.
+write the page with {name}`PILean.Algebra.SpectralPage.of`. The page has the arrows between two
+groups of the list that have the correct bidegree. Each other arrow is in the field
+{name}`PILean.Algebra.SpectralPage.problems`, and then the picture has a problem and is not drawn.
+PILean does not compute the page after it.
 
 ## Stepping Through the Pages
 %%%

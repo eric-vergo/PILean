@@ -41,7 +41,25 @@ data, and the check that names the defect must find it.
   and for its differentials, and no problem".
 * `SpectralPage.arrowMarks` without the first arrow: "a page has an arrow for each differential, and
   one name".
--/
+* `finiteLinks` that joins the two roots of D₂, or the links of the affine B₂ in a row: "the types
+  of low rank".
+* `Cartan.draw` or `DynkinType.draw` without the refusal: "a matrix that is not a Cartan matrix and
+  a name without a type are problems of the picture".
+* `rootLabels` that takes the first place of each label: "no two labels of a root system overlap,
+  and none is on an arrow".
+* `Rank2.weightMarks` that is always `.rings`: "circles that would meet are numbers".
+* `Rank2.nameBox` at a fixed distance from the dot: "the label of the highest weight is outside the
+  hull".
+* `IndexLattice.routes` with straight lines only: "no line of a lattice goes through a name".
+* `IndexLattice.degreePlaces` that takes the first place: "no index is on a line, a frame, a name or
+  another index".
+* `multipleTex` without parentheses: "the generator of a kernel has parentheses where it needs
+  them".
+* `SpectralPage.windowOf` with one distance for all names: "the names of the classes at one place do
+  not overlap".
+* A title with `E_∞` on each last page: "only a sequence that converged has the title E_∞".
+* `SpectralPage.of` that drops an arrow without a word: "an arrow that a page cannot have is a
+  problem of the picture". -/
 
 namespace PILeanTest.AlgebraKinds
 
@@ -72,6 +90,15 @@ def knownMarks : List (DynkinType × List Nat) :=
     (Dynkin.E 6, [1, 1, 2, 2, 3, 2, 1]), (Dynkin.E 7, [1, 2, 2, 3, 4, 3, 2, 1]),
     (Dynkin.E 8, [1, 2, 3, 4, 6, 5, 4, 3, 2]), (Dynkin.F, [1, 2, 3, 4, 2]), (Dynkin.G, [1, 2, 3])]
 
+/-- True if one of the texts has the part `part`. -/
+def says (part : String) (xs : List String) : Bool := xs.any fun x => (x.splitOn part).length > 1
+
+/-- True if the picture of the element `e` has a problem with the part `part`, and cannot be
+written. -/
+def refuses (part : String) (e : Elem Rat) : Bool :=
+  let p : Picture Rat := { elems := [e] }
+  says part (p.problems.map (·.text)) && !(p.drawing {}).errors.isEmpty
+
 /-- The matrix `M` with the vertices in the opposite order. -/
 def backwards (M : Cartan) : Cartan :=
   .ofFn M.size fun i j => M.entry (M.size - 1 - i) (M.size - 1 - j)
@@ -99,6 +126,20 @@ def dynkinChecks : Array (String × Bool) :=
             decide ((backwards t.cartan).Matches t'.cartan σ))),
     ("the transpose exchanges B₄ and C₄",
       (Dynkin.B 4).cartan.transpose.type?.map (·.1) == some (Dynkin.C 4)),
+    ("the types of low rank",
+      (Dynkin.D 2).cartan.rows == [[2, 0], [0, 2]] && (Dynkin.D 2).cartan.bonds.isEmpty &&
+        (Dynkin.D 3).cartan.type?.map (·.1) == some (Dynkin.A 3) &&
+        (Dynkin.B 2).affine.cartan.rows == [[2, 0, -2], [0, 2, -2], [-1, -1, 2]] &&
+        (Dynkin.B 2).affine.cartan.marks? == some [1, 1, 2] &&
+        (Dynkin.C 2).affine.cartan.marks? == some [1, 2, 1] &&
+        decide (Dynkin.B 2).affine.cartan.IsCartan),
+    ("a matrix that is not a Cartan matrix and a name without a type are problems of the picture",
+      (⟨[[2, -1], [0, 2]]⟩ : Cartan).problems ==
+          ["the entry (2, 1) is 0, and the entry (1, 2) is not"] &&
+        Dynkin.F.cartan.problems.isEmpty &&
+        refuses "not a Cartan matrix" (Cartan.draw ⟨[[2, -1], [0, 2]]⟩) &&
+        [(Dynkin.E 9).affine, Dynkin.D 1, Dynkin.B 0, Dynkin.E 2, (Dynkin.E 5).affine].all
+          fun t => !t.valid && refuses "not the name of a type" t.draw),
     ("a sum of two types has two components",
       (⟨[[2, -1, 0], [-1, 2, 0], [0, 0, 2]]⟩ : Cartan).components == [[0, 1], [2]])]
 
@@ -127,6 +168,27 @@ def weightCheck {K : Type} [Scalar K] (R : Rank2 K) (ws : List ((Nat × Nat) × 
   ws.all fun ((x, y), d, m) => R.dimension x y == d &&
     Rank2.multiplicity (R.weights x y) (0, 0) == m
 
+/-- True if no two labels of the drawing of `R` overlap, and no label is on an arrow or on the dot
+of a fundamental weight, for each choice of the labels. -/
+def labelCheck {K : Type} [Scalar K] [DecidableEq K] (R : Rank2 K) : Bool :=
+  [Rank2.RootLabels.simple, .positive, .all].all fun which => [true, false].all fun weights =>
+    [("\\alpha_1", "\\alpha_2"), ("\\alpha", "\\beta")].all fun names =>
+      let ls := R.rootLabels which weights names (R.walls R.reach)
+      let (ω₁, ω₂) := R.fundamental
+      ls.length == (R.labelled which).length + (if weights then 2 else 0) &&
+        (ls.zipIdx.all fun (a, i) => (ls.drop (i + 1)).all fun b => !a.box.meets b.box) &&
+        (ls.all fun l => !(R.roots.any fun r => l.box.onSegment Vec.origin r) &&
+          !(weights && [ω₁, ω₂].any fun w => l.box.onSegment w w (1 / 20)))
+
+/-- True if the label of the highest weight `x ω₁ + y ω₂` is off the hull: the sides of the hull and
+the dots of the weights. -/
+def nameCheck {K : Type} [Scalar K] [DecidableEq K] (R : Rank2 K) (x y : Nat) : Bool :=
+  let box := R.nameBox x y "3\\omega_1 + 3\\omega_2"
+  let corners := (R.orbit (x, y)).map fun w => R.ofWeight ((w.1 : Rat), (w.2 : Rat))
+  let dots := (R.weights x y).map fun (w, _) => R.ofWeight ((w.1 : Rat), (w.2 : Rat))
+  (corners.zip (corners.drop 1 ++ corners.take 1)).all (fun (p, q) => !box.onSegment p q) &&
+    dots.all fun p => !box.onSegment p p (1 / 20)
+
 /-- The checks of root systems and weights. -/
 def rootChecks : Array (String × Bool) :=
   let B2 : Rank2 Rat := Rank2.B2
@@ -147,7 +209,18 @@ def rootChecks : Array (String × Bool) :=
       weightCheck Rank2.G2 knownWeights.2.2),
     ("the simple roots are combinations of the fundamental weights with the entries of the matrix",
       Rank2.G2.ofWeight (2, Rank2.G2.a₁₂) == Rank2.G2.α₁ &&
-        Rank2.G2.ofWeight (Rank2.G2.a₂₁, 2) == Rank2.G2.α₂)]
+        Rank2.G2.ofWeight (Rank2.G2.a₂₁, 2) == Rank2.G2.α₂),
+    ("no two labels of a root system overlap, and none is on an arrow",
+      labelCheck Rank2.A2 && labelCheck Rank2.G2 &&
+        [Rank2.A1A1, Rank2.B2, Rank2.C2, Rank2.BC2].all fun (R : Rank2 Rat) => labelCheck R),
+    ("circles that would meet are numbers",
+      Rank2.A2.weightMarks (Rank2.A2.weights 3 3) == .rings &&
+        Rank2.G2.weightMarks (Rank2.G2.weights 1 1) == .rings &&
+        Rank2.G2.weightMarks (Rank2.G2.weights 3 1) == .numbers &&
+        Rank2.A2.weightDiagram 9 9 == Rank2.A2.weightDiagram 9 9 (mult := .numbers)),
+    ("the label of the highest weight is outside the hull",
+      [(0, 0), (1, 0), (0, 1), (1, 1), (3, 3), (4, 0), (0, 3)].all fun (x, y) =>
+        nameCheck Rank2.A2 x y && nameCheck Rank2.G2 x y && nameCheck B2 x y)]
 
 /-! ### String diagrams -/
 
@@ -180,6 +253,24 @@ def stringChecks : Array (String × Bool) :=
 
 /-! ### Lattices -/
 
+/-- True if no line of the drawing of `L` goes through a name of a third member. -/
+def routesClear (L : IndexLattice) : Bool :=
+  let ps := L.allPlaces none (3 / 2)
+  let boxes := L.nameBoxes ps
+  (L.covers.zip (L.routes ps)).all fun ((a, b, _), r) => (r.zip (r.drop 1)).all fun (p, q) =>
+    boxes.all fun (v, box) => v == a || v == b || !box.onSegment p q
+
+/-- True if no index of the drawing of `L` is on a line, on the border of a frame, on a name or on
+another index. -/
+def degreesClear (L : IndexLattice) : Bool :=
+  let ps := L.allPlaces none (3 / 2)
+  let rs := L.routes ps
+  let lines := (rs.flatMap fun r => r.zip (r.drop 1)) ++ L.frameSides ps
+  let boxes := (L.degreePlaces ps rs).filterMap id
+  (boxes.all fun c => !(lines.any fun (p, q) => c.onSegment p q) &&
+      !((L.nameBoxes ps).any fun (_, b) => b.meets c)) &&
+    boxes.zipIdx.all fun (c, i) => !((boxes.drop (i + 1)).any (·.meets c))
+
 /-- The checks of lattices of subgroups. -/
 def latticeChecks : Array (String × Bool) :=
   let known : List (FinMagma × Nat × Nat × Nat) :=
@@ -201,7 +292,19 @@ def latticeChecks : Array (String × Bool) :=
       (List.range L.size).all fun a => (List.range L.size).all fun b => L.dual.le a b == L.le b a),
     ("no two names of a row overlap", known.all fun (G, _, _, _) =>
       let ps := (G.subgroupLattice).places none (3 / 2)
-      ps.Nodup && ps.length == G.subgroups.length)]
+      ps.Nodup && ps.length == G.subgroups.length &&
+        let boxes := ((G.subgroupLattice).nameBoxes ps).map (·.2)
+        boxes.zipIdx.all fun (b, i) => !((boxes.drop (i + 1)).any (·.meets b))),
+    ("no line of a lattice goes through a name", known.all fun (G, _, _, _) =>
+      routesClear G.subgroupLattice),
+    ("no index is on a line, a frame, a name or another index", known.all fun (G, _, _, _) =>
+      degreesClear G.subgroupLattice),
+    ("the indices without a place are known, and the lattice of the classes has all of them",
+      let S4 := symmetricGroup 4
+      S4.subgroupLattice.omittedDegrees.length == 19 &&
+        S4.subgroupClassLattice.omittedDegrees.isEmpty &&
+        [cyclicGroup 12, dihedralGroup 4, quaternionGroup, alternatingGroup 4].all fun G =>
+          G.subgroupLattice.omittedDegrees.isEmpty)]
 
 /-! ### Spectral sequences -/
 
@@ -218,6 +321,22 @@ def torsion : SpectralSequence where
   classes := [("a", (2, 0)), ("b", (0, 1))]
   orders := [("b", 4)]
   differentials := [⟨2, "a", "b", 6⟩]
+
+/-- Classes of order 2 with long names at one place, and one class at the place on its right. -/
+def crowd (n : Nat) : SpectralSequence where
+  classes := ((List.range n).map fun i => (s!"h_{i}^2h_{i + 3}", ((0, 0) : Int × Int))) ++
+    [("c_0", (1, 0))]
+
+/-- True if the names beside the dots of the first page of `E` overlap neither each other nor a
+dot. -/
+def namesClear (E : SpectralSequence) : Bool :=
+  let P := E.page 2
+  let w := SpectralPage.windowOf [P] .dots true
+  let boxes := P.nameBoxes w
+  let dots := (List.range P.classes.length).map (P.dotAt w)
+  boxes.length == P.classes.length &&
+    (boxes.zipIdx.all fun (b, i) => !((boxes.drop (i + 1)).any (·.meets b))) &&
+    boxes.all fun b => !(dots.any fun d => b.onSegment d d (1 / 20))
 
 /-- The checks of spectral sequences. -/
 def spectralChecks : Array (String × Bool) :=
@@ -247,12 +366,22 @@ def spectralChecks : Array (String × Bool) :=
       g.frame.box.2.1 < f.frame.box.2.1),
     ("the scene ends with the entries of the last page only",
       let f : Scene Rat := AlgebraPictures.pathFilm
-      f.problems.isEmpty && f.pauses.map (·.1) == ["E3", "d3", "E5", "d5", "E6"])]
+      f.problems.isEmpty && f.pauses.map (·.1) == ["E3", "d3", "E5", "d5", "E6"]),
+    ("only a sequence that converged has the title E_∞",
+      let title := fun (E : SpectralSequence) (r : Nat) => (E.page r).titleTex
+      let done := { hopf with converged := true }
+      title hopf 3 == "E_{3}^{p,q}" && title done 3 == "E_{3}^{p,q} = E_{\\infty}^{p,q}" &&
+        title done 2 == "E_{2}^{p,q}" &&
+        title { done with grading := .adams, differentials := [] } 2 ==
+          "E_{2}^{s,t} = E_{\\infty}^{s,t}"),
+    ("the generator of a kernel has parentheses where it needs them",
+      [(2, "x+y"), (1, "x+y"), (2, "x"), (3, "2x"), (2, "-x"), (2, "x^{a+b}"), (2, "(x+y)z")].map
+          (fun (k, x) => multipleTex k x) ==
+        ["2(x+y)", "x+y", "2x", "3(2x)", "2(-x)", "2x^{a+b}", "2(x+y)z"]),
+    ("the names of the classes at one place do not overlap",
+      [1, 2, 3, 4].all fun n => namesClear (crowd n))]
 
 /-! ### Planted defects -/
-
-/-- True if one of the texts has the part `part`. -/
-def says (part : String) (xs : List String) : Bool := xs.any fun x => (x.splitOn part).length > 1
 
 /-- True if one of the problems of the spectral sequence has the part `part`. -/
 def wrong (part : String) (E : SpectralSequence) : Bool := says part E.problems
@@ -298,7 +427,20 @@ def defectChecks : Array (String × Bool) :=
     ("an extension between two total degrees is found",
       wrong "wrong degree" { hopf with lines := [⟨"1", "x", none⟩] }),
     ("a line of a wrong degree is found",
-      wrong "wrong degree" { hopf with lines := [⟨"1", "x", some (1, 0)⟩] })]
+      wrong "wrong degree" { hopf with lines := [⟨"1", "x", some (1, 0)⟩] }),
+    ("an extension of a class that is gone is found",
+      wrong "a is not there on the last page"
+          { classes := [("a", (0, 1)), ("b", (2, 0)), ("c", (1, 0))]
+            differentials := [⟨2, "a", "b", 1⟩]
+            lines := [⟨"a", "c", none⟩] }),
+    ("an arrow that a page cannot have is a problem of the picture",
+      let P := fun (ds : List (Int × Int)) =>
+        SpectralPage.of 2 [((0, 1), "A"), ((2, 0), "B"), ((3, 0), "C")] ds
+      (P [(0, 1)]).problems.isEmpty && (P [(0, 1)]).arrows == [(0, 1)] &&
+        (P [(3, 0)]).problems ==
+          ["the differential from (3, 0): there is no group at (5, -1)"] &&
+        refuses "there is no group at (5, -1)" (P [(3, 0)]).draw &&
+        refuses "there is no group at (0, 0)" (P [(0, 0)]).draw)]
 
 /-! ### The drawings -/
 
