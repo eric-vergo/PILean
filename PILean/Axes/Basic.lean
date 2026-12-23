@@ -50,12 +50,23 @@ A mistake is a problem of the picture, on the element that has it:
   (`outsideText`), unless the axes have `overflow := true`. `Axes.cut` gives the parts of a
   polyline inside the box. A circle and an ellipse are measured exactly, a Bézier curve by its
   control points, which can lie outside while the curve does not, and an arc and a bend by their
-  ends only. A text may stand outside. A clip is not counted.
+  ends only. The end of an arc given by its sweep is tested when the field holds it. A text may
+  stand outside. A clip is not counted.
 * An entry of the legend that names no element of the plot (`legendProblem`).
+* An element of `right` in axes without a second vertical axis (`rightText`).
+
+A check in compiled code finds more: `Picture.visibility` lists the marks that are not seen, and a
+figure with a linked theorem is written only when there are none. These plots do not pass:
+
+* A line that crosses an axis at a tick covers the stroke of the tick. Leave out this tick, or put
+  the axis at another place.
+* Bars that cover more than half of the grid lines behind them. Make them narrower than the
+  default, or draw no grid.
 
 ## Main definitions
 
 * `Tick`, `AxisPlace`, `Axis`, `Axis.every`, `Axis.pi`, `Axis.decades`, `Axis.names`.
+* `ratText`, `decimalText`, `piText`: the text of a number at a tick.
 * `Axes`, `Axes.map`, `Axes.map2`, `Axes.plot`.
 * `numberLine`: one axis, for elements beside it.
 
@@ -126,6 +137,17 @@ def piText (q : Rat) : String :=
   else if q.den = 1 then s!"${sign}{top}$"
   else s!"${sign}\\frac\{{top}}\{{q.den}}$"
 
+/-- The rational number `q` as LaTeX in decimal notation with `digits` digits after the point,
+rounded to the nearest such number: `0.5` for `1 / 2` and one digit. The text of a tick is exact
+when `digits` is enough for the step of the axis:
+`Axis.every 0 1 (1 / 10) (text := decimalText 1)`. -/
+def decimalText (digits : Nat) (q : Rat) : String :=
+  let n := ((if q < 0 then -q else q) * (10 ^ digits : Nat) + 1 / 2).floor.toNat
+  let sign := if q < 0 ∧ n ≠ 0 then "-" else ""
+  let part := toString (n % 10 ^ digits)
+  let zeros := String.ofList (List.replicate (digits - part.length) '0')
+  if digits = 0 then s!"${sign}{n}$" else s!"${sign}{n / 10 ^ digits}.{zeros}{part}$"
+
 /-- The multiples of `step` from `lo` to `hi`, in order; none when `step` is not positive. -/
 def multiples (lo hi step : Rat) : List Rat :=
   if step ≤ 0 then []
@@ -137,7 +159,7 @@ namespace Axis
 variable {K : Type} [Scalar K]
 
 /-- The axis from `lo` to `hi` with a tick at each multiple of `step`, with the text that `text`
-gives of it. -/
+gives of it: a fraction by `ratText`, or a decimal by `decimalText`. -/
 def every (lo hi : Rat) (step : Rat := 1) (text : Rat → String := ratText) : Axis K where
   lo := Scalar.ofRat lo
   hi := Scalar.ofRat hi
@@ -202,21 +224,21 @@ structure Axes (K : Type) where
   overflow : Bool := false
   deriving DecidableEq, Repr
 
-/-- The modifier in the problem `misused` of an element with a point outside the axes. -/
-def Axes.outsideText : String := "a place outside the axes"
+/-- The text in the problem `misused` of an element with a point outside the axes. -/
+def Axes.outsideText : String := Leaf.fault "it has a point outside the axes"
 
-/-- The modifier in the problem `misused` of a tick outside its axis. -/
-def Axes.outsideTick : String := "a tick outside its axis"
+/-- The text in the problem `misused` of a tick outside its axis. -/
+def Axes.outsideTick : String := Leaf.fault "the tick is outside its axis"
 
-/-- The modifier in the problem `misused` of an entry of a legend whose name no element of the plot
+/-- The text in the problem `misused` of an entry of a legend whose name `n` no element of the plot
 has. -/
-def Axes.legendProblem : String := "a legend entry for a name that no element of the plot has"
+def Axes.legendProblem (n : String) : String :=
+  Leaf.fault s!"the legend names {n}, which no element of the plot has"
 
-/-- The element marked with the modifier `text`, which does not apply to it: a problem of the
-picture. -/
-def Elem.refuse {K : Type} (text : String) : Elem K → Elem K
-  | .leaf l => .leaf (.misused text l)
-  | .scope s body => scopeMisused text s body
+/-- The text in the problem `misused` of an element on the second vertical axis of axes that have
+none. -/
+def Axes.rightText : String :=
+  Leaf.fault "it is drawn on the second vertical axis (`right`), and the axes have none (`y2`)"
 
 namespace Axes
 
@@ -428,7 +450,8 @@ def Impl.Bounds.missesLoc (b : Impl.Bounds K) : SLoc K → Bool
   | .exact p => b.misses p.world origin origin
   | .deferred .. => false
 
-/-- True if a segment has a point outside the box. -/
+/-- True if a segment has a point outside the box, without what the segments before it tell: an arc
+is tested by the location that it goes to, and one given by its sweep is not. -/
 def Impl.Bounds.missesSeg (b : Impl.Bounds K) : Seg (SLoc K) → Bool
   | .circle o c _ =>
     match o.world?, c.world? with
@@ -442,10 +465,22 @@ def Impl.Bounds.missesSeg (b : Impl.Bounds K) : Seg (SLoc K) → Bool
   | .arcBy .. => false
   | s => s.coords.any b.missesLoc
 
+/-- True if one of the segments has a point outside the box, from the current point `cur` of a
+subpath that started at `start`. An arc is tested by the point where it ends, when the field holds
+it. -/
+def Impl.Bounds.missesSegs (b : Impl.Bounds K) :
+    List (Seg (SLoc K)) → Picture.Impl.Cur K → Picture.Impl.Cur K → Bool
+  | [], _, _ => false
+  | s :: ss, cur, start =>
+    let step := segStep s cur start
+    (match s, step.cur with
+      | .arc .., .at_ e | .arcBy .., .at_ e => b.misses e origin origin
+      | _, _ => b.missesSeg s) || missesSegs b ss step.cur step.start
+
 /-- True if a path has a point outside the box: for a Boolean operation, by the regions that can
 hold a point of the result. -/
 def Impl.Bounds.missesPath (b : Impl.Bounds K) : Path (SLoc K) → Bool
-  | .segs ss _ => ss.any b.missesSeg
+  | .segs ss _ => b.missesSegs ss .other .other
   | .ofName _ => false
   | .op .inter p q => missesPath b p && missesPath b q
   | .op .diff p _ => missesPath b p
@@ -547,7 +582,7 @@ def legendElems (A : Axes K) (at_ : Anchor) (es : List (Elem K))
       (.nudge c (if fx = 1 then left - 4 else left + 20, y)) (if fx = 1 then .east else .west)
       |>.textSize 8
     match Impl.findIn n "" {} es with
-    | none => [label.refuse legendProblem]
+    | none => [label.refuse (legendProblem n)]
     | some (e, d) =>
       let sample : Elem K := if Impl.marker e then dot (.nudge c (left + 8, y))
         else segment (.nudge c (left, y)) (.nudge c (left + 16, y))
@@ -556,7 +591,8 @@ def legendElems (A : Axes K) (at_ : Anchor) (es : List (Elem K))
 /-! ### Plots -/
 
 /-- The plot of the elements `body`, in the coordinates of the data, and of the elements `right`, in
-the coordinates of the horizontal axis and the second vertical axis. An entry of `legend` is the
+the coordinates of the horizontal axis and the second vertical axis; axes without one (`Axes.y2`)
+refuse them. An entry of `legend` is the
 name of an element of the plot and a text; `legendAt` is the corner of the plot where the legend
 stands. -/
 def plot (A : Axes K) (body : List (Elem K)) (right : List (Elem K) := [])
@@ -565,9 +601,12 @@ def plot (A : Axes K) (body : List (Elem K)) (right : List (Elem K) := [])
   let h : K := Scalar.ofRat A.size.2
   let z : K := Scalar.ofRat 0
   let axes := A.furniture
-  let data := A.map.elems body ++ A.map2.elems right
+  -- without a second vertical axis the elements of `right` have no scale
+  let right' := if A.y2.isSome then A.map2.elems right else []
+  let data := A.map.elems body ++ right'
   let data := if A.overflow then data
     else Impl.Bounds.apply { x := (z, w), y := some (z, h) } axes data
+  let data := if A.y2.isSome then data else data ++ right.map (·.refuse rightText)
   { name := "", lo := origin, hi := (w, h)
     body := axes ++ data ++ A.legendElems legendAt (body ++ right) legend }
 

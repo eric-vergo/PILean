@@ -79,6 +79,10 @@ theorem Impl.root_rel (h0 : m.flat = false) (pic pic' : Picture Rat) (hs : pic.s
     rw [enter_mirror .nil _ 0 id e]
     show (false != m.toAff.mirror) = (!m.equal != false)
     rw [toAff_mirror h0 hc]; cases m.equal <;> rfl
+  case turns =>
+    rw [enter_mirror .nil _ 0 id e]
+    show (false != m.toAff.mirror) = (m.mirrors != false)
+    rw [toAff_mirrors]; cases m.mirrors <;> rfl
   case homothetic =>
     intro hc
     rw [enter_homothetic .nil _ 0 id e]

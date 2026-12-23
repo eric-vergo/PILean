@@ -179,9 +179,10 @@ def qsqrt (d : Nat) : Dec (PILean.Exact.QSqrt d) := fun e => do
   let (_, a) ← ctor ``PILean.Exact.QSqrt e
   return ⟨← rat (a.getD 0 default), ← rat (a.getD 1 default)⟩
 
-/-- The largest `m` for which the audit rebuilds pictures over `RealCyc m`. The time to compute the
-polynomial of the field grows with `m`, which the author of a picture chooses. -/
-def maxCyc : Nat := 4096
+/-- The largest `m` for which the audit rebuilds pictures over `RealCyc m`. The time to draw a
+number grows with the degree of the field, and so with `m`, which the author of a picture chooses. A
+regular polygon with `n` corners needs `m = 4 * n` at most. -/
+def maxCyc : Nat := 1024
 
 /-- A number of `RealCyc m`: a list of rational numbers in normal form, for a field of the degree
 `degree` (`RealCyc.degree m`, which the caller computes one time for a picture). -/

@@ -223,6 +223,20 @@ theorem planted_names : .duplicateName "a" ∈ twice.problems ∧
 theorem planted_inset : (withInset (0, 0) (1 / 5, 1 / 5)).hidden = [] ∧
     (withInset (0, 0) (19 / 100, 1 / 5)).hidden.any (·.2 == .collapse) = true := by decide +kernel
 
+/-- An inset in a box whose corners are in the other order, or without a height, is refused, and so
+is a scale that is not positive. The box of a flat panel can be flat. -/
+theorem planted_turned :
+    let inset (lo hi : Rat × Rat) (es : List (Elem Rat)) :=
+      ((panel "p" disc).inset (panel "z" es) lo hi).picture.problems
+    let d : List (Elem Rat) := [segment at(0, 0) at(2, 2)]
+    let boxes : List ((Rat × Rat) × (Rat × Rat)) :=
+      [((3, 1), (2, 0)), ((3, 0), (2, 1)), ((2, 1), (3, 0)), ((2, 0), (3, 0))]
+    (boxes.all fun (lo, hi) => inset lo hi d == [.misused "p.z" Panel.insetText]) = true ∧
+      inset (2, 0) (3, 1) d = [] ∧ inset (2, 0) (3, 0) [segment at(0, 0) at(2, 0)] = [] ∧
+      [-1, 0].all (fun k : Rat => ((panel "p" d).scaled k).picture.problems ==
+        [.misused "p.#9" Panel.scaleText]) = true ∧
+      ((panel "p" d).scaled 2).picture.problems = [] := by decide +kernel
+
 /-! ### Drawing -/
 
 /-- Two panels, each two sides of a square, whose boxes overlap and whose ink does not. -/

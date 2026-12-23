@@ -184,6 +184,21 @@ private theorem Conj.mirror {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = fa
   rcases h3 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> rw [h1, h2, h3, h4]
   constructor <;> intro h5 <;> grind
 
+/-- The two maps turn the plane over together, whatever the scales. -/
+private theorem Conj.turns {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false) :
+    n'.mirror = n.mirror := by
+  obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
+  obtain ⟨h1, h2, h3, h4⟩ := h.entries h0
+  have e : n'.b * n'.c = n.b * n.c := by
+    have h5 : (n'.b * n'.c - n.b * n.c) * (m.sx * m.sy) = 0 := by
+      have : (n'.b * m.sx) * (n'.c * m.sy) = (m.sy * n.b) * (m.sx * n.c) := by rw [h3, h4]
+      grind
+    have hxy : m.sx * m.sy ≠ 0 := fun e => (Rat.mul_eq_zero.1 e).elim hx hy
+    rcases Rat.mul_eq_zero.1 h5 with h | h
+    · grind
+    · exact absurd h hxy
+  rw [Bool.eq_iff_iff, mirror_aff, mirror_aff, h1, h2, e]
+
 private theorem Conj.homothetic {n n' : Aff Rat} (h : Conj m n n') (h0 : m.flat = false) :
     n'.homothetic = n.homothetic := by
   obtain ⟨hx, hy⟩ := (flat_iff m).1 h0
@@ -677,6 +692,8 @@ structure CtxRel (m : AxisMap Rat) (round : Bool) (ctx ctx' : Ctx Rat) : Prop wh
   round : m.conformal = true → ctx'.conformal = round
   /-- The scope turns the plane over when exactly one of `m` and the image does. -/
   mirror : m.conformal = true → ctx.mirror = (!m.equal != ctx'.mirror)
+  /-- The same for all scales, by their signs. -/
+  turns : ctx.mirror = (m.mirrors != ctx'.mirror)
   /-- Under a map that keeps directions, both keep them or neither does. -/
   homothetic : m.homothetic = true → ctx.homothetic = ctx'.homothetic
 
@@ -1473,7 +1490,7 @@ private theorem CtxRel.withMeets (h : CtxRel m round ctx ctx')
     style := h.style, styles := h.styles, page := h.page, basePage := h.basePage, why := h.why
     whyFloating := h.whyFloating, meets := rfl, moved := h.moved, affSome := h.affSome
     aff := h.aff, baseSome := h.baseSome, base := h.base, conformal := h.conformal
-    round := h.round, mirror := h.mirror, homothetic := h.homothetic }
+    round := h.round, mirror := h.mirror, turns := h.turns, homothetic := h.homothetic }
 
 private theorem meetPairs_coord? : ∀ (c : Coord Rat) {c' : Coord Rat}, m.coord? c = some c' →
     c'.meetPairs = c.meetPairs := by
@@ -1549,15 +1566,26 @@ private theorem CtxRel.styleOf (h : CtxRel m round ctx ctx') (d : StyleDelta)
 
 private theorem locsRel_annot (h : CtxRel m round ctx ctx') {t t' : Trie (PEntry Rat)}
     (ht : NamesRel t t') {a a' : Annot (Coord Rat)} (ha : m.annot? a = some a') :
-    LocsRel (a.map (Coord.eval t ctx)).coords (a'.map (Coord.eval t' ctx')).coords := by
+    LocsRel
+      (if ctx.mirror then (a.map (Coord.eval t ctx)).mirrored else a.map (Coord.eval t ctx)).coords
+      (if ctx'.mirror then (a'.map (Coord.eval t' ctx')).mirrored
+        else a'.map (Coord.eval t' ctx')).coords := by
+  rw [h.turns]
   cases a <;>
     simp only [annot?, Option.bind_eq_some_iff, Option.map_eq_some_iff] at ha
   case corner =>
     obtain ⟨p, hp, q, hq, rfl⟩ := ha
-    exact .cons (eval_rel h ht hp) (.cons (eval_rel h ht hq) .nil)
-  all_goals
+    cases m.mirrors <;> cases ctx'.mirror <;>
+      exact .cons (eval_rel h ht hp) (.cons (eval_rel h ht hq) .nil)
+  case rightAngle =>
     obtain ⟨p, hp, q, hq, r, hr, rfl⟩ := ha
-    exact .cons (eval_rel h ht hp) (.cons (eval_rel h ht hq) (.cons (eval_rel h ht hr) .nil))
+    cases m.mirrors <;> cases ctx'.mirror <;>
+      exact .cons (eval_rel h ht hp) (.cons (eval_rel h ht hq) (.cons (eval_rel h ht hr) .nil))
+  case angle =>
+    obtain ⟨p, hp, q, hq, r, hr, rfl⟩ := ha
+    cases m.mirrors <;> cases ctx'.mirror <;> first
+      | exact .cons (eval_rel h ht hp) (.cons (eval_rel h ht hq) (.cons (eval_rel h ht hr) .nil))
+      | exact .cons (eval_rel h ht hr) (.cons (eval_rel h ht hq) (.cons (eval_rel h ht hp) .nil))
 
 /-! ### Problems -/
 
@@ -1681,10 +1709,13 @@ private theorem meetCoords_leaf {l : Leaf Rat} (h : ∀ w l', leaf m round l ≠
       case corner =>
         obtain ⟨p, hp, q, hq, rfl⟩ := hp
         simp [Leaf.meetCoords, Annot.coords, meetPairs_coord? _ hp, meetPairs_coord? _ hq]
-      all_goals
+      case rightAngle =>
         obtain ⟨p, hp, q, hq, r, hr, rfl⟩ := hp
         simp [Leaf.meetCoords, Annot.coords, meetPairs_coord? _ hp, meetPairs_coord? _ hq,
           meetPairs_coord? _ hr]
+      case angle =>
+        obtain ⟨p, hp, q, hq, r, hr, rfl⟩ := hp
+        cases m.mirrors <;> simp [Leaf.meetCoords, meetPairs_coord? _ hq]
   | raster n lo hi im =>
     simp only [leaf] at h ⊢
     cases hp : m.coord? lo with
@@ -2362,6 +2393,9 @@ theorem enter_rel (h : CtxRel m round ctx ctx') (h0 : m.flat = false)
     intro hm
     rw [m1, m2, h.mirror hm, hk.mirror h0 hm]
     cases m.equal <;> cases ctx'.mirror <;> cases (affOf k).mirror <;> rfl
+  case turns =>
+    rw [m1, m2, h.turns, hk.turns h0]
+    cases m.mirrors <;> cases ctx'.mirror <;> cases (affOf k).mirror <;> rfl
   case homothetic =>
     intro hm
     rw [d1, d2, h.homothetic hm, hk.homothetic h0]
@@ -2532,6 +2566,12 @@ theorem toAff_mirror (h0 : m.flat = false) (hc : m.conformal = true) :
       rw [← Bool.not_eq_true, equal_iff]; intro e; grind
     rw [he, Bool.not_false, mirror_aff]
     simp only [toAff, zero_rat, h]; grind
+
+/-- The map of the axes turns the plane over exactly if one scale is negative. -/
+theorem toAff_mirrors (m : AxisMap Rat) : m.toAff.mirror = m.mirrors := by
+  rw [Bool.eq_iff_iff, mirror_aff, mirrors, pos_rat]
+  simp only [toAff, zero_rat]
+  constructor <;> intro h <;> grind
 
 /-- The map of axes with one positive scale is homothetic. -/
 theorem toAff_homothetic (h : m.homothetic = true) : m.toAff.homothetic = true := by

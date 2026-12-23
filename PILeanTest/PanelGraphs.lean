@@ -172,6 +172,23 @@ theorem cube_means : ((cube.barycentres? [0, 1, 2, 3]).map fun P =>
       some true := by
   decide +kernel
 
+/-- Places that are missing put the nodes on the origin, and two nodes at one place are a problem,
+which tells both; the nodes and the edges read back stay those of the graph. -/
+theorem planted_places :
+    let few := (panel "g" (tail.at (.given #[(1, 0), (0, 1)]))).picture
+    few.problemTexts.length = 1 ∧
+      few.problems = [.misused "g.#17" (Graph.Impl.samePlaceText 2 3)] ∧
+      ((panel "g" (tail.at (.given #[]))).picture.problems.length = 3) ∧
+      (Graph.drawnNodes (tail.at (.given #[])).body).length = 4 := by decide +kernel
+
+/-- The nodes near an edge that is not theirs, by the distance. -/
+theorem near_edges :
+    let P : Array (Rat × Rat) := #[(0, 0), (2, 0), (1, 1 / 5), (3, 0)]
+    (onNodes 4 [(0, 1)]).nearEdges P = [(2, (0, 1))] ∧
+      (onNodes 4 [(0, 1)]).nearEdges P (1 / 5) = [] ∧
+      (onNodes 4 [(0, 1)]).nearEdges P (11 / 10) = [(2, (0, 1)), (3, (0, 1))] ∧
+      (onNodes 4 [(0, 2)]).nearEdges P 3 = [(1, (0, 2)), (3, (0, 2))] := by decide +kernel
+
 /-! ### Trust -/
 
 /-- The sample as a figure. -/
@@ -302,6 +319,18 @@ def checks : Array (String × Bool) :=
       stressBelow (onNodes 12 ((List.range 11).map fun i => (i, i + 1))) 0.001),
     ("stress: the cube", stressBelow cube 2.5),
     ("stress: the Petersen graph", stressBelow petersen 5.5),
+    ("stress: planted, the least stress of the Petersen graph has an edge through a node",
+      petersen.nearEdges (petersen.stressPlaces (clearance := 0)) (1 / 10) != []),
+    ("stress: with room for the nodes no edge of the graphs is near another node",
+      [petersen, cube, utility].all fun g => g.nearEdges g.stressPlaces == []),
+    ("stress: the nodes that stay near an edge in a crowded drawing are listed",
+      let P := dodecahedron.stressPlaces
+      dodecahedron.nearEdges P != [] && dodecahedron.nearEdges P (1 / 5) == []),
+    ("stress: room does not make crossings", [petersen, cube, utility, dodecahedron].all fun g =>
+      let edges (P : Array (Rat × Rat)) := (g.straightCrossings P).countP fun
+        | .edges .. => true
+        | _ => false
+      edges g.stressPlaces ≤ edges (g.stressPlaces (clearance := 0))),
     ("stress: a grid has no crossing and little stress",
       let grid := onNodes 25 ((List.range 5).flatMap fun i => (List.range 5).flatMap fun j =>
         (if i < 4 then [(5 * i + j, 5 * i + j + 5)] else []) ++

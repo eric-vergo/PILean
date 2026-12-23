@@ -331,6 +331,42 @@ def describe (pic : Picture K) (id : String) : String :=
     | [] => id
   | none => id
 
+mutual
+
+/-- `Elem.nearListAt` for the elements of a scope (element number `i` of the scope at `w`). -/
+def Elem.nearAt {K : Type} (id : String) (w : Where) (i : Nat) : Elem K → Option String
+  | .leaf _ => none
+  | .scope s body =>
+    match w.depth with
+    | 0 => none
+    | _ + 1 => Elem.nearListAt id (w.enter s.name i) 0 "" body
+
+/-- The element without a name whose id is `id`, in words, by its kind and by the element with a
+name next to it in its scope: the one right after it, or else the last one before it. The elements
+are numbered from `i`, and `before` is the id of the last one with a name before them. -/
+def Elem.nearListAt {K : Type} (id : String) (w : Where) (i : Nat) (before : String) :
+    List (Elem K) → Option String
+  | [] => none
+  | e :: es =>
+    if e.name.isEmpty && w.idOf "" i == id then
+      let after := ((es.head?.map Elem.name).filter (!·.isEmpty)).map (w.idOf · (i + 1))
+      some (Elem.describe e ++ match after with
+        | some n => " before " ++ n
+        | none => if before.isEmpty then "" else " after " ++ before)
+    else
+      match Elem.nearAt id w i e with
+      | some x => some x
+      | none => Elem.nearListAt id w (i + 1) (if e.name.isEmpty then before else w.idOf e.name i) es
+
+end
+
+/-- The id `id`, and for an element without a name its kind and the element with a name next to it:
+`#3 (path before x-tick-1)`. -/
+def locate (pic : Picture K) (id : String) : String :=
+  match Elem.nearListAt id {} 0 "" pic.elems with
+  | some s => s!"{id} ({s})"
+  | none => id
+
 /-- The problems of the picture in words, each with the kind, the id and the text of its
 element. -/
 def problemTexts [Scalar K] (pic : Picture K) : List String :=

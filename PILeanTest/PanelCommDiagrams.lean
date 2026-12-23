@@ -416,6 +416,16 @@ theorem claims : maps.Commutes square = true ∧ maps.CDStylesHold square honest
       { styles := [(3, { labels := [{ text := "\\cong" }] })] } = false := by
   decide +kernel
 
+/-- The label of an isomorphism is known in each way to write it: arrow 3 is not a bijection, and
+arrow 1 is one. Another label states nothing. -/
+theorem iso_labels :
+    let holds (k : Nat) (s : String) : Bool :=
+      maps.CDStylesHold square { styles := [(k, { labels := [{ text := s }] })] }
+    ["\\cong", "$\\cong$", " $ \\cong $ ", "{\\cong}", "≅", "$≅$", "\\simeq", "$\\simeq$", "≃"].all
+        (fun s => !holds 3 s && holds 1 s) = true ∧
+      holds 3 "f" = true ∧ holds 3 "\\sim" = true := by
+  decide +kernel
+
 /-! ### Planted defects -/
 
 /-- The square with its arrow `h` to the wrong object. -/

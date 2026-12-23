@@ -181,11 +181,11 @@ def Impl.finiteOutline (o : Outline) : Bool :=
 
 /-- What is misused when a drawing has a number that is infinite or not a number. -/
 def Impl.notFinite : String :=
-  "a number that is infinite or not a number, in a drawing in floating point,"
+  Leaf.fault "a number of the drawing is infinite or not a number"
 
 /-- What is misused when the groups of a drawing are nested deeper than the canvas draws. -/
 def Impl.tooDeep : String :=
-  "a group nested deeper than the canvas draws, in a drawing in floating point,"
+  Leaf.fault "a group of the drawing is nested deeper than the canvas draws"
 
 /-! ### Styles -/
 

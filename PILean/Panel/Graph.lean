@@ -24,6 +24,7 @@ move them.
     panel "g" (g.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)])) |>.picture
   ```
 
+  Two nodes at one place are a problem of the picture.
   The points can come from `Graph.stressPlaces` (any graph), `Graph.planarPlaces?` (a drawing with a
   proof that it has no crossing), `Diagram.Layout.circular`, `Diagram.Layout.grid`, or the author.
 * `g.layered` uses the layered layout of `PILean.Graph.Layered`, with its routes as curves. That
@@ -204,15 +205,31 @@ def Impl.edgeElems (o : GraphPanel) (g : Graph) (all : List (Nat × Graph.Edge))
 def Impl.nodeElems (o : GraphPanel) (g : Graph) (pos : Nat → Rat × Rat) : List (Elem Rat) :=
   g.nodes.toList.zipIdx.map fun (n, i) => nodeElem o i n (o.unit * (pos i).1, o.unit * (pos i).2)
 
+/-- The text in the problem `misused` of two nodes at one place. -/
+def Impl.samePlaceText (i j : Nat) : String :=
+  Leaf.fault s!"the nodes {nodeName i} and {nodeName j} are at one place (a node without a given \
+    place is at the origin)"
+
+/-- For each node at the place of a node before it, an element that draws nothing and has the
+problem `misused` (`Impl.samePlaceText`). -/
+def Impl.samePlaces (o : GraphPanel) (g : Graph) (pos : Nat → Rat × Rat) : List (Elem Rat) :=
+  (List.range g.nodes.size).filterMap fun j =>
+    ((List.range j).find? fun i => pos i == pos j).map fun i =>
+      .leaf (.misused (samePlaceText i j)
+        (.coord "" (.pt (o.unit * (pos j).1, o.unit * (pos j).2))))
+
 /-- The graph as a panel, with node `i` at the point `L.pos i`: its nodes, the frames of its
 clusters, and its edges. See the module docstring for the names. The box is that of the centers of
-the nodes. -/
+the nodes. Two nodes at one place are a problem of the picture. `Diagram.Layout.given` puts a node
+without a place at the origin, so an array with two places too few is found; with one too few, the
+last node is at the origin, which is no problem when no other node is there. -/
 def «at» (g : Graph) (L : Diagram.Layout) (o : GraphPanel := {}) : Panel Rat :=
   let es := g.validEdges.toList
   let ps := (List.range g.nodes.size).map fun i => (o.unit * (L.pos i).1, o.unit * (L.pos i).2)
   let b := Panel.Impl.hull ps
   { name := "", lo := b.1, hi := b.2
-    body := Impl.nodeElems o g L.pos ++ Impl.clusterElems g ++ Impl.edgeElems o g es [] es }
+    body := Impl.nodeElems o g L.pos ++ Impl.clusterElems g ++ Impl.edgeElems o g es [] es ++
+      Impl.samePlaces o g L.pos }
 
 /-! ### The layered layout -/
 
@@ -368,6 +385,13 @@ private theorem Impl.clusterElems_plain (g : Graph) :
     · rw [drawnNodes_append, drawnEdges_append, hacc.1, hacc.2]
       exact ⟨rfl, rfl⟩
 
+private theorem Impl.samePlaces_plain (o : GraphPanel) (g : Graph) (pos : Nat → Rat × Rat) :
+    drawnNodes (samePlaces o g pos) = [] ∧ drawnEdges (samePlaces o g pos) = [] := by
+  constructor <;> refine List.filterMap_eq_nil_iff.2 fun e he => ?_ <;>
+    · obtain ⟨j, -, h⟩ := List.mem_filterMap.1 he
+      obtain ⟨i, -, rfl⟩ := Option.map_eq_some_iff.1 h
+      rfl
+
 private theorem Impl.drawnNodes_edgeElems (o : GraphPanel) (g : Graph)
     (all : List (Nat × Graph.Edge)) :
     ∀ before es, drawnNodes (edgeElems o g all before es) = []
@@ -401,7 +425,7 @@ theorem drawnNodes_at (g : Graph) (L : Diagram.Layout) (o : GraphPanel) :
     drawnNodes (g.at L o).body = g.nodes.toList.zipIdx.map fun (n, i) =>
       (nodeName i, n.label, (o.unit * (L.pos i).1, o.unit * (L.pos i).2)) := by
   simp only [«at», Impl.drawnNodes_append, Impl.drawnNodes_edgeElems,
-    (Impl.clusterElems_plain g).1, List.append_nil]
+    (Impl.clusterElems_plain g).1, (Impl.samePlaces_plain o g L.pos).1, List.append_nil]
   simp [drawnNodes, Impl.nodeElems, Impl.nodeElem, List.filterMap_map, Function.comp_def]
 
 /-- The edges of the panel are the edges of the graph between two of its nodes, in order, each from
@@ -412,7 +436,8 @@ theorem drawnEdges_at_ends (g : Graph) (L : Diagram.Layout) (o : GraphPanel) :
   have h : drawnEdges (Impl.nodeElems o g L.pos) = [] := by
     simp [drawnEdges, Impl.nodeElems, Impl.nodeElem, List.filterMap_eq_nil_iff]
   simp only [«at», Impl.drawnEdges_append, Impl.drawnEdges_edgeElems,
-    (Impl.clusterElems_plain g).2, h, List.nil_append]
+    (Impl.clusterElems_plain g).2, (Impl.samePlaces_plain o g L.pos).2, h, List.nil_append,
+    List.append_nil]
   simp [Function.comp_def]
 
 /-- The edges of the panel are the edges of the graph between two of its nodes, in order, each from
@@ -425,7 +450,8 @@ theorem drawnEdges_at (g : Graph) (L : Diagram.Layout) (o : GraphPanel)
   have h : drawnEdges (Impl.nodeElems o g L.pos) = [] := by
     simp [drawnEdges, Impl.nodeElems, Impl.nodeElem, List.filterMap_eq_nil_iff]
   simp only [«at», Impl.drawnEdges_append, Impl.drawnEdges_edgeElems,
-    (Impl.clusterElems_plain g).2, h, List.nil_append, Impl.edgeStyle_tips o _ _ ho, Bool.not_not]
+    (Impl.clusterElems_plain g).2, (Impl.samePlaces_plain o g L.pos).2, h, List.nil_append,
+    List.append_nil, Impl.edgeStyle_tips o _ _ ho, Bool.not_not]
 
 private theorem Impl.drawnEdges_eq_nil {es : List (Elem Rat)} (h : ∀ e ∈ es, drawnEdges [e] = []) :
     drawnEdges es = [] := by
@@ -618,8 +644,9 @@ theorem center?_at (g : Graph) (L : Diagram.Layout) (o : GraphPanel) (width : Ra
   have hp : ∀ i < g.nodes.size, ((g.at L o).picture width title).elems[i]? =
       (Impl.nodeElems o g L.pos)[i]? := by
     intro i hi
-    show (_ ++ _ ++ _)[i]? = _
-    rw [List.append_assoc, List.getElem?_append_left (by simpa [Impl.nodeElems] using hi)]
+    show (_ ++ _ ++ _ ++ _)[i]? = _
+    rw [List.append_assoc, List.append_assoc, List.getElem?_append_left
+      (by simpa [Impl.nodeElems] using hi)]
   refine center?_node _ i (nodeName i) _ _ _ _ _
     ((hp i hi).trans (Impl.nodeElems_getElem? o g L.pos hi)) (validSegment_nodeName i)
     (Impl.planUpTo_names _ o g L.pos hp i (by omega) i (Nat.le_refl i)) ?_

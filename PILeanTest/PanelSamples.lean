@@ -14,7 +14,8 @@ Five pictures that join panels of different kinds, each with a theorem that is l
 * `diagramPlot`: a commutative square beside a parabola, with an arrow from an object of the square
   to a point of the curve.
 * `tangent`: a parabola with its tangent, drawn in the coordinates of the data.
-* `graphDegrees`: a graph beside a bar chart of its degrees, with an arrow from a node to a bar.
+* `graphDegrees`: a graph beside a bar chart of its degrees, with an arrow from a node to the label
+  of its bar.
 * `twoScales`: two vertical scales in one plot, a legend, and a second plot as an inset.
 * `heptagonTurns`: a regular heptagon with two diagonals over the field of its vertices, beside a
   plot in units of `π`, with an arrow from the point where the diagonals meet to a point of the
@@ -148,7 +149,8 @@ def degreePlot (ds : List Nat) : Panel Rat :=
       size := (3, 2) }
     [bars "deg" (ds.zipIdx.map fun d => (((d.2 + 1 : Nat) : Rat), ((d.1 : Nat) : Rat))) (1 / 2)]
 
-/-- The graph beside the numbers `ds` as bars, and an arrow from node 3 to the fourth bar. -/
+/-- The graph beside the numbers `ds` as bars, and an arrow from node 3 to the label of the fourth
+bar. -/
 def graphDegreesOf (ds : List Nat) : Picture Rat :=
   Panel.row [panel "g" (g.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)])),
       panel "plot" (degreePlot ds)]
@@ -258,13 +260,23 @@ def onDiagonals (pic : Picture (PolygonField 7)) : Bool :=
     | [some a, some b], some x => Geo.collinear a b x
     | _, _ => false
 
-/-- The heptagon is regular: its vertices are on the unit circle, and its seven sides have one
-length. The point `X` is on both diagonals, exactly; and the dot of the plot is at the angle `2π/7`:
-`4/7` to the right of the corner of the plot, and `3/7` above it. -/
+/-- True if the seven points `v 0`, …, `v 6` are the vertices of a regular heptagon in the unit
+circle, counterclockwise: they are on the circle, the sides from `v k` to `v (k + 1)` have one
+length, and every other vertex is strictly to the left of each side. So the seven points are
+different, and the polygon is convex and not a star. The point `v 7` is `v 0`. -/
+def regular (v : Nat → PolygonField 7 × PolygonField 7) : Bool :=
+  v 7 == v 0 && (List.range 7).all fun k =>
+    Geo.onCircle (v k) Vec.origin 1 &&
+      Scalar.isZero (Geo.radiusSq (v k) (v (k + 1)) - Geo.radiusSq (v 0) (v 1)) &&
+      (List.range 7).all fun j => j == k || j == (k + 1) % 7 ||
+        Scalar.pos (Vec.vcross (Vec.vsub (v (k + 1)) (v k)) (Vec.vsub (v j) (v k)))
+
+/-- The heptagon is regular (`regular`): convex, with its vertices on the unit circle and seven
+sides of one length. The point `X` is on both diagonals, exactly; and the dot of the plot is at the
+angle `2π/7`: `4/7` to the right of the corner of the plot, and `3/7` above it. -/
 theorem heptagonTurns_spec :
     heptagonTurns = heptagonTurnsOf (.meet "d" "e") ∧
-    ((List.range 7).all fun k => Geo.onCircle (v k) Vec.origin 1 &&
-      Scalar.isZero (Geo.radiusSq (v k) (v (k + 1)) - Geo.radiusSq (v 0) (v 1))) = true ∧
+    regular v = true ∧
     onDiagonals heptagonTurns = true ∧
     (place heptagonTurns "plot.one").bind (fun p =>
       (place heptagonTurns "plot.box-sw").map (Vec.vsub p)) =
@@ -323,6 +335,12 @@ theorem planted :
     clean (twoScalesOf 125) = true ∧
     pointsOf (twoScalesOf 125) "lin" ≠ pointsOf twoScales "lin" ∧
     onDiagonals (heptagonTurnsOf (.pt (Vec.vlerp (v 0) (v 2) (1 / 5)))) = false := by
+  decide +kernel
+
+/-- The two stars with seven corners and one point taken seven times are not regular heptagons,
+although they are on the circle and have equal sides. -/
+theorem planted_regular : regular (fun k => vertex 7 (2 * k)) = false ∧
+    regular (fun k => vertex 7 (3 * k)) = false ∧ regular (fun _ => vertex 7 0) = false := by
   decide +kernel
 
 /-! ### Checks in compiled code, and the files -/
