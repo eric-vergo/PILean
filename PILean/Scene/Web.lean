@@ -354,12 +354,26 @@ seconds: a player that stands at that time then shows the picture there. The jum
 is before its time by `jumpLead`, and as long after the start of the clip. -/
 def startRest (cycle : Rat) : Rat := 2 * jumpLead cycle
 
+/-- True if a shape or a group of the first drawing appears or goes away at once: its opacity in the
+second one differs by more than a half. -/
+def Drawn.blinks (a b : Drawn) : Bool :=
+  let opacity : Item → Float := fun
+    | .leaf _ l => l.alpha
+    | .knot _ g _ => g.opacity
+  a.index.toList.any fun (path, i) =>
+    (b.index[path]?).any fun j => (opacity i - opacity j).abs > 1 / 2
+
 /-- The rest at the start of the span from `u` to `v` when it starts with a jump (`startRest`), and
-the start and the left time of what follows. `ε` is the moment after the start. -/
+the start and the left time of what follows. `ε` is the moment after the start. A shape that appears
+or goes away within the rest counts as a jump at the start: its jump, which is written before its
+time by `jumpLead`, would come before `u`. So it is with the joint of a trail whose point starts
+slowly from a corner. -/
 def restAt (st : Stage K) (u v ε : Rat) : Write (Array Interval × Rat × Rat) := do
   let rest := startRest (webClock st.scene).2
-  if rest < v - u && !(← drawnAt st u).looksLike (← drawnAt st (u + ε)) then
-    return (#[{ u, v := u + rest, left := u, right := u, still := true }], u + rest, u + rest)
+  if rest < v - u then
+    let first ← drawnAt st u
+    if !first.looksLike (← drawnAt st (u + ε)) || first.blinks (← drawnAt st (u + rest)) then
+      return (#[{ u, v := u + rest, left := u, right := u, still := true }], u + rest, u + rest)
   return (#[], u, u + ε)
 
 /-- The intervals of the span from `u` to `v` of the scene, in which a clip runs and none starts or

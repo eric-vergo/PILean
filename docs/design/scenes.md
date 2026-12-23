@@ -666,7 +666,10 @@ So a part of a trail that ends at a corner is written in one of three ways. When
 joins are round, the joint is under the round end. On a line of straight pieces the dash stops up to
 a five-hundredth of a pixel before the corner. Browsers measure curves less well, so a line with a
 curve and a corner is cut into the stretches between its corners, each with its own dash, and each
-corner has a joint, a line of a pixel that is shown while the corner is inside of the part.
+corner has a joint, a line of a pixel that is shown while the corner is inside of the part. When
+the point starts slowly from a corner, the joint comes a few millionths of a second after the start
+of the clip. The file then rests at the start (`restAt`), so that the joint is not seen at the start
+itself.
 
 A trail with a dash pattern, tips or a decoration, one with pointed joins whose point is followed
 piece by piece, one with round or square ends and pointed joins on a line with curves and corners,
