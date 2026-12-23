@@ -76,7 +76,8 @@ theorem fifths_trail :
     (fifths.stateAt 7).trails.map (·.2) =
       [("p-trail", .scope
         { name := "p-trail"
-          style := { stroke := some (.accent 2), width := some 2, cap := some .round } }
+          style := { stroke := some (.accent 2), width := some 2, cap := some .round,
+                     join := some .round } }
         [.leaf (.path "" (turnsPath fifthStart fifthTurns))])] := by
   decide +kernel
 
