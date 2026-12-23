@@ -78,6 +78,8 @@ structure Seen where
   room : Float := 0
   /-- True if its opacity counts as a whole, with that of the groups around it. -/
   loose : Bool := false
+  /-- True if it reaches less than `0.2` pixels into the box of its inset. -/
+  touches : Bool := false
   deriving Inhabited
 
 /-- The channels of a color. -/
@@ -420,8 +422,10 @@ def settled (windows : List Box) (seen : Array Seen) (arcs : Bool := false) :
     if let some w := window then
       let some b := s.outline.controlBounds | continue
       let r := s.width.getD 0
-      if w.x1 < b.x0 - r || b.x1 + r < w.x0 || w.y1 < b.y0 - r || b.y1 + r < w.y0 then continue
-      let s := { s with loose := true }
+      let depth := [w.x1 - (b.x0 - r), b.x1 + r - w.x0, w.y1 - (b.y0 - r), b.y1 + r - w.y0].foldl
+        min (1 / 0)
+      if depth < -0.2 then continue
+      let s := { s with loose := true, touches := depth < 0.2 }
       let dash := s.dash.extract 0 (s.dash.size - 1)
       parts := if dash.isEmpty then #[s] else
         let line : Canvas.Line :=
@@ -516,12 +520,12 @@ where
           {far (s.flatMap (·.2)) (t.flatMap (·.2))} levels"
     | _, _ => some "a color and a gradient"
 
-/-- The first difference of two lists of shapes. A shape that is almost clear, or almost no line,
-may be in one list only. -/
+/-- The first difference of two lists of shapes. A shape that is almost clear, almost no line or
+almost outside of its inset may be in one list only. -/
 def difference? : (fuel : Nat) → List Seen → List Seen → Option String
   | 0, _, _ => some "too many shapes"
   | n + 1, a, b =>
-    let faint := fun (s : Seen) => s.alpha * s.around ≤ 0.012 ||
+    let faint := fun (s : Seen) => s.touches || s.alpha * s.around ≤ 0.012 ||
       (s.width.isSome && (Curve.lengths s.outline).foldl (· + ·) 0 ≤ 0.05)
     match a, b with
     | [], [] => none
