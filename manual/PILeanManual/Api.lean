@@ -147,6 +147,9 @@ import PILeanManual.Api.PILean.Scene.Basic
 import PILeanManual.Api.PILean.Scene.Build
 import PILeanManual.Api.PILean.Scene.Clip
 import PILeanManual.Api.PILean.Scene.Drawn
+import PILeanManual.Api.PILean.Scene.Effect
+import PILeanManual.Api.PILean.Scene.Near
+import PILeanManual.Api.PILean.Scene.Number
 import PILeanManual.Api.PILean.Scene.Proofs
 import PILeanManual.Api.PILean.Scene.Rate
 import PILeanManual.Api.PILean.Scene.Semantics
@@ -385,6 +388,9 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Scene.Build"}[`PILean.Scene.Build`],
   {ref "api-PILean.Scene.Clip"}[`PILean.Scene.Clip`],
   {ref "api-PILean.Scene.Drawn"}[`PILean.Scene.Drawn`],
+  {ref "api-PILean.Scene.Effect"}[`PILean.Scene.Effect`],
+  {ref "api-PILean.Scene.Near"}[`PILean.Scene.Near`],
+  {ref "api-PILean.Scene.Number"}[`PILean.Scene.Number`],
   {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
   {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
   {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`],
@@ -733,6 +739,12 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Scene.Clip}
 
 {include 1 PILeanManual.Api.PILean.Scene.Drawn}
+
+{include 1 PILeanManual.Api.PILean.Scene.Effect}
+
+{include 1 PILeanManual.Api.PILean.Scene.Near}
+
+{include 1 PILeanManual.Api.PILean.Scene.Number}
 
 {include 1 PILeanManual.Api.PILean.Scene.Proofs}
 
