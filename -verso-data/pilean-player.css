@@ -81,11 +81,33 @@
    until it is typeset, and where no script runs. */
 .pilean-formula:not(:has(.katex)) > code { display: none; }
 .pilean-formula:has(.katex) > .pilean-formula-text { display: none; }
-/* A formula does not break across lines: a caption with a wider one scrolls in its own box. The
-   captions of the hidden list of key frames do not: the tab key would stop at them, unseen. */
+/* A formula does not break across lines: a caption with a wider one scrolls in its own box, which
+   has room for what hangs below the line. The captions of the list of key frames do so only where
+   the list is shown: in the hidden one the tab key would stop at them, unseen. */
+.pilean-player-captions:has(.pilean-formula, .bp_math) .pilean-player-caption {
+  padding-bottom: 0.3em;
+}
 .pilean-player-caption:has(.pilean-formula, .bp_math),
 .pilean-page-motion-keys .pilean-motion-key-caption:has(.pilean-formula, .bp_math) {
   overflow-x: auto; overflow-y: hidden;
+}
+.pilean-page-motion-keys .pilean-motion-key-caption:has(.pilean-formula, .bp_math) {
+  padding-bottom: 0.3em;
+}
+html[data-motion="reduce"] .pilean-motion:not(.pilean-player-live)
+  .pilean-motion-key-caption:has(.pilean-formula, .bp_math) {
+  overflow-x: auto; overflow-y: hidden; padding-bottom: 0.3em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pilean-motion:not(.pilean-player-live)
+    .pilean-motion-key-caption:has(.pilean-formula, .bp_math) {
+    overflow-x: auto; overflow-y: hidden; padding-bottom: 0.3em;
+  }
+}
+@media (scripting: none) {
+  .pilean-motion .pilean-motion-key-caption:has(.pilean-formula, .bp_math) {
+    overflow-x: auto; overflow-y: hidden; padding-bottom: 0.3em;
+  }
 }
 .pilean-player-status {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;

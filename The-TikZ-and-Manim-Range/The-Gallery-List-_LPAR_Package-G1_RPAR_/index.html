@@ -218,6 +218,17 @@ footer[id$="-source-revision"] code {
   }
 }
 
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
 @media (max-width: 70rem), print {
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
@@ -346,4 +357,4 @@ cyclotomic integers</p></td><td><p>F1
 </p></td></tr><tr><td><p>G-40</p></td><td><p>Sorting network</p></td><td><p>logic and computer science</p></td><td><p>a network of comparators that sorts four inputs</p></td><td><p>horizontal wires, vertical comparators, hv and vh corners</p></td><td><p>C1 only
 </p></td></tr><tr><td><p>G-41</p></td><td><p>Petri net</p></td><td><p>logic and computer science</p></td><td><p>a small net of places and transitions with tokens</p></td><td><p>positioning by distance, node shapes, fit box on a background layer, chains</p></td><td><p>F5
 </p></td></tr><tr><td><p>G-42</p></td><td><p>Venn regions by Boolean operations</p></td><td><p>logic and computer science</p></td><td><p>the eight regions of three sets, each shaded as a Boolean combination</p></td><td><p>path union, intersection and difference (the outline of the result computed and tested for two
-disks; its proof in B1); fill rules</p></td><td><p>C1 only</p></td></tr></table></section><footer id="pilean-source-revision">PILean source revision <code>08e06cebe3dbce66e53e7d205e71c0ab8a106ba8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures" rel="prev" title="5.9. Table 7: Mathlib Figures"><span class="arrow">←</span><span class="where">5.9. Table 7: Mathlib Figures</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/#range-the-reel-list-package-a11" rel="next" title="5.11. The Reel List (Package A11)"><span class="where">5.11. The Reel List (Package A11)</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+disks; its proof in B1); fill rules</p></td><td><p>C1 only</p></td></tr></table></section><footer id="pilean-source-revision">PILean source revision <code>f0cfd7e78ef33e41a36d38fef18e3a73b7f1c4a3</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/#range-table-7-mathlib-figures" rel="prev" title="5.9. Table 7: Mathlib Figures"><span class="arrow">←</span><span class="where">5.9. Table 7: Mathlib Figures</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/#range-the-reel-list-package-a11" rel="next" title="5.11. The Reel List (Package A11)"><span class="where">5.11. The Reel List (Package A11)</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

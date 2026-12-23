@@ -218,6 +218,17 @@ footer[id$="-source-revision"] code {
   }
 }
 
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
 @media (max-width: 70rem), print {
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
@@ -332,4 +343,4 @@ are the inversions left</p></td><td><p>a scene linked clip by clip to theorems (
 </p></td></tr><tr><td><p>P-03</p></td><td><p>OneFileTwoThemes</p></td><td><p>one scene file shown in the light and in the dark theme, with a color change between named theme
 colors</p></td><td><p>light and dark from one file
 </p></td></tr><tr><td><p>P-04</p></td><td><p>PentagonTurns</p></td><td><p>a pentagon in the fifth cyclotomic integers turns by fifths of a turn and arrives exactly</p></td><td><p>exact algebraic poses; arrival by equality, with no tolerance
-</p></td></tr><tr><td><p>P-05</p></td><td><p>FrameExactVideo</p></td><td><p>one scene as web SVG, GIF, video and slides; frame <code>i</code> of each is the picture at time <code>i / fps</code></p></td><td><p>all outputs from one value; exact frame times</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>08e06cebe3dbce66e53e7d205e71c0ab8a106ba8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1" rel="prev" title="5.10. The Gallery List (Package G1)"><span class="arrow">←</span><span class="where">5.10. The Gallery List (Package G1)</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Counts/#range-counts" rel="next" title="5.12. Counts"><span class="where">5.12. Counts</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+</p></td></tr><tr><td><p>P-05</p></td><td><p>FrameExactVideo</p></td><td><p>one scene as web SVG, GIF, video and slides; frame <code>i</code> of each is the picture at time <code>i / fps</code></p></td><td><p>all outputs from one value; exact frame times</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>f0cfd7e78ef33e41a36d38fef18e3a73b7f1c4a3</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1" rel="prev" title="5.10. The Gallery List (Package G1)"><span class="arrow">←</span><span class="where">5.10. The Gallery List (Package G1)</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Counts/#range-counts" rel="next" title="5.12. Counts"><span class="where">5.12. Counts</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

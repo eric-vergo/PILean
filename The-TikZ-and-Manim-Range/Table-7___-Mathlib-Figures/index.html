@@ -218,6 +218,17 @@ footer[id$="-source-revision"] code {
   }
 }
 
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
 @media (max-width: 70rem), print {
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
@@ -380,4 +391,4 @@ binding (open question 7); the fifth standing if the curve is a floating plot</p
 realisation); the exactness of the six-term sequence is <code>snake_lemma</code>, cited
 </p></td></tr><tr><td><p>X-12 Modular fundamental domain</p></td><td><p><code>ModularGroup.fd</code>, <code>ModularGroup.fdo</code>, <code>ModularGroup.exists_smul_mem_fd</code>, <code>UpperHalfPlane</code></p></td><td><p>the domain with its boundary, the points <code>i</code> and <code>ρ</code>, and its translates</p></td><td><p>X4</p></td><td><p>the fifth standing: the boundary is exact, the tiling beyond it is an illustration</p></td><td><p>the boundary is the two lines of real part one half and minus one half and the arc of the unit
 circle between them, which bound the set <code>ModularGroup.fd</code> (its corners need root 3); the
-translates are an illustration</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>08e06cebe3dbce66e53e7d205e71c0ab8a106ba8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community" rel="prev" title="5.8. Table 6: Manim Community"><span class="arrow">←</span><span class="where">5.8. Table 6: Manim Community</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1" rel="next" title="5.10. The Gallery List (Package G1)"><span class="where">5.10. The Gallery List (Package G1)</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+translates are an illustration</p></td></tr></table></section></section><footer id="pilean-source-revision">PILean source revision <code>f0cfd7e78ef33e41a36d38fef18e3a73b7f1c4a3</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-6___-Manim-Community/#range-table-6-manim-community" rel="prev" title="5.8. Table 6: Manim Community"><span class="arrow">←</span><span class="where">5.8. Table 6: Manim Community</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/#range-the-gallery-list-package-g1" rel="next" title="5.10. The Gallery List (Package G1)"><span class="where">5.10. The Gallery List (Package G1)</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

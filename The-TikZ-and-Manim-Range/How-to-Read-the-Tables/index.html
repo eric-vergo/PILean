@@ -218,6 +218,17 @@ footer[id$="-source-revision"] code {
   }
 }
 
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
 @media (max-width: 70rem), print {
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
@@ -304,6 +315,9 @@ compared with the sources: the TikZ and PGF manual and the pgfplots manual (tikz
 sources of the documentation of tikz-cd 1.0 and of tkz-euclide 5.15c, the reference pages of
 Manim Community, and Mathlib at the revision <code>fc4f59e5</code>. The words "name not confirmed" tell
 you that a name was not compared.</p></li><li><p><strong>PILean today</strong> is <code>present</code>, <code>partial</code> or <code>absent</code>, with the module or the declaration. The
+words "built in" name the package that built the capability. The words "before it" tell you
+what PILean had before that package. The column does not yet show all of the newest work: the
+guide and the API reference show what PILean has. The
 value <code>partial</code> has one of these meanings: a part of the capability is in the library, the
 capability is in only one kind of picture, or the capability is only on the canvas, which uses
 floating point.</p></li><li><p><strong>This round</strong> gives the package that supplies the capability. The word "kept" tells you that the
@@ -315,8 +329,10 @@ Mathlib showpiece. The words "Charts page" refer to one page of the manual, "Cha
 page, a chart shows each variant of an arrow tip, a line style, a pattern, a decoration, a
 shape, an arrow style or a rate. The package that supplies the variants makes the chart, and
 the style sheet of package S1 shows the page in each theme. The words "S1 style sheet" refer
-to the style-sheet page. The words "none needed" tell you that the capability is the Lean
-language itself, or that it has nothing of its own to show.</p></li><li><p><strong>What a link can state</strong> tells what a theorem that is linked to a picture can state about the
+to the style-sheet page. After the words "built (C1)", the cell gives what package C1 built: a
+picture of the gallery, a function, a theorem or a test. The letters and the digit in the
+parentheses are the name of the package. The words "none needed" tell you that the capability
+is the Lean language itself, or that it has nothing of its own to show.</p></li><li><p><strong>What a link can state</strong> tells what a theorem that is linked to a picture can state about the
 part of the picture that uses the capability.</p></li></ul><p>These are the packages of the work:</p><table class="tabular"><thead><tr><th><p>Package</p></th><th><p>Scope
 </p></th></tr></thead><tr><td><p>C1</p></td><td><p>The picture core. It also contains the base node shapes (rectangle, rounded rectangle,
 circle, ellipse, coordinate) with their anchors, rounded corners, the miter limit, the dash
@@ -348,8 +364,7 @@ formulas, slides, trust, the reel, the migration and the guide.
 </p></td></tr><tr><td><p>A7b</p></td><td><p>The camera and the zoomed inset.
 </p></td></tr><tr><td><p>A7c</p></td><td><p>Effects.
 </p></td></tr><tr><td><p>X0 to X5</p></td><td><p>Mathlib: the mechanism that draws from a term, the migration, the showpieces and the
-gallery.</p></td></tr></table><p>The last column is strict. A label that says more than the proof shows is the most dangerous
-defect of this project. The last column uses these words:</p><table class="tabular"><thead><tr><th><p>Word</p></th><th><p>Meaning
+gallery.</p></td></tr></table><p>The last column is strict. It must not say more than the proof shows. It uses these words:</p><table class="tabular"><thead><tr><th><p>Word</p></th><th><p>Meaning
 </p></th></tr></thead><tr><td><p>exact</p></td><td><p>The theorem can state the data exactly. The data are coordinates in the field of numbers of
 the picture (a picture is <code>Picture Rat</code>, or a picture over an exact field such as
 <code>QSqrt d</code>), lists of marks, and incidences.
@@ -388,6 +403,6 @@ question if an exact picture can also use degrees is open. The rows that
 this decision changes contain "angle unit: open question 1". Their content is correct for
 each decision.</p></li></ul><p>A reference to a node or to a path is a string, for example <code>"P"</code>. The type of a path in the
 picture core is <code>Path</code>. The floating-point path of the canvas has the name <code>PILean.Outline</code>. In the
-column "PILean today", <code>Path</code> is that type of the canvas.</p><p>A figure has one of the standings <code>linked</code>, <code>partial</code>, <code>conditional</code> and <code>illustration</code>. A fifth
-standing is for a picture that mixes exact parts and floating-point parts. The name of the fifth
-standing is not chosen at this time, so this page writes "the fifth standing".</p></section><footer id="pilean-source-revision">PILean source revision <code>08e06cebe3dbce66e53e7d205e71c0ab8a106ba8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/#range" rel="prev" title="5. The TikZ and Manim Range"><span class="arrow">←</span><span class="where">5. The TikZ and Manim Range</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/#range-not-supported" rel="next" title="5.2. Rows Marked Not Supported This Round"><span class="where">5.2. Rows Marked Not Supported This Round</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+column "PILean today", <code>Path</code> is that type of the canvas.</p><p>A figure has one of the standings <code>linked</code>, <code>linked-floating</code>, <code>partial</code>, <code>conditional</code> and
+<code>illustration</code>. The standing <code>linked-floating</code> is for a picture that mixes exact parts and
+floating-point parts and has a linked theorem. This page calls it "the fifth standing".</p></section><footer id="pilean-source-revision">PILean source revision <code>f0cfd7e78ef33e41a36d38fef18e3a73b7f1c4a3</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/#range" rel="prev" title="5. The TikZ and Manim Range"><span class="arrow">←</span><span class="where">5. The TikZ and Manim Range</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/#range-not-supported" rel="next" title="5.2. Rows Marked Not Supported This Round"><span class="where">5.2. Rows Marked Not Supported This Round</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

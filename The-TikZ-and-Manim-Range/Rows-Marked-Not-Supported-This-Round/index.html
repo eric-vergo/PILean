@@ -218,6 +218,17 @@ footer[id$="-source-revision"] code {
   }
 }
 
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
 @media (max-width: 70rem), print {
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
@@ -316,4 +327,4 @@ core kinds. The bindings can come in a later round.</p></li><li><p>Warps. A warp
 nonlinear transformations of TikZ in a still picture, and <code>Homotopy</code>,
 <code>ApplyPointwiseFunction</code>, <code>ApplyComplexFunction</code> and the warp of the grid in <code>OpeningManim</code>
 in an animation. PILean supports <code>ApplyMatrix</code>, which is a linear map.</p></li></ol><p>Two rows contain "not supported this round" and are not in this list: <code>TransformAnimations</code> and
-<code>PhaseFlow</code> of Manim (see open question 5).</p></section><footer id="pilean-source-revision">PILean source revision <code>08e06cebe3dbce66e53e7d205e71c0ab8a106ba8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/How-to-Read-the-Tables/#range-read" rel="prev" title="5.1. How to Read the Tables"><span class="arrow">←</span><span class="where">5.1. How to Read the Tables</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core" rel="next" title="5.3. Table 1: TikZ and PGF Core"><span class="where">5.3. Table 1: TikZ and PGF Core</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+<code>PhaseFlow</code> of Manim (see open question 5).</p></section><footer id="pilean-source-revision">PILean source revision <code>f0cfd7e78ef33e41a36d38fef18e3a73b7f1c4a3</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/How-to-Read-the-Tables/#range-read" rel="prev" title="5.1. How to Read the Tables"><span class="arrow">←</span><span class="where">5.1. How to Read the Tables</span></a><a class="local-button active" href="The-TikZ-and-Manim-Range/Table-1___-TikZ-and-PGF-Core/#range-table-1-tikz-and-pgf-core" rel="next" title="5.3. Table 1: TikZ and PGF Core"><span class="where">5.3. Table 1: TikZ and PGF Core</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
