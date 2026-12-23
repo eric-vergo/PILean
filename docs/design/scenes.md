@@ -18,8 +18,8 @@ in `PILeanTest/Morphs.lean`.
 
 The writers of GIF, animated PNG, PNG files, video and slides are `PILean/Scene/Bake.lean`,
 `Video.lean` and `Slides.lean`; the writer of one animated SVG file for a page is
-`PILean/Scene/Web.lean`, with `Track.lean` and `Drawn.lean`. The key-frame motions as clips are a
-later package. All of them read the values that this note describes and agree with `Scene.at`.
+`PILean/Scene/Web.lean`, with `Track.lean` and `Drawn.lean`. No function makes a clip from a
+key-frame motion yet (section 11). All of them read the values that this note describes and agree with `Scene.at`.
 
 ## 1. A scene in one page
 
@@ -771,10 +771,10 @@ file.
 
 `Clip.motion name m` plays the slot `m : Scene.Embedded K` as the object `name`: a duration, the
 times of its key frames, the element at each time, and the reasons that its drawing between its
-key frames is an illustration. The object enters on the first key and stays on the last. Package
-A1 fills the slot from `Plane.Motion` and `Plane.MotionPanels` with their key frames, steps and
-proofs unchanged, by the embedding of their timeline (`Anim.Timeline.embed`), and with the gate
-that the motion files of PILean and TDCSG stay the same byte for byte.
+key frames is an illustration. The object enters on the first key and stays on the last. The slot is
+in the scene model, and nothing fills it yet. The plan is to fill it from `Plane.Motion` and
+`Plane.MotionPanels` with their key frames, steps and proofs unchanged, by an embedding of their
+timeline, and to keep the files of these motions the same byte for byte.
 
 ## 12. Statements
 

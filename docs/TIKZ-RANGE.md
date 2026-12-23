@@ -944,7 +944,7 @@ frame number divided by frame rate.
 | Animated SVG for the web, no script needed | not in Manim (PILean's own) | present: SMIL writers (`Anim.Animation.toSvg`, `Plane.MotionPlan`) | A2 (`Scene.Web`) | every reel scene; built (A2): `Scene.web` (checks of `PILeanTest/SceneWeb.lean`), shown in a page with the player (`Trust.SceneFigure`, `verso/manual`) | tested only: snapshot against the picture drawn directly at every boundary and inside every segment |
 | Play, pause and scrub controls on a page | not in Manim | partial: explorers have previous, play, next and a slider; animations have none | A2 (standard controls on every animation; the animation still plays with scripts off) | every reel scene | tested only |
 | Reduced-motion poster | not in Manim | present: `Animation.poster`, `prefers-reduced-motion` rule | kept (A2) | every reel scene | exact: the poster is the picture at a stated time |
-| Key-frame motions of today as a clip of a scene, with the same output bytes | not in Manim (PILean's own) | present: `Plane.Motion`, `Plane.MotionPlan` | A1 (kept; the animations of TDCSG keep their present look) | P-01 ExactClock | exact: the key poses, as today; the files: tested equal byte for byte |
+| Key-frame motions of today as a clip of a scene, with the same output bytes | not in Manim (PILean's own) | present: `Plane.Motion`, `Plane.MotionPlan` | A1 (kept; their files stay the same) | P-01 ExactClock | exact: the key poses, as today; the files: tested equal byte for byte |
 | GIF | Output settings (`--format gif`) | present: `FrameSeq.toGif` (writer and reader) | A3 (bake from a scene) | every reel scene; built (A3): `Scene.toGif` | exact: the picture of frame `i` is the scene at time `i / fps`; pixels and file: tested only |
 | Animated PNG | not in Manim | present: `FrameSeq.toApng` | A3 | every reel scene; built (A3): `Scene.toApng` | as GIF |
 | PNG sequence | Output settings (`--format png`) | present: `Scene.writePngs`, `Scene.toPngs` | A3 (incremental and parallel drawing, byte-equal to a naive redraw) | P-05 FrameExactVideo; built (A3): the draw of changed parts in tasks, byte-equal to the plain draw on the sample scenes | as GIF |
@@ -1159,7 +1159,7 @@ The tables above follow these decisions.
   the picture type has its field of numbers as parameter (`Picture Rat`); rotations and bends
   are exact fractions.
 * Page controls (play, pause, scrub) are standard on every animation, and an animation still
-  plays with scripts off. TDCSG keeps its present look. The knot table has the prime knots up to
+  plays with scripts off. The knot table has the prime knots up to
   seven crossings, and torus knots. A number that changes during an animation is shown in steps
   on the web and exactly for each frame in video and GIF.
 * The variant charts are on one manual page, "Charts". This Markdown file is the master copy of

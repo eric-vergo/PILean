@@ -1,8 +1,11 @@
 # PILean design
 
-PILean is a pure-Lean image library: what Pillow is to Python, with plots, a vector canvas and
-graphs of nodes and edges on top, SVG and PNG output, and a traceability layer that ties every
-image to the Lean that produced it. This note gives the module layout, the public API in
+PILean is a drawing and animation library for mathematics, written in Lean only. Its base is an image
+library in the role that Pillow has in Python: colors, paths, a vector canvas, a rasterizer, and
+writers for SVG, PNG, PDF, GIF and video. On it are plots, graphs, a picture core with exact
+coordinates and named elements, kinds of pictures for the fields of mathematics, and scenes, which are
+animations as values. A traceability layer connects an image to the Lean that produced it. This note
+gives the module layout, the public API in
 outline, what is exact and what is floating point, and the open choices.
 
 ## Principles
@@ -47,9 +50,9 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Explorer` | families of frames for web pages (a parameter axis, steps with captions, or the values of a second parameter), figures as functions of one or two parameters over a grid (`Explorer.family`, `family₂`), caps on frames and bytes, their poster files and animations | done |
 | `PILean.Exact.Plane`, `PILean.Exact.Algebraic`, `PILean.Exact.Spec` | exact points: rational balls (`RatBall`, `sqrtBall`), the classes `RealValue` and `PlanePoint` with their laws, instances for `Rat`, `Int` and their pairs, builders from exact points, theorems on where they are drawn; exact incidence with a disk; ℚ(√d), ℤ[ζ₅], exact square roots, constructions with certified enclosures; what an item of a figure is in exact terms (`IsPoint`, `IsDisk`, `IsSegment`, `IsRegion`), for specifications | done |
 | `PILean.Exact.RealCyc` | the field of the regular polygons as numbers of a picture: `RealCyc m` (the rational combinations of the numbers `cos (2πk/m)`, as coefficients in the powers of `2 cos (2π/m)`), `PolygonField n`, `Picture.vertex`; the polynomial of the field computed from `m`, signs by halving an interval with a proved number of halvings, square roots by Gauss sums; proved against the real numbers in `mathlib/PILeanMathlib/RealCyc.lean` | done |
-| `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `TeXParts`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Faithful`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks and read-backs, exact geometry, and the statements proved of every picture; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; text is set by the text engine of PILean, not yet by LeAnTeX |
+| `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `TeXParts`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Faithful`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks and read-backs, exact geometry, and the statements proved of every picture; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; LeAnTeX sets the text by default (`DrawOptions.engine`) |
 | `PILean.Path` (`Morph`, `Tween`) | the shapes between two drawings: the matching of two outlines (`Morph.match?`), the tweens of two lists of shapes and of two formulas (`Morph.tweens`), and a drawing of which a part is written (`Morph.written`); floating point, always an illustration (`docs/design/scenes.md`, section 5) | done |
-| `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Near`, `Effect`, `Semantics`, `Number`, `Build`, `Proofs`; `Track`, `Drawn`, `Web`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, a camera that follows an object, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration) and the standing of the picture at a time; insets with cameras of their own, trails of moving points, displayed numbers and effects; statements proved of every scene; and the web file, one animated SVG in light and dark with the pause points and stills for a page (`Scene.web`; `docs/design/scenes.md`); a scene is a figure of a site by `PILean.Trust.SceneFigure` | done; motions as clips are a later package |
+| `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Near`, `Effect`, `Semantics`, `Number`, `Build`, `Proofs`; `Track`, `Drawn`, `Web`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, a camera that follows an object, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration) and the standing of the picture at a time; insets with cameras of their own, trails of moving points, displayed numbers and effects; statements proved of every scene; and the web file, one animated SVG in light and dark with the pause points and stills for a page (`Scene.web`; `docs/design/scenes.md`); a scene is a figure of a site by `PILean.Trust.SceneFigure` | done; the slot of a clip for a key-frame motion (`Clip.motion`) is there, and nothing makes such a clip from a `Plane.Motion` yet |
 | `PILean.Scene` (`Bake`, `Video`, `Slides`), `PILean.Raster.Redraw` | the files of a scene: GIF, animated PNG, PNG sequence, QuickTime movie, MP4 and slides (a PDF page or a numbered PNG still for each pause point), with a draw that redoes only what changed | done; see "Files of a scene" |
 | `PILean.Panel` (`Basic`, `Number`, `Crowded`) | panels: figures with a name and an exact box, placed in rows, in columns and as insets, and joined by elements over them; the result is a `Picture K`, with the elements of a panel under its name; the places in a row and a column and the box of a list of elements are proved; a rational panel in a picture over another field; a check of the drawn ink of the panels (`docs/design/shared-canvas.md`) | done |
 | `PILean.Panel.Diagram` | diagrams of every kind as panels: one element with a name for each mark; the shapes read back from the elements, the places of the marks and the names are proved | done; the renderers of the diagrams are kept beside it |
@@ -182,9 +185,12 @@ Four parts:
 3. **Fingerprint.** A SHA-256 (pure Lean) of the figure specification's canonical encoding, of the
    source declaration's text and of where it is, written into the file and into the manifest; a
    checker re-renders and compares (`pilean-build --check`).
-4. **Theorems** (for four kinds of picture; see `docs/PROOFS.md`). A series built with
+4. **Theorems** (see `docs/PROOFS.md` for the kinds of pictures and what is proved of each). For
+   example, a series built with
    `Series.ofExact` or `Series.ofIntPoints`, a graph built with `Graph.ofRelation` and an
-   `Animation` have theorems about the exact objects they are built from: the plotted points are
+   `Animation` have theorems about the exact objects they are built from, and so have plane figures of
+   exact points, the diagrams of finite objects, and pictures and scenes of the picture core. The
+   plotted points are
    the exact samples of the function on a stated grid, or the data list, converted one by one;
    the layout has one route for each related pair; frame `i` is the drawing at `i / fps`. The
    statements are about exact numbers and lists and about the functions the code calls. The
@@ -2206,6 +2212,6 @@ Each question has a current default, which the code follows until the question i
 6. **Where figures live in a blueprint.** A Lean attribute (`@[figure]`) on a definition of type
    `Figure` that the site build renders, or explicit calls in the blueprint source. *Default:* the
    attribute, which also gives the trust layer its source declaration.
-7. **Graph layout depth.** *Default:* the layered layout, with circular and tree layouts for
-   small graphs; no force-directed layout.
+7. **Graph layout depth.** *Default:* the layered layout; circular, tree, stress and planar layouts
+   are for small graphs.
 
