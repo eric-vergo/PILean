@@ -597,7 +597,7 @@ partial def switches (acc : Array Float := #[]) : Node → Array Float
 /-- Times a thousandth of a second before and after up to 12 of the switches of the file, evenly
 spread over all of them, with the times of the scene (`comparedAt`). Next to a time at which a clip or
 a piece of a trail starts, nearer than the time for which the file holds the picture there
-(`startRest`), the file is not that of the scene: `fileTimes` has the times just outside. -/
+(`startRest`), the file is not that of the scene. `fileTimes` has times just outside for the clips. -/
 def switchTimes (s : Scene Rat) (cycle : Rat) (root : Node) : List Rat :=
   let ts := (((switches #[] root).map fun x =>
     ((x * 1e8).round.toUInt64.toNat : Rat) / 100000000 * cycle).qsort (· < ·)).toList.eraseReps
