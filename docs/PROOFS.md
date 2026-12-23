@@ -531,7 +531,7 @@ half a turn about a far centre, alone and as a panel; the check that nothing lea
   its absolute value.
 
 **The field of the regular polygons** (`PILean/Exact/RealCyc.lean`;
-`mathlib/PILeanMathlib/RealCyc.lean`)
+`with-mathlib/PILeanMathlib/RealCyc.lean`)
 
 * Proved, over the real numbers of Mathlib, for the value `RealCyc.val : RealCyc m → ℝ` and for every
   `m`: each operation of the instance of `Scalar` has the value that its name says; for a number in
@@ -760,9 +760,9 @@ study (`docs/design/compositor-study.md`); no picture of the gallery is drawn wi
 ## Plots against the real numbers
 
 The core has no real numbers, so it cannot say that a curve is near `sin`. The optional package
-`pilean-mathlib` (folder [`mathlib/`](../mathlib/README.md), which requires Mathlib; users of the
-core never need it) adds a specification over ℝ and theorems that connect the exact samples to
-it.
+`pilean-mathlib` (folder [`with-mathlib/`](../with-mathlib/README.md), which requires Mathlib; users of
+the core never need it) adds a specification over ℝ and theorems that connect the exact samples
+to it.
 
 * **The specification.** `PILean.polyline ps` is the union of the segments joining consecutive
   points of a list, a subset of the real plane; `PILean.Exact.plot g lo hi n` is the polyline
@@ -919,7 +919,7 @@ spiral's positions are `ulamWalk 441`, and the residue table's headings are writ
 positions. The colours a style gives the colour roles and the radius of the points, which the
 library's layout computes, are library code.
 
-`lake test` in `mathlib/` joins the figures' module and the theorems' module into one file,
+`lake test` in `with-mathlib/` joins the figures' module and the theorems' module into one file,
 compiles copies with a datum changed (a value, a range, a name, the curve, a marking, a text, a
 heading, the window, a period, a colour) and requires each to fail inside the figure's theorem
 and nowhere in the figures (`PILeanMathlibTest/Mutations.lean`). Möbius sums are not drawn: no

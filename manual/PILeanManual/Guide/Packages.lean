@@ -45,7 +45,7 @@ require «pilean-verso-manual» from
   * The same for Verso Blueprint sites.
 *
   * `pilean-mathlib`
-  * {sourceFile}`mathlib`
+  * {sourceFile}`with-mathlib`
   * Mathlib
   * A specification over the real numbers of what it means for a plotted polyline to be near the
     graph of a function. It also has a general theorem about exact plots, and certified plots with

@@ -158,7 +158,7 @@ Lean version of `lean-toolchain`. A built Mathlib takes several gigabytes of dis
 have one, Lake downloads Mathlib's sources and `lake exe cache get` downloads its compiled files.
 
 ```
-cd mathlib
+cd with-mathlib
 lake exe cache get   # only if Mathlib's compiled files are not already in .lake/packages
 lake build           # the library, with every theorem
 lake test            # the checks below
@@ -180,7 +180,7 @@ the lakefile and the manifest name the same Mathlib commit.
 In a project's `lakefile.lean`:
 
 ```lean
-require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "mathlib"
+require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "with-mathlib"
 ```
 
 Then `import PILeanMathlib` and apply `PILean.Exact.isVerticallyWithin_plot` to your exact

@@ -146,7 +146,7 @@ Opening `PILean.Picture` brings the types, the builders and the modifiers into s
 general helper: the vectors are in `PILean.Picture.Vec`, the constructions of geometry in
 `PILean.Picture.Geo` (`Geo.foot`, `Geo.midpoint`), and the helpers of the implementation in
 `PILean.Picture.Impl`. A file that imports Mathlib and opens `PILean.Picture` has no clash with
-Mathlib's `Path` and `midpoint` (`mathlib/PILeanMathlib/PictureNames.lean` checks it).
+Mathlib's `Path` and `midpoint` (`with-mathlib/PILeanMathlib/PictureNames.lean` checks it).
 
 ## 3. Names and resolution
 

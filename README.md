@@ -162,7 +162,7 @@ point: it is tested, not proved. A build can write each file with a record of it
 audit program can check the claims of someone else's build.
 [What a Picture Proves](https://eric-vergo.github.io/PILean/Trust-and-Proofs/What-a-Picture-Proves/)
 and [`docs/TRUST.md`](docs/TRUST.md) say exactly what is established and what is not. The optional
-package [`mathlib/`](mathlib/README.md) states pictures against Mathlib, and
+package [`with-mathlib/`](with-mathlib/README.md) states pictures against Mathlib, and
 [`verso/`](verso/README.md) puts them into Verso documents.
 
 ## Contributing and license

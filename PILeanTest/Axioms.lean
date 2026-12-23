@@ -81,6 +81,7 @@ import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor
 import PILeanTest.Readme
+import PILeanTest.FolderNames
 import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
 import PILeanTest.TeX

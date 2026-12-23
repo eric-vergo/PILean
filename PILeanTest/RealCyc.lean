@@ -8,8 +8,8 @@ import PILean.Picture.Hiding
 /-!
 # Checks of the field of the regular polygons
 
-`mathlib/PILeanMathlib/RealCyc.lean` proves the field against the real numbers. The checks here run
-it, with the kernel or as compiled code, and compare it with numbers found in another way:
+`with-mathlib/PILeanMathlib/RealCyc.lean` proves the field against the real numbers. The checks here
+run it, with the kernel or as compiled code, and compare it with numbers found in another way:
 
 * **Polygons.** For `n` from 3 to 20, the turn by `1 / n` applied `n` times takes `(1, 0)` through
   `n` points at the distance 1 from the origin back to `(1, 0)`; the sides are equal, and the

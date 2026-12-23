@@ -1442,8 +1442,8 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   field with its own code. It refuses a number of such a picture whose list of coefficients is not
   in normal form (longer than the degree of the field, or with a last coefficient that is zero),
   because the tests for zero and for a positive number are right only for lists in normal form
-  (`isZero_iff`, `pos_iff` in `mathlib/PILeanMathlib/RealCyc.lean`). A mark that is not seen is a
-  line `not established`.
+  (`isZero_iff`, `pos_iff` in `with-mathlib/PILeanMathlib/RealCyc.lean`). A mark that is not seen is
+  a line `not established`.
 * The build draws by the figure's compiled code, after it checked that this code gives the picture
   that the kernel's term gives (`compiledPictureProblem?`, "The `@[figure]` attribute"), so the
   build and the audit draw the same picture. `pilean-test --visibility-cost` prints the time of
@@ -1752,7 +1752,7 @@ as given, without the kernel. It must then also take as given every library that
 (it names each one and the package that its files record). It still reports every axiom outside the
 three above that a theorem reaches through such a library: the classification and the kernel check
 both collect the axioms through the declarations of the libraries taken as given too. For Mathlib at
-the commit that PILean's `mathlib/` package names, these are `--trust Mathlib=mathlib --trust
+the commit that PILean's `with-mathlib/` package names, these are `--trust Mathlib=mathlib --trust
 ImportGraph=importGraph --trust Batteries=batteries --trust Qq=Qq --trust Aesop=aesop --trust
 ProofWidgets=proofwidgets --trust Plausible=plausible --trust LeanSearchClient=LeanSearchClient`.
 Get such a library's files yourself, for example by building Mathlib at the commit that the
@@ -2218,8 +2218,8 @@ lake build pilean-audit pilean-build
 
 About two minutes of processor time (116 and 128 seconds in two runs, beside other work on the
 machine) and 4.1 to 4.7 GB of memory (the peak resident memory of the largest process). The 18
-figures with a theorem of PILean's `mathlib/` package, whose closures reach far into Mathlib: without
-`--trust`, 59 seconds and 5.8 GB, and every declaration they rest on, Mathlib's included, is checked
+figures with a theorem of PILean's `with-mathlib/` package, whose closures reach far into Mathlib:
+without `--trust`, 59 seconds and 5.8 GB, and every declaration they rest on, Mathlib's included, is checked
 again (the three whose links trust Mathlib are reported as differences); with `--trust` of Mathlib
 and of the eight roots that it imports, 47 seconds and 8.7 GB. So the kernel check of a
 Mathlib-sized closure is practical. `--trust` is there for a library that the auditor takes as

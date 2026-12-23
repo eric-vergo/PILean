@@ -195,8 +195,8 @@ on the graph of 20,000 nodes (`PILeanTest.Bounds`).
 ## Workspaces
 
 Each Lake workspace of the repository (`manual`, `verso`, `verso/manual`, `verso/example`,
-`mathlib`) builds its own copy of LeAnTeX in its `.lake/packages/leantex`. Their `.olean` files are
-equal, but their shared libraries are not (they hold the path of their folder), and Lake counts
+`with-mathlib`) builds its own copy of LeAnTeX in its `.lake/packages/leantex`. Their `.olean` files
+are equal, but their shared libraries are not (they hold the path of their folder), and Lake counts
 the shared libraries of LeAnTeX, which are precompiled, in the trace of each module of PILean that
 imports LeAnTeX. PILean's build folder is shared by the workspaces, so a build in another
 workspace builds those modules (about 80) again. Sharing one copy of LeAnTeX between the

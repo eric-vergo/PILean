@@ -68,7 +68,7 @@ write `import PILean` in a file of the project.
 the text and the formulas of the pictures. You do not need Mathlib or a LaTeX program.
 
 Each optional package of the repository is in its own folder. To add an optional package, write
-its folder after the commit (`/ "verso/manual"`, `/ "mathlib"`, …). Refer to
+its folder after the commit (`/ "verso/manual"`, `/ "with-mathlib"`, …). Refer to
 {ref "packages"}[Optional Packages].
 
 # A First Picture

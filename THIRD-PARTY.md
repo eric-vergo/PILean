@@ -89,7 +89,7 @@ LeAnTeX's `docs/font-licence-summary.md`.
 The images of `examples/` and of the manual hold the outlines of the glyphs that they show, drawn
 as paths: no font file, and no other part of a font.
 
-## The package `pilean-mathlib` (`mathlib/`)
+## The package `pilean-mathlib` (`with-mathlib/`)
 
 It requires [Mathlib](https://github.com/leanprover-community/mathlib4) (Apache License 2.0) at a
 fixed commit; none of Mathlib's code is copied into this repository.

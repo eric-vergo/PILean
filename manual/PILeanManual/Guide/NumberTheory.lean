@@ -262,7 +262,7 @@ The figures calculate with plain functions on the natural numbers and the intege
 `pilean-mathlib` proves that those functions are equal to the functions of Mathlib for all
 arguments. It states the theorem of each figure with the definitions of Mathlib. Each theorem
 pins the names, labels and marks of the figure, through the `Faithful` of the kind. `lake test`
-in `mathlib/` compiles changed copies of the figures, and each change must break the theorem of
+in `with-mathlib/` compiles changed copies of the figures, and each change must break the theorem of
 the figure.
 
 :::table +header

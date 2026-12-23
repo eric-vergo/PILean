@@ -139,7 +139,7 @@ writes it out and states what its data is, or marked as an illustration.
 drawn from plain data by `PILean.Diagram`
 ([`PILeanTest/AlgebraDiagrams.lean`](../PILeanTest/AlgebraDiagrams.lean)), each with a specification
 that writes out its arrows, labels or cells. The package `pilean-mathlib` states these against
-Mathlib's categories and groups ([`mathlib/README.md`](../mathlib/README.md)).
+Mathlib's categories and groups ([`with-mathlib/README.md`](../with-mathlib/README.md)).
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -359,12 +359,12 @@ trusted). The definitions and theorems are in
 | ![animation](proved-clock.svg) **Animation** (`provedClock`) | `provedClock_spec`: frame `i` of the animation (in the SVG, the APNG and the GIF) is the drawing `clockFrame` at the time `i / 10`, the conversion of the exact rational number `i/10` to a floating-point number. The number of frames (10) is computed in floating point and is not part of the theorem. |
 
 A fifth picture has a theorem over the real numbers. It belongs to the optional package
-[`pilean-mathlib`](../mathlib/README.md), which requires Mathlib, and its files are in
-[`mathlib/examples/`](../mathlib/examples/):
+[`pilean-mathlib`](../with-mathlib/README.md), which requires Mathlib, and its files are in
+[`with-mathlib/examples/`](../with-mathlib/examples/):
 
 | Picture | Theorem |
 |---|---|
-| ![sine](../mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 142.5 pixels, so `δ` is 0.071 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
+| ![sine](../with-mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 142.5 pixels, so `δ` is 0.071 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
 
 The PNG of each has the same name with `.png`; the animation's other files are
 `proved-clock.png`, `proved-clock.gif` and `proved-clock-poster.png`.

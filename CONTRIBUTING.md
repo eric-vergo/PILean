@@ -12,7 +12,7 @@ This page is for people who change PILean itself. To draw pictures, start with t
 | `PILeanTestAux.lean` | the root of a second copy of the test modules that must be compiled apart |
 | `examples/` | the gallery ([`README.md`](examples/README.md)), written by `lake exe pilean-gallery` and by the updates of `pilean-test`, and checked byte for byte by `lake test` |
 | `manual/` | the manual, a Verso site |
-| `mathlib/` | optional package `pilean-mathlib`: statements against Mathlib and bounds over ℝ |
+| `with-mathlib/` | optional package `pilean-mathlib`: statements against Mathlib and bounds over ℝ |
 | `verso/` | optional packages `pilean-verso` and `pilean-verso-manual`: PILean figures in Verso Blueprint and Verso manual pages |
 | `docs/` | design notes, proofs, source records and the range checklist; [`docs/README.md`](docs/README.md) is the index |
 | `tools/` | checks that compare PILean's output with other programs, and generators of two source files; [`tools/README.md`](tools/README.md) is the index |
@@ -51,7 +51,7 @@ lake exe pilean-test --graph-bench
 
 `tools/site/` checks a published site built with the Verso adapters
 ([`verso/README.md`](verso/README.md), "Site checks"). The optional packages build and test in
-their own folders. `mathlib/` needs a built Mathlib, which takes several gigabytes of disk.
+their own folders. `with-mathlib/` needs a built Mathlib, which takes several gigabytes of disk.
 
 ## The manual
 
@@ -97,7 +97,7 @@ the source records and the checkers.
 ## Conventions
 
 * The core imports `Init`, `Std` and LeAnTeX only. Code that needs `Lean` stays below
-  `PILean/Trust/`, and code that needs Mathlib in `mathlib/`.
+  `PILean/Trust/`, and code that needs Mathlib in `with-mathlib/`.
 * There is no `sorry`, no axiom beyond `propext`, `Classical.choice` and `Quot.sound`, and no
   `native_decide`; the tests check this.
 * Code, names and docstrings follow Mathlib's style. Every public declaration has a docstring, which

@@ -86,6 +86,7 @@ import PILeanTest.HidingChecks
 import PILeanTest.DecodeChecks
 import PILeanTest.LeantexTrust
 import PILeanTest.Readme
+import PILeanTest.FolderNames
 import PILeanTest.AuditChecks
 import PILeanTest.AuditRelay
 
@@ -111,7 +112,7 @@ import PILeanTest.AuditRelay
 `PILeanTest.AlgebraKinds`, `PILeanTest.LogicKinds`, `PILeanTest.HidingChecks`, `PILeanTest.PictureTrust`,
 `PILeanTest.LeantexTrust`), the
 examples of the README and the recorded export of `docs/TRUST.md` as they are written
-(`PILeanTest.Readme`), the
+(`PILeanTest.Readme`), the names at the top of the repository (`PILeanTest.FolderNames`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
@@ -142,6 +143,7 @@ the lettering specimen sheet (`lettering-specimen.svg` and `.png`); `--anim-benc
 under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools on hostile
 folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
 LeAnTeX (`PILeanTest.TeX`), and `--readme-checks` only those of `PILeanTest.Readme`.
+`--folder-checks` runs only the checks of `PILeanTest.FolderNames`.
 `--topology-checks` runs only the checks of knots, surfaces and complexes with their gallery files,
 and `--topology-update` writes these files (`PILeanTest.Topology`). `--algebra-checks` and
 `--algebra-update` do so for Dynkin diagrams, root systems, string diagrams, lattices and spectral
@@ -397,6 +399,11 @@ def main (args : List String) : IO UInt32 := do
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
+  | ["--folder-checks"] =>
+    let r := FolderNames.checks ++ (← FolderNames.ioChecks)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
   | ["--bounds"] =>
     let r := (← Bounds.ioChecks) ++ (← Tools.ioChecks)
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
@@ -462,7 +469,8 @@ def main (args : List String) : IO UInt32 := do
     PILeanTest.LogicKinds.checks ++
     (← PILeanTest.LogicKinds.goldenChecks (args == ["--update"])) ++
     Standing.checks ++ Standing.manifestChecks ++ (← Standing.ioChecks) ++ StandingRules.checks ++
-    (← Readme.ioChecks) ++ HidingChecks.checks ++ VisibilityChecks.checks ++
+    (← Readme.ioChecks) ++ FolderNames.checks ++ (← FolderNames.ioChecks) ++
+    HidingChecks.checks ++ VisibilityChecks.checks ++
     (← VisibilityChecks.ioChecks) ++ PictureTrust.checks ++
     PictureTrust.wordChecks ++
     (← PictureTrust.ioChecks) ++ LeantexTrust.checks ++ (← LeantexTrust.ioChecks) ++

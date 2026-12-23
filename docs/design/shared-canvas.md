@@ -443,7 +443,7 @@ exact in it. The minimal polynomial of the generator is computed from the cyclot
 * **Signs.** A number that is not zero has a sign, found by halving an interval that holds the
   generator and no other root of its polynomial. The number of halvings comes from the
   coefficients: the norm of an algebraic integer that is not zero is at least 1.
-* **Correctness** is proved in `mathlib/PILeanMathlib/RealCyc.lean`, by the value
+* **Correctness** is proved in `with-mathlib/PILeanMathlib/RealCyc.lean`, by the value
   `RealCyc.val : RealCyc m → ℝ`: the operations have the values that their names say, for numbers in
   normal form `isZero` holds exactly when the value is zero, `pos` exactly when it is positive (so
   the number of halvings is enough), and `unit? t` is `(cos (2πt), sin (2πt))`. There is no
@@ -612,7 +612,7 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | 5. Graphs (built) | medium | new `PILean/Panel/Graph.lean`, `PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge, a turned edge, a moved node, a crossing |
 | 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
 | 7. Finished drawings (built) | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
-| 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
+| 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `with-mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
 | 8b. The field in the audit (built) | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
 | 9a. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the camera and the morph of scenes | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
 | 9b. Large images in SVG | – | none | – | refused (section 13) |

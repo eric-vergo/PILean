@@ -857,32 +857,32 @@ tag := "proofs-real"
 %%%
 
 The core has no real numbers, so it cannot say that a curve is near `sin`. The optional package
-`pilean-mathlib` (the folder {sourceFile}`mathlib`, which uses Mathlib) adds a specification
+`pilean-mathlib` (the folder {sourceFile}`with-mathlib`, which uses Mathlib) adds a specification
 over ℝ, and theorems that connect the exact samples to it. This manual does not build that
 package, because it uses Mathlib. When the manual is built, the names below are checked against
 the source of the package. The statements are paraphrased from its documentation, not printed
 from Lean.
 
 * *The specification.*
-  {inSource "mathlib/PILeanMathlib/Polyline.lean"}`PILean.polyline` is the union of the segments
-  that join consecutive points of a list.
-  {inSource "mathlib/PILeanMathlib/ExactPlot.lean"}`PILean.Exact.plot` is the polyline through the
-  exact samples of a function. `PILean.IsVerticallyWithin S f s δ` says three things. Each point of
-  `S` has its abscissa in `s`. Above each abscissa of `s`, there is a point of `S`. Each point
+  {inSource "with-mathlib/PILeanMathlib/Polyline.lean"}`PILean.polyline` is the union of the
+  segments that join consecutive points of a list.
+  {inSource "with-mathlib/PILeanMathlib/ExactPlot.lean"}`PILean.Exact.plot` is the polyline through
+  the exact samples of a function. `PILean.IsVerticallyWithin S f s δ` says three things. Each point
+  of `S` has its abscissa in `s`. Above each abscissa of `s`, there is a point of `S`. Each point
   `(x, y)` of `S` has `|y - f x| ≤ δ`.
 * *Why vertical distance.* You read a plot above an abscissa. A vertical distance of `δ` or less
   gives a Hausdorff distance of `δ` or less for the maximum metric
-  ({inSource "mathlib/PILeanMathlib/Polyline.lean"}`IsVerticallyWithin.hausdorffDist_le`). The
+  ({inSource "with-mathlib/PILeanMathlib/Polyline.lean"}`IsVerticallyWithin.hausdorffDist_le`). The
   converse is false where the graph is steep.
-* *The general theorem*, {inSource "mathlib/PILeanMathlib/ExactPlot.lean"}`PILean.Exact.isVerticallyWithin_plot`.
+* *The general theorem*, {inSource "with-mathlib/PILeanMathlib/ExactPlot.lean"}`PILean.Exact.isVerticallyWithin_plot`.
   Let `g : ℚ → ℚ` be plotted with `n ≥ 1` steps on `[lo, hi]`, `lo < hi`. Let `f : ℝ → ℝ` be
   continuous on `[lo, hi]` and twice differentiable on `(lo, hi)`, with `|f''| ≤ M` there. Let
   `|g x - f x| ≤ ε` at each grid point `x`. Then the polyline through the exact samples of `g` is
   vertically within `ε + M h² / 8` of the graph of `f` over `[lo, hi]`. Here `h = (hi - lo) / n`.
-  The proof uses {inSource "mathlib/PILeanMathlib/Interpolation.lean"}`PILean.abs_chord_sub_le`.
+  The proof uses {inSource "with-mathlib/PILeanMathlib/Interpolation.lean"}`PILean.abs_chord_sub_le`.
   That is the classical bound `M (v - u)² / 8` for the error of linear interpolation, proved there
   by Rolle's theorem.
-* *The example*, {inSource "mathlib/PILeanMathlib/Examples/Sine.lean"}`sineFigure_spec`. The
+* *The example*, {inSource "with-mathlib/PILeanMathlib/Examples/Sine.lean"}`sineFigure_spec`. The
   figure plots the Taylor polynomial of the sine of degree 15, which has rational coefficients.
   It uses the grid of 96 steps from −3 to 3. The theorem says that the polyline through its 97
   exact samples is vertically within `1/2000` of the graph of the real sine over `[−3, 3]`.
