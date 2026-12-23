@@ -290,13 +290,16 @@ def near (x : RealCyc m) (k : Nat) : Rat :=
   | [a] => a
   | l =>
     let p := minPoly m
-    let l := if l.length ≤ p.length then l else (ofCoeffs l : RealCyc m).coeffs
-    let d := denominator l
-    let c := numerators d l
-    match halveTimes (p ++ [1]) ((40 * slope c).log2 + 1 + k)
-        (2 * (m * m) - 40) (m * m) with
-    | (n, s) => match scaledValue n s c with
-      | (v, t) => (v : Rat) / ((t : Rat) * (d : Rat))
+    match if l.length ≤ p.length then l else (ofCoeffs l : RealCyc m).coeffs with
+    | [] => 0
+    | [a] => a
+    | l =>
+      let d := denominator l
+      let c := numerators d l
+      match halveTimes (p ++ [1]) ((40 * slope c).log2 + 1 + k)
+          (2 * (m * m) - 40) (m * m) with
+      | (n, s) => match scaledValue n s c with
+        | (v, t) => (v : Rat) / ((t : Rat) * (d : Rat))
 
 /-! ### Directions and square roots -/
 
