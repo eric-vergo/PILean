@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html><head><script>(function(){
+  const {protocol:proto, host:hostName, pathname:path, search:srch, hash:hsh} = window.location;
+  if (!(path.endsWith("/") || path.endsWith(".html"))) {
+    window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+  }
+})()</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>What Is Not There</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/pilean-player.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/pilean-player.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.manual-pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem;
+  align-items: end;
+  margin-block: 1.5rem;
+}
+.manual-pictures > * { min-width: 0; margin: 0; }
+</style><style>/*
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Eric Vergo, GPT-6.3 Astra (OpenAI)
+*/
+
+/* Keep the palette independent of the order of the extra stylesheets. */
+html:root {
+    --verso-text-font-family: system-ui, sans-serif;
+    --verso-structure-font-family: var(--verso-text-font-family);
+    --verso-code-font-family: Menlo, monospace;
+    --verso-background-color: #fff;
+    --verso-text-color: #152e42;
+    --verso-muted-color: #455b71;
+    --verso-link-color: #144fb0;
+    --verso-link-visited-color: #693493;
+    --verso-surface-color: #edf3fb;
+    --verso-border-color: #bfcedb;
+    --verso-warning-indicator-color: #996000;
+    --verso-code-info-hover-bg-color: #cfe2ff;
+    --verso-structure-color: var(--verso-text-color);
+    --verso-code-color: var(--verso-text-color);
+    --verso-code-background-color: var(--verso-background-color);
+    --verso-toc-background-color: var(--verso-background-color);
+    --verso-toc-border-color: var(--verso-border-color);
+    --verso-toc-link-color: var(--verso-text-color);
+    --verso-toc-link-hover-color: var(--verso-link-color);
+    --verso-toc-triangle-color: var(--verso-muted-color);
+}
+
+body > header {
+    box-shadow: none;
+    border-bottom: 1px solid var(--verso-border-color);
+}
+
+header .header-title {
+    color: var(--verso-link-color);
+    font: 600 1.2rem var(--verso-structure-font-family);
+}
+
+header .header-title h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+main h1 {
+    font: 600 1.65rem/1.12 var(--verso-structure-font-family);
+    letter-spacing: -0.035em;
+}
+
+main h2 {
+    font: 600 1.35rem/1.22 var(--verso-structure-font-family);
+}
+
+main h3 {
+    font: 600 1.19rem/1.28 var(--verso-structure-font-family);
+}
+
+main :is(h4, h5, h6) {
+    font: 600 1.06rem/1.32 var(--verso-structure-font-family);
+}
+
+main :is(p, dt, dd) {
+    line-height: 1.48;
+    overflow-wrap: anywhere;
+}
+
+main :where(section > dl:not([class]) > dt, p a:link) {
+    color: var(--verso-link-color);
+}
+
+main :where(p a:visited) {
+    color: var(--verso-link-visited-color);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--verso-link-color);
+    outline-offset: 2px;
+}
+
+main section > pre:not([class]) {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: auto;
+    padding: 0.8em 1em;
+    background: var(--verso-surface-color);
+    border-inline-start: 3px solid var(--verso-link-color);
+}
+
+main section > dl:not([class]) > dd {
+    margin: 0 0 0.5em;
+}
+
+/* Only consecutive term/definition pairs can share rows without changing the reading order. */
+@media screen {
+    @container main (min-width: 36rem) {
+        main section > dl:not([class]):has(> dt:first-child):has(> dd:last-child):not(:has(
+            > :not(dt, dd), > dt + dt, > dd + dd, > dd > :not(p), > dd > p + p
+        )) {
+            display: grid;
+            grid-template-columns: 30% minmax(0, 1fr);
+            gap: 0.4em;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html:root {
+        --verso-toc-transition-time: 0s;
+    }
+}
+
+/* The standard dark palette can also match print through data-theme or system preference. */
+@media print {
+    html:root, html:root[data-theme] {
+        color-scheme: light;
+        --verso-selected-color: var(--verso-surface-color);
+        --verso-docstring-border-color: var(--verso-muted-color);
+        --verso-tooltip-color: var(--verso-text-color);
+        --verso-tooltip-bg-color: var(--verso-surface-color);
+        --verso-tooltip-border-color: var(--verso-muted-color);
+        --verso-tooltip-separator-color: var(--verso-border-color);
+        --verso-info-indicator-color: var(--verso-link-color);
+        --verso-tooltip-info-border-color: var(--verso-link-color);
+        --verso-code-warning-hover-bg-color: #fff3cd;
+        --verso-tooltip-warning-border-color: var(--verso-warning-indicator-color);
+        --verso-code-error-hover-bg-color: #f8d7da;
+        --verso-error-indicator-color: #b32020;
+        --verso-message-error-color: var(--verso-error-indicator-color);
+        --verso-tooltip-error-border-color: var(--verso-error-indicator-color);
+        --verso-tactic-state-color: var(--verso-text-color);
+        --verso-tactic-state-bg-color: var(--verso-background-color);
+        --verso-tactic-state-border-color: var(--verso-muted-color);
+        --verso-tactic-toggle-color: var(--verso-muted-color);
+        --verso-tactic-toggle-checked-color: var(--verso-text-color);
+        --verso-code-hover-bg-color: var(--verso-surface-color);
+    }
+
+    body > header, #toc, #toggle-toc-click, .prev-next-buttons, .toc-resize-handle {
+        display: none;
+    }
+
+    body .with-toc, body .with-toc > main {
+        margin: 0;
+        padding: 0;
+    }
+
+    main section > pre:not([class]),
+    main section > pre.hl.lean,
+    main section > code.hl.lean.block,
+    main section > pre code.hl.lean,
+    main section > pre:not([class]) code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow: visible;
+    }
+
+    main :is(h1, h2, h3, h4, h5, h6, dt) {
+        break-after: avoid;
+    }
+}
+
+@media screen {
+  html:root[data-theme=dark] {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  html:root:not([data-theme=light]) {
+    --verso-background-color: #131d2a;
+    --verso-text-color: #f3f6ff;
+    --verso-muted-color: #b8c7db;
+    --verso-link-color: #8dc1ff;
+    --verso-link-visited-color: #d2abff;
+    --verso-surface-color: #1d3046;
+    --verso-border-color: #41556e;
+    --verso-warning-indicator-color: #ffbf54;
+    --verso-code-info-hover-bg-color: #23407a;
+  }
+}
+</style><style>
+main :is(pre, code.hl.lean.block) {
+  --pilean-code-page: var(--verso-background-color);
+  --pilean-code-edge: color-mix(in srgb, var(--verso-text-color) 45%, transparent);
+  background:
+    linear-gradient(to right, var(--pilean-code-page) 40%, transparent)
+      left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--pilean-code-page) 40%, transparent)
+      right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--pilean-code-edge), transparent)
+      left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--pilean-code-edge), transparent)
+      right / 0.75rem 100% no-repeat scroll;
+  &::-webkit-scrollbar { height: 0.5rem; }
+  &::-webkit-scrollbar-thumb { background: var(--pilean-code-edge); border-radius: 0.25rem; }
+}
+main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--pilean-surface); }
+@media print {
+  main :is(pre, code.hl.lean.block) { background: none; }
+}
+</style><style>
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+[id^="range-"] ~ table.tabular th p {
+  word-break: normal;
+  overflow-wrap: normal;
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+}
+
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 40rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What a link can state";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+    --fifth: "Standing expected";
+    --sixth: "What the link states";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot" checked="checked"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="current numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><span class="no-toggle"></span><span class="number">2.</span> <span id="--verso-manual-title-not-there" class="current"><a href="What-Is-Not-There/#not-there">What Is Not There</a></span></div></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="What-Can-I-Draw___/#what-can-i-draw" rel="prev" title="1. What Can I Draw?"><span class="arrow">←</span><span class="where">1. What Can I Draw?</span></a><a class="local-button active" href="About-This-Manual/#about-manual" rel="next" title="3. About This Manual"><span class="where">3. About This Manual</span><span class="arrow">→</span></a></nav><section><h1 id="not-there">2. What Is Not There<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=not-there&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>PILean is a prototype. Names and defaults can change. These tools are planned, and PILean does not
+have them now:</p><ul><li><p>contour lines, implicit curves, heat maps, and fields of vectors or slopes</p></li><li><p>box plots and density curves</p></li><li><p>a preview in the editor</p></li><li><p>export to TikZ</p></li><li><p>text that a reader can select in a PDF file. The labels are outlines.</p></li></ul><p>PILean does not draw three-dimensional pictures. <a href="The-TikZ-and-Manim-Range/#range">The range</a> compares PILean with
+TikZ, pgfplots, tikz-cd, tkz-euclide and Manim, one capability in each row.</p></section><footer id="pilean-source-revision">PILean source revision <code>ce7b010e00b746fcee68bb8623e7dde001fd7726</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="What-Can-I-Draw___/#what-can-i-draw" rel="prev" title="1. What Can I Draw?"><span class="arrow">←</span><span class="where">1. What Can I Draw?</span></a><a class="local-button active" href="About-This-Manual/#about-manual" rel="next" title="3. About This Manual"><span class="where">3. About This Manual</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
