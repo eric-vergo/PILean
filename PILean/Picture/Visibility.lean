@@ -261,13 +261,15 @@ def visibilityProblems (d : Drawing) (bg : Rgba) : List (String × Nat × Nat) :
   | .ok es => es.toList.filterMap fun (id, e) => e.bind fun m =>
       if sufficient m then none else some (id, m.left, m.alone)
 
-/-- Failed checks at a particular resolution, with the evidence for each mark. -/
-def sampleProblems (d : Drawing) (bg : Rgba) (s : Nat) : List String :=
+/-- Failed checks at a particular resolution, with the evidence for each mark. `say` tells the id of
+a mark in words. -/
+def sampleProblems (d : Drawing) (bg : Rgba) (s : Nat) (say : String → String := id) :
+    List String :=
   match d.evidence bg s with
   | .error why => [why]
   | .ok es => es.toList.filterMap fun (id, e) => e.bind fun m =>
       if sufficient m then none else
-        some s!"{id}: {m.left} pixels change without the mark, {m.alone} in isolation, \
+        some s!"{say id}: {m.left} pixels change without the mark, {m.alone} in isolation, \
           retained luma {m.retained} of {m.total}, \
           {m.dominant} dominant pixels at scale {s}"
 
@@ -314,12 +316,14 @@ end Drawing
 
 variable {K : Type} [Scalar K] [Approx K]
 
-/-- Failures of drawing, ink placement and visibility in either theme at both resolutions. -/
+/-- Failures of drawing, ink placement and visibility in either theme at both resolutions. A mark
+without a name is told with the element next to it (`Picture.locate`). -/
 def visibility (pic : Picture K) : List String :=
   [("light", Theme.light), ("dark", Theme.dark)].flatMap fun (name, th) =>
     let d := pic.drawing { theme := th }
     let issues := if !d.errors.isEmpty then d.errors else
-      d.inkProblems ++ d.sampleProblems th.page 1 ++ d.sampleProblems th.page Visibility.scale
+      d.inkProblems ++ d.sampleProblems th.page 1 pic.locate ++
+        d.sampleProblems th.page Visibility.scale pic.locate
     issues.map fun issue => s!"in the {name} theme: {issue}"
 
 end PILean.Picture

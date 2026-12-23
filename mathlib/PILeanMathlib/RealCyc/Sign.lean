@@ -538,26 +538,35 @@ theorem encloses_halveTimes (hm : 5 ≤ m) (k : ℕ) {n s : ℤ} (h : Encloses m
 
 /-- The rational number `near x k` is at a distance of at most `1 / 2 ^ k` from the number. -/
 theorem abs_near_sub_le (x : RealCyc m) (k : ℕ) : |(near x k : ℝ) - val x| ≤ 1 / 2 ^ k := by
-  have hn := normal_ofCoeffs (m := m) x.coeffs
-  have hv : val (ofCoeffs x.coeffs : RealCyc m) = val x := by rw [val_ofCoeffs, val_eq]
-  rw [← hv]
-  rw [near]
-  generalize (ofCoeffs x.coeffs : RealCyc m) = y at hn
-  have hy' := (normal_iff y).1 hn
-  obtain ⟨l⟩ := y
   have hk0 : (0 : ℝ) ≤ 1 / 2 ^ k := by positivity
+  obtain ⟨l⟩ := x
+  rw [near]
   split
   · next h => simp only at h; subst h; simp
   · next a h => simp only at h; subst h; simp
+  simp only
+  -- the coefficients of the number, reduced when there are more of them than the degree
+  have hy : (if l.length ≤ (minPoly m).length then l else (ofCoeffs l : RealCyc m).coeffs).length ≤
+        degree m ∧
+      val (⟨if l.length ≤ (minPoly m).length then l else (ofCoeffs l : RealCyc m).coeffs⟩ :
+        RealCyc m) = val (⟨l⟩ : RealCyc m) := by
+    split_ifs with h
+    · exact ⟨h, rfl⟩
+    · exact ⟨((normal_iff _).1 (normal_ofCoeffs l)).1, (val_ofCoeffs l).trans (val_mk l).symm⟩
+  rw [← hy.2]
+  replace hy := hy.1
+  generalize (if l.length ≤ (minPoly m).length then l else (ofCoeffs l : RealCyc m).coeffs) = l
+    at hy
+  split
+  · simp
+  · simp
   · next h0 h1 =>
-    simp only at h0 h1 hy'
     have hlen : 2 ≤ l.length := by
       match l, h0, h1 with
       | [], h0, _ => exact absurd rfl h0
       | [a], _, h1 => exact absurd rfl (h1 a)
       | _ :: _ :: _, _, _ => simp
-    have hm := five_le_of_two_le_degree (hlen.trans hy'.1)
-    simp only
+    have hm := five_le_of_two_le_degree (hlen.trans hy)
     have hd : (1 : ℝ) ≤ denominator l := by exact_mod_cast denominator_pos l
     set c := numerators (denominator l) l with hc
     have hcv : aeval (gen m) (toPoly c) = denominator l * val (⟨l⟩ : RealCyc m) := by

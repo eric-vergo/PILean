@@ -115,6 +115,17 @@ import PILeanManual.Api.PILean.Hyperbolic.UHP
 import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
+import PILeanManual.Api.PILean.Logic
+import PILeanManual.Api.PILean.Logic.Automaton
+import PILeanManual.Api.PILean.Logic.Basic
+import PILeanManual.Api.PILean.Logic.Derivation
+import PILeanManual.Api.PILean.Logic.Natural
+import PILeanManual.Api.PILean.Logic.Order
+import PILeanManual.Api.PILean.Logic.RowOp
+import PILeanManual.Api.PILean.Logic.Sorting
+import PILeanManual.Api.PILean.Logic.SyntaxTree
+import PILeanManual.Api.PILean.Logic.Table
+import PILeanManual.Api.PILean.Logic.Venn
 import PILeanManual.Api.PILean.Outline
 import PILeanManual.Api.PILean.Panel.Basic
 import PILeanManual.Api.PILean.Panel.CommDiagram
@@ -428,6 +439,18 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Image.Basic"}[`PILean.Image.Basic`],
   {ref "api-PILean.Image.Ops"}[`PILean.Image.Ops`],
   {ref "api-PILean.Image.Proofs"}[`PILean.Image.Proofs`]
+* *Logic*:
+  {ref "api-PILean.Logic"}[`PILean.Logic`],
+  {ref "api-PILean.Logic.Automaton"}[`PILean.Logic.Automaton`],
+  {ref "api-PILean.Logic.Basic"}[`PILean.Logic.Basic`],
+  {ref "api-PILean.Logic.Derivation"}[`PILean.Logic.Derivation`],
+  {ref "api-PILean.Logic.Natural"}[`PILean.Logic.Natural`],
+  {ref "api-PILean.Logic.Order"}[`PILean.Logic.Order`],
+  {ref "api-PILean.Logic.RowOp"}[`PILean.Logic.RowOp`],
+  {ref "api-PILean.Logic.Sorting"}[`PILean.Logic.Sorting`],
+  {ref "api-PILean.Logic.SyntaxTree"}[`PILean.Logic.SyntaxTree`],
+  {ref "api-PILean.Logic.Table"}[`PILean.Logic.Table`],
+  {ref "api-PILean.Logic.Venn"}[`PILean.Logic.Venn`]
 * *Panel*:
   {ref "api-PILean.Panel.Basic"}[`PILean.Panel.Basic`],
   {ref "api-PILean.Panel.CommDiagram"}[`PILean.Panel.CommDiagram`],
@@ -829,6 +852,28 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Image.Ops}
 
 {include 1 PILeanManual.Api.PILean.Image.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Logic}
+
+{include 1 PILeanManual.Api.PILean.Logic.Automaton}
+
+{include 1 PILeanManual.Api.PILean.Logic.Basic}
+
+{include 1 PILeanManual.Api.PILean.Logic.Derivation}
+
+{include 1 PILeanManual.Api.PILean.Logic.Natural}
+
+{include 1 PILeanManual.Api.PILean.Logic.Order}
+
+{include 1 PILeanManual.Api.PILean.Logic.RowOp}
+
+{include 1 PILeanManual.Api.PILean.Logic.Sorting}
+
+{include 1 PILeanManual.Api.PILean.Logic.SyntaxTree}
+
+{include 1 PILeanManual.Api.PILean.Logic.Table}
+
+{include 1 PILeanManual.Api.PILean.Logic.Venn}
 
 {include 1 PILeanManual.Api.PILean.Outline}
 

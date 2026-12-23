@@ -20,7 +20,6 @@ tag := "topology"
 
 ```lean -show
 namespace PILeanManual.TopologyGuide
-open PILean PILean.Picture PILean.Topology
 ```
 
 The modules `PILean.Topology.*` draw the objects of low-dimensional topology: knots, links and
@@ -31,6 +30,20 @@ Each object is combinatorial data. The function `draw` of the object gives an el
 picture ({ref "pictures"}[Pictures]). Thus you can put it beside each other element of a picture,
 and move it, turn it or change its style. A color or a line width that you give to the element
 applies to all its lines.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Picture PILean.Topology
+```
+
+The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
+about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 The data is exact, and the kernel decides statements about it. The curves are drawn for the
 reader. Each section tells you which part is which.
@@ -300,7 +313,13 @@ figure_links klein klein_spec
 names of their own. {name}`PILean.Topology.EdgeWord.orientableWord` and
 {name}`PILean.Topology.EdgeWord.nonorientableWord` give the words of the other closed surfaces.
 
-The word is the data. The corners that are identified have one color. Their classes, the Euler
+Edges that are identified have one name, one color and one kind of line. A word with
+at most three names has the accent colors, and a word with more names has six colors. From the
+seventh name on, the colors repeat with dashed lines, and from the 13th name on with dotted lines.
+After 18 names only the names decide. The corners that are identified have one mark: a dot in one of five colors, and from the
+sixth class on a ring in one of these colors. After ten classes the marks repeat.
+
+The word is the data. The classes of the corners, the Euler
 characteristic and the orientation are computed from the word, and the kernel decides statements
 about them. That the glued polygon is the surface of
 {name}`PILean.Topology.EdgeWord.surface?` is the classification of surfaces. This library does not
@@ -438,6 +457,9 @@ figure_links covering covering_spec
 {name}`PILean.Topology.RoseCover.mem_lifts` states which edges the graph has.
 {name}`PILean.Topology.RoseCover.IsCovering`, {name}`PILean.Topology.RoseCover.connected`,
 {name}`PILean.Topology.RoseCover.deck` and {name}`PILean.Topology.RoseCover.regular` are decidable.
+The lifts of each circle have a color of their own and a bend of their own
+({name}`PILean.Topology.RoseCover.bendFactor_ne`). With more than four circles the colors repeat,
+with dashed lines.
 
 {name}`PILean.Topology.drawCircleCover`, {name}`PILean.Topology.drawHelix` and
 {name}`PILean.Topology.drawEvenlyCovered` draw the coverings of the circle and an evenly covered
@@ -554,8 +576,12 @@ can hide compares only their boxes. Link such a picture with `figure_links_weak`
 ({ref "trust"}[Trust and Proofs]).
 
 {name}`PILean.Topology.SimplicialComplex.overlaps` finds two facets that meet in more than a common
-face. If the list is empty, the picture shows the complex as a subset of the plane. The test is
-exact. It does not examine facets with more than three vertices.
+face. It does not examine facets with more than three vertices.
+{name}`PILean.Topology.SimplicialComplex.problems` lists the errors in the data, for example two
+vertices at one point, a triangle whose points are on one line, or a facet that is in the list two
+times. If `problems` and `overlaps` are both empty and no facet has more than three vertices, the
+picture shows the complex as a subset of the plane. The two lists are computed exactly. This
+conclusion from them is not a theorem of the library.
 
 ```lean -show
 end PILeanManual.TopologyGuide

@@ -282,18 +282,24 @@ def halveTimes (p : List Int) : Nat → Int → Int → Int × Int
   | k + 1, n, s => match halve p n s with
     | (n', s') => halveTimes p k n' s'
 
-/-- A rational number at a distance of at most `1 / 2 ^ k` from the number `x`. -/
+/-- A rational number at a distance of at most `1 / 2 ^ k` from the number `x`. A rational number is
+given without the polynomial of the field, whose cost grows with `m`. -/
 def near (x : RealCyc m) (k : Nat) : Rat :=
-  match (ofCoeffs x.coeffs : RealCyc m).coeffs with
+  match x.coeffs with
   | [] => 0
   | [a] => a
   | l =>
-    let d := denominator l
-    let c := numerators d l
-    match halveTimes (minPoly m ++ [1]) ((40 * slope c).log2 + 1 + k)
-        (2 * (m * m) - 40) (m * m) with
-    | (n, s) => match scaledValue n s c with
-      | (v, t) => (v : Rat) / ((t : Rat) * (d : Rat))
+    let p := minPoly m
+    match if l.length ≤ p.length then l else (ofCoeffs l : RealCyc m).coeffs with
+    | [] => 0
+    | [a] => a
+    | l =>
+      let d := denominator l
+      let c := numerators d l
+      match halveTimes (p ++ [1]) ((40 * slope c).log2 + 1 + k)
+          (2 * (m * m) - 40) (m * m) with
+      | (n, s) => match scaledValue n s c with
+        | (v, t) => (v : Rat) / ((t : Rat) * (d : Rat))
 
 /-! ### Directions and square roots -/
 

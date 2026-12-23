@@ -1370,7 +1370,7 @@ another, a mark too small or outside the page. So a picture of the standing `lin
   picture from the kernel's term of its value`; the audit's time bound (`--wall`) ends a reduction
   that takes too long, and the run then establishes nothing. The audit draws pictures over `Rat`,
   over `ℚ(√d)` and over the fields of the regular polygons (`PILean.Exact.RealCyc m`, for `m` up to
-  4096) with PILean's instances; a picture over another field (`Float`) cannot have one of these
+  1024) with PILean's instances; a picture over another field (`Float`) cannot have one of these
   standings: the build refuses it (below) and the audit does not establish it. Of a field
   `RealCyc m` the audit reads the number `m` and nothing else: it computes the polynomial of the
   field with its own code. It refuses a number of such a picture whose list of coefficients is not

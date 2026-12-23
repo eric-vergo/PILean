@@ -21,6 +21,11 @@ that the others want for it.
   equal.
 * **Graphs in parts.** Two nodes without a path between them count as one step further apart than
   the greatest distance in the graph, so the parts stand side by side.
+* **Room for the nodes.** The least stress can put a node on an edge that is not its own, or so near
+  to it that the drawing shows two other edges. So a node that is nearer than `clearance` to another
+  node, or to an edge that is not its own, is at last moved in small steps while this gives it more
+  room and its edges cross no more edges than before. In a crowded drawing some nodes stay nearer:
+  `Graph.nearEdges` lists them.
 * **Direction of edges.** It has no part in the layout. Self-loops and parallel edges have none
   either.
 
@@ -206,10 +211,55 @@ def Impl.circleStart (n : Nat) : Array IPoint :=
 /-- The multiple of `2 ^ -grid` near a number of the layout, as its number. -/
 def Impl.snap (grid : Nat) (x : Int) : Int := (x * 2 ^ (grid + 1) + 2 ^ bits) / 2 ^ (bits + 1)
 
+/-- The number of the segments of `far` that the lines from `p` to the points `near` cross. -/
+def Impl.crossed (near : List (Nat × Int × Int)) (far : List ((Int × Int) × (Int × Int)))
+    (p : Int × Int) : Nat :=
+  let side (a b c : Int × Int) : Int :=
+    ((b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)).sign
+  near.foldl (fun n (_, q) => n + far.countP fun (a, b) =>
+    side p q a * side p q b < 0 && side a b p * side a b q < 0) 0
+
+/-- The places with the node `v` moved by `step` in the one of eight directions that gives it the
+most room, when the square of its room is less than `enough` and becomes greater, and its edges
+cross no more edges than before. -/
+def Impl.moveApart (n : Nat) (segs : List (Nat × Nat)) (enough step : Int) (P : Array IPoint)
+    (v : Nat) : Array IPoint :=
+  let at' (i : Nat) := P.getD i (0, 0)
+  let p := at' v
+  let nodes := ((List.range n).filter (· != v)).map fun i => (i, at' i)
+  let near := segs.filterMap fun (a, b) =>
+    if a = v then some (b, at' b) else if b = v then some (a, at' a) else none
+  let far := segs.filterMap fun (a, b) => if a = v ∨ b = v then none else some (at' a, at' b)
+  let r := openRoom nodes near far p
+  if enough ≤ r then P
+  else
+    let before := crossed near far p
+    let best := [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)].foldl
+      (fun (best : Int × IPoint) d =>
+        let q := (p.1 + step * d.1, p.2 + step * d.2)
+        let r := openRoom nodes near far q
+        if best.1 < r ∧ crossed near far q ≤ before then (r, q) else best) (r, p)
+    P.setIfInBounds v best.2
+
+/-- The places, in units of `2 ^ -grid`, with the nodes that are too near moved apart (see the
+module docstring). -/
+def Impl.apartFrom (g : Graph) (clearance : Rat) (grid : Nat) (P : Array IPoint) : Array IPoint :=
+  if clearance ≤ 0 then P
+  else
+    let n := g.nodes.size
+    let segs := g.segments
+    let enough : Int := (clearance * clearance * (2 ^ grid * 2 ^ grid : Nat)).ceil
+    let steps := (List.replicate 10 [8, 16, 32]).flatten.map fun k => max 1 (2 ^ grid / k)
+    steps.foldl (fun P (s : Nat) =>
+      (List.range n).foldl (moveApart n segs enough s) P) P
+
 /-- The places of the stress layout (see the module docstring): place `i` is of node `i`. The mean
 of the places is near the origin, an edge has a length near 1, and `y` is up. At most `rounds`
-rounds are done for each start. The places are multiples of `2 ^ -grid`. -/
-def stressPlaces (g : Graph) (rounds : Nat := 200) (grid : Nat := 8) : Array (Rat × Rat) :=
+rounds are done for each start. The places are multiples of `2 ^ -grid`. A node gets the room
+`clearance` to the other nodes and to the edges that are not its own when small moves give it; for 0
+the places are those of the least stress found. -/
+def stressPlaces (g : Graph) (rounds : Nat := 200) (grid : Nat := 8) (clearance : Rat := 1 / 4) :
+    Array (Rat × Rat) :=
   let n := g.nodes.size
   let ds := Impl.fullDistances g
   let a := Impl.majorize ds rounds (Impl.scalingStart ds)
@@ -217,10 +267,11 @@ def stressPlaces (g : Graph) (rounds : Nat := 200) (grid : Nat := 8) : Array (Ra
   let ps := if Impl.stress ds b < Impl.stress ds a then b else a
   let sum := ps.toList.foldl (fun (s : Impl.IPoint) p => (s.1 + p.1, s.2 + p.2)) (0, 0)
   let c : Impl.IPoint := (sum.1 / max 1 (n : Int), sum.2 / max 1 (n : Int))
+  let qs := Impl.apartFrom g clearance grid
+    (ps.map fun p => (Impl.snap grid (p.1 - c.1), Impl.snap grid (p.2 - c.2)))
   ((List.range n).map fun i =>
-    let p := ps.getD i (0, 0)
-    ((Impl.snap grid (p.1 - c.1) / (2 ^ grid : Nat) : Rat),
-      (Impl.snap grid (p.2 - c.2) / (2 ^ grid : Nat) : Rat))).toArray
+    let p := qs.getD i (0, 0)
+    ((p.1 / (2 ^ grid : Nat) : Rat), (p.2 / (2 ^ grid : Nat) : Rat))).toArray
 
 /-- The stress of a drawing of the graph with node `i` at `P[i]`: the sum over the pairs of nodes of
 `(|pᵢ - pⱼ| - dᵢⱼ)² / dᵢⱼ²`, in floating point. -/
@@ -235,13 +286,13 @@ def stressOf (g : Graph) (P : Array (Rat × Rat)) : Float :=
     s + e * e / (d * d)) s) 0
 
 /-- The layout has one place for each node. -/
-@[simp] theorem size_stressPlaces (g : Graph) (rounds grid : Nat) :
-    (g.stressPlaces rounds grid).size = g.nodes.size := by
+@[simp] theorem size_stressPlaces (g : Graph) (rounds grid : Nat) (clearance : Rat) :
+    (g.stressPlaces rounds grid clearance).size = g.nodes.size := by
   simp [stressPlaces]
 
 /-- The places are on the grid: their coordinates are whole multiples of `2 ^ -grid`. -/
-theorem stressPlaces_grid (g : Graph) (rounds grid : Nat) :
-    ∀ p ∈ g.stressPlaces rounds grid,
+theorem stressPlaces_grid (g : Graph) (rounds grid : Nat) (clearance : Rat) :
+    ∀ p ∈ g.stressPlaces rounds grid clearance,
       ∃ x y : Int, p = ((x / (2 ^ grid : Nat) : Rat), (y / (2 ^ grid : Nat) : Rat)) := by
   intro p hp
   simp only [stressPlaces, List.mem_toArray, List.mem_map] at hp

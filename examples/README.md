@@ -194,6 +194,27 @@ writes it out and states what its data is, or marked as an illustration.
 | **The path fibration over K(ℤ, 3)** — two pages, with generators and with groups (`picture-algebra-path-fibration`) | ![](picture-algebra-path-fibration.svg) | ![](picture-algebra-path-fibration-dark.svg) |
 | **Two other gradings** — a page in the grading of Adams with products, and a homological spectral sequence with an extension (`picture-algebra-gradings`) | ![](picture-algebra-gradings.svg) | ![](picture-algebra-gradings-dark.svg) |
 
+## Matrices, proofs and machines
+
+The pictures of `PILean.Logic` (`PILeanTest/LogicPictures.lean`), each with a theorem that writes it
+out and states what its data is. `lake exe pilean-test --logic-update` writes them, each also as a
+PDF file and a PNG file, and `lake test` checks that every file is reproduced byte for byte.
+
+| Picture | Light | Dark |
+|---|---|---|
+| **A matrix, a bracket matrix with labels, arrows between entries, and a table** (`picture-logic-matrices`) | ![](picture-logic-matrices.svg) | ![](picture-logic-matrices-dark.svg) |
+| **A block matrix** (`picture-logic-block-matrix`) | ![](picture-logic-block-matrix.svg) | ![](picture-logic-block-matrix-dark.svg) |
+| **Row operations** (`picture-logic-elimination`) | ![](picture-logic-elimination.svg) | ![](picture-logic-elimination-dark.svg) |
+| **Natural deduction** (`picture-logic-natural-deduction`) | ![](picture-logic-natural-deduction.svg) | ![](picture-logic-natural-deduction-dark.svg) |
+| **Derivations of sequents, with a part left out** (`picture-logic-sequents`) | ![](picture-logic-sequents.svg) | ![](picture-logic-sequents-dark.svg) |
+| **Syntax trees, one with the empty word** (`picture-logic-syntax-trees`) | ![](picture-logic-syntax-trees.svg) | ![](picture-logic-syntax-trees-dark.svg) |
+| **Two deterministic automata, with the path of a word** (`picture-logic-machines`) | ![](picture-logic-machines.svg) | ![](picture-logic-machines-dark.svg) |
+| **An automaton with silent transitions, with the path of a word** (`picture-logic-silent-moves`) | ![](picture-logic-silent-moves.svg) | ![](picture-logic-silent-moves-dark.svg) |
+| **Sorting networks, one with a comparator that puts the greater value up** (`picture-logic-sorting`) | ![](picture-logic-sorting.svg) | ![](picture-logic-sorting-dark.svg) |
+| **The divisors of 60** (`picture-logic-divisors`) | ![](picture-logic-divisors.svg) | ![](picture-logic-divisors-dark.svg) |
+| **A Venn diagram of three sets** (`picture-logic-venn-three`) | ![](picture-logic-venn-three.svg) | ![](picture-logic-venn-three-dark.svg) |
+| **A law of De Morgan** (`picture-logic-venn-two`) | ![](picture-logic-venn-two.svg) | ![](picture-logic-venn-two-dark.svg) |
+
 ## Graphs
 
 Graphs are Lean values (`PILeanTest/Examples.lean`, `GraphFigures`), laid out by

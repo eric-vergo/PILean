@@ -243,7 +243,8 @@ not rational-valued.
   exactly when `Graph.NoCrossing` holds, so the kernel decides it.
 * `Graph.noCrossing_planarPlaces?`: every drawing that the planar layout gives has no crossing.
   `Graph.barycentres?_mean`: each node inside the polygon is at the mean of its neighbors.
-* Not proved: that a planar graph gets a drawing, that the stress layout lowers the stress, and
+* Not proved: that a planar graph gets a drawing, that the stress layout lowers the stress or
+  gives each node its room, and
   anything about the places and the curves of `g.layered`. `NoCrossing` is about straight segments:
   it says nothing about loops, or about parallel edges, which a panel bends apart.
 
@@ -254,7 +255,8 @@ not rational-valued.
   any numbers, panel `i` of a row is its scope moved to the abscissa one gap after the end of the
   panel before it, and the same for a column. Over the rationals, `Panel.placeAff_corner`: the map
   that places a panel carries each point of its box to the same point of the box at its place;
-  `Panel.insetScale_fits`: an inset is not larger than its box; `Panel.boxOf_holds` with its forms
+  `Panel.insetScale_fits`, `Panel.insetScale_pos`: an inset is not larger than its box and not
+  turned over; `Panel.boxOf_holds` with its forms
   for circles and ellipses: what the box of a list of elements holds.
 * `Elem.mapNum_id`, `Elem.mapNum_mapNum`, `Panel.over_rat`: the change of the field of a panel is a
   functor, and the identity over the rationals.

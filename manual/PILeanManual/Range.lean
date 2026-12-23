@@ -993,16 +993,16 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
 *
   * Matrix of nodes in rows and columns
   * Matrices and Alignment; Matrix Library
-  * partial: the grid of objects of `CommDiagram`, `CellPlot`, Cayley tables
+  * present: `Logic.matrix`, `Logic.table`, `Logic.blocks`; the grid of objects of `CommDiagram`
   * F5 (matrix of nodes)
-  * G-21 Hockey-stick identity
+  * G-21 Hockey-stick identity; built (F5): `picture-logic-matrices`, `picture-logic-block-matrix`
   * exact: row and column of every cell; position only for cell boxes
 *
   * Row and column separation, cell alignment by anchor
   * Matrices and Alignment, Setting and Adjusting Column and Row Spacing
-  * absent
+  * present: `Logic.Table.colSep`, `rowSep`, `aligned`
   * F5
-  * G-21 Hockey-stick identity
+  * G-21 Hockey-stick identity; built (F5): `picture-logic-matrices`
   * choice only for the separations; position only
 *
   * Matrix delimiters
@@ -2040,9 +2040,9 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
 *
   * Automata
   * Automata Drawing Library
-  * absent
+  * present: `Logic.Automaton`
   * F3
-  * G-39 DFA
+  * G-39 DFA; built (F3): `picture-logic-machines`, `picture-logic-silent-moves`
   * exact: states, start, accepting set and transitions are the automaton
 *
   * Lindenmayer systems and turtle graphics
@@ -4035,10 +4035,11 @@ the syntax of these packages.
 *
   * Automata and transition diagrams
   * automata library
-  * absent
+  * present: `Logic.Automaton`
   * F3
-  * G-39 DFA
-  * exact: the automaton; decidable: accepts or rejects a given word
+  * G-39 DFA; built (F3): `picture-logic-machines`, `picture-logic-silent-moves`
+  * exact: the letters at the arrows are the transitions (`Automaton.mem_edges`); decidable: accepts
+    or rejects a given word (`Automaton.accepts_iff`)
 *
   * Simplicial complexes
   * no special package
@@ -4074,11 +4075,11 @@ the syntax of these packages.
 *
   * Venn diagrams of up to three sets
   * venndiagram
-  * present: `SetSystem.venn`
+  * present: `SetSystem.venn`; `Logic.venn` shades the set of an expression
   * R5; C1 (`Picture.Boolean`) for shaded regions
-  * G-42 Venn regions
-  * exact: each element is inside exactly the circles of its sets; a shaded region: the operands and
-    the operation, with the outline computed and tested for two disks, its proof in B1
+  * G-42 Venn regions; built (F5): `picture-logic-venn-three`, `picture-logic-venn-two`
+  * exact: each element is inside exactly the circles of its sets; a shaded region: its arcs, over
+    ℚ(√3); proved: two expressions with the same regions are the same set (`SetExpr.regions_eq_iff`)
 *
   * Permutations: one-line, two-line, matrix, cycles, wiring
   * no special package
@@ -4096,9 +4097,9 @@ the syntax of these packages.
 *
   * Posets and lattices (Hasse diagrams)
   * no special package
-  * present: `FinPoset`
+  * present: `FinPoset`; `Logic.hasse` with names as nodes
   * R5
-  * G-17 Galois correspondence
+  * G-17 Galois correspondence; built (F5): `picture-logic-divisors`
   * exact: the edges are the covering pairs
 *
   * Graph drawings of named graphs
@@ -4110,10 +4111,12 @@ the syntax of these packages.
 *
   * Trees of derivations and of syntax
   * forest; qtree
-  * partial: `Forest` without node text boxes of varying size
+  * present: `Logic.Derivation`, `Logic.SyntaxTree`
   * F5
-  * G-22 Stern-Brocot tree
-  * exact: the parent links; position only for boxes
+  * G-22 Stern-Brocot tree; built (F5): `picture-logic-natural-deduction`, `picture-logic-sequents`,
+    `picture-logic-syntax-trees`
+  * exact: the parent links; decidable: each rule by a checker of the user, and each branch by a
+    grammar; position only for boxes
 *
   * Lattice paths and Dyck paths
   * no special package
@@ -4999,9 +5002,9 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
 *
   * Table, Matrix and their cell access
   * `mobject.table`; `mobject.matrix`
-  * partial: Cayley tables, `CellPlot`
+  * present: `Logic.table`, `Logic.matrix` with a name for each entry; Cayley tables, `CellPlot`
   * F5 (matrix of nodes), C2
-  * X-04 Quaternion and alternating groups
+  * X-04 Quaternion and alternating groups; built (F5): `picture-logic-matrices`
   * exact: the entries
 *
   * ImageMobject
@@ -5379,7 +5382,7 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
 *
   * Finite automata
   * `DFA`
-  * absent
+  * partial: the core kind `Logic.Automaton`; no binding for `DFA`
   * not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a
     later round
   * none
@@ -6067,9 +6070,9 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 1: TikZ and PGF core
   * 205
-  * 135
-  * 21
-  * 49
+  * 138
+  * 20
+  * 47
   * 186
   * 19
 *
@@ -6099,16 +6102,16 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 5: specialized mathematical pictures
   * 41
-  * 29
-  * 3
-  * 9
+  * 31
+  * 2
+  * 8
   * 38
   * 3
 *
   * Table 6: Manim Community
   * 115
-  * 59
-  * 33
+  * 60
+  * 32
   * 23
   * 97
   * 18
@@ -6116,16 +6119,16 @@ counts the rows that name a package. These include the rows with the word "kept"
   * Table 7: Mathlib figures
   * 27
   * 18
-  * 0
-  * 9
+  * 1
+  * 8
   * 24
   * 3
 *
   * All capability tables
   * 602
-  * 402
-  * 72
-  * 128
+  * 408
+  * 70
+  * 124
   * 542
   * 60
 :::

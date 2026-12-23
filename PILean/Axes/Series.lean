@@ -17,16 +17,17 @@ A datum of a series that is a scope has a name of its own, so that `bars "deg"` 
 | `curve` | | the polyline through the points |
 | `steps` | | the graph of a function that is constant between the abscissas |
 | `points` | `p0` … | a marker at each point |
-| `bars` | `b0` … | a bar from a base to each value |
+| `bars` | `b0` …, `v0` … | a bar from a base to each value, and the point of the value |
 | `histogram` | | the bars between given edges, as one path |
 | `area` | | the region between the points and a base |
 | `intervals`, `errorBars` | `e0` … | an interval of values at each abscissa, with end strokes |
 | `valuesAt` | `v0` … | the text of each value beside its point |
 
 Bars, histograms and areas are on the layer `background`, under the axes, the curves and the texts.
-A bar has no line at its base, where the line of the axis is. A path of straight
-segments is what the rules about hidden marks read. A histogram of many bins is one mark, so it
-costs far less to check
+A bar has no line at its base, where the line of the axis is. A bar is a path, and an arrow cannot
+end at a path: `arrow "a" "deg.v0"` goes to the named coordinate at the value of bar `deg.b0`. A
+path of straight segments is what the rules about hidden marks read. A histogram of many bins is one
+mark, so it costs far less to check
 than bars do.
 
 `Axes.cut` gives the parts of a polyline inside the axes, with exact ends (`Axes.cut_mem`, in
@@ -94,18 +95,21 @@ def Impl.boxPath (p q : K × K) (across : Bool := false) : List (Seg (Coord K)) 
 
 /-- A bar from the ordinate `base` to the value of each point, `width` units of the data wide and
 centered at its abscissa: `b0`, `b1` and so on, in the scope `name`. With `across := true` the bars
-are horizontal: a point `(v, y)` has a bar at the ordinate `y` from `base` to the abscissa `v`. -/
+are horizontal: a point `(v, y)` has a bar at the ordinate `y` from `base` to the abscissa `v`. The
+point of bar `b0`, in the middle of its end, is the named coordinate `v0`, and so on: an arrow to a
+bar goes there. -/
 def bars [Scalar K] (name : String) (ps : List (K × K)) (width : Rat := 3 / 5)
     (base : K := Scalar.ofRat 0) (across : Bool := false) : Elem K :=
   let h : K := Scalar.ofRat (width / 2)
-  scope (ps.zipIdx.map fun (p, i) =>
+  scope ((ps.zipIdx.map fun (p, i) =>
     draw (.segs (if across then Impl.boxPath (base, p.2 - h) (p.1, p.2 + h) true
-      else Impl.boxPath (p.1 - h, base) (p.1 + h, p.2))) |>.named s!"b{i}")
+      else Impl.boxPath (p.1 - h, base) (p.1 + h, p.2))) |>.named s!"b{i}") ++
+      ps.zipIdx.map fun (p, i) => coord s!"v{i}" (.pt p))
     |>.tint |>.onLayer .background |>.named name
 
-/-- The modifier in the problem `misused` of a histogram whose numbers of edges and of heights do
-not fit. -/
-def histogramText : String := "a histogram (it needs one edge more than it has heights)"
+/-- The text in the problem `misused` of a histogram whose numbers of edges and of heights do not
+fit. -/
+def histogramText : String := Leaf.fault "a histogram needs one edge more than it has heights"
 
 /-- The bins of a histogram: a rectangle over each interval between two edges in a row. -/
 def Impl.bins [Scalar K] (base : K) : List K → List K → List (Seg (Coord K))

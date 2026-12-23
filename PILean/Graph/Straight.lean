@@ -25,6 +25,7 @@ nodes are one segment (`Graph.segments`). A panel bends such edges apart (`PILea
 * `Graph.NoCrossing`: different nodes have different places, a node is on an edge only at its end,
   and two edges have a common point only at the place of a common end.
 * `Graph.straightCrossings`: the list of the faults of a drawing (`Graph.Crossing`).
+* `Graph.nearEdges`: the nodes that are too near to an edge that is not theirs.
 
 ## Main results
 
@@ -192,6 +193,46 @@ theorem OnSegment.right (a b : Rat × Rat) : OnSegment a b b :=
 theorem OnSegment.symm {a b p : Rat × Rat} (h : OnSegment a b p) : OnSegment b a p := by
   obtain ⟨t, h0, h1, rfl⟩ := h
   exact ⟨1 - t, by grind, by grind, by ext <;> grind⟩
+
+/-- The square of the distance from `p` to the segment from `a` to `b`, rounded down. -/
+def Impl.segDist2 (a b p : Int × Int) : Int :=
+  let (dx, dy) := (b.1 - a.1, b.2 - a.2)
+  let (px, py) := (p.1 - a.1, p.2 - a.2)
+  let l := dx * dx + dy * dy
+  let t := px * dx + py * dy
+  if t ≤ 0 then px * px + py * py
+  else if l ≤ t then (p.1 - b.1) * (p.1 - b.1) + (p.2 - b.2) * (p.2 - b.2)
+  else let c := dx * py - dy * px; c * c / l
+
+/-- The square of the room of a node at `p`, whatever lines cross: of the least distance from `p` to
+the other nodes `nodes` and to the segments `far`, and from the lines to its neighbors `near` to the
+nodes that are not at their ends. The nodes have their numbers, and `near` and `far` their ends. -/
+def Impl.openRoom (nodes : List (Nat × Int × Int)) (near : List (Nat × Int × Int))
+    (far : List ((Int × Int) × (Int × Int))) (p : Int × Int) : Int :=
+  let r := nodes.foldl (fun r (_, q) => min r (segDist2 q q p)) (2 ^ 80)
+  let r := far.foldl (fun r (a, b) => min r (segDist2 a b p)) r
+  near.foldl (fun r (i, q) =>
+    nodes.foldl (fun r (j, u) => if i = j then r else min r (segDist2 p q u)) r) r
+
+/-- The square of the distance from `p` to the segment from `a` to `b`. -/
+def distanceSq (a b p : Rat × Rat) : Rat :=
+  let d : Rat × Rat := (b.1 - a.1, b.2 - a.2)
+  let v : Rat × Rat := (p.1 - a.1, p.2 - a.2)
+  let l := d.1 * d.1 + d.2 * d.2
+  let t := if l = 0 then 0 else max 0 (min 1 ((v.1 * d.1 + v.2 * d.2) / l))
+  let w : Rat × Rat := (v.1 - t * d.1, v.2 - t * d.2)
+  w.1 * w.1 + w.2 * w.2
+
+/-- The nodes of a straight drawing that are nearer than `clearance` to an edge that is not theirs,
+each with the two ends of the edge. A drawn node has a size, so an edge can go through its outline
+and be read as two edges, although no node is on an edge (`Graph.straightCrossings`). -/
+def nearEdges (g : Graph) (P : Array (Rat × Rat)) (clearance : Rat := 1 / 4) :
+    List (Nat × (Nat × Nat)) :=
+  g.segments.flatMap fun (a, b) => (List.range g.nodes.size).filterMap fun v =>
+    if v = a ∨ v = b then none
+    else if distanceSq (placeOf P a) (placeOf P b) (placeOf P v) < clearance * clearance then
+      some (v, (a, b))
+    else none
 
 /-- Two segments cross inside: the ends of each are on different sides of the other. -/
 def crossInside (a b c d : Rat × Rat) : Bool :=

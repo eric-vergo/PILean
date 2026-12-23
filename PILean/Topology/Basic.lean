@@ -258,6 +258,11 @@ def line {K : Type} [Scalar K] (p q : QPoint) : Elem K :=
 /-- The dot at a point. -/
 def spot {K : Type} [Scalar K] (p : QPoint) : Elem K := withReduced p fun p => dot (pt p)
 
+/-- A ring at a point: a small circle that is filled with the color of the page. -/
+def openSpot {K : Type} [Scalar K] (p : QPoint) : Elem K := withReduced p fun p =>
+  .leaf (.node "" (pt p) "" .center
+    { shape := some .circle, innerSep := some (7 / 4), fill := some (.flat .page true) })
+
 /-- The smooth curve from `p` in the direction `u` to `q` in the direction `v`. The length of a
 handle is `2 L / (3 (1 + cos α))` for the distance `L` of the points and the angle `α` between the
 direction and the chord, so a curve whose directions are those of a circle follows the circle. The

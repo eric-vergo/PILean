@@ -281,8 +281,8 @@ part for each area of the manual.
 | Diagonal placement (above left and so on) | Nodes and Edges, Advanced Placement Options | present: built in C1 | C1 | G-41 Petri net; built (C1): `picture-range-nodes` (row 2, cell 4) | position only |
 | Box that fits a set of nodes or points | Fitting Library; Nodes and Edges, Fitting Nodes to a Set of Coordinates | present: built in C1 | C1 (`Elem.fit`) | G-41 Petri net; built (C1): `picture-range-nodes` (row 2, cell 6); `picture-automaton` | position only: the box holds the fitted boxes for every measure |
 | Fit as a circle or other shape | Fitting Library | absent | F5 | G-38 Markov chain | position only |
-| Matrix of nodes in rows and columns | Matrices and Alignment; Matrix Library | partial: the grid of objects of `CommDiagram`, `CellPlot`, Cayley tables | F5 (matrix of nodes) | G-21 Hockey-stick identity | exact: row and column of every cell; position only for cell boxes |
-| Row and column separation, cell alignment by anchor | Matrices and Alignment, Setting and Adjusting Column and Row Spacing | absent | F5 | G-21 Hockey-stick identity | choice only for the separations; position only |
+| Matrix of nodes in rows and columns | Matrices and Alignment; Matrix Library | present: `Logic.matrix`, `Logic.table`, `Logic.blocks`; the grid of objects of `CommDiagram` | F5 (matrix of nodes) | G-21 Hockey-stick identity; built (F5): `picture-logic-matrices`, `picture-logic-block-matrix` | exact: row and column of every cell; position only for cell boxes |
+| Row and column separation, cell alignment by anchor | Matrices and Alignment, Setting and Adjusting Column and Row Spacing | present: `Logic.Table.colSep`, `rowSep`, `aligned` | F5 | G-21 Hockey-stick identity; built (F5): `picture-logic-matrices` | choice only for the separations; position only |
 | Matrix delimiters | Matrix Library, Delimiters | absent | C2 (delimiters are typeset by LeAnTeX inside one node) | X-07 Matrix on the grid | position only |
 | Chains of nodes with joins | Chains; Nodes and Edges, Advanced Arrangements of Nodes | absent | F5 (a helper over positioning) | G-41 Petri net | position only |
 
@@ -451,7 +451,7 @@ part for each area of the manual.
 | Raster image inside a vector picture | Nodes (included graphics); basic layer, Declaring and Using Images | partial: built in C1, in part; before it, the PDF writer embeds rasters; the SVG inert check refuses them | C1 (`Elem.raster`) | G-13 Phase portrait; R-04 RasterGradient; built (C1): the check "raster: runs of one color are one cell, and a clear pixel is not drawn" of `PILeanTest.PictureRender` (cells of the vector canvas) | illustration: the raster; exact: its frame |
 | Mind maps, calendars, paper folding, entity-relationship diagrams | Mindmap Drawing Library; Calendar Library; Paper-Folding Diagrams Library; Entity-Relationship Diagram Drawing Library | absent | not supported this round: not mathematical pictures | none | none |
 | Petri nets | Petri-Net Drawing Library | absent | F5 (node shapes and tokens; no separate kind) | G-41 Petri net | exact: places, transitions, arcs and token counts as data |
-| Automata | Automata Drawing Library | absent | F3 | G-39 DFA | exact: states, start, accepting set and transitions are the automaton |
+| Automata | Automata Drawing Library | present: `Logic.Automaton` | F3 | G-39 DFA; built (F3): `picture-logic-machines`, `picture-logic-silent-moves` | exact: states, start, accepting set and transitions are the automaton |
 | Lindenmayer systems and turtle graphics | Lindenmayer System Drawing Library; Turtle Graphics Library | absent | F3 | manual: Koch curve | exact: every vertex, for turns in the field |
 
 ## Table 2: pgfplots
@@ -787,17 +787,17 @@ none of their syntax.
 | Modular fundamental domain | no special package | absent | F3, X4 | X-12 Modular fundamental domain | exact: the boundary lines and the arc of the unit circle (its corners need root 3); the tiling beyond the domain: illustration; so the picture takes the fifth standing |
 | Fractals by iterated function systems and L-systems | lindenmayersystems; fractal decorations | absent | F3 | G-18 Free group Cayley graph (same builder); manual: Koch curve | exact: every vertex at a stated depth, for maps over the field |
 | Fractals by escape time (Mandelbrot and Julia sets) | no TikZ package (rendered outside) | absent | F2b (the raster mechanism of phase coloring) | manual: escape-time raster | illustration |
-| Automata and transition diagrams | automata library | absent | F3 | G-39 DFA | exact: the automaton; decidable: accepts or rejects a given word |
+| Automata and transition diagrams | automata library | present: `Logic.Automaton` | F3 | G-39 DFA; built (F3): `picture-logic-machines`, `picture-logic-silent-moves` | exact: the letters at the arrows are the transitions (`Automaton.mem_edges`); decidable: accepts or rejects a given word (`Automaton.accepts_iff`) |
 | Simplicial complexes | no special package | present: `Topology.SimplicialComplex` with `star`, `linkOf`, `barycentric` | F3 | G-28 Simplicial complex; built (F3): `picture-topology-star-link`, `picture-topology-subdivision` | exact: the faces drawn are the faces of the data, closed under taking faces; decidable: the star, the link, the Euler characteristic, no overlaps |
 | Feynman-style graphs | tikz-feynman | absent | not supported this round as a kind: a physics convention with its own layout; wavy and curly lines come from C1 decorations | none | none |
 | Circuits and physics pictures | circuitikz; tikz optics and physics packages | absent | not supported this round: out of scope | none | none |
 | Number lines with intervals | no special package (tkz-fct, hand drawing) | present: `numberLine`; whether an end is open is drawn by the author, with a filled or an unfilled `disk` | F2a (a panel with one axis) | G-23 Ford circles (base line); manual: intervals | exact: every marked point and whether each end is open or closed |
-| Venn diagrams of up to three sets | venndiagram | present: `SetSystem.venn` | R5; C1 (`Picture.Boolean`) for shaded regions | G-42 Venn regions | exact: each element is inside exactly the circles of its sets; a shaded region: the operands and the operation, with the outline computed and tested for two disks, its proof in B1 |
+| Venn diagrams of up to three sets | venndiagram | present: `SetSystem.venn`; `Logic.venn` shades the set of an expression | R5; C1 (`Picture.Boolean`) for shaded regions | G-42 Venn regions; built (F5): `picture-logic-venn-three`, `picture-logic-venn-two` | exact: each element is inside exactly the circles of its sets; a shaded region: its arcs, over ℚ(√3); proved: two expressions with the same regions are the same set (`SetExpr.regions_eq_iff`) |
 | Permutations: one-line, two-line, matrix, cycles, wiring | no special package | present: `FinPerm` (five drawings) | R5 | P-02 SortingStrands | exact: the crossings are the inversions |
 | Quivers with representations | tikz-cd; quiver (an editor) | present: `FinQuiver`, dimension vectors | R5 | manual: Kronecker quiver | exact: vertices and arrows |
-| Posets and lattices (Hasse diagrams) | no special package | present: `FinPoset` | R5 | G-17 Galois correspondence | exact: the edges are the covering pairs |
+| Posets and lattices (Hasse diagrams) | no special package | present: `FinPoset`; `Logic.hasse` with names as nodes | R5 | G-17 Galois correspondence; built (F5): `picture-logic-divisors` | exact: the edges are the covering pairs |
 | Graph drawings of named graphs | tkz-graph; tkz-berge | partial: built by hand | X2 | X-01 Graph families | exact: the edges are the graph's |
-| Trees of derivations and of syntax | forest; qtree | partial: `Forest` without node text boxes of varying size | F5 | G-22 Stern-Brocot tree | exact: the parent links; position only for boxes |
+| Trees of derivations and of syntax | forest; qtree | present: `Logic.Derivation`, `Logic.SyntaxTree` | F5 | G-22 Stern-Brocot tree; built (F5): `picture-logic-natural-deduction`, `picture-logic-sequents`, `picture-logic-syntax-trees` | exact: the parent links; decidable: each rule by a checker of the user, and each branch by a grammar; position only for boxes |
 | Lattice paths and Dyck paths | no special package | present: `LatticePath` | R5 | G-37 Reflection principle | exact: the steps |
 | Polyominoes | no special package | present: `Polyomino` | R5 | X-02 Catalan objects (variant) | exact: the cells |
 | Grids of numbers (sieve, residues, spirals) | no special package | present: `CellPlot`, `ulamWalk` | R5 | X-03 Pascal mod 2 | exact: every cell and whether it is marked |
@@ -929,7 +929,7 @@ frame number divided by frame rate.
 | Area under a graph, Riemann rectangles, secant and tangent helpers | `mobject.graphing.coordinate_systems` (methods of Axes) | partial: areas and bars | F2b | R-16 AreaAndRectangles | exact for rational data |
 | VectorField, ArrowVectorField, StreamLines | `mobject.vector_field` | absent | F2b (fields); stream lines as sampled curves | G-11 Slope field | exact: the vectors on the grid; stream lines: illustration |
 | Graph and DiGraph with layouts | `mobject.graph` | present: `PILean.Graph`, `FinGraph` | R3, F4 | G-20 Fano plane | exact: nodes and edges |
-| Table, Matrix and their cell access | `mobject.table`; `mobject.matrix` | partial: Cayley tables, `CellPlot` | F5 (matrix of nodes), C2 | X-04 Quaternion and alternating groups | exact: the entries |
+| Table, Matrix and their cell access | `mobject.table`; `mobject.matrix` | present: `Logic.table`, `Logic.matrix` with a name for each entry; Cayley tables, `CellPlot` | F5 (matrix of nodes), C2 | X-04 Quaternion and alternating groups; built (F5): `picture-logic-matrices` | exact: the entries |
 | ImageMobject | `mobject.types.image_mobject` | partial: `Image` values | C1 (`Elem.raster`) | R-04 RasterGradient | exact: the pixel data and the frame, as data; the drawn raster: illustration |
 | SVGMobject (import of an SVG file) | `mobject.svg.svg_mobject` | absent | not supported this round: no importer | none | none |
 | Union, Intersection, Difference, Exclusion | `mobject.geometry.boolean_ops` | partial: two disks | C1 (`Picture.Boolean`) | R-05 PathBooleans | as the BooleanOperations row |
@@ -998,7 +998,7 @@ a lemma that the binding proves, not an evaluation (open question 7).
 | Exact plane points | `EuclideanSpace ℝ (Fin 2)` points with rational or quadratic coordinates | absent | X0 (new binding) | X-08 Triangle centers | exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open question 7) |
 | Probability mass functions | `PMF` on a finite type with rational masses | absent | X0 (new binding) | manual: binomial distribution (`PMF.binomial`) | exact: each bar's height is the mass, when the masses are rational (the masses of a `PMF` are extended non-negative reals, so the agreement needs a lemma of the binding; open question 7) |
 | 2 by 2 matrices acting on the plane | `Matrix (Fin 2) (Fin 2) ℚ` | absent | X3 | X-07 Matrix on the grid | exact: each image point is the matrix applied to the lattice point |
-| Finite automata | `DFA` | absent | not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a later round | none | none |
+| Finite automata | `DFA` | partial: the core kind `Logic.Automaton`; no binding for `DFA` | not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a later round | none | none |
 | Simplicial complexes | `AbstractSimplicialComplex`, `Geometry.SimplicialComplex` | absent | not supported this round as a binding: F3 delivers the core kind; a binding to `AbstractSimplicialComplex` is a candidate for a later round (`Geometry.SimplicialComplex` needs real points) | none | none |
 | Dynkin diagrams from Cartan matrices | `CartanMatrix`, `CoxeterMatrix` | absent | not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a later round | none | none |
 
@@ -1126,14 +1126,14 @@ package, the rows marked "kept" among them.
 
 | Table | Rows | Present today | Partial today | Absent today | Delivered this round | Not supported this round |
 |---|---|---|---|---|---|---|
-| Table 1: TikZ and PGF core | 205 | 135 | 21 | 49 | 186 | 19 |
+| Table 1: TikZ and PGF core | 205 | 138 | 20 | 47 | 186 | 19 |
 | Table 2: pgfplots | 73 | 39 | 2 | 32 | 60 | 13 |
 | Table 3: tikz-cd | 59 | 51 | 4 | 4 | 57 | 2 |
 | Table 4: tkz-euclide | 82 | 71 | 9 | 2 | 80 | 2 |
-| Table 5: specialized mathematical pictures | 41 | 29 | 3 | 9 | 38 | 3 |
-| Table 6: Manim Community | 115 | 59 | 33 | 23 | 97 | 18 |
-| Table 7: Mathlib figures | 27 | 18 | 0 | 9 | 24 | 3 |
-| All capability tables | 602 | 402 | 72 | 128 | 542 | 60 |
+| Table 5: specialized mathematical pictures | 41 | 31 | 2 | 8 | 38 | 3 |
+| Table 6: Manim Community | 115 | 60 | 32 | 23 | 97 | 18 |
+| Table 7: Mathlib figures | 27 | 18 | 1 | 8 | 24 | 3 |
+| All capability tables | 602 | 408 | 70 | 124 | 542 | 60 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

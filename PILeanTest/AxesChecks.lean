@@ -21,7 +21,8 @@ import PILean.Trust.Attr
 * **Trust.** A theorem about a plot is of the class `linked`.
 * **Drawing.** Every mark of the plots is seen in both themes.
 * **Planted defects.** A tick at a wrong value, a tick and a datum outside the axes, a bend in
-  unequal scales, bars over a text, a region over the grid, a flat axis, a legend for no element, a
+  unequal scales, bars over a text, a region over the grid, a flat axis, a second scale that is not
+  there, a legend for no element, a
   histogram with too few edges, a logarithm of zero and a name of the axes used twice are each
   caught.
 
@@ -317,7 +318,7 @@ theorem planted_axes :
         [Axes.outsideTick] ∧
       misuses ({ small with x := .every 1 1 }.plot []).picture = [AxisMap.flatText] ∧
       misuses ({ small with y2 := some (.every 1 1) }.plot []).picture = [AxisMap.flatText] ∧
-      misuses (small.plot [] (legend := [("f", "f")])).picture = [Axes.legendProblem] := by
+      misuses (small.plot [] (legend := [("f", "f")])).picture = [Axes.legendProblem "f"] := by
   decide +kernel
 
 /-- Data outside the axes: a point, a line, a circle, an ellipse, a datum in a scope, and an element
@@ -340,6 +341,77 @@ theorem planted_outside :
       (outsiders.all fun es =>
         misuses ({ small with overflow := true }.plot es).picture == []) = true ∧
       (insiders.all fun es => misuses (onSmall es) == []) = true := by decide +kernel
+
+/-- An arc that ends outside the axes is refused, also when it is given by its sweep, and one that
+ends inside is not. The scales are equal, because an arc has no exact image otherwise. -/
+theorem planted_arcs :
+    let on (ss : List (Seg (Coord Rat))) :=
+      misuses ({ small with size := (4, 4) }.plot [draw (.segs ss)]).picture
+    on [.move at(1, 1), .arc at(2, 1) at(3, 1) true] = [Axes.outsideText] ∧
+      on [.move at(1, 1), .arcBy at(2, 1) (1 / 2)] = [Axes.outsideText] ∧
+      on [.move at(0, 1), .arcBy at(1, 1) (1 / 2), .arcBy at(1, 0) (1 / 2)] =
+        [Axes.outsideText] ∧
+      on [.move at(1, 1), .arcBy at(3 / 2, 1) (1 / 2)] = [] ∧
+      on [.move at(1, 1), .arcBy at(2, 1) (1 / 4), .arcBy at(2, 1) (-1 / 4)] = [] := by
+  decide +kernel
+
+/-- An angle of an eighth of a turn, from the first axis to the diagonal. -/
+def eighth : List (Elem Rat) := [angleMark at(1, 0) at(0, 0) at(1, 1) |>.named "a"]
+
+/-- The directions of the first and of the second ray of the angle mark `a`, from its vertex. -/
+def rays (pic : Picture Rat) : List (Rat × Rat) :=
+  match (pic.plan.marks.filter (·.id == "a")).flatMap (·.shape.locs.map SLoc.world?) with
+  | [some a, some v, some b] => [Vec.vsub a v, Vec.vsub b v]
+  | _ => []
+
+/-- True if the second ray of the angle mark `a` is to the left of the first one: the mark, drawn
+counterclockwise from its first ray, is less than half a turn. -/
+def acute (pic : Picture Rat) : Bool :=
+  match rays pic with
+  | [a, b] => decide (0 < Vec.vcross a b)
+  | _ => false
+
+/-- An angle mark shows the angle of the data on reversed axes too: with one reversed axis its rays
+change places, with two they do not. The map of the axes and the transformation of a scope agree. -/
+theorem angle_reversed :
+    ([(false, false), (true, false), (false, true), (true, true)].all fun (p, q) =>
+      let A : Axes Rat :=
+        { x := { small.x with reversed := p }, y := { small.y with reversed := q } }
+      acute (A.plot eighth).picture &&
+        acute { elems := [scope eighth |>.xform A.map.xform] } &&
+        locs (A.map.elems eighth) == locs [scope eighth |>.xform A.map.xform]) = true ∧
+      rays ({ small with x := { small.x with reversed := true } }.plot eighth).picture =
+        [(-2, 3 / 2), (-2, 0)] := by decide +kernel
+
+/-- Elements of the second vertical axis are a problem without one. -/
+theorem planted_right :
+    let es : List (Elem Rat) := [segment at(0, 0) at(1, 1) |>.named "s", dot at(9, 9)]
+    ({ small with overflow := false }.plot [] (right := es)).picture.problems =
+        [.misused "s" Axes.rightText, .misused "#15" Axes.rightText] ∧
+      misuses ({ small with y2 := some (.every 0 2) }.plot [] (right := es)).picture =
+        [Axes.outsideText] := by decide +kernel
+
+/-- The problems of a point outside the axes and of a wrong name in a legend, in words. -/
+def faultTexts : List String :=
+  (onSmall [dot at(3, 1) |>.named "P"]).problemTexts ++
+    (small.plot [curve "f" [(0, 0), (1, 1)]] (legend := [("g", "$g$")])).picture.problemTexts
+
+/-- An arrow to the value of a bar has no problem and hides nothing; a bar itself is a path, at
+which no arrow can end. -/
+theorem arrow_to_bar :
+    let p (to : String) : Picture Rat := (small.plot
+      [bars "b" [(1 / 2, 1), (3 / 2, 3 / 2)], coord "a" at(1 / 2, 7 / 4)]).add
+        [arrow "a" to] |>.picture
+    (p "b.v1").problems = [] ∧ (p "b.v1").hidden = [] ∧ (p "b.b1").problems ≠ [] ∧
+      place (p "b.v1") "b.v1" = some (3, 9 / 4) ∧
+      place (small.plot [bars "b" [(3 / 2, 1)] (across := true)]).picture "b.v0" =
+        some (3, 3 / 2) := by decide +kernel
+
+/-- Decimal texts: rounded to the nearest, with the zeros of the places. -/
+theorem decimals : [1 / 10, 1, -3 / 2, 0, -1 / 1000, 1999 / 1000].map (decimalText 2) =
+      ["$0.10$", "$1.00$", "$-1.50$", "$0.00$", "$0.00$", "$2.00$"] ∧
+    [5 / 2, -7].map (decimalText 0) = ["$3$", "$-7$"] ∧
+    decimalText 3 (1 / 20) = "$0.050$" := by decide +kernel
 
 /-- A bend has no exact image in unequal scales, and has one in equal scales. -/
 theorem planted_bend :
@@ -374,6 +446,12 @@ def pictures : List (String × Picture Rat) :=
   [("parabola", parabola), ("two-scales", twoScales), ("degrees", degrees), ("waves", waves),
    ("decay", decay), ("line", line), ("histogram", histogramPicture)]
 
+/-- A line through the stroke of the tick 1 of an axis. -/
+def crossedTick : Picture Rat :=
+  Axes.plot { x := .every 0 2, y := { Axis.every (-1) 1 with place := .low } }
+    [segment at(0, 1) at(2, 1)] |>.add [segment at(2, 0) (.nudge at(2, 0) (0, -3))]
+    |>.picture
+
 /-- The checks of this module. -/
 def checks : Array (String × Bool) :=
   let xs := (List.range 101).map fun (i : Nat) => (i : Rat) / 25 - 2
@@ -390,6 +468,12 @@ def checks : Array (String × Bool) :=
     ("axes: the decades are within 1e-7 of the floating-point logarithm",
       near decades Float.log10 1e-7 vs),
     ("axes: a bound that is too small is seen", !near decades Float.log10 1e-12 vs),
+    ("axes: the problems of the axes in words", faultTexts ==
+      ["the node P: it has a point outside the axes",
+        "the node legend-text-0 (\"$g$\"): the legend names g, which no element of the plot has"]),
+    ("axes: a mark that is not seen is told with the element next to it",
+      !crossedTick.visibility.isEmpty && crossedTick.visibility.any fun s =>
+        (s.splitOn "#3 (path before x-tick-1): ").length == 2),
     ("axes: a floating-point number is read exactly", [0.1, -3.75, 0, 1e-300, 1e300].all fun x =>
       toFloat (Impl.ratOfFloat x) == x),
     ("axes: a curve of a Float function is an illustration, and one with no value a problem",

@@ -65,6 +65,8 @@ structure IndexLattice where
   classes : List (List Nat) := []
   /-- Members that a picture marks by the first accent color: normal subgroups. -/
   marked : List Nat := []
+  /-- What is wrong with the data that the lattice comes from. A picture of it has this problem. -/
+  fault : Option String := none
   deriving DecidableEq, Repr, Inhabited
 
 namespace IndexLattice
@@ -189,6 +191,7 @@ theorem TowerLaw.prod_eq {L : IndexLattice} (h : L.TowerLaw) {a b : Nat} (s t : 
 
 /-- What is wrong with the lattice, in words; nothing for a lattice whose degrees multiply. -/
 def problems (L : IndexLattice) : List String :=
+  L.fault.toList ++
   (if L.Valid then [] else ["the covers are not the covers of an ordered set with these names"]) ++
     (if L.IsLattice then [] else ["two members have no join or no meet"]) ++
     (if L.TowerLaw then [] else ["the degrees do not multiply along two towers"])
@@ -443,10 +446,15 @@ def omittedDegrees (L : IndexLattice) (rows : Option (List (List Nat)) := none)
   degree without a free place is left out (`IndexLattice.omittedDegrees`).
 * `rows` gives the members of each row by their numbers, from the lowest row up, instead of the rows
   that `IndexLattice.arrange` finds.
-* `rise` is the distance of two rows. -/
+* `rise` is the distance of two rows.
+
+For a lattice with a fault (`IndexLattice.fault`) it is a problem of the picture. -/
 def draw {K : Type} [Scalar K] (L : IndexLattice) (degrees : Bool := true)
     (rows : Option (List (List Nat)) := none) (rise : Rat := 3 / 2) (name : String := "lattice") :
     Elem K :=
+  match L.fault with
+  | some f => refusal s!"the picture of an order: {f}"
+  | none =>
   withReduced (L.names, L.covers, L.classes, L.marked) fun (names, covers, classes, marked) =>
   let L : IndexLattice := { names, covers, classes, marked }
   withReduced (L.allPlaces rows rise) fun ps =>

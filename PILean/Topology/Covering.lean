@@ -32,6 +32,7 @@ their covering: only the number of their sheets or turns is data.
 
 * `RoseCover.mem_lifts`: the edges of the graph.
 * `RoseCover.lifts_length`: each circle has one edge for each sheet.
+* `RoseCover.bendFactor_ne`: the lifts of two circles are bent by different amounts.
 -/
 
 namespace PILean.Topology
@@ -137,9 +138,32 @@ def loopAt (p : QPoint) (t : Rat) : Cubic :=
   ⟨p, vadd p (vsmul (8 / 5) (circlePoint (t - 1 / 8))),
     vadd p (vsmul (8 / 5) (circlePoint (t + 1 / 8))), p⟩
 
+/-- How far the lifts of the circle `g` are bent, as a multiple of the bend of the first circle:
+`1, -1 / 2, 2, -3 / 2, 3, …`. A positive number is a bend to the left. -/
+def bendFactor (g : Nat) : Rat := (if g % 2 = 0 then (g : Rat) + 2 else -(g : Rat)) / 2
+
+/-- The bends of two circles are different, and they are not opposite. Thus a lift of one circle
+does not cover a lift of the other one between the same two sheets, in the same direction or in the
+opposite one. -/
+theorem bendFactor_ne {g h : Nat} (hne : g ≠ h) :
+    bendFactor g ≠ bendFactor h ∧ bendFactor g ≠ -bendFactor h := by
+  have hg : (0 : Rat) ≤ g := by exact_mod_cast Nat.zero_le g
+  have hh : (0 : Rat) ≤ h := by exact_mod_cast Nat.zero_le h
+  have h₀ : (g : Rat) ≠ h := by exact_mod_cast hne
+  -- an even and an odd number do not have the difference 2
+  have h₁ : g % 2 = 0 → h % 2 ≠ 0 → (g : Rat) + 2 ≠ h := fun _ _ e => by
+    have : g + 2 = h := by exact_mod_cast e
+    omega
+  have h₂ : g % 2 ≠ 0 → h % 2 = 0 → (h : Rat) + 2 ≠ g := fun _ _ e => by
+    have : h + 2 = g := by exact_mod_cast e
+    omega
+  unfold bendFactor
+  constructor <;> intro e <;> split at e <;> split at e <;> grind
+
 /-- The curve of the lift of the circle `g` from the sheet `x`. A lift to another sheet is bent, to
-the left for an even circle and to the right for an odd one, by an amount of its own: for the first
-circle its height is `bend` times the distance of the two sheets. -/
+the left for an even circle and to the right for an odd one, by an amount of its own
+(`bendFactor_ne`): for the first circle its height is `bend` times the distance of the two sheets.
+The lifts that end where they start are loops side by side. -/
 def liftCurve (c : RoseCover) (g x : Nat) (bend : Rat := 1 / 5) : Cubic :=
   let y := c.next g x
   let p := c.placeOf x
@@ -150,32 +174,40 @@ def liftCurve (c : RoseCover) (g x : Nat) (bend : Rat := 1 / 5) : Cubic :=
     let k := loops.idxOf g
     let n := loops.length
     let out : Rat := if c.sheets ≤ 1 then (k : Rat) / n
-      else 1 / 4 - (x : Rat) / c.sheets + ((k : Rat) - ((n : Rat) - 1) / 2) / 5
+      else 1 / 4 - (x : Rat) / c.sheets + ((k : Rat) - ((n : Rat) - 1) / 2) / max 5 n
     loopAt p out
   else
     let w := vsub q p
-    let amount : Rat := (if g % 2 = 0 then 1 else -1) * (if g % 2 = 0 then bend else bend / 2) *
-      (1 + (g / 2 : Nat))
-    let m := vadd (midpoint p q) (vsmul (2 * amount) (-w.2, w.1))
+    let m := vadd (midpoint p q) (vsmul (2 * bend * bendFactor g) (-w.2, w.1))
     ⟨p, vadd p (vsmul (2 / 3) (vsub m p)), vadd q (vsmul (2 / 3) (vsub m q)), q⟩
 
 section Draw
 
 variable {K : Type} [Scalar K]
 
-/-- An edge of a graph with a tip at its middle. -/
-def edgeWithTip (z : Cubic) (ink : Option Ink) : List (Elem K) :=
-  [LinkDiagram.inked ink (Picture.draw (Cubic.path [z])),
+/-- An edge of a graph with a tip at its middle, in the ink. `mark` changes the line and not the
+tip. -/
+def edgeWithTip (z : Cubic) (ink : Option Ink) (mark : Elem K → Elem K := id) : List (Elem K) :=
+  [LinkDiagram.inked ink (mark (Picture.draw (Cubic.path [z]))),
     LinkDiagram.inked ink (LinkDiagram.tipOn z)]
 
 /-- The covering graph as an element of a picture, with the middle of its circle of sheets at the
-origin. The lifts of a circle have one color, `palette` in turn, and `bend` says
-how far they are bent (`liftCurve`). -/
+origin. The lifts of a circle have one color, `palette` in turn; when there are more circles than
+inks, the lines of the second round of the palette are dashed and those of the third one dotted.
+`bend` says how far the lifts are bent (`liftCurve`). -/
 def drawCover (c : RoseCover) (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
   let edges := withReduced c.lifts (·.flatMap fun (g, x, _) =>
-    edgeWithTip (c.liftCurve g x bend) (LinkDiagram.inkOf palette g))
+    edgeWithTip (c.liftCurve g x bend) (LinkDiagram.inkOf palette g)
+      (LinkDiagram.inRound palette g))
   let dots := (List.range c.sheets).map fun x => spot (c.placeOf x)
   scope (edges ++ dots)
+
+/-- The direction of the circle `g` in the drawing of the wedge, as a turn. The first circle is at
+the left, and the others follow counterclockwise. The wedge is turned by half a step when a circle
+would point straight up, where the arrow of the projection ends. -/
+def baseTurn (c : RoseCover) (g : Nat) : Rat :=
+  let n := c.perms.length
+  1 / 2 + (g : Rat) / n + if n % 4 = 0 then (1 : Rat) / (2 * n) else 0
 
 /-- The wedge of circles as an element of a picture, with the point at the origin and the names of
 the circles beside them. -/
@@ -183,12 +215,13 @@ def drawBase (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
     (palette : List Ink := strandInks) : Elem K :=
   let n := c.perms.length
   let parts := (List.range n).flatMap fun (g : Nat) =>
-    let t : Rat := 1 / 2 + (g : Rat) / n
+    let t := c.baseTurn g
     let ink := LinkDiagram.inkOf palette g
     let u := circlePoint t
     let text : Elem K := node "" s!"${names.getD g ""}$"
       |>.pos (withReduced (vsmul (9 / 10) u, vsmul 9 u) fun (p, out) => .nudge (pt p) out)
-    edgeWithTip (loopAt (0, 0) t) ink ++ [match ink with | some i => text.textInk i | none => text]
+    edgeWithTip (loopAt (0, 0) t) ink (LinkDiagram.inRound palette g) ++
+      [match ink with | some i => text.textInk i | none => text]
   scope (parts ++ [dot (pt (0, 0))])
 
 /-- The arrow of the projection, from the height `y` down to the height `y'`, with its name. -/
@@ -202,9 +235,11 @@ def draw (c : RoseCover) (names : List String := ["a", "b", "c", "d"])
   let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>
     let z := c.liftCurve g x bend
     min y (min z.a.2 z.mid.2)
-  withReduced low fun low => scope [c.drawCover palette bend,
+  -- five circles or more have a name near the arrow, so the wedge is lower
+  let base := low - if c.perms.length ≤ 4 then 21 / 10 else 27 / 10
+  withReduced (low, base) fun (low, base) => scope [c.drawCover palette bend,
     projection (low - 2 / 5) (low - 6 / 5),
-    (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat (low - 21 / 10))]
+    (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat base)]
 
 end Draw
 

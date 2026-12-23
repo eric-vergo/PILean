@@ -22,9 +22,11 @@ computed exactly, and the drawing shows the faces: the triangles as one filled r
 and the vertices.
 
 The complex is an abstract one with a point for each vertex. `overlaps` lists the pairs of facets
-whose triangles or segments meet in more than a common face; it is exact, and it is empty when the
-picture is the geometric realization. A facet with more than three vertices is drawn by its edges
-and triangles, and `overlaps` does not speak about it.
+whose triangles or segments meet in more than a common face, and `problems` lists the errors in the
+data, among them two vertices at one point and a triangle whose points are on one line. Both are
+computed exactly. When both are empty and no facet has more than three vertices, the picture is the
+geometric realization; this conclusion is not proved here. A facet with more than three vertices is
+drawn by its edges and triangles, and `overlaps` does not speak about it.
 
 ## Main definitions
 
@@ -48,8 +50,8 @@ open PILean.Picture PILean.Picture.Vec
 structure SimplicialComplex where
   /-- The points of the vertices `0, 1, …`. -/
   points : List QPoint
-  /-- The facets, each as the increasing list of its vertices. A face of another facet can be in the
-  list; it adds nothing. -/
+  /-- The facets, each as the increasing list of its vertices. A smaller face of another facet can
+  be in the list; it adds nothing. -/
   facets : List (List Nat)
   /-- The names of the vertices, as LaTeX; a vertex without a name has none in the picture. -/
   names : List String := []
@@ -140,13 +142,22 @@ def euler (K : SimplicialComplex) : Int :=
   (K.faces.map fun s => if s.length % 2 = 1 then (1 : Int) else -1).sum
 
 /-- What is wrong with the data: a facet that is empty or not increasing, a vertex without a point,
-a point that is no face, or two vertices at one point. -/
+a triangle whose three points are on one line, a facet that is in the list two times, a point that
+is no face, or two vertices at one point. -/
 def problems (K : SimplicialComplex) : List String :=
   let n := K.points.length
   let facets := K.facets.filterMap fun f =>
     if f = [] ∨ !(f.zip (f.drop 1)).all (fun (a, b) => a < b) then
       some s!"the facet {f} is not an increasing list"
     else if f.any (n ≤ ·) then some s!"the facet {f} has a vertex without a point"
+    else match f.map (K.points.getD · (0, 0)) with
+      | [a, b, c] =>
+        if vcross (vsub b a) (vsub c a) = 0 then
+          some s!"the points of the triangle {f} are on one line"
+        else none
+      | _ => none
+  let repeated := K.facets.eraseDups.filterMap fun f =>
+    if K.facets.count f ≠ 1 then some s!"the facet {f} is in the list {K.facets.count f} times"
     else none
   let used := K.facets.flatten
   let points := (List.range n).filterMap fun i =>
@@ -154,7 +165,7 @@ def problems (K : SimplicialComplex) : List String :=
     else if K.points.count (K.points.getD i default) ≠ 1 then
       some s!"the point {i} is that of another vertex"
     else none
-  facets ++ points
+  facets ++ repeated ++ points
 
 /-! ### Stars and links -/
 
@@ -252,7 +263,8 @@ def separates (p q : QPoint) (s t : List QPoint) : Bool :=
 
 /-- The pairs of facets with at most three vertices that meet in more than a common face, by their
 numbers. The lines through two of the vertices are tried; two convex polygons with a separating line
-have one of this kind. -/
+have one of this kind. The list is about data without `problems`: it does not find two vertices at
+one point or a triangle whose points are on one line. -/
 def overlaps (K : SimplicialComplex) : List (Nat × Nat) :=
   let n := K.facets.length
   let corners := fun i => (K.facets.getD i []).map fun v => K.points.getD v (0, 0)
