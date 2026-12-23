@@ -22,7 +22,7 @@ by PILean when the manual is generated, through the `figure` directive of `pilea
 open Lake DSL
 
 require subverso from git "https://github.com/eric-vergo/subverso" @
-  "81e03c895050c0db85c1931d5b783c08bc612ae7"
+  "a977dd60cc07c0c52def483cdffe47614ab640e6"
 require verso from git "https://github.com/eric-vergo/verso" @
   "9d7378959389dd1c2b5af27c95ba552feba8c36d"
 require pilean from ".."

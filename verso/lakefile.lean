@@ -22,7 +22,7 @@ open Lake DSL
 -- Verso Blueprint and the Verso and SubVerso revisions it is built against: the Lean 4.36.0 line
 -- of each, at the revisions downstream projects use.
 require subverso from git "https://github.com/eric-vergo/subverso" @
-  "a8378f20849c32687244f802c72311fc550df371"
+  "a977dd60cc07c0c52def483cdffe47614ab640e6"
 require verso from git "https://github.com/eric-vergo/verso" @
   "9d7378959389dd1c2b5af27c95ba552feba8c36d"
 require VersoBlueprint from git "https://github.com/eric-vergo/verso-blueprint.git" @
