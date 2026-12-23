@@ -180,6 +180,8 @@ private def writeLocations (table : PILeanVerso.SiteFigures) (out : System.FileP
     throw <| IO.userError "Expected a regular location index."
   IO.FS.writeFile target (← compiledLocations table)
 
+-- `site_figures%` checks the link of each figure of the manual again in this one declaration
+set_option maxHeartbeats 1000000 in
 /-- Use one source revision for the pages, figure manifests and reproduction commands.
 Without matching build and checkout evidence, generate a labeled local preview. -/
 def main (args : List String) : IO UInt32 := do
