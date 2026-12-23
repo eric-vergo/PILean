@@ -271,8 +271,8 @@ def frame : Nat → QPoint × QPoint
   | 2 => ((-5 / 2, -7 / 4), (5 / 2, 7 / 4))
   | _ => ((-11 / 4, -11 / 4), (11 / 4, 2))
 
-/-- The boundary of the set of the expression in a diagram of `n` sets, as one path that is filled by
-the rule of even and odd. When the points in no set belong to it, the rectangle is a part. -/
+/-- The boundary of the set of the expression in a diagram of `n` sets, as one path that is filled
+by the rule of even and odd. When the points in no set belong to it, the rectangle is a part. -/
 def boundary (n : Nat) (e : SetExpr) : Picture.Path (Coord (QSqrt 3)) :=
   let ss := sides n e
   let curve := chain (ss.length + 1) none ss
@@ -343,10 +343,10 @@ def vennElems (names : List String) (shade : SetExpr := .empty)
       cells.zipIdx.map fun ((r, s), i) =>
         node s!"cell{i}" (Diagram.cdText s) |>.innerSep 1 |>.pos (.pt (Venn.place n r))
 
-/-- The Venn diagram of one, two or three sets with the names `names`, with the set of the expression
-`shade` shaded. A member `(r, s)` of `cells` writes the text `s` in the region of the points that are
-in exactly the sets `r`. With `frame := true` a rectangle stands for all points; it is there too when
-points in no set are shaded. -/
+/-- The Venn diagram of one, two or three sets with the names `names`, with the set of the
+expression `shade` shaded. A member `(r, s)` of `cells` writes the text `s` in the region of the
+points that are in exactly the sets `r`. With `frame := true` a rectangle stands for all points; it
+is there too when points in no set are shaded. -/
 def venn (names : List String) (shade : SetExpr := .empty) (cells : List (List Nat × String) := [])
     (frame : Bool := false) (name : String := "") : Elem (QSqrt 3) :=
   .scope { name } (vennElems names shade cells frame)

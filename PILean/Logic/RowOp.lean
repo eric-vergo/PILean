@@ -19,8 +19,8 @@ Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2
 ```
 
 `Elimination.gauss` finds the operations: those of the algorithm of Gauss and Jordan. Rows are
-counted from 0 in the data and from 1 in the picture, where `R_2 - 3R_1` says that this row takes the
-place of `R_2`.
+counted from 0 in the data and from 1 in the picture, where `R_2 - 3R_1` says that this row takes
+the place of `R_2`.
 
 `Table.withRowOps` draws operations at the right side of one matrix instead: an arrow from the row
 that is added to the row that changes, with the factor beside it.
@@ -37,7 +37,8 @@ that is added to the row that changes, with the factor beside it.
 ## Main results
 
 * `RowOp.solves_apply`: a row operation does not change the solutions.
-* `Elimination.solves_last`: the first and the last matrix of an elimination have the same solutions.
+* `Elimination.solves_last`: the first and the last matrix of an elimination have the same
+  solutions.
 -/
 
 namespace PILean.Logic
@@ -132,7 +133,8 @@ private theorem rowDot_scaled (c : Rat) (r v : List Rat) :
     | nil => simp [rowDot, RowOp.scaled]
     | cons y v =>
       have := ih v
-      simp only [rowDot, RowOp.scaled, List.map_cons, List.zipWith_cons_cons, List.sum_cons] at this ⊢
+      simp only [rowDot, RowOp.scaled, List.map_cons, List.zipWith_cons_cons, List.sum_cons]
+        at this ⊢
       rw [this]
       grind
 
@@ -172,7 +174,8 @@ theorem getElem?_apply (op : RowOp) (M : RatRows) (k : Nat) :
     (op.apply M)[k]? = M[k]?.map fun r => op.rowAfter M k r := by
   simp [apply, List.getElem?_mapIdx]
 
-private theorem getD_eq {M : RatRows} {j : Nat} (h : j < M.length) : M[j]? = some (M.getD j []) := by
+private theorem getD_eq {M : RatRows} {j : Nat} (h : j < M.length) :
+    M[j]? = some (M.getD j []) := by
   simp [List.getD, h]
 
 /-- An operation keeps the length of the rows. -/
@@ -348,9 +351,9 @@ def augmented (E : Elimination) (n : Nat) : Elimination := { E with bar := some 
 /-- The elimination with the leading entries of the last matrix tinted. -/
 def markPivots (E : Elimination) : Elimination := { E with pivots := true }
 
-/-- The steps of the algorithm of Gauss and Jordan from column `col` on, for a matrix `M` whose first
-`row` rows are done: in each column, a row with an entry that is not zero goes up, its entry becomes
-1, and the other entries of the column become 0. -/
+/-- The steps of the algorithm of Gauss and Jordan from column `col` on, for a matrix `M` whose
+first `row` rows are done: in each column, a row with an entry that is not zero goes up, its entry
+becomes 1, and the other entries of the column become 0. -/
 def gaussFrom : Nat → Nat → Nat → RatRows → List (List RowOp)
   | 0, _, _, _ => []
   | fuel + 1, col, row, M =>
@@ -367,8 +370,8 @@ def gaussFrom : Nat → Nat → Nat → RatRows → List (List RowOp)
       withReduced (applyAll M (s₁ ++ s₂ ++ s₃)) fun N =>
         [s₁, s₂, s₃].filter (!·.isEmpty) ++ gaussFrom fuel (col + 1) (row + 1) N
 
-/-- The elimination of Gauss and Jordan on the first `n` columns of the matrix `M`. When `M` has more
-columns, it is drawn as an augmented matrix. -/
+/-- The elimination of Gauss and Jordan on the first `n` columns of the matrix `M`. When `M` has
+more columns, it is drawn as an augmented matrix. -/
 def gauss (M : RatRows) (n : Nat := (M.headD []).length) : Elimination :=
   { start := M, steps := gaussFrom n 0 0 M
     bar := if n < (M.headD []).length then some n else none, pivots := true }
@@ -491,10 +494,10 @@ end Elimination
 
 /-! ### Operations at the side of a matrix -/
 
-/-- The matrix with row operations at its right side: an arrow from the row that is added to the row
-that changes, with the factor beside it, an arrow with two tips for an exchange, and the factor alone
-for a multiplication. The operations stand beside each other, in order. The result is an element,
-with the names of the parts of the matrix. -/
+/-- The matrix with row operations at its right side: an arrow from the row that is added to the
+row that changes, with the factor beside it, an arrow with two tips for an exchange, and the factor
+alone for a multiplication. The operations stand beside each other, in order. The result is an
+element, with the names of the parts of the matrix. -/
 def Table.withRowOps {K : Type} [Scalar K] (t : Table) (ops : List RowOp) (name : String := "") :
     Elem K :=
   let bad := t.problems ++ ((ops.filter fun op => !decide (op.Valid t.nRows)).map fun op =>

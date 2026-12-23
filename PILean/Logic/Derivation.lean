@@ -24,18 +24,19 @@ hypothesis without a mark stays open. `Derivation.openHyps` lists the open ones.
 
 ## Checked derivations
 
-A picture of a derivation says nothing about whether the rules are right. A `Checker J` is a function
-of yours that decides whether a rule is applied correctly; `D.Valid check` says that this is so at
-each bar, and the kernel decides it. `Derivation.sound` turns this into a statement about the
-conclusion: a relation between hypotheses and judgements that is kept by the rules holds of the open
-hypotheses and the conclusion. `PILean.Logic.Natural` has a checker for propositional logic with the
-proof that it is sound.
+A picture of a derivation says nothing about whether the rules are right. A `Checker J` is a
+function of yours that decides whether a rule is applied correctly; `D.Valid check` says that this
+is so at each bar, and the kernel decides it. `Derivation.sound` turns this into a statement about
+the conclusion: a relation between hypotheses and judgements that is kept by the rules holds of the
+open hypotheses and the conclusion. `PILean.Logic.Natural` has a checker for propositional logic
+with the proof that it is sound.
 
 ## The picture
 
 The bar is as wide as the conclusions above it and the conclusion below it. Subtrees are packed by
 their contours. A place in the tree is a list of numbers: `v` is the conclusion of the whole
-derivation, `v-0` that of its first premise, `v-0-1` that of the second premise of the first premise.
+derivation, `v-0` that of its first premise, `v-0-1` that of the second premise of the first
+premise.
 
 | Part | Name |
 |---|---|

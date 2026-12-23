@@ -14,13 +14,13 @@ their names (LaTeX):
 def div3 : Automaton where
   initial := ["r_0"]
   accepting := ["r_0"]
-  transitions := [("r_0", "0", "r_0"), ("r_0", "1", "r_1"), ("r_1", "0", "r_2"), ("r_1", "1", "r_0"),
-    ("r_2", "0", "r_1"), ("r_2", "1", "r_2")]
+  transitions := [("r_0", "0", "r_0"), ("r_0", "1", "r_1"), ("r_1", "0", "r_2"),
+    ("r_1", "1", "r_0"), ("r_2", "0", "r_1"), ("r_2", "1", "r_2")]
 ```
 
 The states of the drawing are those of `states`, and then those that only the other fields name. A
-transition with the empty string goes without reading: it is written `ε`. `Automaton.ofFun` makes the
-automaton of a transition function, over any type of states.
+transition with the empty string goes without reading: it is written `ε`. `Automaton.ofFun` makes
+the automaton of a transition function, over any type of states.
 
 `A.Accepts w` says that a path from an initial state to an accepting one reads the word `w`.
 `A.accepts w` computes it, and `accepts_iff` proves that the two agree, also for automata that are
@@ -29,10 +29,11 @@ not deterministic. So the kernel decides whether the automaton of a picture acce
 ## The drawing
 
 Transitions between the same two states are one arrow with all their letters. The arrows, their
-letters, the start arrows and the accepting states are the data (`Automaton.mem_edges`). The places are a convention, exact rational points
-(`Automaton.Arrange`): by default a row for up to three states and else columns by the distance from
-the initial states. The bends of the arrows and the sides of the loops and labels are chosen so that
-they avoid the other states and labels as far as possible.
+letters, the start arrows and the accepting states are the data (`Automaton.mem_edges`). The places
+are a convention, exact rational points (`Automaton.Arrange`): by default a row for up to three
+states and else columns by the distance from the initial states. The bends of the arrows and the
+sides of the loops and labels are chosen so that they avoid the other states and labels as far as
+possible.
 
 | Part | Name |
 |---|---|
@@ -394,9 +395,10 @@ structure Way where
 def curvePoints (p q : QPoint) (t : Rat) : List QPoint :=
   let d := vsub q p
   let c := vadd (midpoint p q) (vsmul (2 * t) (vperp d))
-  (if t = 0 then [0, 1 / 4, 1 / 2, 3 / 4, 1] else (List.range 13).map fun (i : Nat) => (i : Rat) / 12)
-    |>.map fun u =>
-      vadd (vadd (vsmul ((1 - u) * (1 - u)) p) (vsmul (2 * u * (1 - u)) c)) (vsmul (u * u) q)
+  let steps := if t = 0 then 4 else 12
+  (List.range (steps + 1)).map fun (i : Nat) =>
+    let u : Rat := (i : Rat) / steps
+    vadd (vadd (vsmul ((1 - u) * (1 - u)) p) (vsmul (2 * u * (1 - u)) c)) (vsmul (u * u) q)
 
 /-- About the box of the label of an arrow from `p` to `q`. -/
 def labelBox (p q : QPoint) (w : Way) (label : String) : TextBox Rat :=
@@ -419,8 +421,8 @@ structure Taken where
   /-- The boxes of the labels and of the loops. -/
   boxes : List (TextBox Rat) := []
 
-/-- The ways that an arrow can take, the first ones first: straight or bent, with its label on either
-side; bent to its left when there is an arrow back. -/
+/-- The ways that an arrow can take, the first ones first: straight or bent, with its label on
+either side; bent to its left when there is an arrow back. -/
 def ways (back : Bool) : List Way :=
   if back then [1 / 8, 1 / 5, 3 / 10, 2 / 5, 11 / 20].map (⟨·, false⟩)
   else [⟨0, false⟩, ⟨0, true⟩] ++
@@ -530,8 +532,8 @@ def loopAt (i : Nat) (accepting : Bool) (side : Side) : Elem K :=
     |>.tips { head := [{}] }
 
 /-- The elements of the automaton at the places `how`. The transitions that the word `word` takes
-(`Automaton.trace`) are drawn in an accent. For an automaton with a problem (`Automaton.problems`) it
-is a problem of the picture. -/
+(`Automaton.trace`) are drawn in an accent. For an automaton with a problem (`Automaton.problems`)
+it is a problem of the picture. -/
 def elems (A : Automaton) (how : Arrange := .auto) (word : List String := []) : List (Elem K) :=
   match A.problems how with
   | p :: _ => [refusal s!"the picture of an automaton: {p}"]

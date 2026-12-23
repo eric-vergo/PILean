@@ -346,8 +346,8 @@ structure Places where
   rows : List (Rat × Rat)
   deriving DecidableEq, Repr
 
-/-- Intervals of the sizes `sizes` one after the other, `sep` apart, from `x` on: the middle and half
-of the size of each. -/
+/-- Intervals of the sizes `sizes` one after the other, `sep` apart, from `x` on: the middle and
+half of the size of each. -/
 def spread (sep : Rat) : Rat → List Rat → List (Rat × Rat)
   | _, [] => []
   | x, w :: ws => (x + w / 2, w / 2) :: spread sep (x + w + sep) ws
@@ -434,7 +434,8 @@ def delimiter (d : Delim) (x lo hi out : Rat) (name : String) : List (Elem K) :=
       ⟨(x + 2 * w, m), (x + w, m), (x + w, m - r / 3), (x + w, m - r)⟩,
       ⟨(x + w, m - r), (x + w, lo + r), (x + w, lo + r), (x + w, lo + r)⟩,
       ⟨(x + w, lo + r), (x + w, lo + r / 3), (x + w, lo), (x, lo)⟩])])
-  |>.zipIdx.map fun ((e, k) : Elem K × Nat) => e.width (9 / 10) |>.named (Diagram.Impl.numbered name k)
+  |>.zipIdx.map fun ((e, k) : Elem K × Nat) =>
+    e.width (9 / 10) |>.named (Diagram.Impl.numbered name k)
 
 /-- The room that a delimiter of a matrix of the height `h` takes. -/
 def _root_.PILean.Logic.Delim.room (d : Delim) (h : Rat) : Rat :=
@@ -477,8 +478,8 @@ def _root_.PILean.Logic.RuleLook.elem (l : RuleLook) (p q : QPoint) : Elem K :=
   | .dashed => e |>.width (3 / 5) |>.dashed
   | .heavy => e |>.width (6 / 5)
 
-/-- The rectangle with the corners `p` and `q`, with rounded corners. It starts in the middle of a side
-and has no closing segment, so a theorem about the picture sees what it covers
+/-- The rectangle with the corners `p` and `q`, with rounded corners. It starts in the middle of a
+side and has no closing segment, so a theorem about the picture sees what it covers
 (`Hide.exactBox?`). -/
 def blockElem (p q : QPoint) : Elem K :=
   let m := ((p.1 + q.1) / 2, p.2)
@@ -525,12 +526,13 @@ def elems (t : Table) : List (Elem K) :=
         (x0 - t.delims.1.room h - points 5, (P.row i).1) 0 .right
     let colLabels : List (Elem K) := t.colLabels.zipIdx.map fun (s, j) =>
       cellText s!"col{j}" (Diagram.cdText s) ((P.col j).1, y1 + points 7) 0
-    blocks ++ delimiter t.delims.1 x0 y0 y1 (-1) "left" ++ delimiter t.delims.2 x1 y0 y1 1 "right" ++
+    blocks ++ delimiter t.delims.1 x0 y0 y1 (-1) "left" ++
+      delimiter t.delims.2 x1 y0 y1 1 "right" ++
       rules ++ rowLabels ++ colLabels ++ entryElems P t.align t.rows ++
       t.arrows.zipIdx.map fun (a, k) => a.elem k
 
-/-- The table as an element of a picture, with 28 points to the unit. With `name := "M"` the entry in
-row 0 and column 1 is `M.t0-1`. -/
+/-- The table as an element of a picture, with 28 points to the unit. With `name := "M"` the entry
+in row 0 and column 1 is `M.t0-1`. -/
 def draw (t : Table) (name : String := "") : Elem K := .scope { name } t.elems
 
 end Draw
@@ -578,8 +580,8 @@ theorem entry_above {α : Type} (A B : List (List α)) (i j : Nat) :
   split <;> rfl
 
 /-- The matrix that the blocks `bs` make, with dashed lines between them: the blocks of a row have
-one height, and those of a column one width, or the picture has a problem (`Table.problems`, for rows
-of different lengths). -/
+one height, and those of a column one width, or the picture has a problem (`Table.problems`, for
+rows of different lengths). -/
 def blocks (bs : List (List (List (List Entry)))) (delim : Delim := .paren) : Table :=
   let rows := bs.map fun r => match r with
     | [] => []

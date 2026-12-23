@@ -9,10 +9,10 @@ import PILean.Panel.CommText
 /-!
 # Shared parts: the room of a text, and trees whose nodes have a width
 
-The kinds of `PILean.Logic` are laid out in rational arithmetic, so the kernel computes every place.
-A layout cannot measure a text, because the text engine works in floating point. It leaves room by an
-estimate (`roomOf`), which decides distances only. One unit of a picture is 28 points, and the
-function `picture` of each kind gives a picture with this unit.
+The kinds of `PILean.Logic` are laid out in rational arithmetic, so the kernel computes every
+place. A layout cannot measure a text, because the text engine works in floating point. It leaves
+room by an estimate (`roomOf`), which decides distances only. One unit of a picture is 28 points,
+and the function `picture` of each kind gives a picture with this unit.
 
 A tree is packed by its contour (`Contour`): the left and the right end of its ink on each level. A
 subtree goes as far to the left as the contour of the subtrees before it permits, so a deep subtree
@@ -51,8 +51,8 @@ def spaces : List Char → Bool → Nat
 of a letter. -/
 def signs : List (List Char × Rat) :=
   [("\\land", 5), ("\\lor", 5), ("\\vdash", 6), ("\\dashv", 6), ("\\models", 6), ("\\vDash", 6),
-    ("\\Rightarrow", 8), ("\\leftrightarrow", 8), ("\\Leftrightarrow", 8), ("\\longrightarrow", 9)].map
-    fun (s, w) => (s.toList, w)
+    ("\\Rightarrow", 8), ("\\leftrightarrow", 8), ("\\Leftrightarrow", 8), ("\\longrightarrow", 9)]
+    |>.map fun (s, w) => (s.toList, w)
 
 /-- The room in points that the signs of a text take beyond that of a letter for each. -/
 def signRoom : List Char → Rat

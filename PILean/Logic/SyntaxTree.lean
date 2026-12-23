@@ -17,8 +17,8 @@ def sentence : SyntaxTree :=
   tree "S" [tree "NP" ["Ada"], tree "VP" [tree "V" ["wrote"], roof "NP" "the first program"]]
 ```
 
-Labels are words, as LaTeX with the formulas between dollar signs. A `roof` is a part whose structure
-is left out: a triangle over its words.
+Labels are words, as LaTeX with the formulas between dollar signs. A `roof` is a part whose
+structure is left out: a triangle over its words.
 
 `SyntaxTree.words` is what stands at the leaves from left to right. A `Grammar` is a list of rules,
 and `t.Follows G` says that each branching of the tree is one of them; the kernel decides it.
@@ -51,8 +51,8 @@ inductive SyntaxTree where
 
 instance : Coe String SyntaxTree := ⟨fun s => .tree s []⟩
 
-/-- A context-free grammar: its start symbol, and its rules, each a symbol with the symbols and words
-that can take its place. A string that is on the left of no rule is a word. -/
+/-- A context-free grammar: its start symbol, and its rules, each a symbol with the symbols and
+words that can take its place. A string that is on the left of no rule is a word. -/
 structure Grammar where
   /-- The start symbol. -/
   start : String
@@ -141,7 +141,8 @@ mutual
 left out. -/
 def follows (G : Grammar) : SyntaxTree → Bool
   | .tree s [] => G.IsWord s
-  | .tree s (c :: cs) => G.rules.contains (s, (c :: cs).map label) && follows G c && followsList G cs
+  | .tree s (c :: cs) => G.rules.contains (s, (c :: cs).map label) &&
+    follows G c && followsList G cs
   | .roof _ _ => false
 
 /-- True if each branching of the trees is a rule of the grammar. -/

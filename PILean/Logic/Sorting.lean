@@ -24,8 +24,8 @@ is sorted, which is a finite check that the kernel decides. By the principle of 
 (`SortingNetwork.sorts_all`, proved here) such a network sorts the lists of every type with a total
 and transitive order.
 
-The comparators are drawn in columns: comparators that work at one time are in one group, and those of
-a group whose lines would overlap stand beside each other. The number of the groups is the depth.
+The comparators are drawn in columns: comparators that work at one time are in one group, and those
+of a group whose lines would overlap stand beside each other. The number of the groups is the depth.
 
 | Part | Name |
 |---|---|
@@ -254,7 +254,8 @@ def mergeFrom : Nat → Nat → Nat → Nat → List (Nat × Nat)
 /-- The comparators of Batcher's sort on the `2 ^ k` wires from `lo` on. -/
 def batcherFrom : Nat → Nat → List (Nat × Nat)
   | 0, _ => []
-  | k + 1, lo => batcherFrom k lo ++ batcherFrom k (lo + 2 ^ k) ++ mergeFrom (k + 1) lo (2 ^ (k + 1)) 1
+  | k + 1, lo => batcherFrom k lo ++ batcherFrom k (lo + 2 ^ k) ++
+    mergeFrom (k + 1) lo (2 ^ (k + 1)) 1
 
 /-- Batcher's network of the odd-even merge sort on `2 ^ k` wires. -/
 def batcher (k : Nat) : SortingNetwork := { wires := 2 ^ k, comparators := batcherFrom k 0 }
@@ -306,8 +307,8 @@ def wireGap : Rat := points 17
 /-- The distance of two columns of a group. -/
 def colGap : Rat := points 9
 
-/-- The abscissae of the columns: `(x, comparators)` for each column, and for each group the abscissa
-of its end; and the end of the wires. `room` is the room after each group. -/
+/-- The abscissae of the columns: `(x, comparators)` for each column, and for each group the
+abscissa of its end; and the end of the wires. `room` is the room after each group. -/
 def placed (room : Rat) :
     Rat → List (List (List (Nat × Nat × Nat))) →
       List (Rat × List (Nat × Nat × Nat)) × List Rat × Rat

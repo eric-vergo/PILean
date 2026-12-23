@@ -23,7 +23,8 @@ conclusion of a valid derivation is true whenever its open hypotheses are. So th
 valid derivation without open hypotheses is a tautology (`Natural.tautology`).
 
 The rule `⊥E` gives every formula from `⊥`. The rule `RAA` closes `¬A` over a derivation of `⊥` and
-gives `A`; it is the only rule that is not intuitionistic (`Natural.checkIntuitionistic` refuses it).
+gives `A`; it is the only rule that is not intuitionistic (`Natural.checkIntuitionistic` refuses
+it).
 A negation `¬A` is `A → ⊥`, and is written as a negation.
 
 ## Main definitions
@@ -101,7 +102,8 @@ open Formula
 /-- The names of the rules, as formulas. -/
 def names : List String :=
   ["{\\land}\\mathrm{I}", "{\\land}\\mathrm{E}_1", "{\\land}\\mathrm{E}_2", "{\\lor}\\mathrm{I}_1",
-    "{\\lor}\\mathrm{I}_2", "{\\lor}\\mathrm{E}", "{\\to}\\mathrm{I}", "{\\to}\\mathrm{E}", "{\\bot}\\mathrm{E}", "\\mathrm{RAA}"]
+    "{\\lor}\\mathrm{I}_2", "{\\lor}\\mathrm{E}", "{\\to}\\mathrm{I}", "{\\to}\\mathrm{E}",
+    "{\\bot}\\mathrm{E}", "\\mathrm{RAA}"]
 
 /-- The rules of natural deduction without the reduction to absurdity. A rule may close only
 hypotheses that are the formula it is about, and may close none. -/
