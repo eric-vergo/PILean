@@ -27,8 +27,8 @@ import Std.Internal.UV.TCP
   or pushed away (`Fig.Cover`), a picture whose mark only the render check finds (`Fig.Unseen`), a
   picture whose compiled code a command replaced by the code of another picture (`Fig.Swap`),
   pictures over the field of the regular heptagon (`Fig.Heptagon`), one of them drawn by an
-  instance of the author (`Fig.HeptagonOwn`), and a picture
-  whose compiled code a command replaced by code that prints lines of the audit's output
+  instance of the author (`Fig.HeptagonOwn`), pictures of several panels (`Fig.Panels`), and a
+  picture whose compiled code a command replaced by code that prints lines of the audit's output
   (`Fig.Run`), a statement whose reduction is a recursion of `2 ^ 64` steps written out, two pairs
   of figures whose names are written alike, and a module of the second package with a record in the
   layout of an earlier PILean. The audit runs from this repository's build, on the fixture's
@@ -592,6 +592,7 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     let swap ← run #["--module", "Fig.Swap"]
     let heptagon ← run #["--module", "Fig.Heptagon"]
     let heptagonOwn ← run #["--module", "Fig.HeptagonOwn"]
+    let panels ← run #["--module", "Fig.Panels"]
     let runCode ← run #["--module", "Fig.Run"]
     let dep ← run #["--module", "Fig.Dep"]
     let noTrust ← run #["--module", "Fig.Trusting"]
@@ -919,6 +920,11 @@ def fixtureChecks : IO (Array (String × Bool)) := do
         heptagonOwn.exitCode == 1 &&
           has heptagonOwn.stdout "not classified: \"Fig.Heptagon.seven: " &&
           !has heptagonOwn.stdout "ok: \"Fig.Heptagon.seven\"", heptagonOwn),
+      ("audit: a diagram beside a plot, and a polygon beside a plot over its own field, are linked",
+        has panels.stdout "ok: \"Fig.Panels.together\" linked" &&
+          has panels.stdout "ok: \"Fig.Panels.polygon\" linked", panels),
+      ("audit: a picture with a panel drawn in floating point is an illustration",
+        panels.exitCode == 0 && has panels.stdout "ok: \"Fig.Panels.drawn\" illustration", panels),
       ("audit: the author's code put in place of a figure's compiled code does not run in the \
         audit",
         runCode.exitCode == 0 && has runCode.stdout "ok: \"Fig.Run.plain\" linked" &&

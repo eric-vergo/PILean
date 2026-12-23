@@ -22,6 +22,13 @@ import PILeanManual.Api.PILean.Anim.SmilEval
 import PILeanManual.Api.PILean.Anim.SmilProofs
 import PILeanManual.Api.PILean.Anim.Timeline
 import PILeanManual.Api.PILean.Anim.TimelineProofs
+import PILeanManual.Api.PILean.Axes
+import PILeanManual.Api.PILean.Axes.Basic
+import PILeanManual.Api.PILean.Axes.Faithful
+import PILeanManual.Api.PILean.Axes.Map
+import PILeanManual.Api.PILean.Axes.Proofs
+import PILeanManual.Api.PILean.Axes.Sample
+import PILeanManual.Api.PILean.Axes.Series
 import PILeanManual.Api.PILean.Canvas
 import PILeanManual.Api.PILean.CheckLevel
 import PILeanManual.Api.PILean.Color
@@ -80,11 +87,14 @@ import PILeanManual.Api.PILean.Graph.Model
 import PILeanManual.Api.PILean.Graph.Nested
 import PILeanManual.Api.PILean.Graph.Ordering
 import PILeanManual.Api.PILean.Graph.Pack
+import PILeanManual.Api.PILean.Graph.Planar
 import PILeanManual.Api.PILean.Graph.Proofs
 import PILeanManual.Api.PILean.Graph.Route
 import PILeanManual.Api.PILean.Graph.Simple
 import PILeanManual.Api.PILean.Graph.Simplex
 import PILeanManual.Api.PILean.Graph.Spec
+import PILeanManual.Api.PILean.Graph.Straight
+import PILeanManual.Api.PILean.Graph.Stress
 import PILeanManual.Api.PILean.Graph.Web
 import PILeanManual.Api.PILean.Hyperbolic
 import PILeanManual.Api.PILean.Hyperbolic.Disk
@@ -96,11 +106,17 @@ import PILeanManual.Api.PILean.Image.Ops
 import PILeanManual.Api.PILean.Image.Proofs
 import PILeanManual.Api.PILean.Outline
 import PILeanManual.Api.PILean.Panel.Basic
+import PILeanManual.Api.PILean.Panel.CommDiagram
+import PILeanManual.Api.PILean.Panel.CommGrid
+import PILeanManual.Api.PILean.Panel.CommProofs
+import PILeanManual.Api.PILean.Panel.CommRoute
+import PILeanManual.Api.PILean.Panel.CommText
 import PILeanManual.Api.PILean.Panel.Crowded
+import PILeanManual.Api.PILean.Panel.Diagram
+import PILeanManual.Api.PILean.Panel.Drawn
+import PILeanManual.Api.PILean.Panel.Graph
 import PILeanManual.Api.PILean.Panel.Number
 import PILeanManual.Api.PILean.Panel.Plane
-import PILeanManual.Api.PILean.Path.Morph
-import PILeanManual.Api.PILean.Path.Tween
 import PILeanManual.Api.PILean.Pdf.Check
 import PILeanManual.Api.PILean.Pdf.Figures
 import PILeanManual.Api.PILean.Pdf.Object
@@ -301,13 +317,14 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Anim.SmilProofs"}[`PILean.Anim.SmilProofs`],
   {ref "api-PILean.Anim.Timeline"}[`PILean.Anim.Timeline`],
   {ref "api-PILean.Anim.TimelineProofs"}[`PILean.Anim.TimelineProofs`]
-* *CompGeom*:
-  {ref "api-PILean.CompGeom"}[`PILean.CompGeom`],
-  {ref "api-PILean.CompGeom.Convex"}[`PILean.CompGeom.Convex`],
-  {ref "api-PILean.CompGeom.Delaunay"}[`PILean.CompGeom.Delaunay`],
-  {ref "api-PILean.CompGeom.Draw"}[`PILean.CompGeom.Draw`],
-  {ref "api-PILean.CompGeom.Newton"}[`PILean.CompGeom.Newton`],
-  {ref "api-PILean.CompGeom.Voronoi"}[`PILean.CompGeom.Voronoi`]
+* *Axes*:
+  {ref "api-PILean.Axes"}[`PILean.Axes`],
+  {ref "api-PILean.Axes.Basic"}[`PILean.Axes.Basic`],
+  {ref "api-PILean.Axes.Faithful"}[`PILean.Axes.Faithful`],
+  {ref "api-PILean.Axes.Map"}[`PILean.Axes.Map`],
+  {ref "api-PILean.Axes.Proofs"}[`PILean.Axes.Proofs`],
+  {ref "api-PILean.Axes.Sample"}[`PILean.Axes.Sample`],
+  {ref "api-PILean.Axes.Series"}[`PILean.Axes.Series`]
 * *Compositor*:
   {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
   {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
@@ -360,11 +377,14 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Graph.Nested"}[`PILean.Graph.Nested`],
   {ref "api-PILean.Graph.Ordering"}[`PILean.Graph.Ordering`],
   {ref "api-PILean.Graph.Pack"}[`PILean.Graph.Pack`],
+  {ref "api-PILean.Graph.Planar"}[`PILean.Graph.Planar`],
   {ref "api-PILean.Graph.Proofs"}[`PILean.Graph.Proofs`],
   {ref "api-PILean.Graph.Route"}[`PILean.Graph.Route`],
   {ref "api-PILean.Graph.Simple"}[`PILean.Graph.Simple`],
   {ref "api-PILean.Graph.Simplex"}[`PILean.Graph.Simplex`],
   {ref "api-PILean.Graph.Spec"}[`PILean.Graph.Spec`],
+  {ref "api-PILean.Graph.Straight"}[`PILean.Graph.Straight`],
+  {ref "api-PILean.Graph.Stress"}[`PILean.Graph.Stress`],
   {ref "api-PILean.Graph.Web"}[`PILean.Graph.Web`]
 * *Hyperbolic*:
   {ref "api-PILean.Hyperbolic"}[`PILean.Hyperbolic`],
@@ -378,12 +398,17 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Image.Proofs"}[`PILean.Image.Proofs`]
 * *Panel*:
   {ref "api-PILean.Panel.Basic"}[`PILean.Panel.Basic`],
+  {ref "api-PILean.Panel.CommDiagram"}[`PILean.Panel.CommDiagram`],
+  {ref "api-PILean.Panel.CommGrid"}[`PILean.Panel.CommGrid`],
+  {ref "api-PILean.Panel.CommProofs"}[`PILean.Panel.CommProofs`],
+  {ref "api-PILean.Panel.CommRoute"}[`PILean.Panel.CommRoute`],
+  {ref "api-PILean.Panel.CommText"}[`PILean.Panel.CommText`],
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
+  {ref "api-PILean.Panel.Diagram"}[`PILean.Panel.Diagram`],
+  {ref "api-PILean.Panel.Drawn"}[`PILean.Panel.Drawn`],
+  {ref "api-PILean.Panel.Graph"}[`PILean.Panel.Graph`],
   {ref "api-PILean.Panel.Number"}[`PILean.Panel.Number`],
   {ref "api-PILean.Panel.Plane"}[`PILean.Panel.Plane`]
-* *Path*:
-  {ref "api-PILean.Path.Morph"}[`PILean.Path.Morph`],
-  {ref "api-PILean.Path.Tween"}[`PILean.Path.Tween`]
 * *Pdf*:
   {ref "api-PILean.Pdf.Check"}[`PILean.Pdf.Check`],
   {ref "api-PILean.Pdf.Figures"}[`PILean.Pdf.Figures`],
@@ -584,6 +609,20 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Anim.TimelineProofs}
 
+{include 1 PILeanManual.Api.PILean.Axes}
+
+{include 1 PILeanManual.Api.PILean.Axes.Basic}
+
+{include 1 PILeanManual.Api.PILean.Axes.Faithful}
+
+{include 1 PILeanManual.Api.PILean.Axes.Map}
+
+{include 1 PILeanManual.Api.PILean.Axes.Proofs}
+
+{include 1 PILeanManual.Api.PILean.Axes.Sample}
+
+{include 1 PILeanManual.Api.PILean.Axes.Series}
+
 {include 1 PILeanManual.Api.PILean.Canvas}
 
 {include 1 PILeanManual.Api.PILean.CheckLevel}
@@ -700,6 +739,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Graph.Pack}
 
+{include 1 PILeanManual.Api.PILean.Graph.Planar}
+
 {include 1 PILeanManual.Api.PILean.Graph.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Graph.Route}
@@ -709,6 +750,10 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Graph.Simplex}
 
 {include 1 PILeanManual.Api.PILean.Graph.Spec}
+
+{include 1 PILeanManual.Api.PILean.Graph.Straight}
+
+{include 1 PILeanManual.Api.PILean.Graph.Stress}
 
 {include 1 PILeanManual.Api.PILean.Graph.Web}
 
@@ -732,15 +777,27 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Panel.Basic}
 
+{include 1 PILeanManual.Api.PILean.Panel.CommDiagram}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommGrid}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommProofs}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommRoute}
+
+{include 1 PILeanManual.Api.PILean.Panel.CommText}
+
 {include 1 PILeanManual.Api.PILean.Panel.Crowded}
+
+{include 1 PILeanManual.Api.PILean.Panel.Diagram}
+
+{include 1 PILeanManual.Api.PILean.Panel.Drawn}
+
+{include 1 PILeanManual.Api.PILean.Panel.Graph}
 
 {include 1 PILeanManual.Api.PILean.Panel.Number}
 
 {include 1 PILeanManual.Api.PILean.Panel.Plane}
-
-{include 1 PILeanManual.Api.PILean.Path.Morph}
-
-{include 1 PILeanManual.Api.PILean.Path.Tween}
 
 {include 1 PILeanManual.Api.PILean.Pdf.Check}
 

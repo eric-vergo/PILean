@@ -229,6 +229,66 @@ not rational-valued.
   tested (`PILeanTest/GraphOrder.lean`), not proved; that every edge of the input has one route
   is proved for `Graph.layout` only.
 
+**Graphs at exact places** (`PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`,
+`PILean/Panel/Graph.lean`)
+
+* `Graph.drawnNodes_at`, `Graph.drawnEdges_at`, `Graph.drawnEdges_at_ends`: the elements of
+  `g.at layout` read back give the nodes of the graph, in order, with their labels, at the points
+  of the layout, and its edges, in order, each from its source to its target, with an arrowhead
+  exactly when it is directed (for options that do not change a tip).
+  `Diagram.FinGraph.drawnEdges_at`: for the graph of a relation, the edges are the related pairs.
+* `Graph.center?_at`: in the resolved picture, node `i` is at its point.
+* `Graph.drawnEdges_layered`: the edges of `g.layered` are the edges of the graph, in order.
+* `Graph.straightCrossings_eq_nil_iff`: the list of faults of a drawing with straight edges is empty
+  exactly when `Graph.NoCrossing` holds, so the kernel decides it.
+* `Graph.noCrossing_planarPlaces?`: every drawing that the planar layout gives has no crossing.
+  `Graph.barycentres?_mean`: each node inside the polygon is at the mean of its neighbors.
+* Not proved: that a planar graph gets a drawing, that the stress layout lowers the stress, and
+  anything about the places and the curves of `g.layered`. `NoCrossing` is about straight segments:
+  it says nothing about loops, or about parallel edges, which a panel bends apart.
+
+**Panels** (`PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Plane.lean`,
+`Panel/Diagram.lean`, `Panel/CommProofs.lean`, `Panel/CommGrid.lean`, `Panel/Drawn.lean`)
+
+* `Panel.row_getElem?`, `Panel.rowAt_succ`, `Panel.column_getElem?`, `Panel.columnAt_succ`: over
+  any numbers, panel `i` of a row is its scope moved to the abscissa one gap after the end of the
+  panel before it, and the same for a column. Over the rationals, `Panel.placeAff_corner`: the map
+  that places a panel carries each point of its box to the same point of the box at its place;
+  `Panel.insetScale_fits`: an inset is not larger than its box; `Panel.boxOf_holds` with its forms
+  for circles and ellipses: what the box of a list of elements holds.
+* `Elem.mapNum_id`, `Elem.mapNum_mapNum`, `Panel.over_rat`: the change of the field of a panel is a
+  functor, and the identity over the rationals.
+* `Geo.clipParams?_iff`, `Geo.clipLine?_collinear`, `Geo.clipLine?_inBox`: a line cut at a box is
+  exactly the part of the line in the box (over the rationals). `Geo.disksApart_sound`,
+  `Geo.diskWithin_sound`: a region of two disks that is refused as empty has no point inside.
+* `Diagram.shapes?_elems`, `Diagram.plan_locs`, `Diagram.elems_problems`, `Diagram.names_nodup`: for
+  every `Diagram`, the shapes are read back from its elements, the resolved marks are at its points,
+  in order, there is no problem, and the names are distinct.
+* `CommDiagram.drawnObjects_panelWith`, `CommDiagram.drawnArrows_panelWith`: for every commutative
+  diagram and all options, the named nodes are the objects at their positions, and the edges are
+  the arrows that are no phantoms, in order, each from its source to its target.
+  `CDGrid.drawnArrows_panel`, `CDGrid.colAt_succ`, `CDGrid.rowAt_succ`: the same for a grid, and
+  where its columns and rows are.
+* `Canvas.coords_pathOf`, `Canvas.Shape.pathOf_mem_elems`: each path of a finished drawing is among
+  the elements of its panel, with the exact values of its floating-point numbers as coordinates.
+* Not proved: that every diagram gives a picture with nothing hidden (the kernel decides it for each
+  figure), which arrows have a gap at a crossing of curves, and anything about the places of texts,
+  the colors and the gradients of a finished drawing.
+
+**Plots in the picture core** (`PILean/Axes/Proofs.lean`, `Axes/Basic.lean`, `Axes/Sample.lean`)
+
+* `AxisMap.locs_elems`: over the rationals, for elements whose picture has no problem and no
+  floating part and which are nested less deeply than the core allows, the marks in the coordinates
+  of data are where the marks of a scope with the map of the axes are. `AxisMap.exactLocs_elems`:
+  the same for the exact locations alone, also when there are floating parts.
+* `Axes.map_low`, `Axes.map_high`, `Axes.map2_high`: the ends of the axes go to the corners of the
+  plot, over every `LawfulScalar`, also for reversed axes and the second vertical axis.
+* `Axes.cut_mem`: every point of a polyline cut at the axes is inside them.
+* `decades_pow`, `decades_inv_pow`: the logarithm is exact at the powers of ten.
+* Not proved: how near `sinPi`, `cosPi` and `decades` are to the real functions (tested), that the
+  parts from `Axes.cut` are all of the polyline inside the axes, and anything about a curve between
+  two samples.
+
 **Animations** (`PILean/Anim/Proofs.lean`)
 
 * `Animation.exactTime_eq`, `Animation.time_eq_exactTime`: the exact time of frame `i` is the

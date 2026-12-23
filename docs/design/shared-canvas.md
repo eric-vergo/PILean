@@ -10,11 +10,9 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the **field of the regular polygons**, which also holds several square roots at once;
 * the rules for combining, naming, animating and checking panels.
 
-Four steps of section 11 are built: the panels (step 1), the words of plane geometry (step 6), and
-the field of the regular polygons with its audit (steps 8a and 8b). These are the modules
-`PILean.Panel.Basic`, `Number`, `Crowded` and `Plane`, and `PILean.Exact.RealCyc`. The rest is not
-built: the other signatures and the five pictures of section 1 compile in a prototype against the
-library; section 12 says what was run with the prototype and what was not.
+Steps 1 to 8 and 11 of section 11 are built: the panels, the axes, all the kinds of section 5, the
+field with its audit, and the five pictures of section 1 with a theorem each. The images above
+65,536 cells (step 9a) and the panels in scenes (step 10) are not. Step 9b is refused (section 13).
 
 | Module | Contents |
 |---|---|
@@ -22,14 +20,16 @@ library; section 12 says what was run with the prototype and what was not.
 | `PILean.Panel.Number` | `Elem.mapNum`, `Panel.over`: a rational panel in a picture over another field |
 | `PILean.Panel.Crowded` | `Picture.crowded`: the panels whose drawn ink overlaps, in compiled code |
 | `PILean.Panel.Diagram` | the exact marks of a `Diagram` as elements, and their read-back |
-| `PILean.Panel.CommDiagram` | commutative diagrams on the nodes and edges of the core |
+| `PILean.Panel.CommDiagram`, `CommRoute`, `CommText`, `CommProofs`, `CommGrid` | commutative diagrams on the nodes and edges of the core; rows and columns that size themselves |
 | `PILean.Panel.Graph` | graphs on the nodes and edges of the core |
+| `PILean.Graph.Straight`, `Graph.Stress`, `Graph.Planar` | exact places for a graph: the stress layout, the planar layout, and the test for crossings |
 | `PILean.Panel.Plane` | the words of plane geometry as elements over any field |
 | `PILean.Panel.Drawn` | any finished drawing (`Canvas.Shape`) as an illustration |
 | `PILean.Axes.Map` | `AxisMap`: the map of the data, on every element |
 | `PILean.Axes.Basic` | `Tick`, `Axis`, `Axes`, `Axes.plot`, `numberLine` |
 | `PILean.Axes.Series` | `curve`, `points`, `bars`, `histogram`, `area`, `steps`, `errorBars`, `valuesAt`, `Axes.cut` |
 | `PILean.Axes.Sample` | `samples`, `sinPi`, `cosPi`, `decades`: sampled functions in rational arithmetic |
+| `PILean.Axes.Faithful` | the induction over the elements behind `AxisMap.locs_elems` |
 | `PILean.Axes.Proofs` | the statements of section 9 about the axes |
 | `PILean.Exact.RealCyc` | the field `RealCyc m`, `PolygonField n`, its instances `Scalar` and `Approx` |
 
@@ -38,8 +38,9 @@ one namespace.
 
 ## 1. Five pictures
 
-These are complete. Each has no problem, no floating part and no feature that can hide a mark
-(`problems`, `inexact` and `hidden` are empty, by the kernel).
+These are complete, and `PILeanTest/PanelSamples.lean` has each with a theorem. Each has no
+problem, no floating part and no feature that can hide a mark (`problems`, `inexact` and `hidden`
+are empty, by the kernel).
 
 **A diagram beside a plot, joined by an arrow.** `square : Diagram.CommDiagram` is the value that
 an author writes today.
@@ -179,10 +180,11 @@ these points.
 
 **The box.** An exact kind computes its box. The box of a list of elements is the box of the exact
 locations of its marks; an ellipse with the conjugate radii `u` and `v` counts as the rectangle
-about its center of the half sides `|u.1| + |v.1|` and `|u.2| + |v.2|`, and a circle likewise,
-with its radius and that radius turned. This holds the curve and needs no square root. An arc, a
-bend and a curve by directions count by their coordinates only. A named coordinate, a text and a location
-without an exact world point do not count. An author who wants another box writes the structure.
+about its center of the half sides `|u.1| + |v.1|` and `|u.2| + |v.2|`, and a circle likewise, with
+its radius and that radius turned. This holds the curve and needs no square root. An arc, a bend
+and a curve by directions count by their coordinates only. A named coordinate, a text and a
+location without an exact world point do not count. An author who wants another box writes the
+structure.
 
 **Placing.** `row` puts the boxes from left to right on one middle height, `gap` units apart;
 `column` puts them from top to bottom on one middle line. `inset` scales a panel by one factor to
@@ -277,8 +279,8 @@ gives its text; the sample line has the style of that element.
 | Name in a plot | What it is |
 |---|---|
 | `x-axis`, `y-axis`, `y2-axis` | the axis lines |
-| `x-tick-i`, `y-tick-i`, `y2-tick-i` | the label of tick `i`, from 0 |
-| `x-grid-i`, `y-grid-i` | the grid line of tick `i` |
+| `x-tick-i`, `y-tick-i`, `y2-tick-i` | the label of tick `i`, from 0; a named coordinate when the tick has no text |
+| `x-grid-i`, `y-grid-i` | the grid line of tick `i`; none under the line of an axis |
 | `x-label`, `y-label`, `y2-label` | the labels of the axes |
 | `legend-i`, `legend-text-i` | the sample line and the text of entry `i` |
 
@@ -292,8 +294,12 @@ coordinates. Every modifier applies to them.
 
 **Order.** The grid, the bars and the areas are on the layer `background`, in this order; the axes,
 the curves and the texts are on `main`. A filled mark then comes after no line or text of another
-panel. The outline of a bar returns to its first corner with a line, not with `close`, because
-`Hide.exactBox?` accepts straight segments and Bézier curves only.
+panel. The outline of a bar has no line at its base, where the axis is: two lines at one place leave
+neither with ink of its own, and `Picture.visibility` reports that. For the same reason a tick is on
+the outer side of its axis, no grid line is under the line of an axis, and a tick that another axis
+covers, such as the zero where two axes cross, is a named coordinate alone. An outline has no
+`close`, because `Hide.exactBox?` accepts straight segments and Bézier curves only. An area over
+whole grid lines hides them, and `hidden` says so.
 
 **Outside the axes.** A path or a marker of the body with a point outside the box of the axes is
 `misused`, with the words "a place outside the axes". `Axes.cut` gives the parts of a polyline
@@ -332,6 +338,13 @@ lines between them are lines. The theorem that a figure can carry is about the p
 | Plane constructions over a field | the elements of `Panel.Plane` | every point | roots that the field does not hold |
 | `Plot.Figure`, `Plane.Figure`, `Graph.Layout` | the finished drawing | nothing | the whole panel, declared |
 
+**Graphs.** `Graph.drawnNodes` and `Graph.drawnEdges` read the nodes and the edges back from the
+elements. `Graph.drawnNodes_at` and `Graph.drawnEdges_at` state that they are those of the graph, in
+order; `Graph.center?_at` that node `i` is at its point in the resolved picture; and
+`Graph.drawnEdges_layered` that a layered panel has the edges of the graph. The places of a layout
+can be computed: `Graph.stressPlaces` for any graph, and `Graph.planarPlaces?` for a planar one,
+with the theorem that its drawing has no crossing.
+
 **Diagrams.** `Diagram.elems` translates mark `i` to element `i`. The name of a part is short:
 
 | Part | Name | Part | Name |
@@ -352,8 +365,12 @@ numbers, so no name has a dot.
 and not at the estimate `labelHalf`. The names are those of the table, so a link written for one
 is right for the other. The builder also has the rest of tikz-cd's arrows: two-sided, double-shaft
 and triple arrows, harpoons, squiggly lines, sloped labels, loops on each side, `out` and `in`,
-and shifts. They are a new type of options, `CDStyle`, for a list of arrows of its own
-(`CommDiagram.panelWith`); `ArrowStyle` and `CDArrow` do not change.
+and shifts. They are a new type of options, `CDStyle`, by the numbers of the arrows of the diagram
+(`CommDiagram.panelWith`, `CDOptions.styles`): so a style cannot change what an arrow joins, and
+the claims of the diagram stay about what is drawn. `ArrowStyle` and `CDArrow` do not change. Two
+shafts are two lines, and an arrow under another one is cut: neither `double` nor a halo is used,
+because the rules on hiding refuse both. `CDGrid` places the objects in rows and columns by an
+estimate of the texts' sizes that the kernel computes, or by the measured sizes.
 
 **Plane geometry.** `Panel.Plane` has the words that the core does not have yet: `lens`,
 `labelBeside`, `tickAt`, and lines and rays cut at a box. They are elements over any field. The
@@ -361,13 +378,16 @@ functions of the same names in `PILean.Plane.Exact` do not change: a project tha
 the same drawings.
 
 **Finished drawings.** `Canvas.Shape.elems` translates the paths, texts and groups of any old
-drawing, one unit to the point, with `y` up. Each floating-point number becomes the dyadic rational
-that it is. The panel is a scope with the illustration "drawn in floating point". Colors are the
-fixed colors of the style of the old figure; the author passes `Style.dark` for a dark page. A
-turned text is drawn by a sloped label on a path that is not stroked. Because the numbers come from
-`Float`, the picture does not rebuild from the kernel's term of its value: a figure with a drawn
-panel can be neither `linked` nor `linked-floating`. A group with an id is a named scope; other
-shapes have no name.
+drawing, one unit to the point (or `perUnit` points to the unit), with `y` up. Each floating-point
+number becomes the dyadic rational that it is. A drawing with its page is a `Canvas.Drawn`; plots,
+plane figures and laid-out graphs give theirs by `drawn`. The panel is a scope with the
+illustration "drawn in floating point". Colors are the fixed colors of the style of the old figure;
+the author passes `Style.dark` for a dark page. A turned text is set along a path that is not
+stroked (a text decoration), which keeps the angle of a text that is upside down; a sloped label
+would turn it over. The kernel has a model of `Float`, so the conversion is an opaque function
+with a proved equation: the picture does not rebuild from the kernel's term of its value, and a
+figure with a drawn panel can be neither `linked` nor `linked-floating`; a weak link gives
+`partial`. A group with an id is a named scope; other shapes have no name.
 
 ## 6. Names, links and problems
 
@@ -459,23 +479,36 @@ For the maps:
 
 ```lean
 theorem AxisMap.locs_elems (m : AxisMap Rat) (es : List (Elem Rat))
-    (h : ({ elems := m.elems es } : Picture Rat).problems = []) :
+    (h : ({ elems := m.elems es } : Picture Rat).problems = [])
+    (hi : ({ elems := m.elems es } : Picture Rat).inexact = [])
+    (hd : Elem.nestingList es < maxDepth) :
     ({ elems := m.elems es } : Picture Rat).plan.marks.map (·.shape.locs.map SLoc.world?) =
       ({ elems := [scope es |>.xform m.xform] } : Picture Rat).plan.marks.map
         (·.shape.locs.map SLoc.world?)
 
-theorem Axes.map_lo [LawfulScalar K] (A : Axes K) (hx : Scalar.pos (A.x.hi - A.x.lo) = true)
-    (hy : Scalar.pos (A.y.hi - A.y.lo) = true) (rx : A.x.reversed = false)
-    (ry : A.y.reversed = false) : A.map.apply (A.x.lo, A.y.lo) = Vec.origin
+theorem Axes.map_low [LawfulScalar K] (A : Axes K) :
+    A.map.apply (A.x.first, A.y.first) = Vec.origin
+theorem Axes.map_high [LawfulScalar K] (A : Axes K) (hx : A.x.flat = false)
+    (hy : A.y.flat = false) : A.map.apply (A.x.last, A.y.last) =
+      (Scalar.ofRat A.size.1, Scalar.ofRat A.size.2)
+theorem Axes.cut_mem (A : Axes Rat) (hx : A.x.lo < A.x.hi) (hy : A.y.lo < A.y.hi)
+    (hl : l ∈ A.cut ps) (hp : p ∈ l) :
+    (A.x.lo ≤ p.1 ∧ p.1 ≤ A.x.hi) ∧ A.y.lo ≤ p.2 ∧ p.2 ≤ A.y.hi
 ```
 
-with `map_hi` for the other corner and the forms for reversed axes. For the layout,
-`Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box before it,
-over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa; and the same
-for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed panel puts each
-point of its box, `Panel.insetScale_fits` that an inset is not larger than its box, and
-`Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of elements
-holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
+`Axis.first` is the number at the left or lower end on the page and `Axis.last` that at the other
+end, so the corners hold for reversed axes too. The two further hypotheses of `locs_elems` are
+needed. The scope on the right side takes one level of the depth that the core allows, and a circle
+about two points in unequal scales, in a scope at a place that the renderer gives, has three
+locations as an ellipse and two as a circle. `AxisMap.exactLocs_elems` needs no `inexact = []` and
+speaks of the exact locations alone. A location with an offset in points has no `SLoc.world?`:
+`locs_elems` says only that it is there, and the kernel computes its place for each figure. For the
+layout, `Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box
+before it, over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa;
+and the same for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed
+panel puts each point of its box, `Panel.insetScale_fits` that an inset is not larger than its box,
+and `Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of
+elements holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
 
 For the diagrams, the elements are read back:
 
@@ -484,8 +517,18 @@ theorem Shape.ofLeaf?_toLeaf (n : String) (s : Shape) :
     Shape.ofLeaf? (s.toLeaf n) = some s.drawn
 theorem Diagram.shapes?_elems (d : Diagram) :
     shapes? d.elems = some (d.marks.map (·.shape.drawn))
-theorem Part.key_injective : Function.Injective Part.key
+theorem Diagram.plan_locs (d : Diagram) :
+    ({ elems := d.elems } : Picture Rat).plan.marks.map (·.shape.locs.map worldPoint?) =
+      d.marks.map (·.shape.points.map some)
+theorem Diagram.elems_problems (d : Diagram) :
+    ({ elems := d.elems } : Picture Rat).problems = []
+theorem Diagram.names_nodup (d : Diagram) : d.names.Nodup
+theorem Part.key_eq_iff {p q : Part} : p.key = q.key ↔ p.withoutEnds = q.withoutEnds
 ```
+
+`Part.key` is not injective: the key of an arrow has its number and not its ends, so two arrows of
+one number have one key. On the parts that are no arrows it is (`Part.eq_of_key_eq`), and the names
+of the elements of one diagram are distinct in every case.
 
 `Shape.drawn` is the shape without the two choices that the core makes itself: the side `auto` of
 a text is above, and the gap of a double line is the core's. With these, a statement `Faithful` of
@@ -527,8 +570,8 @@ the theorems of section 7: before them, a picture over `RealCyc m` is drawn and 
 
 **Images above 65,536 cells.** At or below the limit nothing changes. Above it, where a drawing is
 an error today, `Canvas.Shape.image` holds the pixels: an image object in PDF, direct sampling in
-PNG. The SVG of such a drawing stays an error, because the check of inert SVG accepts no embedded
-image data. An image stays an illustration.
+PNG. An SVG file of it stays an error: the check of inert SVG accepts no `image` element and no
+`data:` value (section 13). An image stays an illustration.
 
 **Cost in the kernel.** The three lists of the first picture take 1.3 s together. A named place
 takes milliseconds. Naming and mapping are linear in the number of elements. The rules about
@@ -549,17 +592,17 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 | Step | Size | Files | Needs | Its own gate |
 |---|---|---|---|---|
 | 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
-| 2. Axes | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
-| 3. Diagrams | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
-| 4. Commutative diagrams | large | new `PILean/Panel/CommDiagram.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
-| 5. Graphs | medium | new `PILean/Panel/Graph.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge |
+| 2. Axes (built) | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Faithful.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
+| 3. Diagrams (built) | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
+| 4. Commutative diagrams (built) | large | new `PILean/Panel/CommRoute.lean`, `Panel/CommText.lean`, `Panel/CommDiagram.lean`, `Panel/CommProofs.lean`, `Panel/CommGrid.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
+| 5. Graphs (built) | medium | new `PILean/Panel/Graph.lean`, `PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge, a turned edge, a moved node, a crossing |
 | 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
-| 7. Finished drawings | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
+| 7. Finished drawings (built) | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
 | 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
 | 8b. The field in the audit (built) | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
-| 9. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the camera and the morph of scenes | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
+| 9b. Large images in SVG | – | none | – | refused (section 13) |
 | 10. Panels in scenes | medium | `PILean/Scene/Semantics.lean`, new `PILean/Panel/Motion.lean`, `PILeanTest/PanelScenes.lean` | 1, 2; the camera and the morph of scenes | a panel turned about its center; a link that follows; an axis range exact at three times; the old scenes unchanged |
-| 11. Combined samples | small | new `PILeanTest/PanelSamples.lean`, new files in `examples/`, a manual page | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes, each with a linked theorem |
+| 11. Combined samples (built) | small | new `PILeanTest/PanelSamples.lean`, `examples/panel-*`, `manual/PILeanManual/Guide/Panels.lean` | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes, each with a linked theorem |
 
 Steps 2, 3, 4, 5 and 7 can then run side by side: no two of them
 share a file outside the shared lists. Steps 3 and 4 use the same names for objects and arrows;
@@ -570,38 +613,26 @@ of π) and with steps 3 to 7 (R1 to R5 are reached by panels, with the old rende
 
 ## 12. What was checked, and what was not
 
-The prototype has `Panel`, `row`, `column`, `inset`, `over`, the box of elements, `AxisMap` on all
-elements, `Axes.plot` with the second axis and the legend, `curve`, `bars`, `samples`, `sinPi`,
-`decades`, commutative diagrams with a part of the arrow styles, `Graph.at`, and `RealCyc`.
+The theorems of section 9 and the correctness of section 7 are proved; `docs/PROOFS.md` lists them.
+The tests of each step are in the files of the table above. On the five pictures of section 1:
 
-Checked with it:
+* The kernel decides that `problems`, `inexact` and `hidden` are empty, and each linked theorem.
+* Each figure is of the class `linked`, and rebuilds from the kernel's term of its value, equal to
+  what its compiled code gives (`compiledPictureProblem?`).
+* Compiled code checks that each mark is seen in both themes, that no two panels have ink that
+  overlaps, that there is a PDF file, and that the files of `examples/` are the same.
 
-* The five pictures: `problems`, `inexact` and `hidden` are empty by `decide +kernel`, and their
-  SVG files were looked at, with the built-in lettering.
-* `AxisMap.elems` against the scaled scope, for one body with circles, feet, meets and a scope that
-  is moved, turned and scaled, in equal and in unequal scales: the same exact locations. The scaled
-  scope is refused by `hidden` and the rewriting is not.
-* Regular polygons with 5, 7, 9 and 17 sides with two diagonals and their meeting point; `√2`,
-  `√3` and `√5` together in `RealCyc 120`, with the sign of `√2 + √3 - √5` and a quotient, by the
-  kernel.
-* A scene that slides, fades and turns panels, with a link that follows, and one that changes the
-  range of an axis: no problems, and exact places at the times that were tried.
-* Pictures 1 to 4 rebuild from the kernel's terms of their values, equal to what their compiled
-  code gives (`compiledPictureProblem?`). Picture 5 is refused there for its field, which step 8b
-  changes. A picture with a place that comes from `Float` is refused, and the kernel cannot
-  compute the `hidden` of one with filled marks.
-* The statements of section 9 and the instances for the old kinds have been elaborated, without
-  proofs.
+With a prototype only, and not in the library: a scene that slides, fades and turns panels, with a
+link that follows, and one that changes the range of an axis (step 10).
 
-Not checked with it: the general theorems of section 9 about axes and diagrams; LeAnTeX, PDF and
-the program `pilean-audit` on a combined picture; the rest of the arrow styles; `g.layered`;
-`Axes.cut` and `overflow`; the images; key-frame motions as clips.
+Not checked: key-frame motions as clips.
 
-## 13. The kinds on the core
+## 13. What the owner decided
 
-The range table (`docs/TIKZ-RANGE.md`) says "re-base onto the core" for the packages R1 to R5. In
-this design every old kind is reachable from the core, and the old renderers stay: to retire them
-would change nearly all existing drawings.
+1. **The meaning of R1 to R5.** Every old kind is reached from the core as a panel, and the old
+   renderers stay, because retiring them would change nearly all existing drawings.
+2. **PNG data inside SVG: no.** The check of inert SVG accepts no embedded image data. An image
+   above 65,536 cells goes to PDF and PNG files only, and its SVG is an error.
 
 ## 14. What was not taken
 
