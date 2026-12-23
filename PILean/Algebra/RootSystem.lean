@@ -385,7 +385,8 @@ def wallParts (R : Rank2 K) (labels : List (RootLabel K)) (p : K × K) :
     else none
 
 /-- The root system as an element of a picture: an arrow from the origin to each root, the lines of
-the reflections, and the dominant chamber.
+the reflections, and the dominant chamber. In BC₂ a root `r` is on the arrow of the root `2 r`, and
+then the arrow of `2 r` is drawn from the end of `r` on.
 
 * `labels` says which roots have a label, and `names` are the names of the two simple roots.
 * `chamber` and `walls` are true for the tinted dominant chamber and for the lines.
@@ -395,7 +396,11 @@ def draw [Reduce K] (R : Rank2 K) (labels : RootLabels := .simple) (chamber wall
     (weights : Bool := false) (names : String × String := ("\\alpha_1", "\\alpha_2"))
     (size : Option Rat := none) : Elem K :=
   withReduced (size.getD R.reach) fun t =>
-  withReduced (R.coeffs.map fun r => (r, R.ofRoot r)) fun roots =>
+  -- of two roots on one ray, the longer one is drawn from the end of the shorter one
+  let half := fun (r : Int × Int) => (r.1 / 2, r.2 / 2)
+  let double := fun (r : Int × Int) => r.1 % 2 = 0 && r.2 % 2 = 0 && R.coeffs.contains (half r)
+  withReduced (R.coeffs.map fun r =>
+    (r, if double r then R.ofRoot (half r) else origin, R.ofRoot r)) fun roots =>
   withReduced (if walls then R.walls t else []) fun ends =>
   withReduced (R.rootLabels labels weights names ends) fun marked =>
   withReduced (ends.flatMap (R.wallParts marked)) fun parts =>
@@ -409,8 +414,8 @@ def draw [Reduce K] (R : Rank2 K) (labels : RootLabels := .simple) (chamber wall
   let simple := [(1, 0), (0, 1)]
   let lines : List (Elem K) := parts.map fun (p, q) =>
     (segment (.pt p) (.pt q)).faint.dashed
-  let arrows : List (Elem K) := roots.map fun (r, v) =>
-    let e := arrow (.pt origin) (.pt v)
+  let arrows : List (Elem K) := roots.map fun (r, u, v) =>
+    let e := arrow (.pt u) (.pt v)
     if simple.contains r then e.thick else e
   let texts : List (Elem K) := marked.map fun l =>
     let e : Elem K := node "" s!"${l.text}$" |>.pos (.pt l.box.center)
