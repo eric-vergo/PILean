@@ -127,8 +127,8 @@ def pageSceneProblem? (id alt : String) (captions : Array String) : Option Strin
 the page would refuse without a look at the film is refused before the film is computed: a scene with
 neither a description nor a title, and a caption, of the figure or of a pause point, with a formula
 that cannot be set (`pageSceneProblem?`). -/
-def pageScene {K : Type} [Picture.Scalar K] [Picture.Approx K] [DecidableEq K] (s : Scene K) (id : String)
-    (caption : String := "")
+def pageScene {K : Type} [Picture.Scalar K] [Picture.Approx K] [DecidableEq K] (s : Scene K)
+    (id : String) (caption : String := "")
     (alt : String := if s.description.isEmpty then s.title else s.description)
     (name : String := if s.title.isEmpty then "The animation" else s.title)
     (opts : Scene.WebOptions := {}) : Except String PageScene := do

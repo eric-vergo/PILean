@@ -102,9 +102,11 @@ def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% arg
 open PILean.Plot in
 /-- A small plot for the example. -/
 @[figure]
-def tiny : Figure := { panels := #[{ series := #[.line "y" #[⟨0, 0⟩, ⟨1, 1⟩]] }] }
+def tiny : Figure :=
+  { panels := #[{ series := #[.line "y" #[⟨0, 0⟩, ⟨1, 1⟩]] }] }
 
-#eval ((figures% : Array FigureEntry).map fun e => (e.decl, e.file, e.line)).filter
+#eval ((figures% : Array FigureEntry).map
+    fun e => (e.decl, e.file, e.line)).filter
   (·.1.startsWith "PILeanManual.Builds")
 ```
 
