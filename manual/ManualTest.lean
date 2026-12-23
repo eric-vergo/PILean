@@ -182,13 +182,16 @@ def texLibraries (repo : System.FilePath) : Array String :=
   #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
     s!"--load-dynlib={(lib / s!"{f}.{ext}").toString}"
 
-/-- Checks that the code of each chapter of the guide, or of the chapters `only`, compiles as a
-reader copies it (`PILeanManual.ChapterCode`). -/
+/-- Checks that the code of Getting Started and of each chapter of the guide, or of the pages
+`only`, compiles as a reader copies it (`PILeanManual.ChapterCode`). -/
 def checkExamples (check : Bool → String → IO Unit) (only : List String := []) : IO Unit := do
   let guide : System.FilePath := "PILeanManual" / "Guide"
   let names := ((← guide.readDir).map (·.fileName)).filter (·.endsWith ".lean")
   let names := (names.map fun n => (n.dropEnd 5).toString).qsort (· < ·)
-  for n in only do check (names.contains n) s!"the guide has the chapter {n}"
+  let names := #["GettingStarted"] ++ names
+  let fileOf (n : String) : System.FilePath :=
+    if n == "GettingStarted" then "PILeanManual" / "GettingStarted.lean" else guide / s!"{n}.lean"
+  for n in only do check (names.contains n) s!"the manual has the page {n}"
   let names := if only.isEmpty then names else names.filter only.contains
   let repo ← IO.FS.realPath ".."
   let lean := ((← findSysroot) / "bin" / "lean").toString
@@ -208,7 +211,7 @@ def checkExamples (check : Bool → String → IO Unit) (only : List String := [
   let mut files := #[]
   let mut silent := #[]
   for n in names do
-    match ChapterCode.chapterFile (← IO.FS.readFile (guide / s!"{n}.lean")) with
+    match ChapterCode.chapterFile (← IO.FS.readFile (fileOf n)) with
     | .ok (some code) => files := files.push (n, code)
     | .ok none => silent := silent.push n
     | .error e => check false s!"the chapter {n} starts with the lines of its file: {e}"
@@ -426,12 +429,12 @@ unsafe def main (args : List String) : IO UInt32 := do
   let mut written := prog.exitCode == 0
   let svg := "<?xml".toUTF8
   let png := PILean.Png.pngSignature
-  for (f, start) in [("trig.svg", svg), ("trig-dark.svg", svg), ("trig.png", png),
-      ("banner.png", png)] do
+  for (f, start) in [("triangle.svg", svg), ("trig.svg", svg), ("trig-dark.svg", svg),
+      ("trig.png", png), ("pythagoras.svg", svg)] do
     let ok ← try pure ((← IO.FS.readBinFile (run / f)).extract 0 start.size == start)
       catch _ => pure false
     unless ok do written := false
-  check written "the whole program of Getting Started runs and writes its four files"
+  check written "the whole program of Getting Started runs and writes its five files"
   IO.FS.removeDirAll run
   -- 5. the checklist of the range
   let master := mirrored (markdownTables (← IO.FS.readFile (repo / "docs" / "TIKZ-RANGE.md")))

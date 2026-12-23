@@ -3,30 +3,30 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import VersoManual
-import PILeanManual.Guide.Colour
-import PILeanManual.Guide.Canvas
 import PILeanManual.Guide.Pictures
 import PILeanManual.Guide.PictureDrawing
-import PILeanManual.Guide.Panels
 import PILeanManual.Guide.Plots
-import PILeanManual.Guide.Plane
+import PILeanManual.Guide.Panels
+import PILeanManual.Guide.Scenes
 import PILeanManual.Guide.Constructions
 import PILeanManual.Guide.ComputationalGeometry
 import PILeanManual.Guide.Hyperbolic
-import PILeanManual.Guide.Graphs
-import PILeanManual.Guide.Combinatorics
-import PILeanManual.Guide.Algebra
-import PILeanManual.Guide.NumberTheory
+import PILeanManual.Guide.Plane
 import PILeanManual.Guide.Topology
+import PILeanManual.Guide.Algebra
 import PILeanManual.Guide.AlgebraPictures
+import PILeanManual.Guide.Combinatorics
+import PILeanManual.Guide.Graphs
 import PILeanManual.Guide.LogicPictures
+import PILeanManual.Guide.NumberTheory
 import PILeanManual.Guide.Animations
 import PILeanManual.Guide.Motions
-import PILeanManual.Guide.Scenes
-import PILeanManual.Guide.Raster
-import PILeanManual.Guide.Pdf
 import PILeanManual.Guide.Explorers
 import PILeanManual.Guide.Text
+import PILeanManual.Guide.Colour
+import PILeanManual.Guide.Canvas
+import PILeanManual.Guide.Raster
+import PILeanManual.Guide.Pdf
 import PILeanManual.Guide.Packages
 
 open Verso.Genre Manual
@@ -36,44 +36,50 @@ open Verso.Genre Manual
 tag := "guide"
 %%%
 
-This part describes the library part by part. It has these chapters:
+Each chapter shows pictures with the code that makes them. Read the first group first. Then go to
+your field.
 
-* colors and the style record
-* geometry, paths and the vector canvas
-* pictures: the general picture type, with exact positions and names
-* several figures in one picture: panels, plots with exact axes, and links between them
-* each kind of plot
-* plane figures
-* constructions of plane geometry
-* computational geometry, with certificates
-* the hyperbolic plane
-* graphs and their layouts
-* diagrams of combinatorial objects and orders
-* diagrams of algebra and categories
-* plots of sequences, grids of numbers and lattices (analysis and number theory)
-* knots, braids, surfaces, cobordisms, coverings and simplicial complexes
-* Dynkin diagrams, root systems, string diagrams, lattices of subgroups and spectral sequences
-* animations, and motions of plane figures between exact key frames
-* scenes: animations as values, with exact rational times
-* raster images, the image writers, and the readers with their limits
-* vector PDF for papers
-* explorers, which are figures on a page as functions of one or two parameters
-* text engines
-* the optional packages next to the core.
+*The tools for all pictures*
 
-{include 1 PILeanManual.Guide.Colour}
+* {ref "pictures"}[Pictures] and {ref "picture-drawing"}[Drawing a Picture]: points, paths, nodes,
+  labels and styles, and the files
+* {ref "plots"}[Plots]: functions and data
+* {ref "panels"}[Several Figures in One Picture]
+* {ref "scenes"}[Scenes]: animations
 
-{include 1 PILeanManual.Guide.Canvas}
+*Fields of mathematics*
+
+* Geometry: {ref "constructions"}[Constructions of Plane Geometry],
+  {ref "computational-geometry"}[Computational Geometry],
+  {ref "hyperbolic-plane"}[The Hyperbolic Plane] and {ref "plane"}[Plane Figures]
+* Topology: {ref "topology"}[Knots, Surfaces and Complexes]
+* Algebra: {ref "algebra"}[Algebra and Categories] and
+  {ref "algebra-pictures"}[Roots, Strings and Spectral Sequences]
+* Combinatorics: {ref "combinatorics"}[Combinatorics and Order] and
+  {ref "graphs"}[Graphs and Layout]
+* Logic and computer science: {ref "logic-pictures"}[Matrices, Proofs and Machines]
+* Analysis and number theory: {ref "number-theory"}[Analysis and Number Theory]
+
+*Other kinds of animations and pages*
+
+* {ref "animations"}[Animations] frame by frame, {ref "motions"}[Motions] of plane figures between
+  exact key frames, and {ref "explorers"}[Explorers], which are figures with a slider or steps
+
+*The parts below the pictures*
+
+* {ref "text"}[Text Engines], {ref "colour"}[Colors and Styles],
+  {ref "canvas"}[The Canvas and Paths], {ref "raster"}[Raster Images, Writers and Readers],
+  {ref "pdf"}[PDF for Papers] and {ref "packages"}[Optional Packages]
 
 {include 1 PILeanManual.Guide.Pictures}
 
 {include 1 PILeanManual.Guide.PictureDrawing}
 
-{include 1 PILeanManual.Guide.Panels}
-
 {include 1 PILeanManual.Guide.Plots}
 
-{include 1 PILeanManual.Guide.Plane}
+{include 1 PILeanManual.Guide.Panels}
+
+{include 1 PILeanManual.Guide.Scenes}
 
 {include 1 PILeanManual.Guide.Constructions}
 
@@ -81,32 +87,36 @@ This part describes the library part by part. It has these chapters:
 
 {include 1 PILeanManual.Guide.Hyperbolic}
 
-{include 1 PILeanManual.Guide.Graphs}
-
-{include 1 PILeanManual.Guide.Combinatorics}
-
-{include 1 PILeanManual.Guide.Algebra}
-
-{include 1 PILeanManual.Guide.NumberTheory}
+{include 1 PILeanManual.Guide.Plane}
 
 {include 1 PILeanManual.Guide.Topology}
 
+{include 1 PILeanManual.Guide.Algebra}
+
 {include 1 PILeanManual.Guide.AlgebraPictures}
 
+{include 1 PILeanManual.Guide.Combinatorics}
+
+{include 1 PILeanManual.Guide.Graphs}
+
 {include 1 PILeanManual.Guide.LogicPictures}
+
+{include 1 PILeanManual.Guide.NumberTheory}
 
 {include 1 PILeanManual.Guide.Animations}
 
 {include 1 PILeanManual.Guide.Motions}
 
-{include 1 PILeanManual.Guide.Scenes}
+{include 1 PILeanManual.Guide.Explorers}
+
+{include 1 PILeanManual.Guide.Text}
+
+{include 1 PILeanManual.Guide.Colour}
+
+{include 1 PILeanManual.Guide.Canvas}
 
 {include 1 PILeanManual.Guide.Raster}
 
 {include 1 PILeanManual.Guide.Pdf}
-
-{include 1 PILeanManual.Guide.Explorers}
-
-{include 1 PILeanManual.Guide.Text}
 
 {include 1 PILeanManual.Guide.Packages}

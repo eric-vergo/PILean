@@ -25,6 +25,7 @@ import VersoManual
 * ```` ```wholeFileText "path" ``` ```` (an empty code block): the whole text of a file of the
   repository, by its path from the repository's root, shown as a code block. The Licenses page
   shows the license files with it. The file must exist when the manual is built.
+* `::::pictures … ::::`: the figures in it, side by side in a grid. The front page uses it.
 * `{toolchain}[]`: the toolchain named in the repository's `lean-toolchain`, read when the
   manual is built, as code.
 * `{inSource "path"}` followed by a declaration name in backticks: a declaration of one of the
@@ -139,6 +140,20 @@ def wholeFileText : CodeBlockExpanderOf FileTextArgs
     let text ← IO.FS.readFile (← repoFile str path)
     if text.trimAscii.isEmpty then throwErrorAt str "{path} is empty"
     ``(Verso.Doc.Block.code $(quote text))
+
+/-- A grid of figures: a `div` of the class `manual-pictures` around its contents. -/
+block_extension Block.pictures where
+  traverse _ _ _ := pure none
+  toHtml := some fun _goI goB _id _json contents => do
+    return .element "div" #[("class", "manual-pictures")] (.seq (← contents.mapM goB))
+  toTeX := some fun _goI goB _id _json contents => do
+    return .seq (← contents.mapM goB)
+
+/-- Shows its contents, which are figures, in a grid (see the module docstring). -/
+@[directive]
+def pictures : DirectiveExpanderOf Unit
+  | (), contents => do
+    ``(Verso.Doc.Block.other Block.pictures #[$(← contents.mapM elabBlock),*])
 
 /-- The toolchain named in the repository's `lean-toolchain` (see the module docstring); the
 role takes no text. -/

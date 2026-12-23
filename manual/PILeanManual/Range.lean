@@ -5090,7 +5090,7 @@ tag := "range-table-6-6-4-outputs"
   * Key-frame motions of today as a clip of a scene, with the same output bytes
   * not in Manim (PILean's own)
   * present: `Plane.Motion`, `Plane.MotionPlan`
-  * A1 (kept; the animations of TDCSG keep their present look)
+  * A1 (kept; their files stay the same)
   * P-01 ExactClock
   * exact: the key poses, as today; the files: tested equal byte for byte
 *

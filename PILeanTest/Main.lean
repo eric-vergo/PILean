@@ -110,7 +110,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.PanelDrawn`, `PILeanTest.PanelSamples`, `PILeanTest.Geometry`, `PILeanTest.Topology`,
 `PILeanTest.AlgebraKinds`, `PILeanTest.LogicKinds`, `PILeanTest.HidingChecks`, `PILeanTest.PictureTrust`,
 `PILeanTest.LeantexTrust`), the
-README's quick start as it is written (`PILeanTest.Readme`), the
+examples of the README and the recorded export of `docs/TRUST.md` as they are written
+(`PILeanTest.Readme`), the
 changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
@@ -140,7 +141,7 @@ the lettering specimen sheet (`lettering-specimen.svg` and `.png`); `--anim-benc
 `PILeanTest.Bounds` runs the readers on hostile inputs in child processes (`pilean-probe`)
 under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools on hostile
 folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
-LeAnTeX (`PILeanTest.TeX`).
+LeAnTeX (`PILeanTest.TeX`), and `--readme-checks` only those of `PILeanTest.Readme`.
 `--topology-checks` runs only the checks of knots, surfaces and complexes with their gallery files,
 and `--topology-update` writes these files (`PILeanTest.Topology`). `--algebra-checks` and
 `--algebra-update` do so for Dynkin diagrams, root systems, string diagrams, lattices and spectral
@@ -388,6 +389,11 @@ def main (args : List String) : IO UInt32 := do
   | ["--dot-sample"] => IO.print GraphDot.sample; return 0
   | ["--tex-checks"] =>
     let r := TeX.checks ++ (← TeX.ioChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--readme-checks"] =>
+    let r ← Readme.ioChecks
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1

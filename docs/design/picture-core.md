@@ -76,9 +76,10 @@ the renderer, with the reason, and `Picture.inexact` lists it (section 12).
 | `Rat` | of squares of rationals (`ratSqrt?`) | the quarter turns |
 | `QSqrt d` (`d` not a square) | those that the field holds, found by the norm and checked by squaring | the quarter turns; the eighth turns for `d = 2`; the twelfth turns for `d = 3` |
 | `Float` | every number that is not negative | every turn, by a power series (additions and multiplications only) |
+| `RealCyc m` | those that `sqrt?` finds: `r² P` for a rational `r` and a product `P` of different odd primes that divide `m` (with the prime 2 only when 8 divides `m`) | the multiples of the turn `1 / m`, when 4 divides `m` |
 
-An exact real field that holds the fifth turns is not built. Nothing prevents it: such a field is
-a type with a `Scalar` instance.
+`PolygonField n` is the `RealCyc` that holds the vertices of the regular `n`-gon. Another field is a
+type with a `Scalar` instance.
 
 No function of the core calls the mathematics library of the platform. The integer square root
 (`natSqrt`) is a structural recursion on the bits, so the kernel evaluates it.

@@ -5,8 +5,8 @@ This note records a research study. It asks two questions:
 1. How fast can a compositor written only in Lean draw the frames of a code editor?
 2. What can be proved about such a compositor?
 
-The study is not product work. No picture of PILean's gallery uses the compositor, and IDEiL does
-not use it.
+The study is not product work. No picture of PILean's gallery uses the compositor, and no
+editor uses it.
 
 ## What was built
 
@@ -14,8 +14,8 @@ The compositor is in `PILean/Compositor/`: about 570 lines of code and 530 lines
 
 * **Pixels** (`Pixel.lean`). A pixel has four 8-bit channels in the order blue, green, red,
   alpha (BGRA, the order of a macOS `IOSurface`). The colors are premultiplied by alpha. The
-  compositor blends the stored 8-bit values directly, so it blends in gamma space, as IDEiL's
-  OpenGL path does. Source over destination is `s + d · (255 − a) / 255` for each channel,
+  compositor blends the stored 8-bit values directly, so it blends in gamma space, as most
+  user-interface renderers do. Source over destination is `s + d · (255 − a) / 255` for each channel,
   rounded to the nearest integer without a division (`div255`).
 * **Loops** (`Span.lean`). Every write goes through one of two loops over a run of bytes:
   * `overSpan` composites a source pixel over each pixel of the run. It checks once that the run
@@ -24,7 +24,7 @@ The compositor is in `PILean/Compositor/`: about 570 lines of code and 530 lines
     and no write. An opaque one is written with no read.
   * `fillSpan` copies a prepared row of one color into the buffer with one `memcpy`
     (`ByteArray.copySlice`). Opaque rectangles use it.
-* **Primitives** (`Draw.lean`). These are the primitives of IDEiL's drawing interface:
+* **Primitives** (`Draw.lean`). These are the primitives that the drawing interface of a code editor needs:
   * `rect`: a rectangle of one color.
   * `quad`: a texture (a glyph mask or a BGRA image) from a source rectangle to a destination
     rectangle, nearest texel, times a color.
@@ -37,7 +37,7 @@ The compositor is in `PILean/Compositor/`: about 570 lines of code and 530 lines
   the surface. `run` draws a display list. It can start from a clip smaller than the surface, so
   that one task draws one band of rows.
 
-Coordinates are whole device pixels, because IDEiL snaps them before it draws.
+Coordinates are whole device pixels, because the caller snaps them before it draws.
 
 ### What pure Lean does not allow
 

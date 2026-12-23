@@ -31,7 +31,7 @@ the core library is proved about the distance from that segment to `f`. The opti
 the real numbers" below).
 
 **Which functions.** The theorem is about functions with exact rational values. A plot of `sin`,
-`exp` or a square root made with `Series.function`, such as the first example of the README, is
+`exp` or a square root made with `Series.function`, such as the plot of the README, is
 sampled in floating point by an adaptive sampler and has no theorem. (The package
 `pilean-mathlib` has a plot of the sine with one: it plots a polynomial with rational
 coefficients and bounds the distance from the polyline through its exact samples to the real

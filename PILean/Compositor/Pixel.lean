@@ -9,8 +9,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 A pixel of the compositor is four 8-bit channels: blue, green, red and alpha, in that order in
 memory (BGRA, the order of a macOS `IOSurface` and of a Metal `bgra8Unorm` texture). The color
 channels are premultiplied by alpha. The compositor mixes the stored 8-bit values directly, so it
-blends in gamma space (the sRGB encoding), as the OpenGL path of IDEiL and most user-interface
-renderers do. PILean's `Raster.Canvas` mixes in linear light instead.
+blends in gamma space (the sRGB encoding), as most user-interface renderers
+do. PILean's `Raster.Canvas` mixes in linear light instead.
 
 A pixel is packed into a `UInt32` with blue in the low byte (`Pixel.pack`), so that one value
 carries one pixel between the loops of `PILean.Compositor.Span`.

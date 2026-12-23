@@ -8,6 +8,72 @@ record, a fingerprint and a manifest, and how to check them. What a picture's th
 the Lean object it shows, and what stays tested or trusted, is on
 [`PROOFS.md`](PROOFS.md) ("What an image proves").
 
+## A recorded export
+
+`Figure.toSvg`, `Picture.toPdf` and the other writers give plain exports: these files have no source
+record. For such a file, `lake exe pilean-info sin.svg` says
+`pilean-info: sin.svg: the SVG file has no pilean:source element` and exits with 1.
+
+A recorded export writes each file with a source record and a manifest beside them. Mark the
+declaration with `@[figure]` and build the figures of the file with `PILean.Trust.build`:
+
+```lean
+import PILean
+import PILean.Trust.Attr
+import PILean.Trust.Build
+open PILean PILean.Plot
+
+@[figure]
+def fig : Figure where
+  title := "Trigonometric functions"
+  panels := #[{
+    x := { label := "x" }, y := { label := "y" },
+    series := #[.function "sin x" Float.sin (-3.14) 3.14,
+      .function "cos x" Float.cos (-3.14) 3.14] }]
+
+#eval PILean.Trust.build figures% "figures"
+```
+
+In a file `Quick.lean`, this writes `figures/Quick/fig.svg`, `fig.png`, `fig.pdf` and
+`figures/manifest.json`. Then:
+
+```
+$ lake exe pilean-info figures/Quick/fig.svg
+module: Quick
+decl: fig
+file: Quick.lean
+line: 6
+column: 0
+version: 0.1.0
+fingerprint: <64 hexadecimal digits>
+record: pilean-record-6
+checker: <64 hexadecimal digits> (recorded by the build, not checked here)
+standing: illustration (recorded by the build, not checked here)
+$ lake exe pilean-verify figures
+ok: Quick/fig.pdf [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
+```
+
+The checker line names the checker that the build says it used (`PILean.Trust.checkerId`); like
+every value of the record, it is what the build wrote. The fingerprint covers the drawing and its
+declaration, so it changes with them. The record has
+the repository and the commit only when the build is given them
+(`PILean.Trust.build figures% "figures" { repo := some URL, commit := some SHA }`, or
+`lake exe pilean-build --repo URL --commit SHA` for a project's driver). The standing tells what
+was proved. This plot samples a floating-point function, so no theorem is linked to it, and its
+standing is `illustration`. A figure linked to an unconditional equation by `figure_links`
+records `standing: linked` and the theorem's name. `figure_links_weak` links any other proved
+theorem that names the figure, and the check gives it a weaker standing: `standing: partial` when
+no hypothesis is in front of its statement and one part of it names the figure in a form that
+PILean reads as free of hypotheses, and `standing: conditional` otherwise: a hypothesis is in front
+of the statement, or each part that names the figure is outside those forms
+("Standing" and "The binders and the parts" below).
+
+A standing in a record or on a page is what the build claims, and whoever controls the build can
+make it false. A reader establishes it with `pilean-audit`, run from a PILean of their own, never
+from the project ("Establish a label yourself").
+
 ## The record
 
 `PILean.Trust.Source` has these fields; the keys below are used in every format.

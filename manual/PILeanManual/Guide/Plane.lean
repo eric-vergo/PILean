@@ -69,29 +69,28 @@ Each modifier changes one property: a color role ({name}`PILean.Plane.Item.accen
 metadata.
 
 ```lean
-/-- Two closed disks of radius `1.9` about `±1`, the chord where their
-boundaries meet (at `(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about
-the left center. -/
+/-- An angle of 50° at the center of the unit circle, with the point that
+it gives, its cosine and its sine. -/
 @[figure]
-def twoDisks : Plane.Figure where
+def unitCircle : Plane.Figure where
   width := 480
   items :=
-    let r := 1.9
-    let e : Point := ⟨0, Float.sqrt (r * r - 1)⟩
-    let onBoth := fun (it : Item) =>
-      it.incident .on "the left circle" |>.incident .on "the right circle"
-    #[disk ⟨-1, 0⟩ r |>.accent 0 |>.named "the left circle",
-      disk ⟨1, 0⟩ r |>.accent 1 |>.named "the right circle",
-      segment e ⟨e.x, -e.y⟩ |>.width 3,
-      angleMark ⟨-1, 0⟩ (deg 20) (deg 20 - deg 72) (some 44) |>.faint,
-      point ⟨-1, 0⟩, point ⟨1, 0⟩, onBoth (point e |>.accent 2),
-      onBoth (point ⟨e.x, -e.y⟩ |>.accent 2),
-      label "−1" ⟨-1, 0⟩ .left, label "+1" ⟨1, 0⟩ .right,
-      label "E" e .above |>.accent 2,
-      label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
+    let t := deg 50
+    let o : Point := ⟨0, 0⟩
+    let p : Point := ⟨Float.cos t, Float.sin t⟩
+    let f : Point := ⟨p.x, 0⟩
+    #[line ⟨-1, 0⟩ ⟨1, 0⟩ |>.faint, line ⟨0, -1⟩ ⟨0, 1⟩ |>.faint,
+      circle o 1 |>.named "the unit circle",
+      segment o p, angleMark o 0 t (some 40),
+      segment o f |>.accent 0 |>.width 4,
+      segment f p |>.accent 1 |>.width 4,
+      point p |>.incident .on "the unit circle",
+      label "$P$" p .right (some 10),
+      labelBeside "$\\cos t$" f o |>.accent 0,
+      labelBeside "$\\sin t$" p f |>.accent 1]
 ```
 
-:::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
+:::figure PILeanManual.PlaneGuide.unitCircle (alt := "The unit circle with gray axes. A line goes from the center up and right to the point P on the circle, and a curved arrow marks its angle. A thick blue piece of the horizontal axis has the label cos t, and a thick orange line from the axis up to P has the label sin t.")
 :::
 
 # Frames and Fitting
@@ -109,9 +108,9 @@ extent of what is drawn there. That is a marker, half a stroke, or the box of a 
 as tall as necessary. If you set a world box (`view`), the frame fits that box instead.
 
 ```lean (name := frameEx)
-#eval twoDisks.frame.scale
-#eval twoDisks.pixelSize
-#eval (twoDisks.frame.toScreen ⟨0, 0⟩).x
+#eval unitCircle.frame.scale
+#eval unitCircle.pixelSize
+#eval (unitCircle.frame.toScreen ⟨0, 0⟩).x
 ```
 
 ```leanResult frameEx
@@ -137,7 +136,7 @@ Images do not include the metadata.
 ```lean (name := metaEx)
 #eval (Plane.Figure.toSvg
   { items := #[point ⟨0, 0⟩ |>.named "the origin"] }).length > 0
-#eval Svg.isInert twoDisks.toSvg
+#eval Svg.isInert unitCircle.toSvg
 ```
 
 ```leanResult metaEx
@@ -167,54 +166,6 @@ use the role of the point that it names ({name}`PILean.Plane.Item.labelFor`).
 The image of a plane figure is composited in sRGB, as a browser composites its SVG. Thus the PNG
 and the SVG show the same tints. By default, text is drawn as shapes. Thus all viewers show the
 lettering that the layout measured.
-
-```lean
-/-- The lens of two disks as its own region, the chord between the circles'
-crossings in two role colors with labels beside its pieces, and a tick where
-the pieces meet. -/
-@[figure]
-def lensFigure : Plane.Figure where
-  width := 480
-  narrowWidth := some 320
-  style := { Style.light with plane := { PlaneStyle.light with
-    roles := #[⟨"lens", ⟨154, 69, 0, 255⟩, ⟨245, 184, 61, 255⟩⟩,
-      ⟨"a", ⟨29, 78, 216, 255⟩, ⟨143, 176, 252, 255⟩⟩,
-      ⟨"b", ⟨13, 107, 99, 255⟩, ⟨94, 224, 200, 255⟩⟩] } }
-  items :=
-    -- the circles of radius 1.5 about (±0.8, 0) cross at
-    -- (0, ±√(1.5² - 0.8²)) = (0, ±√1.61)
-    let h := Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)
-    let p : Point := ⟨0, h⟩
-    let q : Point := ⟨0, -h⟩
-    let m : Point := q.lerp p 0.62
-    let corner := fun (c : Point) =>
-      point c |>.incident .on "the left circle"
-        |>.incident .on "the right circle"
-        |>.incident .on "the lens"
-    #[disk ⟨-0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the left circle",
-      disk ⟨0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the right circle",
-      lens ⟨-0.8, 0⟩ 1.5 ⟨0.8, 0⟩ 1.5 |>.role "lens" |>.fillOpacity 0.14
-        |>.named "the lens",
-      segment q m |>.role "a" |>.width 5,
-      segment m p |>.role "b" |>.width 5,
-      labelBeside "S₁" q m |>.role "a", labelBeside "S₂" m p |>.role "b",
-      tickOn q p 0.62, corner p, corner q]
-```
-
-```lean -show
--- The figures of this chapter have no layout problems, and the lens's corners are on both
--- circles (and the chord's ends on both circles of the first figure).
-#guard twoDisks.problems.isEmpty && lensFigure.problems.isEmpty
-#guard
-  let p : Point := ⟨0, Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)⟩
-  ((p - ⟨-0.8, 0⟩).norm - 1.5).abs < 1e-12 && ((p - ⟨0.8, 0⟩).norm - 1.5).abs < 1e-12
-#guard
-  let e : Point := ⟨0, Float.sqrt (1.9 * 1.9 - 1)⟩
-  ((e - ⟨-1, 0⟩).norm - 1.9).abs < 1e-12 && ((e - ⟨1, 0⟩).norm - 1.9).abs < 1e-12
-```
-
-:::figure PILeanManual.PlaneGuide.lensFigure (alt := "Two outlined circles that overlap. The lens between them is tinted orange with a strong outline. A vertical chord joins the circles' crossings. Its lower piece is blue and labeled S1, and its upper piece is green and labeled S2. A tick marks where they meet.")
-:::
 
 # Checks and Automatic Placement
 %%%
@@ -275,7 +226,7 @@ It uses the second result only if more labels fit. The order of drawing and fixe
 the same. Check the figure for problems that remain.
 
 ```lean (name := checkEx)
-#eval (lensFigure.problems).size
+#eval unitCircle.problems.size
 #eval (Plane.Figure.problems
   { items := #[point ⟨0, 0⟩, point ⟨0.001, 0⟩] }).map (·.kind)
 #eval (Plane.Figure.problems { items := #[circle ⟨0, 0⟩ 1 |>.named "c",
@@ -366,4 +317,91 @@ such as {name}`PILean.Plane.Exact.IsPoint.draw`.
 ```
 
 ```leanResult algEx
+```
+
+# Case Study: Two Disks
+%%%
+tag := "plane-two-disks"
+%%%
+
+This section draws one subject in two ways. The first figure has two disks with tints, the chord
+between the points where their circles meet, and the mark of a turn. Each end of the chord records
+that it is on the two circles.
+
+```lean
+/-- Two closed disks of radius `1.9` about `±1`, the chord where their
+boundaries meet (at `(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about
+the left center. -/
+@[figure]
+def twoDisks : Plane.Figure where
+  width := 480
+  items :=
+    let r := 1.9
+    let e : Point := ⟨0, Float.sqrt (r * r - 1)⟩
+    let onBoth := fun (it : Item) =>
+      it.incident .on "the left circle" |>.incident .on "the right circle"
+    #[disk ⟨-1, 0⟩ r |>.accent 0 |>.named "the left circle",
+      disk ⟨1, 0⟩ r |>.accent 1 |>.named "the right circle",
+      segment e ⟨e.x, -e.y⟩ |>.width 3,
+      angleMark ⟨-1, 0⟩ (deg 20) (deg 20 - deg 72) (some 44) |>.faint,
+      point ⟨-1, 0⟩, point ⟨1, 0⟩, onBoth (point e |>.accent 2),
+      onBoth (point ⟨e.x, -e.y⟩ |>.accent 2),
+      label "−1" ⟨-1, 0⟩ .left, label "+1" ⟨1, 0⟩ .right,
+      label "E" e .above |>.accent 2,
+      label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
+```
+
+:::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
+:::
+
+The second figure draws the lens as a region of its own, in named roles of the style. The chord has
+two pieces with labels beside them, and a tick where the pieces meet.
+
+```lean
+/-- The lens of two disks as its own region, the chord between the circles'
+crossings in two role colors with labels beside its pieces, and a tick where
+the pieces meet. -/
+@[figure]
+def lensFigure : Plane.Figure where
+  width := 480
+  narrowWidth := some 320
+  style := { Style.light with plane := { PlaneStyle.light with
+    roles := #[⟨"lens", ⟨154, 69, 0, 255⟩, ⟨245, 184, 61, 255⟩⟩,
+      ⟨"a", ⟨29, 78, 216, 255⟩, ⟨143, 176, 252, 255⟩⟩,
+      ⟨"b", ⟨13, 107, 99, 255⟩, ⟨94, 224, 200, 255⟩⟩] } }
+  items :=
+    -- the circles of radius 1.5 about (±0.8, 0) cross at
+    -- (0, ±√(1.5² - 0.8²)) = (0, ±√1.61)
+    let h := Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)
+    let p : Point := ⟨0, h⟩
+    let q : Point := ⟨0, -h⟩
+    let m : Point := q.lerp p 0.62
+    let corner := fun (c : Point) =>
+      point c |>.incident .on "the left circle"
+        |>.incident .on "the right circle"
+        |>.incident .on "the lens"
+    #[disk ⟨-0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the left circle",
+      disk ⟨0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the right circle",
+      lens ⟨-0.8, 0⟩ 1.5 ⟨0.8, 0⟩ 1.5 |>.role "lens" |>.fillOpacity 0.14
+        |>.named "the lens",
+      segment q m |>.role "a" |>.width 5,
+      segment m p |>.role "b" |>.width 5,
+      labelBeside "S₁" q m |>.role "a", labelBeside "S₂" m p |>.role "b",
+      tickOn q p 0.62, corner p, corner q]
+```
+
+:::figure PILeanManual.PlaneGuide.lensFigure (alt := "Two outlined circles that overlap. The lens between them is tinted orange with a strong outline. A vertical chord joins the circles' crossings. Its lower piece is blue and labeled S1, and its upper piece is green and labeled S2. A tick marks where they meet.")
+:::
+
+```lean -show
+-- The figures of this chapter have no layout problems, and the lens's corners are on both
+-- circles (and the chord's ends on both circles of the first figure).
+#guard unitCircle.problems.isEmpty && twoDisks.problems.isEmpty &&
+  lensFigure.problems.isEmpty
+#guard
+  let p : Point := ⟨0, Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)⟩
+  ((p - ⟨-0.8, 0⟩).norm - 1.5).abs < 1e-12 && ((p - ⟨0.8, 0⟩).norm - 1.5).abs < 1e-12
+#guard
+  let e : Point := ⟨0, Float.sqrt (1.9 * 1.9 - 1)⟩
+  ((e - ⟨-1, 0⟩).norm - 1.9).abs < 1e-12 && ((e - ⟨1, 0⟩).norm - 1.9).abs < 1e-12
 ```
