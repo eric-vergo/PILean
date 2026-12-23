@@ -15,7 +15,8 @@ by PILean when the manual is generated, through the `figure` directive of `pilea
 * `lake exe pilean-manual --output _out`: generates the site (`_out/html-multi`).
 * `lake exe pilean-manual-pages`: writes the API reference's page files, one per core module;
   `--check` fails when they are not current.
-* `lake test`: the checks of the API reference's coverage and of a generated site.
+* `lake test`: the checks of the API reference's coverage, of a generated site and of the code that
+  the chapters of the guide show. `lake test -- --examples [CHAPTER ...]` checks this code alone.
 -/
 
 open Lake DSL
@@ -28,7 +29,7 @@ require pilean from ".."
 require «pilean-verso-manual» from "../verso/manual"
 
 package «pilean-manual» where
-  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`weak.verso.code.warnLineLength, (100 : Nat)⟩]
+  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`weak.verso.code.warnLineLength, (76 : Nat)⟩]
 
 lean_lib PILeanManual where
   roots := #[`PILeanManual]

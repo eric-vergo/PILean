@@ -19,13 +19,15 @@ def banner : Image :=
   let d := Draw.new 300 200
   let d := d.rectangle 20 20 280 60 (fill := some (.linear ⟨20, 0⟩ ⟨280, 0⟩
     #[⟨0, ⟨230, 30, 30, 255⟩⟩, ⟨1, ⟨20, 60, 220, 255⟩⟩]))
-  let d := d.line #[⟨20, 100⟩, ⟨120, 160⟩, ⟨200, 90⟩] (.solid ⟨0, 0, 0, 255⟩) 6
+  let d := d.line #[⟨20, 100⟩, ⟨120, 160⟩, ⟨200, 90⟩]
+    (.solid ⟨0, 0, 0, 255⟩) 6
     .round .round
-  let d := d.ellipse 220 110 280 170 (fill := some (.solid ⟨0, 158, 115, 255⟩))
+  let d := d.ellipse 220 110 280 170
+    (fill := some (.solid ⟨0, 158, 115, 255⟩))
   d.toImage
 
-/-- Writes `trig.svg`, `trig-dark.svg`, `trig.png` and `banner.png` into the current folder;
-exit status 1 if a picture cannot be drawn as PNG. -/
+/-- Writes `trig.svg`, `trig-dark.svg`, `trig.png` and `banner.png` into the
+current folder; exit status 1 if a picture cannot be drawn as PNG. -/
 def main : IO UInt32 := do
   IO.FS.writeFile "trig.svg" trig.toSvg
   IO.FS.writeFile "trig-dark.svg" { trig with style := Style.dark }.toSvg

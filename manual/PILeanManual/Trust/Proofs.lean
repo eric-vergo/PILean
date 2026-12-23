@@ -595,7 +595,8 @@ figure_links provedFunction provedFunction_self
 A statement under a false hypothesis can give the plot any value. `figure_links` refuses it:
 
 ```lean +error (name := falseLink)
-theorem provedFunction_false (h : 1 = 2) : provedFunction.title = "Another title" :=
+theorem provedFunction_false (h : 1 = 2) :
+    provedFunction.title = "Another title" :=
   absurd h (by decide)
 
 figure_links provedFunction provedFunction_false
@@ -665,7 +666,8 @@ label, printed after the command passed:
 
 ```lean (name := axiomsCheck)
 #assert_standard_axioms PILean
-#eval "every declaration of the modules PILean.* uses at most the three standard axioms"
+#eval "every declaration of the modules PILean.* uses \
+  at most the three standard axioms"
 ```
 
 ```leanResult axiomsCheck

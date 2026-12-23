@@ -20,8 +20,21 @@ tag := "combinatorics"
 
 ```lean -show
 namespace PILeanManual.CombinatoricsGuide
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
 open PILean PILean.Diagram
 ```
+
+The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
+about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 # Diagrams Built from the Object
 %%%
@@ -90,7 +103,9 @@ equally spaced angles.
 ```lean
 /-- The cycle graph on seven vertices. -/
 def cycle7 : FinGraph :=
-  { n := 7, adj := fun i j => (i.val + 1) % 7 == j.val || (j.val + 1) % 7 == i.val }
+  { n := 7
+    adj := fun i j =>
+      (i.val + 1) % 7 == j.val || (j.val + 1) % 7 == i.val }
 
 /-- Its diagram, on a circle. -/
 def cycle7Diagram : Diagram := cycle7.figure
@@ -99,15 +114,21 @@ def cycle7Diagram : Diagram := cycle7.figure
 @[figure]
 def heptagon : Plane.Figure := cycle7Diagram.toPlane
 
-/-- The figure is the diagram of `cycle7`, which draws exactly its seven edges.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure is the diagram of `cycle7`, which draws exactly its seven
+edges.
+The statement begins with the figure written out, with the definitions it is
+built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem heptagon_spec :
     cycle7Diagram = (cycle7.figure : Diagram) ∧
     cycle7 = ({
-      n := 7, adj := fun i j => (i.val + 1) % 7 == j.val || (j.val + 1) % 7 == i.val } : FinGraph) ∧
+      n := 7
+      adj := fun i j =>
+        (i.val + 1) % 7 == j.val ||
+          (j.val + 1) % 7 == i.val } : FinGraph) ∧
     (heptagon = cycle7Diagram.toPlane ∧
-    cycle7Diagram.edges = [(0, 1), (0, 6), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]) := by
+    cycle7Diagram.edges =
+      [(0, 1), (0, 6), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]) := by
   refine ⟨rfl, rfl, ?_⟩
   exact ⟨rfl, by decide +kernel⟩
 

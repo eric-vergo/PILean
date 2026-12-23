@@ -21,6 +21,15 @@ tag := "colour"
 
 ```lean -show
 namespace PILeanManual.Colour
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
 open PILean
 ```
 
@@ -139,16 +148,21 @@ of the page. Change the theme to see the other palette:
 
 ```lean
 open PILean.Canvas in
-/-- The series colors of a style, one swatch each, on the style's page color. -/
-@[figure]
-def palette : PILeanManual.Drawing where
-  width := 480
-  height := 96
-  draw st := .group (#[.path (rect 0 0 480 96) (some (.solid st.background))] ++
+/-- The series colors of a style, one swatch each, on the style's page
+color. -/
+def swatches (st : Style) : Shape :=
+  .group (#[.path (rect 0 0 480 96) (some (.solid st.background))] ++
     st.palette.mapIdx fun i c =>
       .group #[
-        .path (Outline.roundedRect (16 + 76 * i.toFloat) 16 64 40 6) (some (.solid c)),
+        .path (Outline.roundedRect (16 + 76 * i.toFloat) 16 64 40 6)
+          (some (.solid c)),
         .text c.hex ⟨48 + 76 * i.toFloat, 78⟩ 11 st.inkSecondary .middle])
+```
+
+```lean -show
+/-- The drawing `swatches` in the style of the page. -/
+@[figure]
+def palette : PILeanManual.Drawing := { width := 480, height := 96, draw := swatches }
 ```
 
 :::figure PILeanManual.Colour.palette (alt := "Six rounded swatches in a row, each labeled with its hexadecimal value. They are the series colors of the style in order. In the light style, these are blue, orange, green, vermilion, reddish purple and sky blue.")

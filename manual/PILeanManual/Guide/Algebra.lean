@@ -20,7 +20,6 @@ tag := "algebra"
 
 ```lean -show
 namespace PILeanManual.AlgebraGuide
-open PILean PILean.Diagram
 ```
 
 The modules `PILean.Diagram.CommDiagram`, `PILean.Diagram.Group` and `PILean.Diagram.Quiver` draw
@@ -28,6 +27,20 @@ commutative diagrams, Cayley tables and graphs of finite groups, and quivers fro
 They work as the diagrams of {ref "combinatorics"}[Combinatorics and Order] do. They have exact
 marks with tags for the parts that they show, a decidable `Faithful` predicate, and a theorem
 that the builder satisfies the predicate.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Diagram
+```
+
+The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
+about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 These kinds account for each mark *by class*. The predicate takes the marks of each class of
 part: objects, arrows and 2-cells, or cells, entries, headings and decorations. Each
@@ -86,7 +99,8 @@ for morphisms of a category ({ref "algebra-mathlib"}[below]):
 
 ```lean
 /-- Reduction modulo `m` on `{0, …, n - 1}`, as a table. -/
-def reduction (n m : Nat) : Array Nat := ((List.range n).map (· % m)).toArray
+def reduction (n m : Nat) : Array Nat :=
+  ((List.range n).map (· % m)).toArray
 
 /-- The square of reductions of `ℤ/12`. -/
 def square : CommDiagram where
@@ -107,10 +121,11 @@ def maps : FinMaps where
 @[figure]
 def squareFigure : Plane.Figure := square.figure.toPlane
 
-/-- The figure is the square's diagram, whose arrows are written out. The reductions commute and
-are surjective, as their tips say.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure is the square's diagram, whose arrows are written out. The
+reductions commute and are surjective, as their tips say.
+The statement begins with the figure written out, with the definitions it is
+built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem squareFigure_spec :
     square = ({
       objects := #["ℤ/12", "ℤ/6", "ℤ/4", "ℤ/2"]
@@ -124,7 +139,8 @@ theorem squareFigure_spec :
     square.figure.arrows = [(0, 0, 1), (1, 0, 2), (2, 1, 3), (3, 2, 3)] ∧
     maps.Commutes square = true ∧ maps.StylesHold square = true) := by
   refine ⟨rfl, ?_⟩
-  exact ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  exact ⟨rfl, by decide +kernel, by decide +kernel,
+    by decide +kernel⟩
 
 figure_links squareFigure squareFigure_spec
 ```
@@ -156,22 +172,28 @@ the other properties that a table shows.
 ```lean
 /-- `ℤ/5` under addition. -/
 def z5 : FinMagma :=
-  { n := 5, mul := fun a b => ⟨(a.val + b.val) % 5, Nat.mod_lt _ (by decide)⟩ }
+  { n := 5
+    mul := fun a b => ⟨(a.val + b.val) % 5, Nat.mod_lt _ (by decide)⟩ }
 
 /-- Its Cayley table. -/
 @[figure]
 def z5Table : Plane.Figure := z5.tableFigure.toPlane
 
 /-- The table is a group, commutative, and its entries are the sums.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+The statement begins with the figure written out, with the definitions it is
+built from, so that it determines the whole figure
+(`PILean.Trust.figurePinProblem?`). -/
 theorem z5Table_spec :
     z5 = ({
-      n := 5, mul := fun a b => ⟨(a.val + b.val) % 5, Nat.mod_lt _ (by decide)⟩ } : FinMagma) ∧
-    (z5Table = z5.tableFigure.toPlane ∧ z5.isGroup = true ∧ z5.isCommutative = true ∧
+      n := 5
+      mul := fun a b =>
+        ⟨(a.val + b.val) % 5, Nat.mod_lt _ (by decide)⟩ } : FinMagma) ∧
+    (z5Table = z5.tableFigure.toPlane ∧
+    z5.isGroup = true ∧ z5.isCommutative = true ∧
     z5.FaithfulTable z5.tableFigure) := by
   refine ⟨rfl, ?_⟩
-  exact ⟨rfl, by decide +kernel, by decide +kernel, z5.tableFigure_faithful (by decide)⟩
+  exact ⟨rfl, by decide +kernel, by decide +kernel,
+    z5.tableFigure_faithful (by decide)⟩
 
 figure_links z5Table z5Table_spec
 ```

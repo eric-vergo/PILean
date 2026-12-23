@@ -20,12 +20,25 @@ tag := "motions"
 
 ```lean -show
 namespace PILeanManual.Motions
-open PILean PILean.Plane PILean.Anim
 ```
 
 A *motion* is a looping animation of a plane figure. It is given by its rests, not by a function
 of time. It has a list of exact figures, the *key frames*. For each step between two consecutive
 key frames, it tells what moves.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Plane PILean.Anim
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 PILean writes the motion as an animated SVG that the browser plays without help (SMIL, no
 script). Next to it, PILean writes one still for each key frame. The still is the key frame,
@@ -64,7 +77,8 @@ label, or a polygon and its vertex marks, as one actor.
 /-- A rational point. -/
 abbrev Q := Rat × Rat
 
-/-- Faint reference marks, the same in every key: the origin and its name. -/
+/-- Faint reference marks, the same in every key: the origin and its name.
+-/
 def backdrop : Array Item :=
   #[Plane.Exact.point ((0, 0) : Q) |>.faint,
     Plane.Exact.label "O" ((0, 0) : Q) .belowLeft |>.faint]
@@ -75,7 +89,8 @@ def triangle (a b c : Q) : Item :=
     Plane.Exact.label "T" a .aboveRight |>.accent 0]).actor "T"
 
 /-- The square mark `S` (actor `"S"`). -/
-def mark (p : Q) : Item := Plane.Exact.point p |>.marker .square |>.accent 2 |>.actor "S"
+def mark (p : Q) : Item :=
+  Plane.Exact.point p |>.marker .square |>.accent 2 |>.actor "S"
 
 /-- The point `B` with its label (actor `"B"`). -/
 def newcomer : Item :=
@@ -83,12 +98,15 @@ def newcomer : Item :=
     Plane.Exact.label "B" ((-3, 1) : Q) .above |>.accent 1]).actor "B"
 
 /-- The disk `D` (actor `"D"`) of radius `r`. -/
-def disk (r : Rat) : Item := Plane.Exact.disk ((3, -2) : Q) r |>.accent 1 |>.actor "D"
+def disk (r : Rat) : Item :=
+  Plane.Exact.disk ((3, -2) : Q) r |>.accent 1 |>.actor "D"
 
-/-- The key frame of the motion below with the triangle at `(a, b, c)`, the mark at `s` (if
-any), `B` present or not and the disk of radius `r`. -/
-def tourKey (a b c : Q) (s : Option Q) (b? : Bool) (r : Rat) : Plane.Figure :=
-  { items := backdrop ++ #[triangle a b c] ++ (s.map fun p => #[mark p]).getD #[] ++
+/-- The key frame of the motion below with the triangle at `(a, b, c)`, the
+mark at `s` (if any), `B` present or not and the disk of radius `r`. -/
+def tourKey (a b c : Q) (s : Option Q) (b? : Bool) (r : Rat) :
+    Plane.Figure :=
+  { items := backdrop ++ #[triangle a b c] ++
+      (s.map fun p => #[mark p]).getD #[] ++
       (if b? then #[newcomer] else #[]) ++ #[disk r],
     width := 420 }
 ```
@@ -128,12 +146,13 @@ def tour : Motion where
     let t0 : Q × Q × Q := ((1, 0), (3, 0), (1, 1))
     let t1 : Q × Q × Q := ((0, 1), (0, 3), (-1, 1))
     let k := fun (t : Q × Q × Q) => tourKey t.1 t.2.1 t.2.2
-    #[k t0 (some (-2, -2)) false (1 / 2), k t1 (some (-2, -2)) false (1 / 2),
+    #[k t0 (some (-2, -2)) false (1 / 2),
+      k t1 (some (-2, -2)) false (1 / 2),
       k t1 (some (0, -2)) false (1 / 2), k t1 (some (0, -2)) true (1 / 2),
       k t1 (some (0, -2)) true 1, k t1 none true 1]
-  captions := #["T, the square S, the disk D.", "T turns a quarter about O.",
-    "S slides two to the right.", "B appears.", "The radius of D grows from 1/2 to 1.",
-    "S vanishes."]
+  captions := #["T, the square S, the disk D.",
+    "T turns a quarter about O.", "S slides two to the right.",
+    "B appears.", "The radius of D grows from 1/2 to 1.", "S vanishes."]
   steps := #[
     { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
     { moves := #[("S", Plane.Exact.slideFromTo ((-2, -2) : Q) (0, -2))] },
@@ -141,8 +160,8 @@ def tour : Motion where
     { moves := #[("D", .morph)] },
     { moves := #[("S", .vanish)] }]
   info :=
-    let description := "A triangle turns about the origin, a mark slides, a point appears, a \
-      disk grows and the mark vanishes."
+    let description := "A triangle turns about the origin, a mark slides, \
+      a point appears, a disk grows and the mark vanishes."
     { title := "One of each move", description }
 ```
 
@@ -240,40 +259,48 @@ each state:
 ```lean
 /-- The centers `A` and `B` of the turns, faint, with their names. -/
 def centresAB : Array Item :=
-  #[Plane.Exact.point ((0, 0) : Q) |>.faint, Plane.Exact.label "A" ((0, 0) : Q) .below |>.faint,
-    Plane.Exact.point ((0, 2) : Q) |>.faint, Plane.Exact.label "B" ((0, 2) : Q) .above |>.faint]
+  #[Plane.Exact.point ((0, 0) : Q) |>.faint,
+    Plane.Exact.label "A" ((0, 0) : Q) .below |>.faint,
+    Plane.Exact.point ((0, 2) : Q) |>.faint,
+    Plane.Exact.label "B" ((0, 2) : Q) .above |>.faint]
 
-/-- A curved arrow of a counterclockwise turn about `c`, from the angle `θ₀` to `θ₁` (radians),
-the actor `id`. -/
+/-- A curved arrow of a counterclockwise turn about `c`, from the angle `θ₀`
+to `θ₁` (radians), the actor `id`. -/
 def senseArrow (id : String) (c : Point) (θ₀ θ₁ : Float) : Item :=
   Plane.arc c 0.5 θ₀ θ₁ |>.withArrow |>.accent 1 |>.actor id
 
-/-- The key of `announce` with the triangle at `(a, b, c)` and the marks `marks`. -/
+/-- The key of `announce` with the triangle at `(a, b, c)` and the marks
+`marks`. -/
 def announceKey (a b c : Q) (marks : Array Item) : Plane.Figure :=
   { items := centresAB ++
-      #[Plane.Exact.polygon [a, b, c] |>.filled |>.accent 0 |>.actor "T"] ++ marks,
+      #[Plane.Exact.polygon [a, b, c] |>.filled |>.accent 0 |>.actor "T"] ++
+      marks,
     width := 320 }
 
-/-- A triangle turned a quarter about `A`, then a quarter about `B`. An arrow announces each
-turn. -/
+/-- A triangle turned a quarter about `A`, then a quarter about `B`. An
+arrow announces each turn. -/
 @[figure illustration]
 def announce : Motion where
-  keys := #[announceKey (1, 0) (2, 0) (1, 1) #[senseArrow "toA" ⟨0, 0⟩ 1.9 3.9],
+  keys := #[
+    announceKey (1, 0) (2, 0) (1, 1) #[senseArrow "toA" ⟨0, 0⟩ 1.9 3.9],
     announceKey (0, 1) (0, 2) (-1, 1) #[senseArrow "toB" ⟨0, 2⟩ (-0.7) 1.3],
     announceKey (1, 2) (0, 2) (1, 1) #[]]
   captions := #["The arrow about A announces a quarter turn about A.",
     "Turned about A; the arrow about B announces a quarter turn about B.",
     "Turned about B."]
-  steps := #[{ moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
-    { moves := #[("T", Plane.Exact.turnAbout ((0, 2) : Q) (1 / 4)), ("toB", .vanish)],
+  steps := #[
+    { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
+    { moves := #[("T", Plane.Exact.turnAbout ((0, 2) : Q) (1 / 4)),
+        ("toB", .vanish)],
       windows := #[("toB", .last (3 / 10))] }]
   keyOptions := #[{},
     { rest := some (9 / 10),
-      fades := #[("toA", .vanish, .first (1 / 5)), ("toB", .appear, .seconds (1 / 5) (2 / 5))] },
+      fades := #[("toA", .vanish, .first (1 / 5)),
+        ("toB", .appear, .seconds (1 / 5) (2 / 5))] },
     {}]
   info := { title := "Arrows that announce the next turn",
-            description := "A triangle turns about A, then about B; before each turn an arrow \
-              shows its sense about its centre." }
+            description := "A triangle turns about A, then about B; \
+              before each turn an arrow shows its sense about its centre." }
 ```
 
 :::figure PILeanManual.Motions.announce (alt := "A triangle turns a quarter about A, then a quarter about B. Before each turn, a curved arrow about its center shows its sense. While the triangle rests between the turns, the arrow about A fades out and the arrow about B fades in.")
@@ -290,7 +317,8 @@ middle of that part.
 #eval announce.problems.size
 #eval (announce.timeline.segments.filter (·.kind == .rest 1)).map (·.dur)
 #eval (announce.timeline.segments.filter (·.kind == .move 1)).map (·.dur)
-#eval announce.restRows.map fun r => (r.key, r.duration, r.fades.map (·.words))
+#eval announce.restRows.map fun r =>
+  (r.key, r.duration, r.fades.map (·.words))
 ```
 
 ```leanResult announceEx
@@ -374,9 +402,11 @@ groups:
 This example shows a step that cannot be as declared:
 
 ```lean (name := badEx)
-/-- `tour` with the first turn declared as an eighth, which does not land on key 1. -/
+/-- `tour` with the first turn declared as an eighth, which does not land on
+key 1. -/
 def badTour : Motion :=
-  let eighth : MotionStep := { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 8))] }
+  let eighth : MotionStep :=
+    { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 8))] }
   { tour with steps := tour.steps.set! 0 eighth }
 
 #eval match badTour.svg? with
@@ -474,31 +504,36 @@ panels stacked at that width. That is its *narrow rendition*, which a page shows
 The narrow rendition has its own ids and its own stills.
 
 ```lean
-/-- A panel's key: two faint points that fix the frame and the point `X` at `p`. -/
+/-- A panel's key: two faint points that fix the frame and the point `X` at
+`p`. -/
 def panelKey (p : Point) : Plane.Figure :=
   { items := #[Plane.point ⟨-2, -2⟩ |>.faint, Plane.point ⟨2, 2⟩ |>.faint,
       (Plane.point p |>.accent 0).actor "X"] }
 
 /-- A point turned by quarters about the origin. -/
 def turner : Motion where
-  keys := #[panelKey ⟨1, 0⟩, panelKey ⟨0, 1⟩, panelKey ⟨-1, 0⟩, panelKey ⟨-1, 0⟩]
+  keys := #[panelKey ⟨1, 0⟩, panelKey ⟨0, 1⟩, panelKey ⟨-1, 0⟩,
+    panelKey ⟨-1, 0⟩]
   steps := #[{ moves := #[("X", .turn ⟨0, 0⟩ (1 / 4))] },
     { moves := #[("X", .turn ⟨0, 0⟩ (1 / 4))] }, MotionStep.idle]
 
 /-- A point slid one to the right, then held while the other panel turns. -/
 def slider : Motion where
-  keys := #[panelKey ⟨-1, 1⟩, panelKey ⟨0, 1⟩, panelKey ⟨0, 1⟩, panelKey ⟨0, 1⟩]
+  keys := #[panelKey ⟨-1, 1⟩, panelKey ⟨0, 1⟩, panelKey ⟨0, 1⟩,
+    panelKey ⟨0, 1⟩]
   steps := #[{ moves := #[("X", .slide ⟨1, 0⟩)] }, {}, MotionStep.idle]
 
 /-- A turn beside a slide, on one clock, stacked on small screens. -/
 @[figure illustration]
 def beside : MotionPanels where
-  panels := #[{ title := "Turn", motion := turner }, { title := "Slide", motion := slider }]
-  captions := #["The start.", "X turns on the left and slides on the right.",
+  panels := #[{ title := "Turn", motion := turner },
+    { title := "Slide", motion := slider }]
+  captions := #["The start.",
+    "X turns on the left and slides on the right.",
     "X turns again on the left.", "Nothing moves."]
   info :=
-    let description := "Left: a point turns by quarters about the origin. Right: a point slides \
-      one step to the right."
+    let description := "Left: a point turns by quarters about the origin. \
+      Right: a point slides one step to the right."
     { title := "A turn beside a slide", description }
   narrowWidth := some 300
 ```

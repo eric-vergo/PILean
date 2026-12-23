@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 import PILeanManual.Revision
 import PILeanManual.ApiScope
 import PILeanManual.PageFiles
+import PILeanManual.ChapterCode
 import PILean
 import PILeanVersoManual.SiteLinks
 
@@ -40,6 +41,14 @@ import PILeanVersoManual.SiteLinks
 5. *The checklist of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
    of `docs/TIKZ-RANGE.md`, cell for cell and in the same order (`markdownTables`, `versoTables`).
    The Markdown file is the master copy, and `tools/range-page.py` writes the page from it.
+
+6. *The code of the guide.* For each chapter of the guide, the code that the page shows is put into
+   one file, as a reader copies it: the `import` lines and the `open` lines from the top of the
+   chapter, and then each Lean block that the page shows (`PILeanManual.ChapterCode`). Lean
+   compiles each file with no error and no warning. A file without its `open` lines must fail.
+
+`lake test -- --examples` runs the last check alone, and `lake test -- --examples Scenes Plots` runs
+it on the named chapters. The generator and its site are not used there.
 
 Each scanner is also run on a planted page that it must report.
 -/
@@ -165,12 +174,91 @@ def versoTables (text : String) : Array (Array (Array String)) := Id.run do
 def mirrored (ts : Array (Array (Array String))) : Array (Array (Array String)) :=
   ts.filter fun t => !(t[0]? >>= (·[0]?)).any (fun h => h == "Word" || h == "Package")
 
-/-- Runs the checks; exit status 0 when all hold. -/
-unsafe def main : IO UInt32 := do
+/-- The arguments of `lean` that load the precompiled libraries of LeAnTeX, as Lake loads them. -/
+def texLibraries (repo : System.FilePath) : Array String :=
+  let lib := repo / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib"
+  let ext := if System.Platform.isWindows then "dll"
+    else if System.Platform.isOSX then "dylib" else "so"
+  #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
+    s!"--load-dynlib={(lib / s!"{f}.{ext}").toString}"
+
+/-- Checks that the code of each chapter of the guide, or of the chapters `only`, compiles as a
+reader copies it (`PILeanManual.ChapterCode`). -/
+def checkExamples (check : Bool → String → IO Unit) (only : List String := []) : IO Unit := do
+  let guide : System.FilePath := "PILeanManual" / "Guide"
+  let names := ((← guide.readDir).map (·.fileName)).filter (·.endsWith ".lean")
+  let names := (names.map fun n => (n.dropEnd 5).toString).qsort (· < ·)
+  for n in only do check (names.contains n) s!"the guide has the chapter {n}"
+  let names := if only.isEmpty then names else names.filter only.contains
+  let repo ← IO.FS.realPath ".."
+  let lean := ((← findSysroot) / "bin" / "lean").toString
+  let lake := (← IO.getEnv "LAKE").getD "lake"
+  let path := (← IO.Process.run
+    { cmd := lake, args := #["env", "printenv", "LEAN_PATH"] }).trimAscii
+  let dir : System.FilePath := ".lake" / s!"pilean-manual-examples-{← IO.monoNanosNow}"
+  IO.FS.createDirAll dir
+  -- what Lean says about a file: nothing when it has no error and no warning
+  let compile (name code : String) : IO String := do
+    let file := dir / s!"{name}.lean"
+    IO.FS.writeFile file code
+    let out ← IO.Process.output
+      { cmd := lean, args := texLibraries repo ++ #["-DwarningAsError=true", file.toString],
+        env := #[("LEAN_PATH", some path.toString)] }
+    return if out.exitCode == 0 then "" else s!"exit {out.exitCode}\n{out.stdout}{out.stderr}"
+  let mut files := #[]
+  let mut silent := #[]
+  for n in names do
+    match ChapterCode.chapterFile (← IO.FS.readFile (guide / s!"{n}.lean")) with
+    | .ok (some code) => files := files.push (n, code)
+    | .ok none => silent := silent.push n
+    | .error e => check false s!"the chapter {n} starts with the lines of its file: {e}"
+  if only.isEmpty then
+    check (silent == #["Packages"]) s!"only the chapter Packages shows no Lean code ({silent})"
+  -- four files at a time
+  let mut start := 0
+  while start < files.size do
+    let tasks ← (files.extract start (start + 4)).mapM fun (n, code) =>
+      return (n, ← IO.asTask (compile n code) .dedicated)
+    for (n, t) in tasks do
+      let said ← IO.ofExcept t.get
+      unless said.isEmpty do IO.println s!"  {said.trimAscii}"
+      check said.isEmpty s!"the code of the chapter {n} compiles as the page shows it"
+    start := start + 4
+  let page := "```\nimport PILean\n```\n```lean\nopen PILean\n```\n# A\n```lean -show\n\
+    def a := 1\n```\n```lean (name := x)\n#eval Rgba.hex ⟨0, 0, 0, 255⟩\n```\n"
+  let good := match ChapterCode.chapterFile page with
+    | .ok (some code) => code
+    | _ => ""
+  check (good == "import PILean\n\nopen PILean\n\n#eval Rgba.hex ⟨0, 0, 0, 255⟩\n" &&
+      (← compile "Good" good).isEmpty)
+    "the file of a small page has its lines and its shown blocks, and compiles"
+  check (!(← compile "Planted" (good.replace "open PILean\n" "")).isEmpty)
+    "a file without its `open` lines is reported"
+  let refused (text : String) : Bool := (ChapterCode.chapterFile text) matches .error _
+  check (refused (page.replace "```\nimport PILean\n```\n" "") &&
+      refused (page.replace "```lean\nopen PILean\n```\n" "") &&
+      refused (page.replace "```\nimport" "# B\n```\nimport"))
+    "a page without its `import` lines, without its `open` lines, or with a heading before them is \
+      reported"
+  IO.FS.removeDirAll dir
+
+/-- Runs the checks; exit status 0 when all hold. With `--examples`, runs the check of the code of
+the guide only, on the chapters named after it or on all. -/
+unsafe def main (args : List String) : IO UInt32 := do
   let failures ← IO.mkRef 0
   let check (ok : Bool) (what : String) : IO Unit := do
     unless ok do failures.modify (· + 1)
     IO.println s!"{if ok then "ok" else "FAIL"}: {what}"
+  let finish : IO UInt32 := do
+    let n ← failures.get
+    IO.println (if n == 0 then "all checks passed" else s!"{n} checks failed")
+    return if n == 0 then 0 else 1
+  if let "--examples" :: chapters := args then
+    checkExamples check chapters
+    return ← finish
+  unless args.isEmpty do
+    IO.eprintln "usage: pilean-manual-test [--examples [CHAPTER ...]]"
+    return 2
   -- 1. the page files
   let bad ← Pages.stale
   for l in bad do IO.println s!"  {l}"
@@ -326,17 +414,13 @@ unsafe def main : IO UInt32 := do
   IO.FS.createDirAll run
   let lean := (← findSysroot) / "bin" / "lean"
   let mainFile ← IO.FS.realPath ("FirstProgram" / "Main.lean")
-  -- PILean's build, and LeAnTeX's build with its precompiled libraries loaded as Lake loads them
+  -- PILean's build, and LeAnTeX's build
   let texBuild := repo / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib"
   let sep := toString System.SearchPath.separator
   let libPath := (texBuild / "lean").toString ++ sep ++
     (repo / ".lake" / "build" / "lib" / "lean").toString
-  let ext := if System.Platform.isWindows then "dll"
-    else if System.Platform.isOSX then "dylib" else "so"
-  let dynlibs := #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
-    s!"--load-dynlib={(texBuild / s!"{f}.{ext}").toString}"
   let prog ← IO.Process.output
-    { cmd := lean.toString, cwd := run, args := dynlibs ++ #["--run", mainFile.toString],
+    { cmd := lean.toString, cwd := run, args := texLibraries repo ++ #["--run", mainFile.toString],
       env := #[("LEAN_PATH", some libPath)] }
   unless prog.exitCode == 0 do IO.println s!"  {prog.stderr.trimAscii}"
   let mut written := prog.exitCode == 0
@@ -364,6 +448,6 @@ unsafe def main : IO UInt32 := do
     s!"the {shown.size} tables of the range page are the tables of docs/TIKZ-RANGE.md"
   check (mirrored (versoTables (pageText.replace "  * exact" "  * exactly")) != master)
     "a changed cell of the range page is reported"
-  let n ← failures.get
-  IO.println (if n == 0 then "all checks passed" else s!"{n} checks failed")
-  return if n == 0 then 0 else 1
+  -- 6. the code of the guide
+  checkExamples check
+  finish

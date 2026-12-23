@@ -147,14 +147,17 @@ def banner : Image :=
   let d := Draw.new 300 200
   let d := d.rectangle 20 20 280 60 (fill := some (.linear ⟨20, 0⟩ ⟨280, 0⟩
     #[⟨0, ⟨230, 30, 30, 255⟩⟩, ⟨1, ⟨20, 60, 220, 255⟩⟩]))
-  let d := d.line #[⟨20, 100⟩, ⟨120, 160⟩, ⟨200, 90⟩] (.solid ⟨0, 0, 0, 255⟩) 6
+  let d := d.line #[⟨20, 100⟩, ⟨120, 160⟩, ⟨200, 90⟩]
+    (.solid ⟨0, 0, 0, 255⟩) 6
     .round .round
-  let d := d.ellipse 220 110 280 170 (fill := some (.solid ⟨0, 158, 115, 255⟩))
+  let d := d.ellipse 220 110 280 170
+    (fill := some (.solid ⟨0, 158, 115, 255⟩))
   d.toImage
 
 #eval (banner.width, banner.height, banner.getpixel 150 40)
 #eval match banner.writePng with
-  | .ok bytes => s!"{bytes.size} bytes, starting {(bytes.extract 0 8).toList}"
+  | .ok bytes =>
+    s!"{bytes.size} bytes, starting {(bytes.extract 0 8).toList}"
   | .error e => e.toString
 ```
 

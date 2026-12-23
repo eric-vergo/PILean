@@ -20,7 +20,6 @@ tag := "plots"
 
 ```lean -show
 namespace PILeanManual.Plots
-open PILean PILean.Plot
 ```
 
 A plot is a {name}`PILean.Plot.Figure`. It has a size (640 × 400 pixels by default), a title, a
@@ -31,6 +30,20 @@ parts:
 * two {name}`PILean.Plot.Axis` values
 * a list of {name}`PILean.Plot.Series`, drawn in order
 * {name}`PILean.Plot.Annotation`s, drawn over the series.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Plot
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 {name}`PILean.Plot.Figure.draw` makes the layout of the figure as a drawing on the canvas.
 {name}`PILean.Plot.Figure.toSvg` and {name}`PILean.Plot.Figure.toPng` write the same drawing.
@@ -68,8 +81,10 @@ def lines : Figure where
   panels := #[{
     x := { label := "n" }, y := { label := "value" },
     series := #[
-      .line "n² / 10" ((List.range 21).toArray.map fun i => ⟨i.toFloat, i.toFloat ^ 2 / 10⟩),
-      .line "3n" ((List.range 21).toArray.map fun i => ⟨i.toFloat, 3 * i.toFloat⟩)
+      .line "n² / 10" ((List.range 21).toArray.map fun i =>
+        ⟨i.toFloat, i.toFloat ^ 2 / 10⟩),
+      .line "3n" ((List.range 21).toArray.map fun i =>
+        ⟨i.toFloat, 3 * i.toFloat⟩)
         (dash := #[6, 4])] }]
 ```
 
@@ -85,7 +100,8 @@ With `markers := true`, each point has a marker with a ring in the color of the 
 Annotations mark single points or reference lines.
 
 ```lean
-/-- The number of steps of the Collatz map that bring `n` to 1 (at most 1000 steps). -/
+/-- The number of steps of the Collatz map that bring `n` to 1 (at most 1000
+steps). -/
 def collatzSteps (n : Nat) : Nat := Id.run do
   let mut m := n
   let mut k := 0
@@ -103,7 +119,8 @@ def collatz : Figure where
     x := { label := "n" }, y := { label := "steps to reach 1" },
     series := #[.line "steps" ((List.range 30).toArray.map fun i =>
       ⟨(i + 1).toFloat, (collatzSteps (i + 1)).toFloat⟩) (markers := true)],
-    notes := #[.point ⟨27, (collatzSteps 27).toFloat⟩ "27 takes 111 steps"] }]
+    notes := #[
+      .point ⟨27, (collatzSteps 27).toFloat⟩ "27 takes 111 steps"] }]
 ```
 
 :::figure PILeanManual.Plots.collatz (alt := "A jagged line with a marker at each n from 1 to 30, mostly below 25 steps. A peak at n = 27 is labeled '27 takes 111 steps'.")
@@ -117,7 +134,8 @@ tag := "plot-scatter"
 {name}`PILean.Plot.Series.scatter` draws points as markers only.
 
 ```lean
-/-- `n` numbers in `[0, 1)` from a fixed linear congruential generator, the same on every run. -/
+/-- `n` numbers in `[0, 1)` from a fixed linear congruential generator, the
+same on every run. -/
 def uniforms (seed n : Nat) : Array Float := Id.run do
   let mut s : UInt64 := seed.toUInt64
   let mut out := #[]
@@ -139,8 +157,10 @@ def cloud (seed : Nat) (cx cy r : Float) : Array Point :=
 def scatter : Figure where
   title := "Two clusters"
   panels := #[{
-    x := { label := "first measurement" }, y := { label := "second measurement" },
-    series := #[.scatter "group A" (cloud 1 2 3 1.2), .scatter "group B" (cloud 2 4.5 1.5 1)] }]
+    x := { label := "first measurement" },
+    y := { label := "second measurement" },
+    series := #[.scatter "group A" (cloud 1 2 3 1.2),
+      .scatter "group B" (cloud 2 4.5 1.5 1)] }]
 ```
 
 :::figure PILeanManual.Plots.scatter (alt := "Two round clouds of 60 markers each: group A centered near (2, 3), group B near (4.5, 1.5).")
@@ -159,7 +179,8 @@ after each point (`.post`, the default), before each point (`.pre`) or at the ha
 /-- The number of primes up to `n`, by trial division. -/
 def primeCount (n : Nat) : Nat :=
   ((List.range (n + 1)).filter fun k =>
-    k ≥ 2 && (List.range (k.sqrt + 1)).all fun d => d < 2 || k % d != 0).length
+    k ≥ 2 && (List.range (k.sqrt + 1)).all fun d =>
+      d < 2 || k % d != 0).length
 
 /-- The prime-counting function as steps, against `n / ln n`. -/
 @[figure]
@@ -211,7 +232,8 @@ values are finite.
 
 ```lean
 /-- The abscissae of the band. -/
-def bandXs : Array Float := (List.range 61).toArray.map fun i => i.toFloat / 6
+def bandXs : Array Float :=
+  (List.range 61).toArray.map fun i => i.toFloat / 6
 
 /-- The middle line of the band. -/
 def bandMid : Array Float := bandXs.map fun x => 2 + x.sin + 0.15 * x
@@ -224,7 +246,8 @@ def band : Figure where
     x := { label := "time" }, y := { label := "value" },
     series := #[.band "mean ± spread" bandXs
       (bandMid.mapIdx fun i m => m - 0.4 - 0.05 * i.toFloat / 6)
-      (bandMid.mapIdx fun i m => m + 0.4 + 0.05 * i.toFloat / 6) (some bandMid)],
+      (bandMid.mapIdx fun i m => m + 0.4 + 0.05 * i.toFloat / 6)
+      (some bandMid)],
     notes := #[.hline 3 "threshold"] }]
 ```
 
@@ -360,12 +383,14 @@ def errors : Figure where
   title := "Measurements with error bars"
   panels := #[{
     x := { label := "dose" }, y := { label := "response" },
-    series := #[.function "fit" (fun x => 0.8 + 0.55 * x) 0.5 8.5 (dash := #[5, 4]),
+    series := #[
+      .function "fit" (fun x => 0.8 + 0.55 * x) 0.5 8.5 (dash := #[5, 4]),
       .errorBars "measured"
         ((List.range 8).toArray.map fun i =>
           let x := (i + 1).toFloat
           ⟨x, 0.8 + 0.55 * x + 0.4 * (uniforms 11 8)[i]! - 0.2⟩)
-        ((List.range 8).toArray.map fun i => (0.3 + 0.04 * i.toFloat, 0.3 + 0.05 * i.toFloat))] }]
+        ((List.range 8).toArray.map fun i =>
+          (0.3 + 0.04 * i.toFloat, 0.3 + 0.05 * i.toFloat))] }]
 ```
 
 :::figure PILeanManual.Plots.errors (alt := "Eight measured points from dose 1 to 8, with vertical error bars that grow slightly. They are scattered about a dashed straight line that rises from about 1 to 5.5.")
@@ -474,12 +499,15 @@ def growth : Figure where
   panels := #[{
     x := { label := "n" }, y := { label := "value", scale := .log },
     series := #[
-      .line "n³" ((List.range 16).toArray.map fun i => ⟨(i + 1).toFloat, (i + 1).toFloat ^ 3⟩)
+      .line "n³" ((List.range 16).toArray.map fun i =>
+        ⟨(i + 1).toFloat, (i + 1).toFloat ^ 3⟩)
         (markers := true),
       .line "2ⁿ" ((List.range 16).toArray.map fun i =>
         ⟨(i + 1).toFloat, (2 : Float) ^ (i + 1).toFloat⟩) (markers := true),
       .step "n!" ((List.range 16).toArray.map fun i =>
-        ⟨(i + 1).toFloat, ((List.range (i + 1)).foldl (fun a k => a * (k + 1).toFloat) 1)⟩)] }]
+        ⟨(i + 1).toFloat,
+          ((List.range (i + 1)).foldl
+            (fun a k => a * (k + 1).toFloat) 1)⟩)] }]
 ```
 
 :::figure PILeanManual.Plots.growth (alt := "Three series on a logarithmic vertical axis from 1 to about 10 to the 13. n cubed bends over, and 2 to the n is a straight line. n factorial is steps that curve upwards past both.")
@@ -517,8 +545,11 @@ def smallMultiples : Figure where
   shareY := true
   legend := false
   panels := #[1, 2, 3, 4].map fun (k : Nat) =>
-    { title := s!"harmonic {k}", x := { label := "t" }, y := { label := "amplitude" },
-      series := #[.function s!"sin {k}t" (fun t => (k.toFloat * t).sin / k.toFloat) 0 (2 * pi)] }
+    { title := s!"harmonic {k}"
+      x := { label := "t" }
+      y := { label := "amplitude" }
+      series := #[.function s!"sin {k}t"
+        (fun t => (k.toFloat * t).sin / k.toFloat) 0 (2 * pi)] }
 ```
 
 :::figure PILeanManual.Plots.smallMultiples (alt := "A two by two grid of panels titled harmonic 1 to 4, on the same axes. Each panel is one sine wave on 0 to 2 pi with 1 to 4 periods and amplitudes 1, 1/2, 1/3 and 1/4. Only the outer panels have tick labels.")
@@ -574,12 +605,15 @@ def awkward : Figure where
   legend := false
   panels := #[
     { title := "no data", x := { label := "x" }, y := { label := "y" } },
-    { title := "a constant", x := { label := "i" }, y := { label := "value" },
+    { title := "a constant",
+      x := { label := "i" }, y := { label := "value" },
       series := #[.line "c" #[⟨0, 5⟩, ⟨1, 5⟩, ⟨2, 5⟩]] },
-    { title := "huge values", x := { label := "i" }, y := { label := "value" },
+    { title := "huge values",
+      x := { label := "i" }, y := { label := "value" },
       series := #[.line "h" #[⟨0, 1e15⟩, ⟨1, 3e15⟩, ⟨2, 2e15⟩]] },
     { title := "a gap", x := { label := "i" }, y := { label := "value" },
-      series := #[.line "g" #[⟨0, 1⟩, ⟨1, 2⟩, ⟨2, 0 / 0⟩, ⟨3, 2⟩, ⟨4, 3⟩]] }]
+      series := #[
+        .line "g" #[⟨0, 1⟩, ⟨1, 2⟩, ⟨2, 0 / 0⟩, ⟨3, 2⟩, ⟨4, 3⟩]] }]
 ```
 
 :::figure PILeanManual.Plots.awkward (alt := "Four panels. 'no data' has axes from 0 to 1 and a note. 'a constant' has a flat line at 5. 'huge values' has ticks labeled as multiples of a power of ten. 'a gap' has a line broken where a value is not a number.")
@@ -613,9 +647,11 @@ def twoSeries : Panel :=
     series := #[.line "a" #[⟨0, 0⟩, ⟨1, 1⟩], .line "b" #[⟨0, 1⟩, ⟨1, 0⟩]] }
 
 #eval (Figure.problems { panels := #[unlabelled] }).map (·.kind)
-#eval (Figure.problems { panels := #[twoSeries], legend := false }).map (·.kind)
+#eval (Figure.problems
+  { panels := #[twoSeries], legend := false }).map (·.kind)
 #eval (Figure.problems { panels := #[twoSeries] }).size
-#eval (Figure.problems { panels := #[{ unlabelled with bare := true }] }).size
+#eval (Figure.problems
+  { panels := #[{ unlabelled with bare := true }] }).size
 ```
 
 ```leanResult plotCheckEx

@@ -19,13 +19,26 @@ tag := "panels"
 
 ```lean -show
 namespace PanelGuide
-open PILean PILean.Exact PILean.Picture
 ```
 
 A commutative diagram, a graph, a plot, a plane construction and free drawing can be in one
 picture. They can refer to each other, for example with an arrow from an object of a diagram to a
 point of a curve. The result is a {name}`PILean.Picture`. Thus all that
 {ref "pictures"}[Pictures] tells about names, exact positions and problems applies to it.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Exact PILean.Picture
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 These four rules are sufficient to write such a picture:
 
@@ -83,7 +96,8 @@ it for each measure of the texts.
 
 ```lean
 theorem together_top : ∀ m,
-    (together.resolve m).center? "plot.top" = some (.exact { world := (13 / 2, 3) }) :=
+    (together.resolve m).center? "plot.top" =
+      some (.exact { world := (13 / 2, 3) }) :=
   Picture.center?_of_plan (by decide +kernel)
 ```
 
@@ -105,6 +119,26 @@ label of a horizontal axis goes into the next panel when the gap is one unit:
 ```PILeanManual.leanResult crowdedPanels
 ```
 
+Write a picture with panels from a compiled program. `#eval` and `lean --run` do not compile your
+code or PILean: they interpret it, and to draw is slow then. A theorem about a position and the list
+`problems` do not draw the picture, so they are for the editor. Put this program after the picture in
+the file `Main.lean`:
+
+```lean
+def main : IO UInt32 := do
+  match together.toSvg with
+  | .ok svg => IO.FS.writeFile "together.svg" svg; return 0
+  | .error why => IO.eprintln why; return 1
+```
+
+Add an executable to the `lakefile.lean` of the project. Then `lake exe panels` compiles the program
+and runs it. {ref "scenes-compiled"}[A Compiled Program] tells more.
+
+```
+lean_exe panels where
+  root := `Main
+```
+
 # Plots
 %%%
 tag := "panels-plots"
@@ -120,8 +154,10 @@ their coordinates are those of the data.
 ```lean
 @[figure] def tangent : Picture Rat :=
   Axes.plot
-    { x := { Axis.every (-2) 2 with place := .origin, tip := true, label := "$x$" }
-      y := { Axis.every (-1) 4 with place := .origin, tip := true, label := "$y$" } }
+    { x := { Axis.every (-2) 2 with
+        place := .origin, tip := true, label := "$x$" }
+      y := { Axis.every (-1) 4 with
+        place := .origin, tip := true, label := "$y$" } }
     [curve "f" (samples (fun x => x ^ 2) (-2) 2),
       segment at(0, -1) at(2, 3) |>.accent 1 |>.named "tangent",
       dot at(1, 1) |>.named "P",
@@ -355,12 +391,14 @@ that are not exact, and the position of each named element. These theorems apply
 A problem of an element is a problem of the picture, with the name of the panel:
 
 ```lean (name := panelProblems)
-def problemsOf (p : Panel Rat) : List String := p.picture.problems.map (·.text)
+def problemsOf (p : Panel Rat) : List String :=
+  p.picture.problems.map (·.text)
 
 #eval problemsOf (Panel.row [panel "a" square, panel "a" parabola])
 #eval problemsOf (Panel.row [panel "cd" square, panel "plot" parabola]
   |>.add [arrow "cd.v1" "plot.bottom"])
-#eval problemsOf (Axes.plot { x := .every 0 2, y := .every 0 2 } [dot at(3, 1)])
+#eval problemsOf
+  (Axes.plot { x := .every 0 2, y := .every 0 2 } [dot at(3, 1)])
 ```
 
 ```PILeanManual.leanResult panelProblems

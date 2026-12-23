@@ -21,6 +21,15 @@ tag := "canvas"
 
 ```lean -show
 namespace PILeanManual.CanvasGuide
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+```
+
+```lean
 open PILean
 ```
 
@@ -112,27 +121,37 @@ deterministic.
 
 ```lean
 open PILean.Canvas in
-/-- Paths, a gradient, a clipped group under a rotation, a dashed stroke and text. -/
-@[figure]
-def shapes : PILeanManual.Drawing where
-  width := 480
-  height := 200
-  draw st :=
-    let c0 := st.palette[0]!
-    let c1 := st.palette[1]!
-    let c2 := st.palette[2]!
-    .group #[
-      .path (rect 0 0 480 200) (some (.solid st.background)),
-      .path (Outline.roundedRect 20 30 120 120 14)
-        (some (.paint (.linear ⟨20, 0⟩ ⟨140, 0⟩ #[⟨0, c0⟩, ⟨1, c2⟩]))),
-      .group #[.path (circle ⟨240, 90⟩ 60) (some (.solid c1))]
-        (transform := (Affine.translate 240 90).comp
-          ((Affine.rotate 0.4).comp (Affine.translate (-240) (-90))))
-        (clip := some (rect 180 60 120 60)),
-      .path (wave.transform (Affine.translate 340 40))
-        (line := some { ink := st.inkPrimary, width := 3, cap := "round", dash := #[8, 6] }),
-      .text "a clipped, rotated disc" ⟨240, 180⟩ 12 st.inkSecondary .middle]
+/-- Paths, a gradient, a clipped group under a rotation, a dashed stroke and
+text. -/
+def drawShapes (st : Style) : Shape :=
+  let c0 := st.palette[0]!
+  let c1 := st.palette[1]!
+  let c2 := st.palette[2]!
+  .group #[
+    .path (rect 0 0 480 200) (some (.solid st.background)),
+    .path (Outline.roundedRect 20 30 120 120 14)
+      (some (.paint (.linear ⟨20, 0⟩ ⟨140, 0⟩ #[⟨0, c0⟩, ⟨1, c2⟩]))),
+    .group #[.path (circle ⟨240, 90⟩ 60) (some (.solid c1))]
+      (transform := (Affine.translate 240 90).comp
+        ((Affine.rotate 0.4).comp (Affine.translate (-240) (-90))))
+      (clip := some (rect 180 60 120 60)),
+    .path (wave.transform (Affine.translate 340 40))
+      (line := some
+        { ink := st.inkPrimary, width := 3, cap := "round",
+          dash := #[8, 6] }),
+    .text "a clipped, rotated disc" ⟨240, 180⟩ 12 st.inkSecondary .middle]
+
+def shapesSvg (st : Style) : String :=
+  (drawShapes st).toSvg 480 200 st.fontFamily
 ```
+
+```lean -show
+/-- The drawing `drawShapes` in the style of the page. -/
+@[figure]
+def shapes : PILeanManual.Drawing := { width := 480, height := 200, draw := drawShapes }
+```
+
+This is the drawing in the style of the theme of the page:
 
 :::figure PILeanManual.CanvasGuide.shapes (alt := "From left to right, three shapes. First, a rounded square filled with a gradient from blue to green. Second, a band of an orange disc cut out by a rotated clip rectangle, with the caption 'a clipped, rotated disc' under it. Third, a dashed S-shaped curve.")
 :::
@@ -179,8 +198,9 @@ and files with a source record. It refuses all other text that can be active. Th
 but it is not proved.
 
 ```lean (name := inertEx)
-#eval Svg.isInert (shapes.svg Style.light)
-#eval Svg.inertProblem? "<svg xmlns=\"http://www.w3.org/2000/svg\"><script/></svg>"
+#eval Svg.isInert (shapesSvg Style.light)
+#eval Svg.inertProblem?
+  "<svg xmlns=\"http://www.w3.org/2000/svg\"><script/></svg>"
 ```
 
 ```leanResult inertEx

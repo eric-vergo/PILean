@@ -21,8 +21,21 @@ tag := "graphs"
 
 ```lean -show
 namespace PILeanManual.Graphs
+```
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
 open PILean PILean.Trust
 ```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 # Graphs as Values
 %%%
@@ -44,8 +57,9 @@ The builders take lists:
 * {name}`PILean.Graph.ofRelation` takes a list and a relation on it.
 
 ```lean (name := graphEx)
-def deps : Graph := Graph.ofLabelled [("Main", "Parser"), ("Main", "Eval"),
-  ("Parser", "Lexer"), ("Eval", "Parser"), ("Eval", "Values"), ("Values", "Lexer")]
+def deps : Graph := Graph.ofLabelled
+  [("Main", "Parser"), ("Main", "Eval"), ("Parser", "Lexer"),
+    ("Eval", "Parser"), ("Eval", "Values"), ("Values", "Lexer")]
 
 #eval deps.nodes.map (·.label)
 #eval deps.edges.map fun e => (e.src, e.dst)
@@ -117,15 +131,18 @@ the result does not change with the number of processors. The options are the fi
 ```lean
 /-- A small build graph with edge labels, laid out from left to right. -/
 def build : Graph :=
-  { nodes := #["source", "parse", "check", "lower", "emit", "report"].map fun s => { label := s }
-    edges := #[{ src := 0, dst := 1 }, { src := 1, dst := 2, label := "syntax" },
-      { src := 1, dst := 3 }, { src := 2, dst := 3, label := "types" }, { src := 3, dst := 4 },
+  { nodes := #["source", "parse", "check", "lower", "emit", "report"].map
+      fun s => { label := s }
+    edges := #[{ src := 0, dst := 1 },
+      { src := 1, dst := 2, label := "syntax" }, { src := 1, dst := 3 },
+      { src := 2, dst := 3, label := "types" }, { src := 3, dst := 4 },
       { src := 2, dst := 5 }, { src := 4, dst := 5 }] }
 
 /-- The build graph from left to right, its edges as orthogonal segments. -/
 @[figure]
 def buildFigure : GraphFigure :=
-  { graph := build, options := { direction := .leftToRight, routing := .orthogonal } }
+  { graph := build
+    options := { direction := .leftToRight, routing := .orthogonal } }
 ```
 
 :::figure PILeanManual.Graphs.buildFigure (alt := "Six boxes laid out from left to right: source, parse, check, lower, emit and report. Arrows of horizontal and vertical segments with rounded corners join them. The edges from parse to check and from check to lower carry the labels 'syntax' and 'types'.")
@@ -171,7 +188,8 @@ The look is `bundle`, a {name}`PILean.Graph.BundleStyle`. It sets these values:
 ```lean
 /-- The interpreter's modules with bundled routes. -/
 @[figure]
-def depsBundled : GraphFigure := { graph := deps, options := { routing := .bundled } }
+def depsBundled : GraphFigure :=
+  { graph := deps, options := { routing := .bundled } }
 ```
 
 :::figure PILeanManual.Graphs.depsBundled (alt := "The same five boxes in layers, joined by edges of horizontal and vertical segments. Each box has one stem below it, from which its edges leave on their own tracks. Each box also has one stem above it, where its edges join and end in one arrowhead.") (width := "40%")
@@ -192,10 +210,11 @@ times, and the layout keeps the try with the fewest such edges.
 ```lean
 /-- Two clusters, one inside the other, and a node outside both. -/
 def nested : Graph :=
-  { nodes := #["app", "ui", "views", "state", "core", "util", "tests"].map fun s =>
-      { label := s }
-    edges := #[{ src := 0, dst := 1 }, { src := 1, dst := 2 }, { src := 1, dst := 3 },
-      { src := 2, dst := 4 }, { src := 3, dst := 4 }, { src := 4, dst := 5 },
+  { nodes := #["app", "ui", "views", "state", "core", "util", "tests"].map
+      fun s => { label := s }
+    edges := #[{ src := 0, dst := 1 }, { src := 1, dst := 2 },
+      { src := 1, dst := 3 }, { src := 2, dst := 4 },
+      { src := 3, dst := 4 }, { src := 4, dst := 5 },
       { src := 6, dst := 4 }, { src := 6, dst := 2 }]
     clusters := #[{ name := "front end", members := #[1] },
       { name := "widgets", members := #[2, 3], parent := some 0 },
@@ -346,15 +365,26 @@ def ring : Graph :=
     (List.range 4).map fun i => (i, i + 4)) (directed := false)
 
 /-- The ring on a circle. -/
-@[figure]
-def ringFigure : PILeanManual.LaidOut := ⟨fun st => ring.circularLayout {} st⟩
+def ringLayout (st : Style) : Graph.Layout := ring.circularLayout {} st
 
 /-- A binary tree of depth three. -/
-def tree : Graph := Graph.ofPairs ((List.range 14).map fun i => ((i) / 2, i + 1))
+def tree : Graph :=
+  Graph.ofPairs ((List.range 14).map fun i => (i / 2, i + 1))
 
 /-- The tree, root at the top. -/
+def treeLayout (st : Style) : Graph.Layout := tree.treeLayout 0 {} st
+
+def treeSvg (st : Style) : String := (treeLayout st).toSvg st
+```
+
+```lean -show
+/-- The layout `ringLayout` in the style of the page. -/
 @[figure]
-def treeFigure : PILeanManual.LaidOut := ⟨fun st => tree.treeLayout 0 {} st⟩
+def ringFigure : PILeanManual.LaidOut := ⟨ringLayout⟩
+
+/-- The layout `treeLayout` in the style of the page. -/
+@[figure]
+def treeFigure : PILeanManual.LaidOut := ⟨treeLayout⟩
 ```
 
 :::figure PILeanManual.Graphs.ringFigure (alt := "Eight numbered nodes on a circle, 0 at the top, each joined to its neighbors and to the node opposite.") (width := "40%")
@@ -371,8 +401,8 @@ the nodes that they otherwise go through. The result is a normal layout for `toS
 among other geometry.
 
 ```lean (name := fixedEx)
-#eval ((Graph.ofNames #["a", "b", "c"] [(0, 2)]).fixedLayoutAt #[⟨0, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩] 100
-  .aroundNodes).edges.size
+#eval ((Graph.ofNames #["a", "b", "c"] [(0, 2)]).fixedLayoutAt
+  #[⟨0, 0⟩, ⟨1, 0⟩, ⟨2, 0⟩] 100 .aroundNodes).edges.size
 ```
 
 ```leanResult fixedEx

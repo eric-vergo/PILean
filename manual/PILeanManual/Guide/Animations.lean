@@ -20,7 +20,6 @@ tag := "animations"
 
 ```lean -show
 namespace PILeanManual.Animations
-open PILean PILean.Plot
 ```
 
 An {name}`PILean.Animation` is a drawing as a function of time. It has these parts:
@@ -29,6 +28,20 @@ An {name}`PILean.Animation` is a drawing as a function of time. It has these par
 * a loop count. A count of 0 loops forever.
 * the function `frame : Float → Canvas.Shape`
 * a background, and the text engine and font family of its text.
+
+The code of this chapter is in a file that starts with these lines:
+
+```
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Plot
+```
+
+The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
+do not need it for a picture alone.
 
 Frame `i` shows the drawing at the time `i / fps`, for `i < frameCount`.
 {name}`PILean.Animation.exactTime` is that time as a rational number.
@@ -41,7 +54,8 @@ def orbitFrame (st : Style) (t : Float) : Canvas.Shape :=
   let c : Point := ⟨120 + 70 * a.sin, 90 - 70 * a.cos⟩
   .group #[
     .path (Canvas.rect 0 0 240 180) (some (.solid st.background)),
-    .path (Canvas.circle ⟨120, 90⟩ 70) none (some { ink := st.grid, width := 2 }),
+    .path (Canvas.circle ⟨120, 90⟩ 70) none
+      (some { ink := st.grid, width := 2 }),
     .path (Outline.empty.moveTo ⟨120, 90⟩ |>.lineTo c) none
       (some { ink := st.inkMuted, width := 1.5, dash := #[4, 3] }),
     .path (Canvas.circle c 10) (some (.solid st.palette[0]!))]
@@ -49,7 +63,8 @@ def orbitFrame (st : Style) (t : Float) : Canvas.Shape :=
 /-- One turn in two seconds, at 12 frames a second, looping. -/
 @[figure]
 def orbit : Animation :=
-  { width := 240, height := 180, fps := 12, duration := 2, frame := orbitFrame Style.light,
+  { width := 240, height := 180, fps := 12, duration := 2,
+    frame := orbitFrame Style.light,
     text := Style.light.text, fontFamily := Style.light.fontFamily }
 ```
 
@@ -110,7 +125,8 @@ def growing (t : Float) : Figure :=
   let k := 0.02 + 0.98 * (1 - (1 - p) ^ 3)
   { title := "Growing bars", width := 360, height := 240, legend := false,
     panels := #[{
-      x := { label := "day" }, y := { label := "count", domain := some (0, 20) },
+      x := { label := "day" },
+      y := { label := "count", domain := some (0, 20) },
       series := #[.bars #["Mon", "Tue", "Wed", "Thu", "Fri"]
         #[("north", #[12, 15, 9, 17, 14].map (· * k))]] }] }
 
@@ -154,8 +170,8 @@ Set `alpha := true` to keep transparency. The file then has 32 bits for each pix
 `alpha`, each frame must be opaque, and the two codecs keep 24 bits for each pixel. The writer refuses a frame that is not opaque.
 
 ```lean
-/-- The growing bars as a QuickTime movie. If the writer refuses the frames, there are no
-bytes. -/
+/-- The growing bars as a QuickTime movie. If the writer refuses the frames,
+there are no bytes. -/
 def growingBarsMov : ByteArray :=
   (growingBars.toMov (codec := .animation)).toOption.getD ByteArray.empty
 ```
@@ -191,7 +207,8 @@ run gives the same bytes. After the change back to RGB, each color component is 
 `range := .limited` uses the limited range (16 to 235); then the difference is at most 2 levels.
 
 ```lean
-/-- The growing bars as an MP4 file. If the writer refuses the frames, there are no bytes. -/
+/-- The growing bars as an MP4 file. If the writer refuses the frames, there
+are no bytes. -/
 def growingBarsMp4 : ByteArray :=
   (growingBars.toMp4).toOption.getD ByteArray.empty
 ```

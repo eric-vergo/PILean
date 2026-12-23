@@ -74,14 +74,16 @@ signature of the file. {name}`PILean.Trust.Source.read?` reads the record back:
 
 ```lean (name := sourceEx)
 def record : Source :=
-  { module := "MyFigures", decl := "MyFigures.trig", file := "MyFigures.lean", line := 12,
-    column := 0, version := PILean.version }
+  { module := "MyFigures", decl := "MyFigures.trig",
+    file := "MyFigures.lean", line := 12, column := 0,
+    version := PILean.version }
 
 def svg : String := Svg.document 10 10 #[]
 
 #eval (withSourceSvg svg record).map fun s => (s.splitOn "\n").take 4
 #eval (withSourceSvg svg record).toOption.map fun s => infoLines s.toUTF8
-#eval (withSourceSvg svg { record with decl := "bad\u0000name" }).toOption.isSome
+#eval (withSourceSvg svg
+  { record with decl := "bad\u0000name" }).toOption.isSome
 ```
 
 ```leanResult sourceEx
