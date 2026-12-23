@@ -141,7 +141,7 @@ def wholeFileText : CodeBlockExpanderOf FileTextArgs
     if text.trimAscii.isEmpty then throwErrorAt str "{path} is empty"
     ``(Verso.Doc.Block.code $(quote text))
 
-/-- A grid of figures: a `div` of the class `manual-pictures` around its contents. -/
+/- A grid of figures: a `div` of the class `manual-pictures` around its contents. -/
 block_extension Block.pictures where
   traverse _ _ _ := pure none
   toHtml := some fun _goI goB _id _json contents => do

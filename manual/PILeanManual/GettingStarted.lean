@@ -105,6 +105,7 @@ def writeTriangle : IO Unit := do
 ```
 
 :::figure PILeanManual.Start.triangle (alt := "A triangle A B C with the gray circle through its vertices and the center O of the circle. A dashed line goes from C straight down to the point F on the side A B, with the mark of a right angle at F.") (width := "70%")
+A triangle with its circumcircle, the circumcenter `O`, and the altitude from `C` to its foot `F`.
 :::
 
 To write the file from the editor, add the line `#eval writeTriangle`. {ref "pictures"}[Pictures]

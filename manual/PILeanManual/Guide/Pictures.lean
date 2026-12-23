@@ -80,6 +80,7 @@ def triangle : Picture Rat where
 ```
 
 :::figure PictureGuide.triangle (alt := "A triangle A B C with the gray circle through its vertices and the center O of the circle. A dashed line goes from C straight down to the point F on the side A B, with the mark of a right angle at F.") (width := "70%")
+A triangle with its circumcircle, the circumcenter `O`, and the altitude from `C` to its foot `F`.
 :::
 
 The element {name}`PILean.Picture.rightAngle` is a mark of a right angle. The picture has a
@@ -124,6 +125,7 @@ def pullback : Picture Rat where
 ```
 
 :::figure PictureGuide.pullback (alt := "A square of four objects: the fiber product of A and B over C at the top left, A at the top right, B at the bottom left and C at the bottom right. Arrows with the labels p1, p2, f and g go to the right and down, and a small corner mark is at the fiber product.") (width := "60%")
+The pullback of `f` and `g`: the fiber product `A ×_C B` with its projections `p₁` and `p₂`.
 :::
 
 The modifier {name}`PILean.Picture.Elem.rightOf` puts the center of a node at a distance in
@@ -171,6 +173,7 @@ def automaton : Picture Rat where
 ```
 
 :::figure PictureGuide.automaton (alt := "Two states in circles, q0 with an incoming arrow and q1 with a double circle. Bent arrows with the labels a and b connect them, and each has a loop. A dashed frame is around the two states.") (width := "70%")
+An automaton that accepts exactly the words in `a` and `b` that end with `a`.
 :::
 
 The modifier {name}`PILean.Picture.Elem.beside` puts a node 48 points from the border of a
@@ -213,6 +216,7 @@ def parabola : Picture Rat where
 ```
 
 :::figure PictureGuide.parabola (alt := "The parabola y = x² from 0 to 2 in blue, with its axes. The region below the curve is hatched up to the dashed line at x = 2, and a brace below the axis has the label 2.") (width := "60%")
+The parabola `y = x²`, with the region between it and the x-axis from 0 to 2.
 :::
 
 The arc of the parabola is one quadratic curve, so it is exact. The name of the curve is a node
@@ -257,6 +261,7 @@ def rosette : Picture Rat where
 ```
 
 :::figure PictureGuide.rosette (alt := "Four petals from one center to the right, up, to the left and down, in a dashed circle. Three petals are blue, and the left one is orange. Each has a dashed line along its middle.") (width := "50%")
+A petal and its images under the quarter turns about the center.
 :::
 
 ```lean (name := rosetteIds)
@@ -300,6 +305,8 @@ def lens : Picture Rat where
 ```
 
 :::figure PictureGuide.lens (alt := "Two circles that overlap, with centers A and B. The lens between them is filled. Dashed lines go from A and from B to the upper point X where the circles meet.") (width := "70%")
+The intersection of two disks of radius 5 whose centers `A` and `B` are 6 apart, with the point `X`
+where their circles meet.
 :::
 
 The two circles have the intersections `(3, 4)` and `(3, -4)`. The order of the intersections is

@@ -165,6 +165,8 @@ def subsetsFigure : Diagram :=
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.subsetsFigure (alt := "A cube on its corner. The empty set is at the bottom, then the three sets with one element, the three sets with two elements, and the full set at the top. Twelve lines go up from a set to each set with one more element.") (width := "50%")
+The eight subsets of `{1, 2, 3}` ordered by inclusion: each line joins a set to a set with one more
+element.
 :::
 
 * {name}`PILean.Diagram.FinPoset.mem_coverPairs`: a pair is drawn exactly when it is a cover.
@@ -204,9 +206,12 @@ def fillingFigure : Diagram :=
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.shapeFigure (alt := "Rows of 5, 3, 3 and 1 unit squares from the top to the bottom, with their left ends in line.") (width := "40%")
+The Young diagram of the partition `(5, 3, 3, 1)` of 12, in the English convention.
 :::
 
 :::figure PILeanManual.CombinatoricsGuide.fillingFigure (alt := "Three rows of squares, with the longest at the bottom. The entries are 1, 1, 2, 4 in the bottom row, 2, 3, 4 above it, and 4 at the top.") (width := "40%")
+A semistandard tableau of shape `(4, 3, 1)` in the French convention: the entries do not decrease
+along a row, and increase up a column.
 :::
 
 * {name}`PILean.Diagram.mem_cellList`: cell `(i, j)` is drawn exactly when `j < λᵢ`.
@@ -245,9 +250,12 @@ def cycles : Diagram :=
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.wiring (alt := "Five strands from the numbers 1 to 5 at the top to the numbers 1 to 5 at the bottom. Each pair of strands crosses at most one time.") (width := "60%")
+The permutation 42513 as strands from each position to its value; the six crossings are its six
+inversions.
 :::
 
 :::figure PILeanManual.CombinatoricsGuide.cycles (alt := "The numbers 1 to 5 on a circle. Arrows go from 1 to 4 and back, and from 3 to 5 and back. The number 2 has a loop.") (width := "50%")
+The cycles of the permutation 42513: 1 and 4 change places, 3 and 5 change places, and 2 is fixed.
 :::
 
 These statements are proved:
@@ -285,6 +293,7 @@ def tree : Diagram :=
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.tree (alt := "A tree with the root 0 at the top and twelve vertices on four levels. Each parent is centered above its children.") (width := "70%")
+A rooted tree with twelve vertices, where each edge joins a parent to its child.
 :::
 
 This statement is proved:
@@ -315,6 +324,7 @@ def venn : Diagram :=
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.venn (alt := "Three circles that overlap, for the multiples of 2, of 3 and of 5. The numbers 6 and 12 are in the first two circles and 10 is in the first and the third. The numbers 1, 7 and 11 are outside all circles.") (width := "70%")
+The numbers 1 to 12, sorted by whether 2, 3 or 5 divides them.
 :::
 
 * {name}`PILean.Diagram.SetSystem.venn_inside`: for each set `s`, the name of an element is
@@ -341,6 +351,8 @@ def dyck : Diagram :=
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.dyck (alt := "A blue path of ten diagonal steps on a grid. It goes up two, down one, up two, down three to the start level, up one and down one.") (width := "70%")
+A Dyck path with five up steps and five down steps: it ends at the level where it starts and never
+goes below it.
 :::
 
 * {name}`PILean.Diagram.LatticePath.draw_faithful`: step `k` is drawn from point `k` to point

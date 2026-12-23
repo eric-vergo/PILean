@@ -24,6 +24,10 @@ require «pilean-verso-manual» from
   git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
 ```
 
+If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
+a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
+module `Verso` and of the modules below it.
+
 :::table +header
 *
   * Package
