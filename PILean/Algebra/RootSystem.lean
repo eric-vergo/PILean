@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILean.Algebra.Basic
 import PILean.Algebra.Cartan
 import PILean.Picture.Build
 
@@ -30,6 +31,7 @@ and the length of the lines are choices of the drawing: a chamber has no end.
 * `Rank2.fundamental`, `Rank2.ofWeight`, `Rank2.orbit`: the weights and the Weyl group.
 * `Rank2.IsRootSystem`: the axioms, as a decidable property.
 * `Rank2.chamber`, `Rank2.walls`: the dominant chamber and the lines of the reflections.
+* `Rank2.rootLabels`: the labels with their places, off each other and off the arrows.
 * `Rank2.draw`: the picture.
 
 ## Main results
@@ -40,7 +42,7 @@ and the length of the lines are choices of the drawing: a chamber has no end.
 
 namespace PILean.Algebra
 
-open PILean.Picture PILean.Picture.Vec PILean.Exact
+open PILean.Picture PILean.Picture.Vec PILean.Exact PILean.Topology
 
 /-- A root system of rank 2 with its simple roots in the plane over `K`. -/
 structure Rank2 (K : Type) where
@@ -213,15 +215,15 @@ inductive RootLabels where
   | none
   deriving DecidableEq, Repr, Inhabited
 
-/-- The root `m α₁ + n α₂` as a formula: `$3\alpha_1 + 2\alpha_2$`, with the names `a` and `b` of
-the simple roots. -/
-def rootTex (a b : String) (r : Int × Int) : String :=
+/-- The root `m α₁ + n α₂` as a formula, without dollar signs: `3\alpha_1 + 2\alpha_2`, with the
+names `a` and `b` of the simple roots. -/
+def rootName (a b : String) (r : Int × Int) : String :=
   let term := fun (k : Int) (x : String) =>
     if k = 1 then x else if k = -1 then s!"-{x}" else s!"{k}{x}"
-  if r.2 = 0 then s!"${term r.1 a}$"
-  else if r.1 = 0 then s!"${term r.2 b}$"
-  else if r.2 < 0 then s!"${term r.1 a} - {term (-r.2) b}$"
-  else s!"${term r.1 a} + {term r.2 b}$"
+  if r.2 = 0 then term r.1 a
+  else if r.1 = 0 then term r.2 b
+  else if r.2 < 0 then s!"{term r.1 a} - {term (-r.2) b}"
+  else s!"{term r.1 a} + {term r.2 b}"
 
 section Draw
 
@@ -281,39 +283,106 @@ def share (v : K × K) (d : Rat) : Rat :=
   (((List.range 48).map fun (i : Nat) => ((i : Rat) + 1) / 16).find? fun t =>
     !klt (Scalar.ofRat (t * t) * n) (Scalar.ofRat (d * d))).getD 3
 
-/-- How far a label with its middle on the ray of `v` reaches along the ray, about: a narrow label
-is a third of a unit wide, and a `wide` one 6/5 of a unit. -/
-def labelReach (v : K × K) (wide : Bool) : Rat :=
-  let n := vnormSq v
-  let x := v.1 * v.1
-  let steep := fun (q : Rat) => klt x (Scalar.ofRat q * n)
-  if steep (3 / 8) then 3 / 20 else if steep (5 / 8) then 1 / 5
-  else if steep (7 / 8) then (if wide then 1 / 4 else 1 / 5) else if wide then 3 / 5 else 1 / 5
+/-- What a drawing writes at a vector: a formula without its dollar signs, about its box, and true
+for the smaller text of a fundamental weight. -/
+structure RootLabel (K : Type) where
+  /-- The formula. -/
+  text : String
+  /-- About its box. -/
+  box : TextBox K
+  /-- True for a fundamental weight. -/
+  weight : Bool := false
+  deriving DecidableEq, Repr
 
-/-- The place of the label of a root `v`: on its ray beyond the arrow. -/
-def beyond (v : K × K) (wide : Bool) : K × K :=
-  vsmul (Scalar.ofRat (1 + share v (labelReach v wide + 1 / 10))) v
+instance [Reduce K] : Reduce (RootLabel K) where
+  reduce l f := match l with
+    | ⟨text, box, weight⟩ => withReduced (box, weight) fun (box, weight) => f ⟨text, box, weight⟩
+  reduce_eq l f := by simp
+
+/-- The roots that have a label. -/
+def labelled (R : Rank2 K) : RootLabels → List (Int × Int)
+  | .simple => [(1, 0), (0, 1)]
+  | .positive => R.positive
+  | .all => R.coeffs
+  | .none => []
+
+/-- The labels of the drawing (`Rank2.draw`) with their places. Each label takes the first one of
+its places that is off the labels before it, off the arrows and the dots, and, if there is one, off
+the lines of the reflections with the ends `ends`:
+
+* for a root that is the longest one in its direction, beyond its arrow, nearer ones first, and then
+  beside it
+* for another root, beside its arrow
+* for a fundamental weight, beside its dot, first inside the chamber.
+
+The weights come first, and then the shorter roots, which have less room. -/
+def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : String × String)
+    (ends : List (K × K)) : List (RootLabel K) :=
+  let vs := R.roots
+  let (ω₁, ω₂) := R.fundamental
+  let dots : List (TextBox K) := if weights then [⟨ω₁, (1 / 20, 1 / 20)⟩, ⟨ω₂, (1 / 20, 1 / 20)⟩]
+    else []
+  let rays := ends.flatMap fun p => [p, vneg p]
+  let along := fun (v : K × K) (t : Rat) => vsmul (Scalar.ofRat t) v
+  -- the place beside the point `t v`, on the side of the normal vector `u` of `v`
+  let beside := fun (half : Rat × Rat) (v u : K × K) (t : Rat) =>
+    vadd (along v t) (vadd (TextBox.support u half) (along u (share v (1 / 10))))
+  let place := fun (done : List (RootLabel K)) (text : String) (weight : Bool) (v : K × K)
+      (half : Rat × Rat) (at_ : List (K × K)) =>
+    let clear := fun (c : K × K) =>
+      let b : TextBox K := ⟨c, half⟩
+      !(done.any fun l => l.box.meets b (1 / 24)) && !(dots.any (·.meets b)) &&
+        !(vs.any fun w => b.onSegment origin w (1 / 16))
+    let offLines := fun (c : K × K) => !(rays.any fun p =>
+      !(Scalar.isZero (vcross p v) && Scalar.pos (vdot p v)) &&
+        (⟨c, half⟩ : TextBox K).onSegment origin p (1 / 32))
+    let c := ((at_.find? fun c => clear c && offLines c).orElse fun _ => at_.find? clear).getD
+      (at_.headD v)
+    done ++ [{ text, weight, box := ⟨c, half⟩ }]
+  let named := if !weights then []
+    else [(ω₁, ω₂, "\\omega_1"), (ω₂, ω₁, "\\omega_2")].foldl (init := []) fun done (w, o, text) =>
+      let half := textHalf text (4 / 5)
+      let u := if Scalar.pos (vcross w o) then vperp w else vneg (vperp w)
+      -- beyond the dot there is more room, but there the label of a root with this end is
+      let ts : List Rat := (if vs.any (veq w) then [] else [1 + share w (1 / 4)]) ++
+        [1, 15 / 16, 7 / 8, 3 / 4, 5 / 8, 1 + share w (1 / 2)]
+      place done text true w half
+        (ts.map (beside half w u) ++ ts.map (beside half w (vneg u)))
+  let (short, long) := (R.labelled labels).partition fun r =>
+    klt (vnormSq (R.ofRoot r)) R.longSq
+  (short ++ long).foldl (init := named) fun done r =>
+    let v := R.ofRoot r
+    let text := rootName names.1 names.2 r
+    let half := textHalf text
+    let longest := !(vs.any fun w => Scalar.isZero (vcross v w) && Scalar.pos (vdot v w) &&
+      klt (vnormSq v) (vnormSq w))
+    let gap : Rat := if dots.any fun d => veq d.center v then 1 / 6 else 1 / 10
+    let start := vadd (vadd v (TextBox.support v half)) (along v (share v gap))
+    let beyond := start :: (List.range 12).map fun (i : Nat) =>
+      vadd start (along v (share v (((i : Rat) + 1) / 8)))
+    let u := if Scalar.pos (vcross v (vneg R.α₁)) then vperp v else vneg (vperp v)
+    let aside := [(1 : Rat), 7 / 8, 3 / 4, 5 / 4, 5 / 8, 3 / 2].flatMap fun t =>
+      [beside half v u t, beside half v (vneg u) t]
+    place done text false v half (if longest then beyond ++ aside else aside)
 
 /-- The two parts of the line of reflection through the end `p` that are drawn. A part starts at the
-origin, or at the end of the longest root on it, or beyond the label of this root when it is one of
-`shown`. A part that would be short is left out. -/
-def wallParts (R : Rank2 K) (shown : List (Int × Int)) (p : K × K) : List ((K × K) × (K × K)) :=
+origin, or at the end of the longest root on it, or beyond the last label on it. A part that would
+be short is left out. -/
+def wallParts (R : Rank2 K) (labels : List (RootLabel K)) (p : K × K) :
+    List ((K × K) × (K × K)) :=
   [p, vneg p].filterMap fun q =>
-    let on := R.coeffs.filter fun r =>
-      let v := R.ofRoot r
-      Scalar.isZero (vcross v q) && Scalar.pos (vdot v q)
-    let longest := on.foldl (init := none) fun best r => match best with
-      | some b => if klt (vnormSq (R.ofRoot b)) (vnormSq (R.ofRoot r)) then some r else best
-      | none => some r
-    match longest with
-    | none => some (origin, q)
-    | some r =>
-      let v := R.ofRoot r
-      let wide := r.1 ≠ 0 && r.2 ≠ 0
-      let start := if shown.contains r then
-          vsmul (Scalar.ofRat (1 + share v (2 * labelReach v wide + 3 / 20))) v
-        else v
-      if klt (Scalar.ofRat (5 / 4) * vnormSq start) (vnormSq q) then some (start, q) else none
+    let n := vnormSq q
+    let later := fun (a b : K) => if klt a b then b else a
+    -- the parts of `q` that the longest root and the labels on the line reach
+    let root := R.roots.foldl (init := (Scalar.ofRat 0 : K)) fun t v =>
+      if Scalar.isZero (vcross v q) then later t (vdot v q / n) else t
+    let start := labels.foldl (init := root) fun t l =>
+      if l.box.onSegment origin q (1 / 32) then
+        later t (vdot (vadd l.box.center (TextBox.support q l.box.half)) q / n +
+          Scalar.ofRat (share q (1 / 20)))
+      else t
+    if klt (Scalar.ofRat (5 / 4) * start * start) (Scalar.ofRat 1) then some (vsmul start q, q)
+    else none
 
 /-- The root system as an element of a picture: an arrow from the origin to each root, the lines of
 the reflections, and the dominant chamber.
@@ -322,46 +391,32 @@ the reflections, and the dominant chamber.
 * `chamber` and `walls` are true for the tinted dominant chamber and for the lines.
 * `weights` adds the fundamental weights as dots with labels.
 * `size` is the factor of `ω₁ + ω₂` for the outer corner of the chamber (`Rank2.chamber`). -/
-def draw (R : Rank2 K) (labels : RootLabels := .simple) (chamber walls : Bool := true)
+def draw [Reduce K] (R : Rank2 K) (labels : RootLabels := .simple) (chamber walls : Bool := true)
     (weights : Bool := false) (names : String × String := ("\\alpha_1", "\\alpha_2"))
     (size : Option Rat := none) : Elem K :=
-  let t := size.getD R.reach
+  withReduced (size.getD R.reach) fun t =>
+  withReduced (R.coeffs.map fun r => (r, R.ofRoot r)) fun roots =>
+  withReduced (if walls then R.walls t else []) fun ends =>
+  withReduced (R.rootLabels labels weights names ends) fun marked =>
+  withReduced (ends.flatMap (R.wallParts marked)) fun parts =>
+  withReduced (if chamber then R.chamber t else []) fun corners =>
+  withReduced (if weights then [R.fundamental.1, R.fundamental.2] else []) fun dots =>
   let region : List (Elem K) := if chamber then
-      [fill (.segs (match (R.chamber t).map Coord.pt with
+      [fill (.segs (match corners.map Coord.pt with
         | p :: ps => .move p :: ps.map .line
         | [] => []))]
     else []
   let simple := [(1, 0), (0, 1)]
-  let shown := match labels with
-    | .simple => simple
-    | .positive => R.positive
-    | .all => R.coeffs
-    | .none => []
-  let lines : List (Elem K) := if walls then
-      ((R.walls t).flatMap (R.wallParts shown)).map fun (p, q) =>
-        (segment (.pt p) (.pt q)).faint.dashed
-    else []
-  let arrows : List (Elem K) := R.coeffs.map fun r =>
-    let e := arrow (.pt origin) (.pt (R.ofRoot r))
+  let lines : List (Elem K) := parts.map fun (p, q) =>
+    (segment (.pt p) (.pt q)).faint.dashed
+  let arrows : List (Elem K) := roots.map fun (r, v) =>
+    let e := arrow (.pt origin) (.pt v)
     if simple.contains r then e.thick else e
-  -- a label beside the point `along * v`, on the side of `toward`
-  let beside := fun (v toward : K × K) (along : Rat) =>
-    let side := if Scalar.pos (vcross v toward) then vperp v else vneg (vperp v)
-    vadd (vsmul (Scalar.ofRat along) v) (vsmul (Scalar.ofRat (share v (1 / 4))) side)
-  let texts : List (Elem K) := shown.map fun r =>
-    let v := R.ofRoot r
-    let wide := r.1 ≠ 0 && r.2 ≠ 0
-    node "" (rootTex names.1 names.2 r) |>.pos (.pt
-      (if R.doubled && R.isShort r then beside v (vneg R.α₁) (1 - share v (1 / 16))
-        else beyond v wide))
-  let fundamental : List (Elem K) := if weights then
-      let (ω₁, ω₂) := R.fundamental
-      -- the labels are inside the chamber, farther out than the dots, where there is more room
-      [(ω₁, ω₂, "$\\omega_1$"), (ω₂, ω₁, "$\\omega_2$")].flatMap fun (w, o, s) =>
-        [dot (.pt w) |>.accent 1,
-          (node "" s |>.pos (.pt (beside w o (1 + share w (1 / 4))))).textSize 8]
-    else []
-  .scope {} (region ++ lines ++ arrows ++ fundamental ++ texts)
+  let texts : List (Elem K) := marked.map fun l =>
+    let e : Elem K := node "" s!"${l.text}$" |>.pos (.pt l.box.center)
+    if l.weight then e.textSize 8 else e
+  let dots : List (Elem K) := dots.map fun w => dot (.pt w) |>.accent 1
+  .scope {} (region ++ lines ++ arrows ++ dots ++ texts)
 
 end Draw
 

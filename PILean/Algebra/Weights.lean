@@ -30,16 +30,18 @@ the reduced system that has a Lie algebra.
 * `Rank2.weights`: the weights with their multiplicities.
 * `Rank2.dimension`: the dimension by Weyl's formula.
 * `Rank2.Consistent`: the check of the two against each other.
-* `WeightMarks`: how a multiplicity is drawn.
+* `WeightMarks`, `Rank2.weightMarks`: how a multiplicity is drawn.
 * `Rank2.weightDiagram`: the picture.
 -/
 
 namespace PILean.Algebra
 
-open PILean.Picture PILean.Picture.Vec
+open PILean.Picture PILean.Picture.Vec PILean.Topology
 
 /-- How a weight diagram shows the multiplicity of a weight. -/
 inductive WeightMarks where
+  /-- Circles as `rings` when they leave room between two weights, and else `numbers`. -/
+  | auto
   /-- A dot for the weight, and a circle around it for each further dimension. -/
   | rings
   /-- A dot, and the number when it is greater than 1. -/
@@ -89,6 +91,16 @@ def depth (R : Rank2 K) (w : Int × Int) : Nat × Nat :=
   -- `(p, q)` is `i (2, a₁₂) + j (a₂₁, 2)`
   (((2 * p - R.a₂₁ * q) / R.det).toNat, ((2 * q - R.a₁₂ * p) / R.det).toNat)
 
+/-- The sum of `m(v) ⟨v, r⟩` over the weights `v = w + r, w + 2 r, …` of the list `known`, up to the
+first one that is not in it. The weights on such a line have no gap. -/
+def stringSum (R : Rank2 K) (known : List ((Int × Int) × Nat)) (r : Int × Int) :
+    Nat → Int × Int → Int
+  | 0, _ => 0
+  | fuel + 1, w => withReduced (R.lower w (-r.1) (-r.2)) fun v =>
+    match known.lookup v with
+    | some m => (m : Int) * R.pairing v r + R.stringSum known r fuel v
+    | none => 0
+
 /-- The weights of the irreducible representation with the highest weight `x ω₁ + y ω₂`, each with
 its multiplicity, from the highest one down: Freudenthal's formula. -/
 def weights (R : Rank2 K) (x y : Nat) : List ((Int × Int) × Nat) :=
@@ -98,18 +110,16 @@ def weights (R : Rank2 K) (x y : Nat) : List ((Int × Int) × Nat) :=
   let ps := R.reducedPositive
   let steps := (List.range (a + b + 1)).flatMap fun h =>
     ((List.range (h + 1)).map fun i => (i, h - i)).filter fun (i, j) => i ≤ a && j ≤ b
-  (steps.foldl (init := ([] : List ((Int × Int) × Nat))) fun known (i, j) =>
+  withReduced steps fun steps =>
+  withReduced ps fun ps =>
+  (steps |> growReduced (done := ([] : List ((Int × Int) × Nat))) fun known (i, j) =>
     let w := R.lower top i j
-    if i = 0 && j = 0 then [(w, 1)]
+    if i = 0 && j = 0 then some (w, 1)
     else
       let below : Int := i * d₁ * (top.1 + w.1 + 2) + j * d₂ * (top.2 + w.2 + 2)
-      let sum : Int := (ps.map fun r => ((List.range (a + b + 1)).map fun (k : Nat) =>
-        let v := R.lower w (-(k + 1) * r.1) (-(k + 1) * r.2)
-        match known.lookup v with
-        | some m => (m : Int) * R.pairing v r
-        | none => 0).sum).sum
+      let sum : Int := (ps.map fun r => R.stringSum known r (a + b + 1) w).sum
       let m := if 0 < below then (2 * sum / below).toNat else 0
-      if m = 0 then known else (w, m) :: known).reverse
+      if m = 0 then none else some (w, m)).reverse
 
 /-- The multiplicity of a weight in a list that `weights` gives; zero for a weight that is not in
 it. -/
@@ -131,31 +141,55 @@ variable [Scalar K]
 /-- A point on the right of `p` at the distance `r`. -/
 def rightBy (p : K × K) (r : Rat) : K × K := (p.1 + Scalar.ofRat r, p.2)
 
+/-- Circles for the multiplicities of the weights `ws` when the widest ones of two weights at the
+distance of a shortest root do not meet, and else numbers. -/
+def weightMarks (R : Rank2 K) (ws : List ((Int × Int) × Nat)) : WeightMarks :=
+  let most := (ws.map (·.2)).foldl max 1
+  let wide : Rat := 2 * (((most : Rat) - 1) / 9 + 1 / 36)
+  let (a, b) := (vnormSq R.α₁, vnormSq R.α₂)
+  if klt (Scalar.ofRat (wide * wide)) (if klt a b then a else b) then .rings else .numbers
+
+/-- The box of the label `name` of the highest weight `x ω₁ + y ω₂`: on the ray of the weight,
+beyond the line through it orthogonal to the ray. The hull is on the other side of this line. The
+label of the weight 0 is above its dot. -/
+def nameBox (R : Rank2 K) (x y : Nat) (name : String) : TextBox K :=
+  let half := textHalf name
+  if x = 0 ∧ y = 0 then ⟨rat 0 (3 / 10), half⟩
+  else
+    let top := R.ofWeight ((x : Rat), (y : Rat))
+    let gap := vsmul (Scalar.ofRat (share top (1 / 10))) top
+    ⟨vadd (vadd top (TextBox.support top half)) gap, half⟩
+
 /-- The weight diagram of the irreducible representation with the highest weight `x ω₁ + y ω₂`, as
 an element of a picture: the weights, and their hull with the orbit of the highest weight as
 corners.
 
-* `mult` says how a multiplicity is drawn.
+* `mult` says how a multiplicity is drawn: with circles while those of two neighbors do not meet,
+  and with numbers for a larger representation, unless you choose one.
 * `walls` adds the lines of the reflections, and `chamber` the dominant chamber.
-* `name` is the label of the highest weight, a formula; the empty text gives none. -/
-def weightDiagram (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .rings)
+* `name` is the label of the highest weight, a formula; the empty text gives none. It is outside the
+  hull. -/
+def weightDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .auto)
     (walls chamber : Bool := false) (name : String := "") : Elem K :=
-  let ws := (R.weights x y).map fun (w, m) => (R.ofWeight ((w.1 : Rat), (w.2 : Rat)), m)
-  let corners := (R.orbit (x, y)).map fun w => R.ofWeight ((w.1 : Rat), (w.2 : Rat))
+  withReduced (R.weights x y) fun known =>
+  withReduced (known.map fun (w, m) => (R.ofWeight ((w.1 : Rat), (w.2 : Rat)), m)) fun ws =>
+  withReduced ((R.orbit (x, y)).map fun w => R.ofWeight ((w.1 : Rat), (w.2 : Rat))) fun corners =>
   let top := R.ofWeight ((x : Rat), (y : Rat))
   let closed := fun (ps : List (K × K)) => (Picture.Path.segs (match ps.map Coord.pt with
     | p :: ps => .move p :: (ps ++ [p]).map .line
     | [] => []) : Picture.Path (Coord K))
+  let mult := if mult = .auto then R.weightMarks known else mult
   -- the size for which the region reaches beyond the hull
   let n := vnormSq (R.ofWeight (1, 1))
-  let size := (((List.range 200).map fun (i : Nat) => 1 / 2 + (i : Rat) / 4).find? fun t =>
-    klt (Scalar.ofRat (3 / 2) * vnormSq top) (Scalar.ofRat (t * t) * n)).getD 50
+  withReduced ((((List.range 200).map fun (i : Nat) => 1 / 2 + (i : Rat) / 4).find? fun t =>
+    klt (Scalar.ofRat (3 / 2) * vnormSq top) (Scalar.ofRat (t * t) * n)).getD 50) fun size =>
+  withReduced (if chamber then R.chamber size else []) fun chamberCorners =>
+  withReduced (if walls then R.walls size else []) fun ends =>
   let region : List (Elem K) := if chamber then
-      [fill (closed (R.chamber size)) (.accent 1)]
+      [fill (closed chamberCorners) (.accent 1)]
     else []
-  let lines : List (Elem K) := if walls then (R.walls size).map fun p =>
-      (segment (.pt (vneg p)) (.pt p)).faint.dashed
-    else []
+  let lines : List (Elem K) := ends.map fun p =>
+    (segment (.pt (vneg p)) (.pt p)).faint.dashed
   let hull : List (Elem K) := if corners.length < 2 then [] else
     [Picture.draw (closed corners) |>.accent 0]
   let marks : List (Elem K) := ws.flatMap fun (p, m) =>
@@ -165,10 +199,10 @@ def weightDiagram (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .rings)
       | .numbers => if m < 2 then [] else
           [node "" s!"${m}$" |>.pos (.pt (p.1 + Scalar.ofRat (3 / 20), p.2 + Scalar.ofRat (1 / 5)))
             |>.textSize 8]
-      | .none => []
+      | .auto | .none => []
     dot (.pt p) :: more
   let label : List (Elem K) := if name.isEmpty then [] else
-    [node "" s!"${name}$" |>.pos (.pt (vadd top (vsmul (Scalar.ofRat (share top (3 / 10))) top)))]
+    [node "" s!"${name}$" |>.pos (.pt (R.nameBox x y name).center)]
   .scope {} (region ++ lines ++ hull ++ marks ++ label)
 
 end Weights

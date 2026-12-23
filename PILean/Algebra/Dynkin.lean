@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILean.Algebra.Basic
 import PILean.Algebra.Cartan
 import PILean.Topology.Basic
 
@@ -21,6 +22,10 @@ What is drawn between two vertices is `Cartan.bonds`, so the diagram determines 
 (`Cartan.ofBonds_bonds`). An arrow points to the shorter root. The vertices of a connected part
 whose type is known (`Cartan.type?`) have the usual places (`DynkinType.place`). Another tree is
 drawn along a longest path, and the rest with its vertices on a circle.
+
+Data that is not of a Dynkin diagram is refused: a matrix that is not a Cartan matrix
+(`Cartan.problems`) and a name that is not the name of a type (`DynkinType.valid`) are a problem of
+the picture, which is then not written.
 
 The circles, the places and the ends of the lines are rational, one unit between two neighbors. A
 picture with `unit := some 34` has the usual size. The places and the shape of the arrows are
@@ -54,7 +59,8 @@ def DynkinType.place (t : DynkinType) (i : Nat) : QPoint :=
   | 0, .E => eShape i
   | 1, .A => if n = 1 then onLine else
     if i = 0 then (((n : Rat) - 1) / 2, 1) else ((i : Rat) - 1, 0)
-  | 1, .B => if i ≤ 1 then leftFork else ((i : Rat) - 1, 0)
+  | 1, .B => if n = 2 then ((if i = 0 then 0 else if i = 1 then 2 else 1), 0)
+      else if i ≤ 1 then leftFork else ((i : Rat) - 1, 0)
   | 1, .D => if i ≤ 1 then leftFork else if i + 1 < n then ((i : Rat) - 1, 0)
       else ((n : Rat) - 3 + 4 / 5, if i + 1 = n then 3 / 5 else -3 / 5)
   | 1, .E => if i = 0 then (if n = 6 then (2, 2) else if n = 7 then (-1, 0) else ((n : Rat) - 1, 0))
@@ -197,7 +203,7 @@ variable {K : Type} [Scalar K]
 def labelTexts (M : Cartan) (first : Nat) : DynkinLabels → List String
   | .numbers => (List.range M.size).map fun i => s!"${first + i}$"
   | .roots => (List.range M.size).map fun i => s!"$\\alpha_\{{first + i}}$"
-  | .marks => ((M.marks?).getD []).map fun a => s!"${a}$"
+  | .marks => withReduced ((M.marks?).getD []) (·.map fun a => s!"${a}$")
   | .these fs => fs.map fun f => s!"${f}$"
   | .none => []
 
@@ -217,7 +223,8 @@ def solid (c : QPoint) (ink : Ink) : List (Elem K) :=
 /-- The diagram of the matrix with its vertices at the places `ps` (`Cartan.draw`). -/
 def drawAt (M : Cartan) (ps : List QPoint) (texts : List String) (filled crossed : List Nat)
     (ink : Option Ink) (name : String := "") : Elem K :=
-  withReduced ps fun ps =>
+  withReduced (ps, M.rows) fun (ps, rows) =>
+    let M : Cartan := ⟨rows⟩
     let at_ := fun (i : Nat) => ps.getD i (0, 0)
     let bonds := M.bonds
     let circles : List (Elem K) := (List.range M.size).flatMap fun i =>
@@ -250,7 +257,8 @@ def drawAt (M : Cartan) (ps : List QPoint) (texts : List String) (filled crossed
     .scope { name, style := { width := some (9 / 10), cap := some .round, join := some .round } }
       (circles ++ crosses ++ lines ++ pairs ++ labels ++ names)
 
-/-- The Dynkin diagram of the matrix as an element of a picture, one unit between two neighbors.
+/-- The Dynkin diagram of the matrix as an element of a picture, one unit between two neighbors. For
+a matrix that is not a Cartan matrix the picture has a problem, the first one of `Cartan.problems`.
 
 * `name` names the diagram: with `name := "E"`, `E.v3` is the center of the vertex number 3, from 0.
 * `labels` says what is written at the vertices.
@@ -258,7 +266,11 @@ def drawAt (M : Cartan) (ps : List QPoint) (texts : List String) (filled crossed
   diagrams, or crossed, as for parabolic subalgebras. -/
 def draw (M : Cartan) (labels : DynkinLabels := .numbers) (filled crossed : List Nat := [])
     (name : String := "") : Elem K :=
-  M.drawAt M.places (M.labelTexts 1 labels) filled crossed none name
+  withReduced M.rows fun rows =>
+  let M : Cartan := ⟨rows⟩
+  match M.problems with
+  | [] => M.drawAt M.places (M.labelTexts 1 labels) filled crossed none name
+  | p :: _ => refusal s!"the Dynkin diagram of a matrix that is not a Cartan matrix: {p}"
 
 end Draw
 
@@ -266,11 +278,14 @@ end Cartan
 
 /-- The Dynkin diagram of the type as an element of a picture (`Cartan.draw`). The vertex number `i`
 of an affine type is the affine root for `i = 0`, and it is filled with the first accent. `filled`
-adds vertices, by the numbers from 0. -/
+adds vertices, by the numbers from 0. For a name that is not `DynkinType.valid`, such as the affine
+type of E₉, the picture has a problem. -/
 def DynkinType.draw {K : Type} [Scalar K] (t : DynkinType) (labels : DynkinLabels := .numbers)
     (filled crossed : List Nat := []) (name : String := "") : Elem K :=
-  let M := t.cartan
-  M.drawAt ((List.range t.size).map t.place) (M.labelTexts t.first labels)
+  if !t.valid then refusal s!"the Dynkin diagram of {t.tex} (this is not the name of a type)"
+  else withReduced t.cartan.rows fun rows =>
+    let M : Cartan := ⟨rows⟩
+    M.drawAt ((List.range t.size).map t.place) (M.labelTexts t.first labels)
     (if t.twist = 0 then filled else 0 :: filled) crossed
     (if t.twist = 0 then none else some (.accent 0)) name
 

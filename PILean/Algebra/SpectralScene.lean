@@ -11,7 +11,8 @@ import PILean.Scene
 `SpectralSequence.film` is a scene that goes through the pages. On each page the differentials are
 drawn, then the classes that they kill or change are replaced, and the name of the page changes. The
 scene has a pause point for each page and for its differentials, so that a talk can stop there, and
-it plays once: it ends with the last page.
+it plays once: it ends with the last page. The title of this page is `E_\infty` only when the
+spectral sequence is `converged`.
 
 What a page shows is `SpectralSequence.page`, as in a still picture.
 
@@ -28,8 +29,8 @@ namespace SpectralSequence
 
 /-- A part of a page in the scene: the texts or dots of one place, or the line of a product. -/
 structure FilmItem where
-  /-- The dots or the texts with their places. -/
-  texts : List (QPoint × String) := []
+  /-- The dots or the texts with their places, and the places of the names beside the dots. -/
+  texts : List (QPoint × String × QPoint) := []
   /-- The ends of the line. -/
   line : Option (QPoint × QPoint) := none
   deriving DecidableEq, Repr, Inhabited
@@ -47,10 +48,11 @@ def offTexts (h k : Rat) (a b : QPoint) : QPoint × QPoint :=
 /-- The parts of the page: one for each place with a class, and one for each product. -/
 def filmItems (P : SpectralPage) (w : PageWindow) (entries : PageEntries) : List FilmItem :=
   (P.places.map fun p => match entries with
-    | .dots => { texts := (List.range P.classes.length).filterMap fun i => match P.classes[i]? with
-        | some c => if c.place = p then some (P.dotAt w i, c.generator) else none
-        | none => none }
-    | _ => { texts := [(SpectralPage.center w p, P.entry entries p)] }) ++
+    | .dots => { texts := (P.classes.zip (P.nameBoxes w)).zipIdx.filterMap fun ((c, b), i) =>
+        if c.place = p then some (P.dotAt w i, c.generator, b.center) else none }
+    | _ =>
+      let c := SpectralPage.center w p
+      { texts := [(c, P.entry entries p, c)] }) ++
   P.products.map fun (i, j) => { line := some (ends P w entries i j) }
 where
   /-- The ends of the line from the class number `i` to the class number `j`. -/
@@ -68,7 +70,7 @@ scene is `width` points wide. -/
 def film {K : Type} [Scalar K] (E : SpectralSequence) (entries : PageEntries := .groups)
     (names : Bool := false) (ring : String := "\\mathbb{Z}") (width : Rat := 640) : Scene K :=
   let Ps := E.pages ring
-  let w := SpectralPage.windowOf Ps entries
+  let w := SpectralPage.windowOf Ps entries names
   let items := Ps.map fun P => filmItems P w entries
   -- each part of each page, by the page on which it comes and its number there: a part that
   -- does not change stays
@@ -82,10 +84,10 @@ def film {K : Type} [Scalar K] (E : SpectralSequence) (entries : PageEntries := 
     (style (if entries = .dots then e.shorten 3 3 else e)).named n
   let drawn := fun (n : Nat × Nat) (x : FilmItem) => match x.line with
     | some ends => line (itemName n) ends id
-    | none => (.scope { name := itemName n } (x.texts.flatMap fun (c, s) =>
+    | none => (.scope { name := itemName n } (x.texts.flatMap fun (c, s, b) =>
         if entries = .dots then
           dot (SpectralPage.at_ c) :: if names then
-            [node "" s!"${s}$" |>.pos (SpectralPage.at_ (SpectralPage.nameAt c s))
+            [node "" s!"${s}$" |>.pos (SpectralPage.at_ b)
               |>.textSize 7] else []
         else [node "" s!"${s}$" |>.pos (SpectralPage.at_ c)]) : Elem K)
   let parts := shown.zipIdx.flatMap fun (s, i) =>
