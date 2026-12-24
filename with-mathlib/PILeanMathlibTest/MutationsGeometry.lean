@@ -68,7 +68,8 @@ def pointSetMutations : Array SpecMutation :=
 exponent. -/
 def newtonMutations : Array SpecMutation :=
   let f : System.FilePath := "joined"
-  #[{ file := f, what := "the polygon is that at the prime 3", anchor := "def newtonPolygonFigure :",
+  #[{ file := f, what := "the polygon is that at the prime 3",
+      anchor := "def newtonPolygonFigure :",
       edits := [("drawNewtonPolygon 2", "drawNewtonPolygon 3")],
       spec := "newtonPolygonFigure_spec" },
     { file := f, what := "the constant coefficient is 16, in the polynomial and in the list",
@@ -93,10 +94,12 @@ def simplicialMutations : Array SpecMutation :=
       spec := "octahedronFigure_spec" },
     { file := f, what := "two corners change their names", anchor := "def poleNames :",
       edits := [("\"$x$\", \"$y$\"", "\"$y$\", \"$x$\"")], spec := "octahedronFigure_spec" },
-    { file := f, what := "the pairs of opposite corners are faces too", anchor := "def octahedron :",
+    { file := f, what := "the pairs of opposite corners are faces too",
+      anchor := "def octahedron :",
       edits := [("∀ a ∈ s, a.opposite ∉ s}", "∀ a ∈ s, a.opposite ∉ s ∨ s.card ≤ 2}"),
         ("fun a ha hb => hs a (hts ha) (hts hb)⟩⟩",
-          "fun a ha => (hs a (hts ha)).imp (fun h hb => h (hts hb)) (Finset.card_le_card hts).trans⟩⟩"),
+          "fun a ha => (hs a (hts ha)).imp (fun h hb => h (hts hb)) \
+            (Finset.card_le_card hts).trans⟩⟩"),
         ("(s.Nonempty ∧ ∀ a ∈ s, a.opposite ∉ s))",
           "(s.Nonempty ∧ ∀ a ∈ s, a.opposite ∉ s ∨ s.card ≤ 2))")],
       spec := "octahedronFigure_spec" },

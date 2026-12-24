@@ -28,6 +28,7 @@ def picture : Picture ℚ where
 the picture, a `Tri K` with three exact points, and its centers and circles are exact in `K`.
 `T.toReal` is the same triangle in the Euclidean plane, `EuclideanSpace ℝ (Fin 2)`. The theorems say
 that each center and each circle of `T.toTri` is the one that Mathlib defines for `T.toReal`.
+The picture type needs `import PILean.Picture`, or `import PILeanMathlib` for the whole library.
 
 The incenter and the excenters need the ratios of the lengths of the sides. The field does not hold
 them for every triangle. Then the center is `none`, and a picture that draws the circle has a

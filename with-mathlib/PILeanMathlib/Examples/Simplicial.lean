@@ -21,9 +21,11 @@ namespace PILeanMathlib.Examples
 
 open PILean PILean.Diagram PILean.Picture PILean.Topology PILean.CompGeom
 
-/-- **The figure draws the faces of the abstract complex `octahedron`.** A set of corners is drawn
-exactly when it is a face, which is when it is not empty and has no two opposite corners. The
-complex has 6 vertices, 12 edges and 8 triangles. The outer triangle of the picture is one of them.
+/-- **The figure draws the faces of the abstract complex `octahedron`.** The element draws a
+complex whose faces are those of `octahedron`: a set of corners is one when it is not empty and has
+no two opposite corners. Each face has at most three corners, so it is a vertex, an edge or a
+triangle of the picture. The complex has 6 vertices, 12 edges and 8 triangles. The outer triangle of
+the picture is one of them.
 
 The statement begins with the pins that `figure_pins%` writes and the figure written out, so that it
 determines the whole figure. -/
@@ -31,7 +33,7 @@ theorem octahedronFigure_spec :
     figure_pins% octahedronFigure trusting Mathlib ∧
     octahedronFigure = {
       title := "The border of the octahedron as an abstract simplicial complex"
-      elems := [(octahedron.toComplex Pole.position poleNames).draw] } ∧
+      elems := [octahedron.draw Pole.position poleNames] } ∧
     poleNames = (["$x$", "$y$", "$z$", "$-x$", "$-y$", "$-z$"] : List String) ∧
     [Pole.east, .north, .top, .west, .south, .bottom].map Pole.position =
       [(12, 0), (6, 10), (0, 0), (9 / 2, 9 / 2), (6, 3 / 2), (15 / 2, 9 / 2)] ∧
@@ -40,10 +42,14 @@ theorem octahedronFigure_spec :
       s ∈ octahedron.faces) ∧
     (∀ a : Pole, (octahedron.toComplex Pole.position poleNames).points[numberOf a]? =
       some a.position) ∧
+    octahedron.draw Pole.position poleNames =
+      (octahedron.toComplex Pole.position poleNames).draw ∧
+    (∀ s ∈ octahedron.faces, s.card ≤ 3) ∧
     (octahedron.toComplex Pole.position poleNames).fVector = [6, 12, 8] ∧
     octahedronFigure.problems = [] ∧ octahedronFigure.inexact = [] :=
   ⟨by figure_pins, rfl, rfl, rfl, fun _ => Iff.rfl, toComplex_faces octahedron _ _,
-    toComplex_points octahedron _ _, by decide +kernel, by decide +kernel⟩
+    toComplex_points octahedron _ _, by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel⟩
 
 figure_links octahedronFigure octahedronFigure_spec trusting Mathlib
 

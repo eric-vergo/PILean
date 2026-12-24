@@ -75,7 +75,7 @@ def poleNames : List String := ["$x$", "$y$", "$z$", "$-x$", "$-y$", "$-z$"]
 /-- The border of the octahedron. The outer triangle is a face too. -/
 @[figure] def octahedronFigure : Picture ℚ where
   title := "The border of the octahedron as an abstract simplicial complex"
-  elems := [(octahedron.toComplex Pole.position poleNames).draw]
+  elems := [octahedron.draw Pole.position poleNames]
 
 /-- A ring of twelve triangles between two hexagons, with a tail of two edges. The vertices `0` to
 `5` are those of the outer hexagon, and `6` to `11` those of the inner one. -/

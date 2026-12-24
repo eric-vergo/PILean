@@ -3,9 +3,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.Algebra.MvPolynomial.Basic
+import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Algebra.Basic
 import PILeanMathlib.ConvexHull
 
 /-!
@@ -32,7 +33,8 @@ def picture : Picture ℚ where
   elems := [coeffs.drawNewtonPolygon 2]
 ```
 
-In the same way a `TermList P` is the list of the terms of a polynomial in two variables.
+In the same way a `TermList P` is the list of the terms of a polynomial in two variables. The
+picture type needs `import PILean.Picture`, or `import PILeanMathlib` for the whole library.
 
 That the sides of the polygon give the valuations of the roots is a theorem of the theory, and it is
 not proved here.
@@ -54,6 +56,8 @@ not proved here.
   points above the given ones.
 * `CoeffList.above_newtonPolygon`: the polygon drawn is the lower border of `newtonRegion p P`.
 * `TermList.region_newtonPolytope`: the polytope drawn is the hull of the support.
+* `CoeffList.drawNewtonPolygon_spec`, `TermList.drawNewtonPolytope_spec`: the elements drawn, with
+  what they show.
 -/
 
 namespace PILean.CompGeom
@@ -303,6 +307,27 @@ theorem CoeffList.above_newtonPolygon (c : CoeffList P) {p : ℕ} (hp : p.Prime)
   · rintro ⟨i, hi, e, hy⟩
     refine ⟨_, hy, _, ⟨i, hi, rfl⟩, Prod.ext ?_ ?_⟩ <;> simp [e]
 
+/-- What `drawNewtonPolygon` draws: the chain through the corners `newtonPolygon p c.coeffs`, which
+is the lower border of `newtonRegion p P`, and a dot at each point of `newtonPoints p c.coeffs`
+(`CoeffList.mem_newtonPoints`). The other case is a problem of the picture, which then has no
+output. -/
+theorem CoeffList.drawNewtonPolygon_spec (c : CoeffList P) (p : ℕ) :
+    (c.drawNewtonPolygon p = .scope {}
+        [.leaf (.path "" (.polyline ((newtonPolygon p c.coeffs).map .pt))
+          { stroke := some (.accent 0) }), drawSites (newtonPoints p c.coeffs)] ∧
+      p.Prime ∧ above (polyline (newtonPolygon p c.coeffs)) = newtonRegion p P) ∨
+      ∃ es, c.drawNewtonPolygon p = .scope {} es ∧ ∃ what e, .leaf (.misused what e) ∈ es := by
+  rw [CoeffList.drawNewtonPolygon, CompGeom.drawNewtonPolygon]
+  by_cases hp : isPrime p = true
+  · rw [ite_eq_left hp, Impl.certified]
+    split_ifs with h
+    · simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      have hp := isPrime_iff_prime.1 hp
+      exact .inl ⟨rfl, hp, c.above_newtonPolygon hp h.2⟩
+    · exact .inr ⟨_, rfl, _, _, List.mem_cons_self⟩
+  · rw [ite_eq_right hp]
+    exact .inr ⟨_, rfl, _, _, List.mem_cons_self⟩
+
 /-! ### Polynomials in two variables -/
 
 /-- The sum of the terms `c Xⁱ Yʲ`, each given as `((i, j), c)`. -/
@@ -320,10 +345,13 @@ structure TermList (P : MvPolynomial (Fin 2) ℚ) where
   reduced : (terms.map (·.1)).Nodup ∧ ∀ t ∈ terms, t.2 ≠ 0 := by decide +kernel
 
 /-- `poly_list P` proves that the polynomial `P`, a definition, is `ofCoeffs l` or `ofTerms l` for a
-list `l` that is written out. A fraction in `P` is written with `C`. -/
-macro "poly_list " P:ident : tactic => `(tactic| (
-  simp only [$P:ident, ofCoeffs, ofTerms, map_ofNat, map_neg, map_one, map_zero]
-  ring))
+list `l` that is written out. `P` can have sums, differences, products and powers, also of factors
+that are not multiplied out. A fraction in `P` is written with `C`, as in `X ^ 2 - C (3 / 4) * X`.
+-/
+macro "poly_list " P:ident : tactic => `(tactic|
+  simp only [$P:ident, ofCoeffs, ofTerms, Polynomial.C_eq_algebraMap,
+    MvPolynomial.C_eq_algebraMap] <;>
+  algebra)
 
 private theorem term_eq (t : (ℕ × ℕ) × ℚ) :
     (.C t.2 * .X 0 ^ t.1.1 * .X 1 ^ t.1.2 : MvPolynomial (Fin 2) ℚ) =
@@ -388,5 +416,22 @@ theorem TermList.region_newtonPolytope (l : TermList Q)
     simp [toReal]
   · rintro ⟨m, hm, rfl⟩
     exact ⟨_, ⟨_, hm, rfl⟩, by simp [toReal]⟩
+
+/-- What `drawNewtonPolytope` draws: the tinted polygon with the corners
+`newtonPolytope l.exponents`, whose region is the hull of the support, and a dot at each exponent.
+The other case is a problem of the picture, which then has no output. -/
+theorem TermList.drawNewtonPolytope_spec (l : TermList Q) :
+    (l.drawNewtonPolytope = .scope {}
+        [(.leaf (.path "" (polygonPath (newtonPolytope l.exponents)) {}) : Elem ℚ).tint,
+          drawSites (exponentPoints l.exponents)] ∧
+      region (newtonPolytope l.exponents) =
+        convexHull ℝ ((fun m : Fin 2 →₀ ℕ => ((m 0 : ℝ), (m 1 : ℝ))) '' (Q.support : Set _))) ∨
+      ∃ es, l.drawNewtonPolytope = .scope {} es ∧ ∃ what e, .leaf (.misused what e) ∈ es := by
+  unfold TermList.drawNewtonPolytope CompGeom.drawNewtonPolytope
+  rcases drawHull_cases (exponentPoints l.exponents) with ⟨e, h⟩ | ⟨what, e, h⟩
+  · rw [e]
+    exact .inl ⟨rfl, l.region_newtonPolytope h⟩
+  · rw [h]
+    exact .inr ⟨_, rfl, _, _, List.mem_cons_self⟩
 
 end PILean.CompGeom

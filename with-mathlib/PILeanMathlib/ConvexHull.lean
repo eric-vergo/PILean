@@ -29,7 +29,8 @@ def picture : Picture ℚ where
 The picture computes the vertices of the hull and tests a certificate, `IsHull`. The theorems say
 what the certificate shows: the polygon, in the real plane, is Mathlib's `convexHull ℝ` of the set.
 In the same way `s.drawMinkowski t` draws the sum of the hulls, which is the pointwise sum `+` of
-sets.
+sets. The picture type needs `import PILean.Picture`, or `import PILeanMathlib` for the whole
+library.
 
 `region vs` is the convex set with the corners `vs`. A drawn polygon is its border, with its
 interior when it is filled.
@@ -67,9 +68,11 @@ def toReal : Pt →ₗ[ℚ] ℝ × ℝ where
 /-- Two times the signed area, in the real plane. -/
 def area2R (a b c : ℝ × ℝ) : ℝ := (b.1 - a.1) * (c.2 - a.2) - (b.2 - a.2) * (c.1 - a.1)
 
+/-- `area2R` of rational points is `area2`. -/
 theorem area2R_toReal (a b c : Pt) : area2R (toReal a) (toReal b) (toReal c) = area2 a b c := by
   simp [area2R, area2]
 
+/-- The points on the left of a line are a convex set. -/
 theorem convex_area2R (a b : ℝ × ℝ) : Convex ℝ {x | 0 ≤ area2R a b x} := by
   intro x hx y hy s t hs ht e
   simp only [Set.mem_ofPred_eq] at *
@@ -105,6 +108,8 @@ theorem mem_triangle {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) {a b c x : ℝ �
     (by intro i _; fin_cases i <;> simpa)
   simpa [Fin.sum_univ_three] using this
 
+/-- A convex set with the corners of a fan of positive triangles has each point on the left of the
+border of the fan. -/
 theorem fanFrom_real {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) (v : Pt) (x : ℝ × ℝ)
     (hv : toReal v ∈ S) : ∀ (prev : Pt) (ws : List Pt), ws ≠ [] → toReal prev ∈ S →
     (∀ w ∈ ws, toReal w ∈ S) → (∀ t ∈ fanFrom v prev ws, 0 < area2 t.1 t.2.1 t.2.2) →
@@ -134,6 +139,7 @@ theorem fanFrom_real {S : Set (ℝ × ℝ)} (hS : Convex ℝ S) (v : Pt) (x : �
 /-- The convex set that a list of rational points spans in the real plane. -/
 def region (vs : List Pt) : Set (ℝ × ℝ) := convexHull ℝ (toReal '' {p | p ∈ vs})
 
+/-- The ends of a side are vertices. -/
 theorem mem_edges {vs : List Pt} {e : Pt × Pt} (h : e ∈ edges vs) : e.1 ∈ vs ∧ e.2 ∈ vs := by
   have key : ∀ (f p : Pt) (ws : List Pt), e ∈ edgesFrom f p ws →
       (e.1 ∈ p :: ws) ∧ (e.2 ∈ ws ∨ e.2 = f) := by
@@ -304,7 +310,8 @@ theorem _root_.Finset.region_minkowski {s t : Finset (ℚ × ℚ)} {vs : List Pt
       convexHull ℝ (toReal '' (t : Set (ℚ × ℚ))) := by
   rw [h.region_minkowski, s.region_toPoints, t.region_toPoints]
 
-private theorem drawHull_cases (ps : List Pt) :
+/-- `drawHull` of the core draws a certified hull, or it is a problem of the picture. -/
+theorem drawHull_cases (ps : List Pt) :
     (drawHull ps = .leaf (.path "" (polygonPath (hull ps)) {}) ∧ IsHull ps (hull ps)) ∨
       ∃ what e, drawHull ps = .leaf (.misused what e) := by
   unfold drawHull Impl.certified

@@ -25,11 +25,13 @@ Euclidean distance and Mathlib's circumsphere what the pictures show:
 * the cell of a site `p` is the set of the points of the box for which `p` is a nearest site
   (`region_voronoi`), and the cells cover the box (`iUnion_voronoi`);
 * a triangle of the triangulation has its vertices in the set, and no site is inside its
-  circumsphere (`IsDelaunay.empty_circumsphere`)
-  two different triangles have no common point
-  inside (`IsDelaunay.disjoint` of PILean, for rational points).
+  circumsphere (`IsDelaunay.empty_circumsphere`);
+* two different triangles have no common point inside (`IsDelaunay.disjoint` of PILean, for rational
+  points).
 
-No theorem here says that the triangles fill the convex hull of the sites.
+No theorem here says that the triangles fill the convex hull of the sites. Sites on one line have no
+triangle, and then `drawDelaunay` and `drawEmptyCircles` are problems of the picture. The picture
+type needs `import PILean.Picture`, or `import PILeanMathlib` for the whole library.
 
 ## Main definitions
 
@@ -41,6 +43,8 @@ No theorem here says that the triangles fill the convex hull of the sites.
 * `IsIntersection.region_eq`: a certified intersection of half-planes.
 * `IsVoronoiCell.region_eq`, `Finset.region_voronoi`, `Finset.iUnion_voronoi`: Voronoi cells.
 * `IsDelaunay.empty_circumsphere`, `Finset.empty_circumsphere`: the empty circle property.
+* `Finset.drawVoronoi_spec`, `Finset.drawVoronoiCell_spec`, `Finset.drawDelaunay_spec`,
+  `Finset.drawEmptyCircles_spec`: the elements drawn, with what they show.
 -/
 
 namespace PILean.CompGeom
@@ -52,9 +56,11 @@ open PILean.Picture RealScalar
 /-- A half-plane in the real plane. -/
 def HalfPlane.evalR (h : HalfPlane) (x : ℝ × ℝ) : ℝ := h.a * x.1 + h.b * x.2 + h.c
 
+/-- At a rational point `evalR` is `eval`. -/
 theorem HalfPlane.evalR_toReal (h : HalfPlane) (x : Pt) : h.evalR (toReal x) = h.eval x := by
   simp [evalR, eval]
 
+/-- A half-plane is convex. -/
 theorem HalfPlane.convexR (h : HalfPlane) : Convex ℝ {x | 0 ≤ h.evalR x} := by
   intro x hx y hy s t hs ht e
   simp only [Set.mem_ofPred_eq] at *
@@ -161,7 +167,9 @@ theorem IsVoronoiCell.region_eq {lo hi : Pt} {ps : List Pt} {p : Pt} {vs : List 
 
 /-- The Voronoi diagram of the set in the box with the corners `lo` and `hi`, drawn: a polygon for
 each site, in the lexicographic order of the sites. `cellTint` gives the color of the cell with each
-number. -/
+number. The box must be so large that the cell of each site is a polygon in it, for example a box
+with all sites inside; when the cell of one site does not meet the box, the diagram is a problem of
+the picture. -/
 def _root_.Finset.drawVoronoi (s : Finset (ℚ × ℚ)) (lo hi : Pt)
     (cellTint : ℕ → Option Ink := fun _ => none) : Elem ℚ :=
   CompGeom.drawVoronoi lo hi s.toPoints cellTint
@@ -173,6 +181,30 @@ def _root_.Finset.drawVoronoiCell (s : Finset (ℚ × ℚ)) (lo hi p : Pt) : Ele
   Impl.certified (decide (p ∈ s.toPoints) && decide (IsVoronoiCell lo hi s.toPoints p vs))
     "a Voronoi cell" (polygonPath vs)
 
+/-- The certified cell of a site is the set of the points of the box for which the site is a nearest
+one. -/
+theorem _root_.Finset.region_voronoiCell {s : Finset (ℚ × ℚ)} {lo hi p : Pt} {vs : List Pt}
+    (h : IsVoronoiCell lo hi s.toPoints p vs) :
+    region vs = Set.Icc (toReal lo) (toReal hi) ∩
+      {x | ∀ q ∈ s, dist (toPlane x) (realPoint p) ≤ dist (toPlane x) (realPoint q)} := by
+  rw [h.region_eq]
+  simp only [Finset.mem_toPoints, toPlane_toReal]
+
+/-- What `drawVoronoiCell` draws: the closed path through the vertices of the cell of the site `p`.
+The other case is a problem of the picture, which then has no output. -/
+theorem _root_.Finset.drawVoronoiCell_spec (s : Finset (ℚ × ℚ)) (lo hi p : Pt) :
+    (s.drawVoronoiCell lo hi p =
+        .leaf (.path "" (polygonPath (voronoiCell lo hi s.toPoints p)) {}) ∧ p ∈ s ∧
+      region (voronoiCell lo hi s.toPoints p) = Set.Icc (toReal lo) (toReal hi) ∩
+        {x | ∀ q ∈ s, dist (toPlane x) (realPoint p) ≤ dist (toPlane x) (realPoint q)}) ∨
+      ∃ what e, s.drawVoronoiCell lo hi p = .leaf (.misused what e) := by
+  unfold Finset.drawVoronoiCell Impl.certified
+  dsimp only
+  split_ifs with h
+  · simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    exact .inl ⟨rfl, (s.mem_toPoints p).1 h.1, Finset.region_voronoiCell h.2⟩
+  · exact .inr ⟨_, _, rfl⟩
+
 /-- The cells of the diagram are those of the sites: each polygon is the set of the points of the
 box for which its site is a nearest one. -/
 theorem _root_.Finset.region_voronoi {s : Finset (ℚ × ℚ)} {lo hi : Pt}
@@ -183,8 +215,7 @@ theorem _root_.Finset.region_voronoi {s : Finset (ℚ × ℚ)} {lo hi : Pt}
   constructor
   · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hc
     exact (s.mem_toPoints p).1 hp
-  · rw [(h.2 c hc).region_eq]
-    simp only [Finset.mem_toPoints, toPlane_toReal]
+  · exact Finset.region_voronoiCell (h.2 c hc)
 
 /-- The cells cover the box. -/
 theorem _root_.Finset.iUnion_voronoi {s : Finset (ℚ × ℚ)} {lo hi : Pt} (hs : s.Nonempty)
@@ -203,6 +234,39 @@ theorem _root_.Finset.iUnion_voronoi {s : Finset (ℚ × ℚ)} {lo hi : Pt} (hs 
     refine ⟨_, hc, ?_⟩
     rw [(Finset.region_voronoi h _ hc).2]
     exact ⟨hx, hmin⟩
+
+/-- An element whose certificate fails is a problem of the picture. -/
+private theorem exists_misused {es : List (Elem ℚ)} {ok : Bool} {what : String}
+    {p : Picture.Path (Coord ℚ)} {style : StyleDelta} (hok : ok = false)
+    (h : Impl.certified ok what p style ∈ es) : ∃ what e, .leaf (.misused what e) ∈ es := by
+  subst hok
+  exact ⟨_, _, h⟩
+
+/-- What `drawVoronoi` draws: for each site the closed path through the vertices of its cell, which
+is the set of the points of the box for which the site is a nearest one. The other case is a problem
+of the picture, which then has no output. -/
+theorem _root_.Finset.drawVoronoi_spec (s : Finset (ℚ × ℚ)) (lo hi : Pt)
+    (cellTint : ℕ → Option Ink := fun _ => none) :
+    (s.drawVoronoi lo hi cellTint = .scope {} ((voronoi lo hi s.toPoints).zipIdx.map fun c =>
+        .leaf (.path "" (polygonPath c.1.2) { fill := (cellTint c.2).map (.flat ·) })) ∧
+      (voronoi lo hi s.toPoints).map (·.1) = s.toPoints ∧
+      ∀ c ∈ voronoi lo hi s.toPoints, region c.2 = Set.Icc (toReal lo) (toReal hi) ∩
+        {x | ∀ q ∈ s, dist (toPlane x) (realPoint c.1) ≤ dist (toPlane x) (realPoint q)}) ∨
+      ∃ es, s.drawVoronoi lo hi cellTint = .scope {} es ∧
+        ∃ what e, .leaf (.misused what e) ∈ es := by
+  have hs : (voronoi lo hi s.toPoints).map (·.1) = s.toPoints := by
+    simp [voronoi, Function.comp_def]
+  by_cases h : ∀ c ∈ voronoi lo hi s.toPoints, IsVoronoiCell lo hi s.toPoints c.1 c.2
+  · refine .inl ⟨?_, hs, fun c hc => Finset.region_voronoiCell (h c hc)⟩
+    rw [Finset.drawVoronoi, CompGeom.drawVoronoi]
+    congr 1
+    refine List.map_congr_left fun c hc => ?_
+    simp [Impl.certified, h c.1 (List.fst_mem_of_mem_zipIdx hc)]
+  · push Not at h
+    obtain ⟨c, hc, h⟩ := h
+    obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hc
+    exact .inr ⟨_, rfl, exists_misused (decide_eq_false h)
+      (List.mem_map.2 ⟨(c, i), List.mk_mem_zipIdx_iff_getElem?.2 hi, rfl⟩)⟩
 
 /-! ### Delaunay triangulations -/
 
@@ -262,12 +326,112 @@ theorem _root_.Finset.empty_circumsphere {s : Finset (ℚ × ℚ)}
   fun t ht => ⟨(h.1 t ht).1, fun p hp =>
     (h.empty_circumsphere ht).2 p ((s.mem_toPoints p).2 hp)⟩
 
-/-- The Delaunay triangulation of the set, drawn: its sides as one path. -/
+/-- The Delaunay triangulation of the set, drawn: its sides as one path. Points on one line have no
+triangle, and are a problem of the picture. -/
 def _root_.Finset.drawDelaunay (s : Finset (ℚ × ℚ)) : Elem ℚ := CompGeom.drawDelaunay s.toPoints
 
-/-- The circumcircles of the triangles of the Delaunay triangulation, drawn: no site is inside
-one. -/
+/-- The circumcircles of the triangles of the Delaunay triangulation, drawn: no site is inside one.
+Points on one line have no triangle, and are a problem of the picture. -/
 def _root_.Finset.drawEmptyCircles (s : Finset (ℚ × ℚ)) : Elem ℚ :=
-  CompGeom.drawEmptyCircles s.toPoints
+  if (delaunay s.toPoints).isEmpty then
+    .leaf (.misused "the empty circles (the points have no triangle)" (.path "" (.segs []) {}))
+  else CompGeom.drawEmptyCircles s.toPoints
+
+/-- What `drawDelaunay` draws: the sides of the triangles of `delaunay s.toPoints`, which have
+corners in the set and no point of the set inside the circumsphere. The other case is a problem of
+the picture, which then has no output. -/
+theorem _root_.Finset.drawDelaunay_spec (s : Finset (ℚ × ℚ)) :
+    (s.drawDelaunay = .leaf (.path "" (.segs ((triangulationEdges (delaunay s.toPoints)).flatMap
+        fun e => [.move (.pt e.1), .line (.pt e.2)])) {}) ∧
+      delaunay s.toPoints ≠ [] ∧
+      (∀ t ∈ delaunay s.toPoints, ∀ v ∈ t.toList, v ∈ s) ∧
+      ∀ t ∈ delaunay s.toPoints, ∃ h : 0 < t.area, ∀ p ∈ s,
+        (t.toMathlib h).circumradius ≤ dist (realPoint p) (t.toMathlib h).circumcenter) ∨
+      ∃ what e, s.drawDelaunay = .leaf (.misused what e) := by
+  unfold Finset.drawDelaunay CompGeom.drawDelaunay Impl.certified
+  dsimp only
+  split_ifs with h
+  · simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff,
+      decide_eq_true_eq] at h
+    exact .inl ⟨rfl, h.1, fun t ht v hv => (s.mem_toPoints v).1 ((h.2.1 t ht).2.1 v hv),
+      Finset.empty_circumsphere h.2⟩
+  · exact .inr ⟨_, _, rfl⟩
+
+/-- The circles of a list of triangles, each one time, as the core collects them: a circle is given
+by its center and a point on it. -/
+private theorem mem_circles (ts : List Triangle) (acc : List (Pt × Pt)) :
+    let cs := ts.foldl (fun acc t =>
+      let o := Geo.circumcenter t.a t.b t.c
+      if acc.any (·.1 == o) then acc else (o, t.a) :: acc) acc
+    (∀ c ∈ cs, c ∈ acc ∨ ∃ t ∈ ts, c = (Geo.circumcenter t.a t.b t.c, t.a)) ∧
+      (∀ c ∈ acc, c ∈ cs) ∧ ∀ t ∈ ts, ∃ c ∈ cs, c.1 = Geo.circumcenter t.a t.b t.c := by
+  induction ts generalizing acc with
+  | nil => simp
+  | cons t ts ih =>
+    dsimp only [List.foldl_cons] at ih ⊢
+    split_ifs with h
+    · obtain ⟨h1, h2, h3⟩ := ih acc
+      refine ⟨fun c hc => (h1 c hc).imp_right fun ⟨u, hu, e⟩ => ⟨u, List.mem_cons_of_mem _ hu, e⟩,
+        h2, ?_⟩
+      rintro u hu
+      rcases List.mem_cons.1 hu with rfl | hu
+      · obtain ⟨c, hc, e⟩ := List.any_eq_true.1 h
+        exact ⟨c, h2 c hc, by simpa using e⟩
+      · exact h3 u hu
+    · obtain ⟨h1, h2, h3⟩ := ih ((Geo.circumcenter t.a t.b t.c, t.a) :: acc)
+      refine ⟨fun c hc => ?_, fun c hc => h2 c (List.mem_cons_of_mem _ hc), ?_⟩
+      · rcases h1 c hc with h | ⟨u, hu, e⟩
+        · rcases List.mem_cons.1 h with rfl | h
+          · exact .inr ⟨t, List.mem_cons_self, rfl⟩
+          · exact .inl h
+        · exact .inr ⟨u, List.mem_cons_of_mem _ hu, e⟩
+      · rintro u hu
+        rcases List.mem_cons.1 hu with rfl | hu
+        · exact ⟨_, h2 _ List.mem_cons_self, rfl⟩
+        · exact h3 u hu
+
+/-- What `drawEmptyCircles` draws: circles, each with the center and a corner of a triangle of
+`delaunay s.toPoints`. So each is the circumsphere of a triangle, and no point of the set is inside
+it. The circumcenter of each triangle is the center of one of the circles. The other case is a
+problem of the picture, which then has no output. -/
+theorem _root_.Finset.drawEmptyCircles_spec (s : Finset (ℚ × ℚ)) :
+    (∃ cs : List (Pt × Pt), s.drawEmptyCircles = .scope {} (cs.map fun c =>
+        .leaf (.path "" (.circle (.pt c.1) (.pt c.2)) {})) ∧ cs ≠ [] ∧
+      (∀ c ∈ cs, ∃ t ∈ delaunay s.toPoints, ∃ h : 0 < t.area,
+        realPoint c.1 = (t.toMathlib h).circumcenter ∧
+        dist (realPoint c.2) (realPoint c.1) = (t.toMathlib h).circumradius ∧
+        ∀ p ∈ s, (t.toMathlib h).circumradius ≤ dist (realPoint p) (realPoint c.1)) ∧
+      ∀ t ∈ delaunay s.toPoints, ∃ c ∈ cs, ∃ h : 0 < t.area,
+        realPoint c.1 = (t.toMathlib h).circumcenter) ∨
+      (∃ what e, s.drawEmptyCircles = .leaf (.misused what e)) ∨
+      ∃ es, s.drawEmptyCircles = .scope {} es ∧ ∃ what e, .leaf (.misused what e) ∈ es := by
+  by_cases he : (delaunay s.toPoints).isEmpty
+  · exact .inr (.inl ⟨_, _, by rw [Finset.drawEmptyCircles, ite_eq_left he]⟩)
+  have center (t : Triangle) (h : 0 < t.area) :
+      realPoint (Geo.circumcenter t.a t.b t.c) = (t.toMathlib h).circumcenter :=
+    Geo.Tri.circumcenter_eq (K := ℚ) ⟨t.a, t.b, t.c⟩ _
+  obtain ⟨h1, -, h3⟩ := mem_circles (delaunay s.toPoints) []
+  dsimp only at h1 h3
+  rw [Finset.drawEmptyCircles, ite_eq_right he, CompGeom.drawEmptyCircles]
+  dsimp only
+  generalize (delaunay s.toPoints).foldl _ [] = cs at h1 h3 ⊢
+  simp only [List.not_mem_nil, false_or] at h1
+  obtain ⟨t₀, ht₀⟩ := List.exists_mem_of_ne_nil _ (by simpa using he)
+  by_cases h : IsDelaunay s.toPoints (delaunay s.toPoints)
+  · refine .inl ⟨cs.reverse, by simp [Impl.certified, h], ?_, ?_, ?_⟩
+    · obtain ⟨c, hc, -⟩ := h3 t₀ ht₀
+      exact List.ne_nil_of_mem (List.mem_reverse.2 hc)
+    · intro c hc
+      obtain ⟨t, ht, rfl⟩ := h1 c (List.mem_reverse.1 hc)
+      obtain ⟨ha, hp⟩ := Finset.empty_circumsphere h t ht
+      refine ⟨t, ht, ha, center t ha, ?_, by simpa only [center t ha] using hp⟩
+      rw [center t ha]
+      exact (t.toMathlib ha).dist_circumcenter_eq_circumradius 0
+    · intro t ht
+      obtain ⟨c, hc, e⟩ := h3 t ht
+      exact ⟨c, List.mem_reverse.2 hc, (h.1 t ht).1, by rw [e, center t (h.1 t ht).1]⟩
+  · obtain ⟨c, hc, -⟩ := h3 t₀ ht₀
+    exact .inr (.inr ⟨_, rfl, exists_misused (decide_eq_false h)
+      (List.mem_map.2 ⟨c, List.mem_reverse.2 hc, rfl⟩)⟩)
 
 end PILean.CompGeom

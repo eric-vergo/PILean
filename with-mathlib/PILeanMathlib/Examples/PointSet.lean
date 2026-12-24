@@ -83,8 +83,8 @@ figure_links sumFigure sumFigure_spec trusting Mathlib
 
 /-- **The figure of the Voronoi diagram draws the cells of the sites.** Each polygon belongs to a
 site, and its region is the set of the points of the box for which that site is a nearest one, in
-Mathlib's Euclidean distance. The cells cover the box. No site is inside the circumsphere of a
-triangle of the triangulation.
+Mathlib's Euclidean distance. The filled polygon is the cell of the site `(5, 5 / 2)`. The cells
+cover the box. No site is inside the circumsphere of a triangle of the triangulation.
 
 The statement begins with the pins that `figure_pins%` writes and the figure written out, so that it
 determines the whole figure. -/
@@ -103,6 +103,11 @@ theorem voronoiFigure_spec :
     (∀ c ∈ voronoi (-1, -1) (10, 7) sites.toPoints, c.1 ∈ sites ∧
       region c.2 = Set.Icc (toReal (-1, -1)) (toReal (10, 7)) ∩
         {x | ∀ q ∈ sites, dist (toPlane x) (realPoint c.1) ≤ dist (toPlane x) (realPoint q)}) ∧
+    (5, 5 / 2) ∈ sites ∧
+    region (voronoiCell (-1, -1) (10, 7) sites.toPoints (5, 5 / 2)) =
+      Set.Icc (toReal (-1, -1)) (toReal (10, 7)) ∩
+        {x | ∀ q ∈ sites, dist (toPlane x) (realPoint ((5, 5 / 2) : ℚ × ℚ)) ≤
+          dist (toPlane x) (realPoint q)} ∧
     (⋃ c ∈ voronoi (-1, -1) (10, 7) sites.toPoints, region c.2) =
       Set.Icc (toReal (-1, -1)) (toReal (10, 7)) ∧
     (∀ t ∈ delaunay sites.toPoints, ∃ h : 0 < t.area, ∀ p ∈ sites,
@@ -110,7 +115,8 @@ theorem voronoiFigure_spec :
     voronoiFigure.problems = [] ∧ voronoiFigure.inexact = [] :=
   have h : IsVoronoi (-1, -1) (10, 7) sites.toPoints (voronoi (-1, -1) (10, 7) sites.toPoints) := by
     decide +kernel
-  ⟨by figure_pins, rfl, rfl, Finset.region_voronoi h,
+  ⟨by figure_pins, rfl, rfl, Finset.region_voronoi h, by decide +kernel,
+    Finset.region_voronoiCell (by decide +kernel),
     Finset.iUnion_voronoi ⟨(1, 1), by simp [sites]⟩ h,
     Finset.empty_circumsphere (by decide +kernel), by decide +kernel⟩
 
