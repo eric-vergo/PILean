@@ -8,6 +8,7 @@ import Mathlib.NumberTheory.Divisors
 import Mathlib.Order.Cover
 import Mathlib.Data.Finset.Card
 import PILeanMathlib.Combinatorics
+import PILeanMathlib.Enumeration
 import PILeanMathlib.Examples.CombinatoricsFigures
 
 /-!
@@ -87,13 +88,8 @@ theorem subsetOrder_eq : subsetOrder = FinPoset.ofOrder subsetEquiv subsetOrder.
   revert i j
   decide
 
-/-- How a subset of `Fin n` is written: `∅`, or its elements in increasing order between
-braces. -/
-def finsetText {n : ℕ} (s : Finset (Fin n)) : String :=
-  let xs := (List.finRange n).filter (· ∈ s)
-  if xs.isEmpty then "∅" else "{" ++ ",".intercalate (xs.map fun x => toString x.val) ++ "}"
-
-/-- The figure labels element `i` with the subset `subset i` it is and draws an edge from `a` up
+/-- The figure labels element `i` with the subset `subset i` it is, between braces
+(`PILean.Diagram.picName`), and draws an edge from `a` up
 to `b` exactly when `subset a ⋖ subset b` in `Finset (Fin 3)`, Mathlib's covering relation (one
 element more); nothing else is drawn, and its title says what it is.
 The statement begins with the figure written out, with the definitions it is built from, so that it
@@ -104,10 +100,11 @@ theorem subsetsFigure_spec :
     subsetOrder = ({
       n := 8
       le i j := i.val &&& j.val == i.val
-      names := #["∅", "{0}", "{1}", "{0,1}", "{2}", "{0,2}", "{1,2}", "{0,1,2}"] } : FinPoset) ∧
+      names := #["∅", "\\{0\\}", "\\{1\\}", "\\{0,1\\}", "\\{2\\}", "\\{0,2\\}", "\\{1,2\\}",
+        "\\{0,1,2\\}"] } : FinPoset) ∧
     (subsetOrder.Faithful subsetOrder.layout subsetsFigure ∧
     subsetsFigure.title = "The subsets of {0, 1, 2}" ∧
-    (∀ i : Fin 8, subsetOrder.toFinGraph.label i = finsetText (subset i)) ∧
+    (∀ i : Fin 8, subsetOrder.toFinGraph.label i = picName (subset i)) ∧
     ∀ a b : Fin 8, ((a : ℕ), (b : ℕ)) ∈ subsetsFigure.edges ↔ subset a ⋖ subset b) := by
   refine ⟨rfl, rfl, ?_⟩
   have h := subsetOrder.builder_faithful (by decide)

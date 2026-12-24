@@ -38,11 +38,13 @@ def divisorOrder : FinPoset where
 def divisorsFigure : Diagram :=
   { divisorOrder.figure with title := "The divisors of 60, ordered by divisibility", width := 360 }
 
-/-- The subsets of `{0, 1, 2}` as the bit masks `0, …, 7`, ordered by inclusion. -/
+/-- The subsets of `{0, 1, 2}` as the bit masks `0, …, 7`, ordered by inclusion. A name is LaTeX, so
+a brace that is drawn is `\{`. -/
 def subsetOrder : FinPoset where
   n := 8
   le i j := i.val &&& j.val == i.val
-  names := #["∅", "{0}", "{1}", "{0,1}", "{2}", "{0,2}", "{1,2}", "{0,1,2}"]
+  names := #["∅", "\\{0\\}", "\\{1\\}", "\\{0,1\\}", "\\{2\\}", "\\{0,2\\}", "\\{1,2\\}",
+    "\\{0,1,2\\}"]
 
 /-- The Hasse diagram of the subsets of `{0, 1, 2}`. -/
 @[figure]

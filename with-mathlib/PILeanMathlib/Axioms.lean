@@ -15,6 +15,8 @@ import PILeanMathlib.Examples.AlgebraFigures
 import PILeanMathlib.Combinatorics
 import PILeanMathlib.Examples.Combinatorics
 import PILeanMathlib.Examples.CombinatoricsFigures
+import PILeanMathlib.Enumeration
+import PILeanMathlib.Examples.Enumeration
 import PILeanMathlib.Examples.Explorers
 import PILeanMathlib.RationalPlot
 import PILeanMathlib.Examples.Complex
@@ -33,6 +35,7 @@ import PILeanMathlib.RealCyc.Field
 import PILeanMathlib.RealCyc.Polynomial
 import PILeanMathlib.RealCyc.Sign
 import PILeanMathlib.RealCyc.Sqrt
+import PILeanMathlib.RealValue
 
 /-!
 # The axioms of the library, checked by the build

@@ -14,6 +14,8 @@ import PILeanMathlib.Examples.AlgebraFigures
 import PILeanMathlib.Combinatorics
 import PILeanMathlib.Examples.Combinatorics
 import PILeanMathlib.Examples.CombinatoricsFigures
+import PILeanMathlib.Enumeration
+import PILeanMathlib.Examples.Enumeration
 import PILeanMathlib.Examples.Explorers
 import PILeanMathlib.RationalPlot
 import PILeanMathlib.Examples.Complex
@@ -32,6 +34,7 @@ import PILeanMathlib.RealCyc.Field
 import PILeanMathlib.RealCyc.Polynomial
 import PILeanMathlib.RealCyc.Sign
 import PILeanMathlib.RealCyc.Sqrt
+import PILeanMathlib.RealValue
 
 /-!
 # PILean's plots against the real numbers
@@ -48,6 +51,9 @@ import PILeanMathlib.RealCyc.Sqrt
   to prove the bound (Taylor's theorem, the arctangent's series, checked squares).
 * `PILeanMathlib.Examples.RealFigures`, `PILeanMathlib.Examples.Real`: the exponential, the cosine,
   the logarithm, the arctangent and the square root, each with its bound proved.
+* `PILeanMathlib.Enumeration`: the elements of a finite type listed and named, for a picture of a
+  graph, an order, a group or an automaton on them; `PILeanMathlib.Examples.Enumeration` has the
+  list and the names of each type that is supported.
 * `PILeanMathlib.Combinatorics`: Mathlib's simple graphs, digraphs, partial orders, Young
   diagrams, semistandard tableaux, permutations, Dyck words and finsets bound to PILean's
   combinatorial diagrams, with theorems that the drawn parts are those objects.
@@ -73,5 +79,7 @@ import PILeanMathlib.RealCyc.Sqrt
   (`PILean.Exact.RealCyc`) against the real numbers: its operations, its tests for zero and for a
   positive number, its unit vectors and its square roots (`PILeanMathlib.RealCyc.Polynomial`,
   `Field` and `Sign` hold the proofs).
+* `PILeanMathlib.RealValue`: the real number that an exact number of a picture stands for, for the
+  rational numbers, `QSqrt d` and `RealCyc m`, with the operations, the tests and the vectors.
 * `PILeanMathlib.Axioms`: the axioms every theorem depends on, checked by the build.
 -/
