@@ -85,7 +85,8 @@ theorem length_members_le (M : FinMagma) (s : ℕ) : (M.members s).length ≤ M.
   simpa [members] using List.length_filter_le s.testBit (List.range M.n)
 
 /-- A larger set has more members. -/
-theorem length_members_lt (M : FinMagma) {s t : ℕ} (h : ∀ i, s.testBit i = true → t.testBit i = true)
+theorem length_members_lt (M : FinMagma) {s t : ℕ}
+    (h : ∀ i, s.testBit i = true → t.testBit i = true)
     {x : ℕ} (hx : x < M.n) (hs : ¬ s.testBit x = true) (ht : t.testBit x = true) :
     (M.members s).length < (M.members t).length := by
   rw [members, members, ← List.countP_eq_length_filter, ← List.countP_eq_length_filter]
@@ -393,7 +394,8 @@ theorem joins_succ (M : FinMagma) (fuel : ℕ) (new : List (ℕ × List ℕ)) (k
       if (joinRound M new (known, [])).2.isEmpty then (joinRound M new (known, [])).1
       else M.joins fuel (joinRound M new (known, [])).2 (joinRound M new (known, [])).1 := rfl
 
-/-- What a round of `joins` has done to the list `known`: `done t` says that the set `t` was made. -/
+/-- What a round of `joins` has done to the list `known`: `done t` says that the set `t` was
+made. -/
 structure JoinInv (M : FinMagma) (known : List ℕ) (P : ℕ → List ℕ → Prop) (done : ℕ → Prop)
     (st : List ℕ × List (ℕ × List ℕ)) : Prop where
   /-- The members of the list. -/

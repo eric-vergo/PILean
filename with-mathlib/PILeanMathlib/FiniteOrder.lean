@@ -40,6 +40,7 @@ elements can be drawn; a picture that can be read has about thirty.
 * `FinPoset.of`, `IndexLattice.ofOrder`: the data of the two pictures of an order.
 * `IndexLattice.Presents L e deg`: the members of `L` are the elements of the order numbered by `e`,
   its covers are exactly the covers `⋖` of Mathlib, and the number at each cover is `deg`.
+* `formulaName`: a name as a formula, for the members of a lattice.
 * `Divisor n`: the divisors of `n`, ordered by divisibility. `IndexLattice.divisors n`: their
   picture, with the quotient at each line.
 
@@ -113,6 +114,27 @@ theorem Presents.unique {L L' : IndexLattice} {e : Fin m ≃ α} {deg : α → �
 
 end PILean.Algebra.IndexLattice
 
+/-! ### Names as formulas -/
+
+namespace PILean.Diagram
+
+/-- The digit or the sign that a superscript of Unicode stands for. -/
+def superscriptSign (c : Char) : Option Char :=
+  ("⁰¹²³⁴⁵⁶⁷⁸⁹⁻".toList.zip "0123456789-".toList).lookup c
+
+/-- A name as a formula: the text of the name, with the superscripts of Unicode (`powerName`) as
+superscripts of the formula. The name `r²` is the formula `\text{r}^{2}`. -/
+def formulaName (name : String) : String :=
+  let go := name.toList.foldl (init := ("\\text{", false)) fun (out, raised) c =>
+    match superscriptSign c, raised with
+    | some d, true => (out.push d, true)
+    | some d, false => ((out ++ "}^{").push d, true)
+    | none, true => ((out ++ "}\\text{").push c, false)
+    | none, false => (out.push c, false)
+  go.1 ++ "}"
+
+end PILean.Diagram
+
 /-! ### A numbered order -/
 
 namespace PILean.Diagram.FinPoset
@@ -167,10 +189,10 @@ variable (α : Type*) [FinEnum α] [PicName α] [PartialOrder α] [DecidableLE �
 
 /-- The picture data of a numbered partial order: the names of the elements (`picName`), a line for
 each cover with the number `deg a b`, and the elements with the property `marked` in color. A name
-is LaTeX text, so it is set in the formula of a member by `\text`. -/
+is LaTeX text, and `formulaName` makes the formula of it. -/
 def ofOrder (deg : α → α → ℕ := fun _ _ => 1) (marked : α → Prop := fun _ => False)
     [DecidablePred marked] : IndexLattice where
-  names := (FinEnum.toList α).map fun a => "\\text{" ++ picName a ++ "}"
+  names := (FinEnum.toList α).map fun a => formulaName (picName a)
   covers := (FinPoset.of α).coverPairs.filterMap fun (i, j) =>
     if h : i < FinEnum.card α ∧ j < FinEnum.card α then
       some (i, j, deg (nth α ⟨i, h.1⟩) (nth α ⟨j, h.2⟩)) else none
@@ -206,7 +228,7 @@ theorem presents_ofOrder : (ofOrder α deg marked).Presents (nth α) deg := by
 
 /-- Member `i` is written as its name. -/
 theorem names_ofOrder (i : Fin (FinEnum.card α)) :
-    (ofOrder α deg marked).names[(i : ℕ)]? = some ("\\text{" ++ picName (nth α i) ++ "}") := by
+    (ofOrder α deg marked).names[(i : ℕ)]? = some (formulaName (picName (nth α i))) := by
   simp [ofOrder]
 
 /-- Member `i` is in color exactly when the element is marked. -/

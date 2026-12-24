@@ -21,8 +21,8 @@ def subgroupsPicture : Picture Rat where
   elems := [subgroups.draw]
 ```
 
-The theorems say that this picture is Mathlib's lattice `Subgroup G`: every subgroup is there once, a
-line is a cover `⋖` with the index at it, a name lists generators, a subgroup is in color exactly
+The theorems say that this picture is Mathlib's lattice `Subgroup G`: every subgroup is there once,
+a line is a cover `⋖` with the index at it, a name lists generators, a subgroup is in color exactly
 when it is normal, and a frame holds a class of conjugate subgroups.
 
 ## Which groups are practical
@@ -411,7 +411,8 @@ theorem nodup_conjugateList (i : Fin (ofMul e names).subgroups.length) :
 
 /-- The classes that the core finds are the classes of conjugate subgroups. -/
 theorem classList_subgroups :
-    let cs := classList (fun s => ((ofMul e names).conjugates s).map (ofMul e names).subgroups.idxOf)
+    let cs := classList
+      (fun s => ((ofMul e names).conjugates s).map (ofMul e names).subgroups.idxOf)
       (ofMul e names).subgroups
     (∀ d ∈ cs, d.Nodup ∧ ∃ k : Fin (ofMul e names).subgroups.length, ∀ j, j ∈ d ↔
       ∃ hj : j < (ofMul e names).subgroups.length, ∃ g : G,
@@ -609,26 +610,26 @@ end Numbered
 variable (G : Type*) [FinEnum G] [PicName G] [Group G]
 
 /-- The multiplication table of a numbered group: element `a` is `nth G a`, with its name
-(`picName`), which `\text` sets in the formulas of a picture. Each product is computed when it is
+(`picName`) as a formula (`formulaName`). Each product is computed when it is
 looked up; `subgroupLattice` first computes them all. -/
 def of : FinMagma :=
   let f := (memo (nth G)).1
   ⟨FinEnum.card G, fun a b => (nth G).symm (f a * f b),
-    (enumNames G).map fun name => "\\text{" ++ name ++ "}"⟩
+    (enumNames G).map formulaName⟩
 
 /-- `of G` is `ofMul` for the numbering `nth G`. -/
-theorem of_eq : of G = ofMul (nth G) ((enumNames G).map fun name => "\\text{" ++ name ++ "}") := by
+theorem of_eq : of G = ofMul (nth G) ((enumNames G).map formulaName) := by
   simp only [of, ofMul, (memo _).2]
 
 /-- The subgroups of `G`, numbered as in the picture. -/
 noncomputable def nthSubgroup : Fin (of G).subgroups.length ≃ Subgroup G :=
   (finCongr (by rw [of_eq])).trans
-    (subgroupEquiv (nth G) ((enumNames G).map fun name => "\\text{" ++ name ++ "}"))
+    (subgroupEquiv (nth G) ((enumNames G).map formulaName))
 
 /-- What holds of the table and the numbering of `subgroupEquiv` holds of `of` and `nthSubgroup`. -/
 theorem of_rec {motive : (M : FinMagma) → (Fin M.subgroups.length ≃ Subgroup G) → Prop}
     (h : motive _ (subgroupEquiv (nth G)
-      ((enumNames G).map fun name => "\\text{" ++ name ++ "}"))) :
+      ((enumNames G).map formulaName))) :
     motive (of G) (nthSubgroup G) := by
   unfold nthSubgroup
   generalize_proofs hp
@@ -680,11 +681,11 @@ theorem nthSubgroup_last (i : Fin (of G).subgroups.length)
 def generatorsTex : List G → String
   | [] => "1"
   | gens => s!"\\langle {", ".intercalate (gens.map fun g =>
-      "\\text{" ++ picName g ++ "}")}\\rangle"
+      formulaName (picName g))}\\rangle"
 
 theorem names_closure (names : Array String)
     (hname : ∀ g : Fin (FinEnum.card G),
-      (ofMul (nth G) names).name g = "\\text{" ++ picName (nth G g) ++ "}") (whole : String)
+      (ofMul (nth G) names).name g = formulaName (picName (nth G g))) (whole : String)
     (i : Fin (ofMul (nth G) names).subgroups.length)
     (hi : (i : ℕ) + 1 ≠ (ofMul (nth G) names).subgroups.length) :
     ∃ gens : List G,
@@ -695,7 +696,7 @@ theorem names_closure (names : Array String)
   generalize (ofMul (nth G) names).generators (ofMul (nth G) names).subgroups[i] = gens at h1 h2
   refine ⟨gens.attach.map fun g => nth G ⟨g.1, h1 g.1 g.2⟩, ?_, ?_⟩
   · have hlist : gens.map (ofMul (nth G) names).name = (gens.attach.map fun g =>
-        nth G ⟨g.1, h1 g.1 g.2⟩).map fun g => "\\text{" ++ picName g ++ "}" := by
+        nth G ⟨g.1, h1 g.1 g.2⟩).map fun g => formulaName (picName g) := by
       rw [List.map_map]
       conv_lhs => rw [← List.attach_map_subtype_val gens, List.map_map]
       exact List.map_congr_left fun g _ => hname ⟨g.1, h1 g.1 g.2⟩
