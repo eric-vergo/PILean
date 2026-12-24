@@ -2,7 +2,8 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import VersoManual
+import PILeanManual.CodeText
+import PILeanManual.MathlibExample
 
 /-!
 # The manual's own markup
@@ -17,15 +18,26 @@ import VersoManual
   renamed or removed module fails the build.
 * `{sourceFile}` followed by a path in backticks: a file of the repository, by its path from the
   repository's root. The file must exist when the manual is built.
-* ```` ```fileText "path" ``` ```` (an empty code block): the text of a file of the repository,
+* ```` ```fileText "path" ``` ```` (an empty code block): the text of a Lean file of the repository,
   by its path from the repository's root, from its first `import` line on (the licence header
-  is left out), shown as a code block. The file must exist when the manual is built, so the page
-  shows what the file holds. The manual's `lake test` runs the one file Getting Started shows
-  this way, `manual/FirstProgram/FirstPictures.lean`; other files shown with it are not elaborated.
+  is left out). Lean elaborates the file when the manual is built, so its words have their colors
+  and hovers, and a file with an error fails the build. The page must import the modules that the
+  file imports.
+* ```` ```leanText … ``` ````: lines of Lean that the page shows and does not elaborate: `import`
+  lines, the lines of a `lakefile.lean`, or a command that writes a file. Lean's own parser gives
+  the words their colors, and text that it refuses fails the build.
+* ```` ```tomlText … ``` ````: lines of a `lakefile.toml`, in the colors that Lake's own parser
+  gives. Text that it refuses fails the build.
+* ```` ```shellText … ``` ````: commands of a shell. A small scanner gives the words their colors
+  (`PILeanManual.shellPieces`). The commands are not run.
 * ```` ```wholeFileText "path" ``` ```` (an empty code block): the whole text of a file of the
   repository, by its path from the repository's root, shown as a code block. The Licenses page
   shows the license files with it. The file must exist when the manual is built.
 * `::::pictures … ::::`: the figures in it, side by side in a grid. The front page uses it.
+* `:::mathlibExample "name" (alt := "…") … :::`: an example of the optional package
+  `pilean-mathlib`: the object, the code of its figure, the picture with the caption, and the
+  statement of the theorem. The code is stored in `with-mathlib/examples/code/`, and the build
+  fails if it does not agree with the source files (`PILeanManual.MathlibExample`).
 * `{toolchain}[]`: the toolchain named in the repository's `lean-toolchain`, read when the
   manual is built, as code.
 * `{inSource "path"}` followed by a declaration name in backticks: a declaration of one of the
@@ -106,7 +118,7 @@ def repoFile (stx : Syntax) (path : String) : DocElabM System.FilePath := do
   unless ← file.pathExists do throwErrorAt stx "{path} does not exist in the repository"
   return file
 
-/-- The argument of `fileText`: a file of the repository. -/
+/-- The argument of `fileText` and `wholeFileText`: a file of the repository. -/
 structure FileTextArgs where
   /-- The path from the repository's root. -/
   path : String
@@ -128,7 +140,33 @@ def fileText : CodeBlockExpanderOf FileTextArgs
       throwErrorAt str "fileText shows a file of the repository: leave the block empty"
     let text := fromFirstImport (← IO.FS.readFile (← repoFile str path))
     if text.trimAscii.isEmpty then throwErrorAt str "{path} has no import line"
-    ``(Verso.Doc.Block.code $(quote text))
+    let hl ← withRef str <| elabFile text
+    ``(Verso.Doc.Block.other (Block.leanCode $(quote hl)) #[])
+
+/-- Shows lines of Lean without elaborating them (see the module docstring). -/
+@[code_block]
+def leanText : CodeBlockExpanderOf Unit
+  | (), str => do
+    let hl ← withRef str <| parseLean str.getVersoCodeBlock
+    ``(Verso.Doc.Block.other (Block.leanCode $(quote hl)) #[])
+
+/-- The block that shows `pieces`, the text `text` in the language `language`. -/
+def textBlock (language text : String) (pieces : Array Piece) : DocElabM Term := do
+  unless String.join (pieces.toList.map (·.2)) == text do
+    throwError "the colored text is not the text of the block"
+  ``(Verso.Doc.Block.other (Block.textCode $(quote language) $(quote pieces)) #[])
+
+/-- Shows lines of a `lakefile.toml` (see the module docstring). -/
+@[code_block]
+def tomlText : CodeBlockExpanderOf Unit
+  | (), str => withRef str do
+    textBlock "toml" str.getVersoCodeBlock (← parseToml str.getVersoCodeBlock)
+
+/-- Shows commands of a shell (see the module docstring). -/
+@[code_block]
+def shellText : CodeBlockExpanderOf Unit
+  | (), str => withRef str do
+    textBlock "sh" str.getVersoCodeBlock (shellPieces str.getVersoCodeBlock)
 
 /-- Shows the whole text of a file of the repository (see the module docstring). The block's own
 text must be empty. -/

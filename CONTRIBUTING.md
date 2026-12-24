@@ -70,6 +70,13 @@ Then open the address that the server prints. The pages use links relative to th
 checks that each module has its API page, that each public declaration of the library has a
 docstring or is on the manual's allow-list, and a generated site.
 
+The manual does not build Mathlib. It shows examples of `pilean-mathlib` from the files in
+`with-mathlib/examples/code/`, which hold the code with its colors and the SHA-256 of each source
+file. The program `lake exe pilean-mathlib-export`, run in `with-mathlib/export/`, writes them, and
+the list of the examples is `with-mathlib/export/PILeanMathlibExport/Examples.lean`. Run it again
+after a change of these source files, of the pictures or of the version of Mathlib. The build of the
+manual and `lake test` in `with-mathlib/` stop when a file is out of date.
+
 `scripts/docs-publish.sh` builds the manual on this machine and pushes it to the `gh-pages`
 branch, which GitHub Pages serves. There is no CI. Each page shows the full source revision at
 the end of its content. The generator records the revision when Lean compiles it and checks the
