@@ -8,7 +8,8 @@ import PILeanMathlibTest.Pictures
 /-!
 # `pilean-mathlib-gallery`
 
-Writes every file of `PILeanMathlibTest.files` and `PILeanMathlibTest.pictureFiles` into `examples/`, run from this folder.
+Writes every file of `PILeanMathlibTest.files` and `PILeanMathlibTest.pictureFiles` into
+`examples/`, run from this folder.
 -/
 
 /-- Writes the gallery. -/

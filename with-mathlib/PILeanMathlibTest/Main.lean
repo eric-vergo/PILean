@@ -13,9 +13,9 @@ import PILeanMathlibTest.Pictures
 `lake test` (from this folder) builds the library, and with it the theorems, and then checks what
 the theorems do not cover:
 
-* **goldens**: every file of `PILeanMathlibTest.files` and `pictureFiles` is byte for byte its file in `examples/`,
-  and drawing it twice gives the same bytes; `lake exe pilean-mathlib-test --update` rewrites
-  the goldens;
+* **goldens**: every file of `PILeanMathlibTest.files` and `PILeanMathlibTest.pictureFiles` is byte
+  for byte its file in `examples/`, and drawing it twice gives the same bytes;
+  `lake exe pilean-mathlib-test --update` rewrites the goldens;
 * **floating point**: the 97 points of the figure's series, which are floating-point numbers,
   have the abscissae `-3 + k / 16`, lie within `1e-6` of the platform's `Float.sin`, the
   midpoints of consecutive points lie within `1 / 2000` of it, and every point has a position

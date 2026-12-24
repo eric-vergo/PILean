@@ -41,6 +41,7 @@ import PILeanMathlib.NewtonPolygon
 import PILeanMathlib.SimplicialComplex
 import PILeanMathlib.Triangle
 import PILeanMathlib.Voronoi
+import PILeanMathlib.Examples.GeometryCalls
 import PILeanMathlib.Examples.Newton
 import PILeanMathlib.Examples.NewtonFigures
 import PILeanMathlib.Examples.PointSet

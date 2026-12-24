@@ -239,10 +239,10 @@ Mathlib) and their theorems (`PILeanMathlib/Examples/Combinatorics.lean`, linked
 defines the object first and then the picture of it:
 
 ```lean
-def cloud : Finset (ℚ × ℚ) := {(0, 0), (4, 1), (2, 2), (1, 4)}
+def corners : Finset (ℚ × ℚ) := {(0, 0), (4, 1), (2, 2), (1, 4)}
 
 def picture : Picture ℚ where
-  elems := [cloud.drawHull, cloud.drawSites]
+  elems := [corners.drawHull, corners.drawSites]
 ```
 
 A triangle is an `Affine.Triangle K (K × K)`, for `K = ℚ` or `K = QSqrt d` (`ℚ(√d)`), and its
@@ -250,6 +250,8 @@ centers and circles are proved to be those that Mathlib defines for the triangle
 plane. Mathlib has no Voronoi diagram, no Delaunay triangulation and no Newton polygon, so their
 theorems say what the picture shows with Mathlib's distance, circumsphere, valuation and convex
 hull. No theorem says that the triangles of a Delaunay triangulation fill the hull of the sites.
+A picture shows the vertices, edges and triangles of a simplicial complex, so a complex with a
+larger face is a problem of the picture.
 
 The figures (`PILeanMathlib/Examples/TriangleFigures.lean`, `PointSetFigures.lean`,
 `NewtonFigures.lean`, `SimplicialFigures.lean`) import Mathlib, because the objects in them are
@@ -265,7 +267,7 @@ Mathlib's. The gallery reads their compiled modules when it runs (`PILeanMathlib
 | The empty circles of a Delaunay triangulation | no site is inside the `circumsphere` of a triangle | ![](examples/finset-empty-circles.svg) | ![](examples/finset-empty-circles-dark.svg) |
 | A Newton polygon at 2 | the chain is the lower border of the convex hull of the points on or above `(i, padicValRat 2 (P.coeff i))`, `i ∈ P.support` (a definition of this package) | ![](examples/newton-polygon.svg) | ![](examples/newton-polygon-dark.svg) |
 | A Newton polytope | the region is `convexHull ℝ` of the exponents in the support of an `MvPolynomial (Fin 2) ℚ` | ![](examples/newton-polytope.svg) | ![](examples/newton-polytope-dark.svg) |
-| The border of the octahedron | a set of corners is drawn iff it is a face of the `PreAbstractSimplicialComplex` | ![](examples/octahedron.svg) | ![](examples/octahedron-dark.svg) |
+| The border of the octahedron | the vertices, edges and triangles are the faces of the `PreAbstractSimplicialComplex`, which has no larger face | ![](examples/octahedron.svg) | ![](examples/octahedron-dark.svg) |
 | A ring of triangles with a tail | the faces drawn are those of a `Geometry.SimplicialComplex ℝ (ℝ × ℝ)`, whose space is the union of the facets | ![](examples/geometric-complex.svg) | ![](examples/geometric-complex-dark.svg) |
 
 ## Number theory and lattices
