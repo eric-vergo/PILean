@@ -232,10 +232,10 @@ figure_links sortedFigure sortedFigure_spec
 /-! ### Linear systems and matrices -/
 
 /-- The coefficients of three equations. -/
-def systemMatrix : Matrix (Fin 3) (Fin 3) ℚ := !![1, 1, 1; 1, 2, 3; 1, -1, 1]
+def systemMatrix : Matrix (Fin 3) (Fin 3) ℚ := !![1, 1, 1; 1, 2, 3; 1, 2, 4]
 
 /-- The right side of the three equations. -/
-def systemRight : Fin 3 → ℚ := ![6, 14, 2]
+def systemRight : Fin 3 → ℚ := ![6, 14, 17]
 
 /-- The figure is the elimination for the system `systemMatrix *ᵥ x = systemRight`. Each matrix of
 the picture has exactly the solutions of the system, and the last one shows that the only solution
@@ -249,7 +249,7 @@ theorem systemFigure_spec :
         over the arrows. The last one has the identity matrix on the left and 1, 2, 3 on the \
         right.") : Picture Rat) ∧
     systemElimination =
-      ({ Elimination.gauss [[1, 1, 1, 6], [1, 2, 3, 14], [1, -1, 1, 2]] 3 with bar := some 3 } :
+      ({ Elimination.gauss [[1, 1, 1, 6], [1, 2, 3, 14], [1, 2, 4, 17]] 3 with bar := some 3 } :
         Elimination) ∧
     (systemFigure = (Elimination.ofSystem systemMatrix systemRight).picture
         (title := systemFigure.title) (description := systemFigure.description) ∧
@@ -517,7 +517,7 @@ grammar. The statement begins with the figure written out, with the definitions 
 that it determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem productFigure_spec :
     productFigure =
-      (productTree.picture true (title := "A parse tree of x*(x+x)")
+      (productTree.picture (title := "A parse tree of x*(x+x)")
       (description := "A tree with the nonterminals E, T and F at its nodes and the letters x, \
         *, (, x, +, x and ) at its leaves from left to right. The root E has the product under \
         it, and the sum in the brackets has an E of its own.") : Picture Rat) ∧
@@ -528,7 +528,7 @@ theorem productFigure_spec :
           .tree "$E$" [.tree "$T$" [.tree "$F$" [.tree "x" []]], .tree "+" [],
             .tree "$E$" [.tree "$T$" [.tree "$F$" [.tree "x" []]]]],
           .tree ")" []]]]] : SyntaxTree) ∧
-    (productFigure = productParse.toSyntaxTree.picture true
+    (productFigure = productParse.toSyntaxTree.picture
         (title := productFigure.title) (description := productFigure.description) ∧
       productParse.Parses terms productWord ∧
       productTree.words = productWord.map picName ∧

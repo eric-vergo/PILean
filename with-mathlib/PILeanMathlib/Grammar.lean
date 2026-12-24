@@ -15,19 +15,19 @@ a parse tree of the word `w`: its root is the initial nonterminal, each branchin
 and the leaves spell `w`. The kernel decides it.
 
 ```
-inductive Bracket | l | r
+inductive Paren | l | r
 deriving DecidableEq, FinEnum
 
-instance : PicName Bracket := ⟨fun | .l => "(" | .r => ")"⟩
+instance : PicName Paren := ⟨fun | .l => "(" | .r => ")"⟩
 
 /-- The words of matching brackets: the rules `S → ( S ) S` and `S → ε`. -/
-abbrev brackets : ContextFreeGrammar Bracket where
+abbrev brackets : ContextFreeGrammar Paren where
   NT := Unit
   initial := ()
   rules := {⟨(), [.terminal .l, .nonterminal (), .terminal .r, .nonterminal ()]⟩, ⟨(), []⟩}
 
 /-- A parse tree of `()`. -/
-def pair : ParseTree Bracket Unit := .node () [.leaf .l, .node () [], .leaf .r, .node () []]
+def pair : ParseTree Paren Unit := .node () [.leaf .l, .node () [], .leaf .r, .node () []]
 
 #check (pair.toSyntaxTree (nonterminal := fun _ => "$S$")).picture
 example : [.l, .r] ∈ brackets.language := (show pair.Parses brackets _ by decide).mem_language

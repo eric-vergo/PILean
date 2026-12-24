@@ -79,9 +79,9 @@ def sortedFigure : Picture Rat :=
 
 /-! ### Matrices -/
 
-/-- The elimination for the system `x + y + z = 6`, `x + 2y + 3z = 14`, `x - y + z = 2`. -/
+/-- The elimination for the system `x + y + z = 6`, `x + 2y + 3z = 14`, `x + 2y + 4z = 17`. -/
 def systemElimination : Elimination :=
-  { Elimination.gauss [[1, 1, 1, 6], [1, 2, 3, 14], [1, -1, 1, 2]] 3 with bar := some 3 }
+  { Elimination.gauss [[1, 1, 1, 6], [1, 2, 3, 14], [1, 2, 4, 17]] 3 with bar := some 3 }
 
 /-- The system, step by step. -/
 @[figure]
@@ -174,7 +174,7 @@ def productTree : SyntaxTree :=
 /-- The parse tree of a product with a sum in it. -/
 @[figure]
 def productFigure : Picture Rat :=
-  productTree.picture true (title := "A parse tree of x*(x+x)")
+  productTree.picture (title := "A parse tree of x*(x+x)")
     (description := "A tree with the nonterminals E, T and F at its nodes and the letters x, *, \
       (, x, +, x and ) at its leaves from left to right. The root E has the product under it, and \
       the sum in the brackets has an E of its own.")
