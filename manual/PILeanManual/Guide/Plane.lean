@@ -38,6 +38,10 @@ open PILean PILean.Plane
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
 do not need it for a picture alone.
 
+In this chapter, the objects of a picture come first, and then the picture that draws them. Several
+pictures use the same names, such as `p`. Thus the objects of each picture are in a namespace, and
+the line `open … in` opens it for one declaration.
+
 # Elements in World Coordinates
 %%%
 tag := "plane-model"
@@ -69,16 +73,29 @@ Each modifier changes one property: a color role ({name}`PILean.Plane.Item.accen
 metadata.
 
 ```lean
+namespace UnitCircle
+
+/-- The angle, in radians. -/
+def t : Float := deg 50
+
+/-- The center of the circle. -/
+def o : Point := ⟨0, 0⟩
+
+/-- The point of the circle at the angle `t`. -/
+def p : Point := ⟨Float.cos t, Float.sin t⟩
+
+/-- The point of the axis below `p`. -/
+def f : Point := ⟨p.x, 0⟩
+
+end UnitCircle
+
+open UnitCircle in
 /-- An angle of 50° at the center of the unit circle, with the point that
 it gives, its cosine and its sine. -/
 @[figure]
 def unitCircle : Plane.Figure where
   width := 480
   items :=
-    let t := deg 50
-    let o : Point := ⟨0, 0⟩
-    let p : Point := ⟨Float.cos t, Float.sin t⟩
-    let f : Point := ⟨p.x, 0⟩
     #[line ⟨-1, 0⟩ ⟨1, 0⟩ |>.faint, line ⟨0, -1⟩ ⟨0, 1⟩ |>.faint,
       circle o 1 |>.named "the unit circle",
       segment o p, angleMark o 0 t (some 40),
@@ -329,6 +346,22 @@ between the points where their circles meet, and the mark of a turn. Each end of
 that it is on the two circles.
 
 ```lean
+namespace TwoDisks
+
+/-- The radius of the two disks. -/
+def r : Float := 1.9
+
+/-- The centers of the disks. -/
+def left : Point := ⟨-1, 0⟩
+def right : Point := ⟨1, 0⟩
+
+/-- The points where the two circles meet. -/
+def p : Point := ⟨0, Float.sqrt (r * r - 1)⟩
+def q : Point := ⟨p.x, -p.y⟩
+
+end TwoDisks
+
+open TwoDisks in
 /-- Two closed disks of radius `1.9` about `±1`, the chord where their
 boundaries meet (at `(0, ±√(1.9² - 1))`), and a clockwise turn of 72° about
 the left center. -/
@@ -336,19 +369,17 @@ the left center. -/
 def twoDisks : Plane.Figure where
   width := 480
   items :=
-    let r := 1.9
-    let e : Point := ⟨0, Float.sqrt (r * r - 1)⟩
     let onBoth := fun (it : Item) =>
       it.incident .on "the left circle" |>.incident .on "the right circle"
-    #[disk ⟨-1, 0⟩ r |>.accent 0 |>.named "the left circle",
-      disk ⟨1, 0⟩ r |>.accent 1 |>.named "the right circle",
-      segment e ⟨e.x, -e.y⟩ |>.width 3,
-      angleMark ⟨-1, 0⟩ (deg 20) (deg 20 - deg 72) (some 44) |>.faint,
-      point ⟨-1, 0⟩, point ⟨1, 0⟩, onBoth (point e |>.accent 2),
-      onBoth (point ⟨e.x, -e.y⟩ |>.accent 2),
-      label "−1" ⟨-1, 0⟩ .left, label "+1" ⟨1, 0⟩ .right,
-      label "E" e .above |>.accent 2,
-      label "−E" ⟨e.x, -e.y⟩ .below (some 8) |>.accent 2]
+    #[disk left r |>.accent 0 |>.named "the left circle",
+      disk right r |>.accent 1 |>.named "the right circle",
+      segment p q |>.width 3,
+      angleMark left (deg 20) (deg 20 - deg 72) (some 44) |>.faint,
+      point left, point right, onBoth (point p |>.accent 2),
+      onBoth (point q |>.accent 2),
+      label "−1" left .left, label "+1" right .right,
+      label "E" p .above |>.accent 2,
+      label "−E" q .below (some 8) |>.accent 2]
 ```
 
 :::figure PILeanManual.PlaneGuide.twoDisks (alt := "Two overlapping tinted disks, blue on the left and orange on the right. A vertical chord joins the two points where their circles cross, labeled E above and −E below. The centers are labeled −1 and +1. A gray curved arrow turns clockwise about the left center.")
@@ -358,6 +389,25 @@ The second figure draws the lens as a region of its own, in named roles of the s
 two pieces with labels beside them, and a tick where the pieces meet.
 
 ```lean
+namespace TwoPieces
+
+/-- The radius of the two disks. -/
+def r : Float := 1.5
+
+/-- The centers of the disks. -/
+def left : Point := ⟨-0.8, 0⟩
+def right : Point := ⟨0.8, 0⟩
+
+/-- The points where the two circles meet. -/
+def p : Point := ⟨0, Float.sqrt (r * r - right.x * right.x)⟩
+def q : Point := ⟨p.x, -p.y⟩
+
+/-- The point of the chord where its two pieces meet. -/
+def m : Point := q.lerp p 0.62
+
+end TwoPieces
+
+open TwoPieces in
 /-- The lens of two disks as its own region, the chord between the circles'
 crossings in two role colors with labels beside its pieces, and a tick where
 the pieces meet. -/
@@ -370,19 +420,13 @@ def lensFigure : Plane.Figure where
       ⟨"a", ⟨29, 78, 216, 255⟩, ⟨143, 176, 252, 255⟩⟩,
       ⟨"b", ⟨13, 107, 99, 255⟩, ⟨94, 224, 200, 255⟩⟩] } }
   items :=
-    -- the circles of radius 1.5 about (±0.8, 0) cross at
-    -- (0, ±√(1.5² - 0.8²)) = (0, ±√1.61)
-    let h := Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)
-    let p : Point := ⟨0, h⟩
-    let q : Point := ⟨0, -h⟩
-    let m : Point := q.lerp p 0.62
     let corner := fun (c : Point) =>
       point c |>.incident .on "the left circle"
         |>.incident .on "the right circle"
         |>.incident .on "the lens"
-    #[disk ⟨-0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the left circle",
-      disk ⟨0.8, 0⟩ 1.5 |>.noFill |>.width 1.5 |>.named "the right circle",
-      lens ⟨-0.8, 0⟩ 1.5 ⟨0.8, 0⟩ 1.5 |>.role "lens" |>.fillOpacity 0.14
+    #[disk left r |>.noFill |>.width 1.5 |>.named "the left circle",
+      disk right r |>.noFill |>.width 1.5 |>.named "the right circle",
+      lens left r right r |>.role "lens" |>.fillOpacity 0.14
         |>.named "the lens",
       segment q m |>.role "a" |>.width 5,
       segment m p |>.role "b" |>.width 5,
@@ -398,10 +442,8 @@ def lensFigure : Plane.Figure where
 -- circles (and the chord's ends on both circles of the first figure).
 #guard unitCircle.problems.isEmpty && twoDisks.problems.isEmpty &&
   lensFigure.problems.isEmpty
-#guard
-  let p : Point := ⟨0, Float.sqrt (1.5 * 1.5 - 0.8 * 0.8)⟩
-  ((p - ⟨-0.8, 0⟩).norm - 1.5).abs < 1e-12 && ((p - ⟨0.8, 0⟩).norm - 1.5).abs < 1e-12
-#guard
-  let e : Point := ⟨0, Float.sqrt (1.9 * 1.9 - 1)⟩
-  ((e - ⟨-1, 0⟩).norm - 1.9).abs < 1e-12 && ((e - ⟨1, 0⟩).norm - 1.9).abs < 1e-12
+open TwoPieces in
+#guard r == 1.5 && [left, right].all fun c => [p, q].all fun x => ((x - c).norm - r).abs < 1e-12
+open TwoDisks in
+#guard r == 1.9 && [left, right].all fun c => [p, q].all fun x => ((x - c).norm - r).abs < 1e-12
 ```

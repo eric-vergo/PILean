@@ -24,7 +24,7 @@ namespace PILeanManual.Start
 ```
 
 This page adds PILean to a project and makes a picture, a plot and an animation. The code of this
-page is in a file that starts with these lines:
+page is in one file, which starts with these lines:
 
 ```
 import PILean
@@ -32,7 +32,7 @@ import PILean.Trust.Attr
 ```
 
 ```lean
-open PILean
+open PILean PILean.Picture
 ```
 
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
@@ -74,27 +74,45 @@ git = "https://github.com/eric-vergo/PILean"
 rev = "<commit>"
 ```
 
-Run `lake update` in the folder of the project. Then write `import PILean` in a file of the project,
-for example `Triangle.lean`. To run the file, open it in the editor, or use this command:
+Run `lake update` in the folder of the project. Then make a file in this folder, for example
+`First.lean`, with the first lines of this page. The first picture, the first plot and the first
+animation below go into this file, one after another. To run the file, open it in the editor, or use
+this command:
 
 ```
-lake lean Triangle.lean
+lake lean First.lean
 ```
 
-The first run also builds PILean. The pictures go into the current folder. In the editor, this is
-usually the folder of the project. The editor does not show a preview of a picture yet: open the
-file that the program writes.
+The first run also builds PILean. A definition alone writes no file. For each example, you add a
+line that starts with `#eval`, and then you run the file again.
+
+The pictures go into the current folder. In the editor, this is usually the folder of the project.
+The editor does not show a preview of a picture yet: open the file that the program writes.
 
 `import PILean` uses only the Lean libraries `Init` and `Std`, and LeAnTeX, a Lean package that sets
 the text and the formulas of the pictures. You do not need Mathlib or a LaTeX program.
 
 To use Mathlib in the same project, put its line first, and then the line for PILean. The tag of
-Mathlib is the Lean version. For example, for Lean 4.36.0:
+Mathlib is the Lean version. For example, for Lean 4.36.0, in a `lakefile.lean`:
 
 ```
 require mathlib from
   git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
 require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
+```
+
+In a `lakefile.toml`:
+
+```
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[require]]
+name = "pilean"
+git = "https://github.com/eric-vergo/PILean"
+rev = "<commit>"
 ```
 
 After `lake update`, the command `lake exe cache get` downloads the compiled files of Mathlib.
@@ -108,20 +126,28 @@ its folder after the commit (`/ "verso/manual"`, `/ "with-mathlib"`, …). Refer
 tag := "first-picture"
 %%%
 
-A picture is a list of elements. Points are pairs of rational numbers. The circumcenter and the foot
-of the altitude are exact points, because they are calculated in the rational numbers.
+First define the mathematical objects, each with its own name. Then define the picture that draws
+them. The objects of this example are points, and a point is a pair of rational numbers. The
+circumcenter and the foot of the altitude are exact points, because they are calculated in the
+rational numbers. The picture is a list of elements.
 
 ```lean
-open PILean.Picture in
+/-- The vertices of the triangle. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (6, 0)
+def C : QPoint := (4, 5)
+
+/-- The circumcenter of the triangle. -/
+def O : QPoint := Geo.circumcenter A B C
+
+/-- The foot of the altitude from `C`. -/
+def F : QPoint := Geo.foot C A B
+
+/-- The triangle with its circumcircle and an altitude. -/
 @[figure]
 def triangle : Picture Rat where
   title := "A triangle, its circumcircle and an altitude"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (6, 0)
-    let C : QPoint := (4, 5)
-    let O := Geo.circumcenter A B C
-    let F := Geo.foot C A B
     [ circle O A |>.faint,
       polygon [A, B, C],
       segment C F |>.dashed,
@@ -140,7 +166,7 @@ def writeTriangle : IO Unit := do
 A triangle with its circumcircle, the circumcenter `O`, and the altitude from `C` to its foot `F`.
 :::
 
-To write the file `triangle.svg`, add this line and run the file:
+To write the file `triangle.svg`, add this line, and run the file again:
 
 ```
 #eval writeTriangle
@@ -160,7 +186,7 @@ is the graph of a function:
 
 ```lean (name := firstPlotEx)
 open PILean.Plot in
-/-- The sine and the cosine on one period. -/
+/-- The sine and the cosine on [-3.14, 3.14]. -/
 @[figure]
 def trig : Figure where
   title := "Trigonometric functions"
@@ -194,7 +220,7 @@ def writeTrig : IO Unit := do
   | none => IO.eprintln "the figure could not be drawn as PNG"
 ```
 
-To write the files, add this line:
+To write the files, add this line after the code above in the same file, and run the file again:
 
 ```
 #eval writeTrig
@@ -211,11 +237,17 @@ tag := "first-animation"
 %%%
 
 A scene is an animation as a value. Its stage is a list of elements, and an element that moves has a
-name. Its play is a list of clips. This scene shows the theorem of Pythagoras. Each move is an exact
-translation.
+name. Its play is a list of clips. This scene shows the theorem of Pythagoras. The objects are four
+right triangles, each a list of its vertices. Each move is an exact translation.
 
 ```lean
-open PILean.Picture PILean.Scene in
+/-- Four copies of a right triangle in the corners of a square of side 7. -/
+def p : List QPoint := [(0, 0), (4, 0), (0, 3)]
+def q : List QPoint := [(4, 0), (7, 0), (7, 4)]
+def r : List QPoint := [(7, 4), (7, 7), (3, 7)]
+def s : List QPoint := [(0, 3), (3, 7), (0, 7)]
+
+open PILean.Scene in
 /-- Four copies of a right triangle in a square leave the area `c²`.
 After three moves they leave `a² + b²`. -/
 @[figure]
@@ -225,10 +257,10 @@ def pythagoras : Scene Rat where
   width := 360
   stage :=
     [ rect at(0, 0) at(7, 7),
-      polygon [at(0, 0), at(4, 0), at(0, 3)] |>.tint |>.named "p",
-      polygon [at(4, 0), at(7, 0), at(7, 4)] |>.tint |>.named "q",
-      polygon [at(7, 4), at(7, 7), at(3, 7)] |>.tint,
-      polygon [at(0, 3), at(3, 7), at(0, 7)] |>.tint |>.named "s",
+      polygonOf p |>.tint |>.named "p",
+      polygonOf q |>.tint |>.named "q",
+      polygonOf r |>.tint,
+      polygonOf s |>.tint |>.named "s",
       formula "c" "c^2" |>.pos at(7 / 2, 7 / 2) |>.textSize 24,
       formula "a" "a^2" |>.pos at(3 / 2, 11 / 2) |>.textSize 24,
       formula "b" "b^2" |>.pos at(5, 2) |>.textSize 24 ]
@@ -246,7 +278,7 @@ def writePythagoras : IO Unit := do
 :::figure PILeanManual.Start.pythagoras (alt := "A large square with four blue right triangles in its corners. The free area in the middle is a square with the label c². Three triangles move, and then the free area is two squares with the labels a² and b².") (width := "60%")
 :::
 
-To write the file `pythagoras.svg`, add this line:
+To write the file `pythagoras.svg`, add this line, and run the file again:
 
 ```
 #eval writePythagoras

@@ -58,6 +58,7 @@ two sets of points.
 {name}`PILean.CompGeom.drawSites` draws the points.
 
 ```lean
+/-- Thirteen points. -/
 def hullPoints : List Pt :=
   [(0, 1), (1, 4), (2, 2), (5 / 2, 5), (3, 1 / 2), (3, 3), (4, 3),
     (9 / 2, 2), (5, 5), (11 / 2, 9 / 2), (6, 1), (13 / 2, 7 / 2), (7, 2)]
@@ -86,13 +87,17 @@ A point on a side of the hull is not a vertex. The next picture shows the Minkow
 polygons.
 
 ```lean
+/-- The vertices of a triangle and of a square. -/
+def P : List Pt := [(0, 0), (3, 0), (1, 2)]
+def Q : List Pt := [(0, 0), (1, 0), (1, 1), (0, 1)]
+```
+
+```lean
 /-- A triangle, a square, and the Minkowski sum. -/
 @[figure]
 def hullSum : Picture Rat where
   title := "The Minkowski sum of two polygons"
   elems :=
-    let P : List Pt := [(0, 0), (3, 0), (1, 2)]
-    let Q : List Pt := [(0, 0), (1, 0), (1, 1), (0, 1)]
     [ drawPolygon P |>.tint |>.accent 0 |>.shift (-5, 0),
       drawPolygon Q |>.tint (.accent 1) |>.accent 1 |>.shift (-7, 0),
       drawMinkowski P Q |>.tint .faint,
@@ -108,8 +113,7 @@ def hullSum : Picture Rat where
 
 ```lean
 theorem hullSum_certified :
-    IsHull (sums [(0, 0), (3, 0), (1, 2)] [(0, 0), (1, 0), (1, 1), (0, 1)])
-      [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] := by
+    IsHull (sums P Q) [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] := by
   decide +kernel
 ```
 
@@ -135,6 +139,7 @@ tag := "compgeom-delaunay"
 one half-plane for each different point: the points that are not nearer to the different point.
 
 ```lean
+/-- Nine points. -/
 def sites : List Pt :=
   [(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2),
     (1, 5), (4, 6), (13 / 2, 11 / 2)]
@@ -202,14 +207,19 @@ The *Newton polytope* of a polynomial in two variables is the convex hull of its
 polytope of $`1 + x^3 + y^2 + xy + x^2y^3 + x^4y^2`.
 
 ```lean
+/-- The exponents of `1 + x³ + y² + x y + x² y³ + x⁴ y²`. -/
+def exponents : List (Nat × Nat) :=
+  [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)]
+```
+
+```lean
 /-- The Newton polytope of `1 + x³ + y² + x y + x² y³ + x⁴ y²`. -/
 @[figure]
 def newtonTwo : Picture Rat where
   title := "The Newton polytope of a polynomial in two variables"
   elems :=
     [ grid (0, 0) (5, 4) (5, 4) |>.faint,
-      drawNewtonPolytope [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)]
-        |>.accent 0,
+      drawNewtonPolytope exponents |>.accent 0,
       arrow at(0, 0) at(6, 0) |>.label "$x$" .below 1,
       arrow at(0, 0) at(0, 5) |>.label "$y$" .left 1 ]
 ```
@@ -224,13 +234,18 @@ picture has a problem. The picture shows the polygon at 2 of
 $`8 + 4x + 6x^3 + x^4 + 4x^5 + 2x^6`.
 
 ```lean
+/-- The coefficients of `8 + 4 x + 6 x³ + x⁴ + 4 x⁵ + 2 x⁶`. -/
+def coefficients : List Rat := [8, 4, 0, 6, 1, 4, 2]
+```
+
+```lean
 /-- The Newton polygon at 2 of `8 + 4 x + 6 x³ + x⁴ + 4 x⁵ + 2 x⁶`. -/
 @[figure]
 def newton : Picture Rat where
   title := "A Newton polygon at the prime 2"
   elems :=
     [ grid (0, 0) (6, 4) (6, 4) |>.faint,
-      drawNewtonPolygon 2 [8, 4, 0, 6, 1, 4, 2] |>.thick,
+      drawNewtonPolygon 2 coefficients |>.thick,
       arrow at(0, 0) at(7, 0) |>.label "$i$" .below 1,
       arrow at(0, 0) at(0, 5) |>.label "$v_2(a_i)$" .left 1 ]
 ```
@@ -241,7 +256,7 @@ def newton : Picture Rat where
 {name}`PILean.CompGeom.slopes` gives the slope and the width of each side.
 
 ```lean (name := newtonSlopes)
-#eval slopes (newtonPolygon 2 [8, 4, 0, 6, 1, 4, 2])
+#eval slopes (newtonPolygon 2 coefficients)
 ```
 
 ```PILeanManual.leanResult newtonSlopes
