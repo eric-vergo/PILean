@@ -123,7 +123,7 @@ theorem g2RootsFigure_spec :
       description := "Twelve arrows from a point, six short and six long ones. The two simple \
         roots are thick, the positive roots have names, the dominant chamber is blue, and the \
         lines of the reflections are dashed."
-      unit := some 70
+      unit := some 40
       elems := [g2.drawRoots .positive] } ∧
     g2 = CartanMatrix.G₂ ∧
     g2.drawRoots .positive = Rank2.G2.draw .positive ∧
@@ -148,9 +148,9 @@ theorem g2OrbitFigure_spec :
     g2OrbitFigure = {
       title := "An orbit of the Weyl group of type G2"
       description := "Twelve dots, the corners of a figure whose sides have two lengths. The \
-        weight with a name is in the blue dominant chamber, and the lines of the reflections are \
+        weight with a name is in the tinted dominant chamber, and the lines of the reflections are \
         dashed."
-      unit := some 46
+      unit := some 40
       elems := [g2.drawOrbit 1 1 (name := "\\omega_1 + \\omega_2")] } ∧
     g2 = CartanMatrix.G₂ ∧
     g2.drawOrbit 1 1 (name := "\\omega_1 + \\omega_2") =
@@ -178,7 +178,7 @@ theorem dualRootsFigure_spec :
       title := "A root system and its dual"
       description := "Two systems of eight arrows. In the left one the simple root alpha 1 is the \
         long one, and in the right one the simple coroot of alpha 1 is the short one."
-      unit := some 52
+      unit := some 40
       elems :=
         [ b2.drawRoots .positive,
           b2ᵀ.drawRoots .positive (names := ("\\alpha_1^\\vee", "\\alpha_2^\\vee"))

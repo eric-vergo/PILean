@@ -81,9 +81,9 @@ def g2 : Matrix (Fin 2) (Fin 2) ℤ := CartanMatrix.G₂
 def g2RootsFigure : Picture (QSqrt 3) where
   title := "The root system of type G2"
   description := "Twelve arrows from a point, six short and six long ones. The two simple \
-    roots are thick, the positive roots have names, the dominant chamber is blue, and the lines of the \
-    reflections are dashed."
-  unit := some 70
+    roots are thick, the positive roots have names, the dominant chamber is blue, and the \
+    lines of the reflections are dashed."
+  unit := some 40
   elems := [g2.drawRoots .positive]
 
 /-- The orbit of the sum of the two fundamental weights of type G₂ under the Weyl group. -/
@@ -91,8 +91,9 @@ def g2RootsFigure : Picture (QSqrt 3) where
 def g2OrbitFigure : Picture (QSqrt 3) where
   title := "An orbit of the Weyl group of type G2"
   description := "Twelve dots, the corners of a figure whose sides have two lengths. The \
-    weight with a name is in the blue dominant chamber, and the lines of the reflections are dashed."
-  unit := some 46
+    weight with a name is in the tinted dominant chamber, and the lines of the reflections are \
+    dashed."
+  unit := some 40
   elems := [g2.drawOrbit 1 1 (name := "\\omega_1 + \\omega_2")]
 
 /-- The Cartan matrix of type B₂. -/
@@ -104,7 +105,7 @@ def dualRootsFigure : Picture (QSqrt 3) where
   title := "A root system and its dual"
   description := "Two systems of eight arrows. In the left one the simple root alpha 1 is the long \
     one, and in the right one the simple coroot of alpha 1 is the short one."
-  unit := some 52
+  unit := some 40
   elems :=
     [ b2.drawRoots .positive,
       b2ᵀ.drawRoots .positive (names := ("\\alpha_1^\\vee", "\\alpha_2^\\vee")) |>.shift (7, 0) ]

@@ -262,10 +262,10 @@ def rootSystems : Picture (QSqrt 3) where
   elems :=
     [ Rank2.A2.draw .positive,
       Rank2.B2.draw .positive |>.shift (5, 0),
-      Rank2.G2.draw .positive |>.shift (10, 0),
+      Rank2.G2.draw .positive |>.shift (23 / 2, 0),
       node "" "$A_2$" |>.pos at(0, -3),
       node "" "$B_2$" |>.pos at(5, -3),
-      node "" "$G_2$" |>.pos at(10, -3) ]
+      node "" "$G_2$" |>.pos at(23 / 2, -3) ]
 
 /-- The vectors satisfy the axioms of a root system with the two simple roots as a base, and there
 are 6, 8 and 12 of them. -/
@@ -279,10 +279,10 @@ theorem rootSystems_spec :
       elems :=
         [ Rank2.A2.draw .positive,
           Rank2.B2.draw .positive |>.shift (5, 0),
-          Rank2.G2.draw .positive |>.shift (10, 0),
+          Rank2.G2.draw .positive |>.shift (23 / 2, 0),
           node "" "$A_2$" |>.pos at(0, -3),
           node "" "$B_2$" |>.pos at(5, -3),
-          node "" "$G_2$" |>.pos at(10, -3) ] } ∧
+          node "" "$G_2$" |>.pos at(23 / 2, -3) ] } ∧
       Rank2.A2.IsRootSystem ∧
       (Rank2.B2 : Rank2 (QSqrt 3)).IsRootSystem ∧
       Rank2.G2.IsRootSystem ∧

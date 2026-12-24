@@ -44,3 +44,8 @@ lean_exe «pilean-mathlib-gallery» where
 lean_exe «pilean-mathlib-test» where
   root := `PILeanMathlibTest.Main
   needs := #[PILeanMathlib]
+
+/-- Draws the figures of modules that import Mathlib, without linking Mathlib. -/
+lean_exe «pilean-mathlib-show» where
+  root := `PILeanMathlibTest.Show
+  supportInterpreter := true

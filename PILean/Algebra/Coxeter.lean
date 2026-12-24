@@ -32,7 +32,7 @@ Coxeter matrix is a problem of the picture, which is then not written.
 
 * `Coxeter`, `Coxeter.entry`, `Coxeter.IsCoxeter`, `Coxeter.problems`.
 * `Coxeter.edges`, `Coxeter.ofEdges`: the lines with their numbers, and the matrix that has them.
-* `Coxeter.I`, `Coxeter.H`, `Coxeter.triangle`: the groups that have no Cartan matrix among them.
+* `Coxeter.I`, `Coxeter.H`, `Coxeter.triangle`: groups that are not all Weyl groups.
 * `Cartan.coxeter`: the Coxeter matrix of the Weyl group of a Cartan matrix.
 * `CoxeterLabels`, `Coxeter.draw`: the picture.
 
