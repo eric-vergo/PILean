@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILeanMathlibTest.MutationsLogic
 import PILeanTest.SpecMutations
 
 /-!
@@ -359,7 +360,12 @@ def groups : Array Group :=
       figuresModule := "PILeanTest.Explorers",
       theoremsFile := "PILeanMathlib" / "Examples" / "Explorers.lean",
       mutations := explorerMutations,
-      allowed := ["cayleyExplorer_spec", "latticeExplorer_spec"] }]
+      allowed := ["cayleyExplorer_spec", "latticeExplorer_spec"] },
+    { what := "logic",
+      figuresFile := "PILeanMathlib" / "Examples" / "LogicFigures.lean",
+      figuresModule := "PILeanMathlib.Examples.LogicFigures",
+      theoremsFile := "PILeanMathlib" / "Examples" / "Logic.lean",
+      mutations := logicMutations }]
 
 /-- The most compilations run at once (each loads Mathlib). -/
 def parallel : Nat := 5
