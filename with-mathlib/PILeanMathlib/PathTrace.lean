@@ -27,6 +27,7 @@ clockwise arc. Two theorems describe it without angles.
 * `PathTrace.point`: a point of a picture as a complex number.
 * `PathTrace.arc`: the points of an arc of a circle.
 * `PathTrace.segs`, `PathTrace.path`: the points of a path.
+* `PathTrace.elem`: the points of an element of a picture that is one path.
 
 ## Main results
 
@@ -305,5 +306,15 @@ a line, an arc or a circle between given points. -/
 noncomputable def path : Path (Coord K) → Set ℂ
   | .segs ss _ => segs ss 0 0
   | _ => Set.univ
+
+/-- The points of `ℂ` that the line of an element draws, for an element that is one path. It is the
+whole plane for another element, also for a construction that does not apply to its data (a problem
+of the picture). -/
+noncomputable def elem : Elem K → Set ℂ
+  | .leaf (.path _ p _ _) => path p
+  | _ => Set.univ
+
+/-- The points of a path that is drawn. -/
+theorem elem_draw (p : Picture.Path (Coord K)) : elem (Picture.draw p) = path p := rfl
 
 end PILean.Picture.PathTrace
