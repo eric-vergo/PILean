@@ -40,14 +40,14 @@ problem.
 * `Affine.Triangle.ofPoints`, `toTri`, `toReal`, `draw`: a triangle of Mathlib from three points, as
   one of a picture, in the Euclidean plane, and drawn.
 * `Geo.Tri.circumcenter`, `centroid`, `orthocenter`, `ninePointCenter`, `incenter?`, `excenter?`,
-  `altitudeFoot`, `touchpoint?`; `circumcircle`, `incircle`, `excircle`, `ninePointCircle`.
+  `altitudeFoot`; `circumcircle`, `incircle`, `excircle`, `ninePointCircle`.
 * `Geo.Circ.toSphere`: a circle of a picture as a sphere of Mathlib.
 
 ## Main results
 
 * `Affine.Triangle.toReal_points`: `T.toReal` has the vertices of `T`.
 * `Geo.Tri.circumcenter_eq`, `centroid_eq`, `orthocenter_eq`, `ninePointCenter_eq`, `incenter?_eq`,
-  `excenter?_eq`, `altitudeFoot_eq`, `touchpoint?_eq`: the points.
+  `excenter?_eq`, `altitudeFoot_eq`: the points.
 * `Geo.Tri.circumcircle_eq`, `incircle_eq`, `excircle_eq`, `ninePointCircle_eq`: the circles.
 * `Geo.foot_eq`: the foot of a perpendicular is Mathlib's orthogonal projection.
 * `Geo.midpoint_eq`, `Geo.invert_eq`, `Geo.Line.contains_iff`, `Geo.Circ.contains_iff`,
