@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import Mathlib.Computability.EpsilonNFA
 import PILean.Logic.Automaton
 import PILeanMathlib.Enumeration
+import Std.Data.String.ToNat
 
 /-!
 # Mathlib's automata as state diagrams
@@ -69,11 +70,6 @@ theorem distinctNames_eq (hn : Function.Injective name) (h0 : ∀ a, name a ≠ 
     distinctNames base name = name := by
   funext a
   exact ite_eq_left ⟨hn, h0⟩
-
-/-- The decimal digits of a number determine it. -/
-theorem _root_.Nat.repr_injective : Function.Injective Nat.repr := fun m n h => by
-  have := congrArg (fun s => Nat.ofDigitChars 10 s.toList 0) h
-  simpa using this
 
 /-- Different elements have different names. -/
 theorem distinctNames_injective (name : α → String) :

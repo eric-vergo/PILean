@@ -21,7 +21,8 @@ def rotation : Matrix (Fin 2) (Fin 2) ℤ := !![0, -1; 1, 0]
 
 `Table.ofMatrix` is for the index types `Fin m` and `Fin n`. `Table.ofIndexed` is for a matrix over
 any types with a `FinEnum`, and writes the names of the indices at the rows and the columns.
-`Table.ofBlocks` draws `Matrix.fromBlocks A B C D` with dashed lines between the blocks.
+`Table.ofBlocks` draws a matrix of blocks, such as `Matrix.fromBlocks A B C D`, with dashed lines
+between the blocks.
 
 The class `ToEntry` says how an entry is written. Natural numbers, integers and rational numbers are
 numbers of the table, and every other type with a `PicName` is written by its names. The argument
@@ -39,8 +40,7 @@ numbers of the table, and every other type with a `PicName` is written by its na
 * `Table.ofMatrix_injective`: when different elements are written differently, different matrices
   have different tables.
 * `Table.entry_ofIndexed`: the same for index types with a `FinEnum`.
-* `Table.entry_ofBlocks`: entry `(i, j)` of the table of four blocks is the one of
-  `Matrix.fromBlocks`.
+* `Table.entry_ofBlocks`: the same for a matrix of blocks.
 -/
 
 namespace PILean.Logic
@@ -165,21 +165,16 @@ end Indexed
 
 variable {k l : ℕ}
 
-/-- The table of `Matrix.fromBlocks A B C D`, with dashed lines between the blocks: `A` and `B`
-above, `C` and `D` below. -/
-def ofBlocks (A : Matrix (Fin m) (Fin n) R) (B : Matrix (Fin m) (Fin l) R)
-    (C : Matrix (Fin k) (Fin n) R) (D : Matrix (Fin k) (Fin l) R)
+/-- The table of a matrix of blocks, such as `Matrix.fromBlocks A B C D`, with dashed lines between
+the blocks. -/
+def ofBlocks (A : Matrix (Fin m ⊕ Fin k) (Fin n ⊕ Fin l) R)
     (entry : R → Entry := by exact toEntry) (delim : Delim := .paren) : Table :=
-  ofMatrix ((Matrix.fromBlocks A B C D).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) entry
-    delim |>.partition [m] [n]
+  ofMatrix (A.submatrix finSumFinEquiv.symm finSumFinEquiv.symm) entry delim |>.partition [m] [n]
 
-/-- The entry in row `i` and column `j`, which are counted through the blocks, is the one of
-`Matrix.fromBlocks A B C D`. -/
-theorem entry_ofBlocks (A : Matrix (Fin m) (Fin n) R) (B : Matrix (Fin m) (Fin l) R)
-    (C : Matrix (Fin k) (Fin n) R) (D : Matrix (Fin k) (Fin l) R) (entry : R → Entry)
+/-- The entry in row `i` and column `j`, which are counted through the blocks, is `A i j`. -/
+theorem entry_ofBlocks (A : Matrix (Fin m ⊕ Fin k) (Fin n ⊕ Fin l) R) (entry : R → Entry)
     (delim : Delim) (i : Fin m ⊕ Fin k) (j : Fin n ⊕ Fin l) :
-    (ofBlocks A B C D entry delim).entry (finSumFinEquiv i) (finSumFinEquiv j) =
-      entry (Matrix.fromBlocks A B C D i j) := by
+    (ofBlocks A entry delim).entry (finSumFinEquiv i) (finSumFinEquiv j) = entry (A i j) := by
   refine (entry_ofMatrix _ entry delim (finSumFinEquiv i) (finSumFinEquiv j)).trans ?_
   simp
 
