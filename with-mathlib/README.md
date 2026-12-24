@@ -232,6 +232,44 @@ Mathlib) and their theorems (`PILeanMathlib/Examples/Combinatorics.lean`, linked
 | The Dyck word `UUDUUDDDUD` | the steps are the path of the `DyckWord`, rising exactly at its `U`s | ![](examples/dyck.svg) | ![](examples/dyck-dark.svg) |
 | Multiples of 2, 3, 5 up to 12 | each number is inside the circle of each `Finset` iff it belongs to it | ![](examples/venn.svg) | ![](examples/venn-dark.svg) |
 
+## Geometry
+
+`PILeanMathlib/Triangle.lean`, `ConvexHull.lean`, `Voronoi.lean`, `NewtonPolygon.lean` and
+`SimplicialComplex.lean` draw objects of Mathlib as pictures with exact coordinates. A figure
+defines the object first and then the picture of it:
+
+```lean
+def corners : Finset (ℚ × ℚ) := {(0, 0), (4, 1), (2, 2), (1, 4)}
+
+def picture : Picture ℚ where
+  elems := [corners.drawHull, corners.drawSites]
+```
+
+A triangle is an `Affine.Triangle K (K × K)`, for `K = ℚ` or `K = QSqrt d` (`ℚ(√d)`), and its
+centers and circles are proved to be those that Mathlib defines for the triangle in the Euclidean
+plane. Mathlib has no Voronoi diagram, no Delaunay triangulation and no Newton polygon, so their
+theorems say what the picture shows with Mathlib's distance, circumsphere, valuation and convex
+hull. No theorem says that the triangles of a Delaunay triangulation fill the hull of the sites.
+A picture shows the vertices, edges and triangles of a simplicial complex, so a complex with a
+larger face is a problem of the picture.
+
+The figures (`PILeanMathlib/Examples/TriangleFigures.lean`, `PointSetFigures.lean`,
+`NewtonFigures.lean`, `SimplicialFigures.lean`) import Mathlib, because the objects in them are
+Mathlib's. The gallery reads their compiled modules when it runs (`PILeanMathlibTest/Pictures.lean`).
+
+| Figure | Theorem | Light | Dark |
+|---|---|---|---|
+| The centers of a triangle | the circles are `circumsphere`, `insphere` and `ninePointCircle` of the `Affine.Triangle`, and the dots its `circumcenter`, `centroid`, `orthocenter`, `incenter` and the center of the nine-point circle | ![](examples/triangle-centers.svg) | ![](examples/triangle-centers-dark.svg) |
+| The excircles of an equilateral triangle | over `ℚ(√3)`, the circles are `insphere` and the three `exsphere {i}`, and the dots their centers | ![](examples/excircles.svg) | ![](examples/excircles-dark.svg) |
+| The convex hull of 14 points | the region of the polygon is `convexHull ℝ` of the `Finset` | ![](examples/finset-hull.svg) | ![](examples/finset-hull-dark.svg) |
+| A Minkowski sum | the region of the polygon on the right is the pointwise sum of the two convex hulls | ![](examples/finset-sum.svg) | ![](examples/finset-sum-dark.svg) |
+| A Voronoi diagram | each cell is the set of the points of the box for which its site is a nearest one, and the cells cover the box | ![](examples/finset-voronoi.svg) | ![](examples/finset-voronoi-dark.svg) |
+| The empty circles of a Delaunay triangulation | no site is inside the `circumsphere` of a triangle | ![](examples/finset-empty-circles.svg) | ![](examples/finset-empty-circles-dark.svg) |
+| A Newton polygon at 2 | the chain is the lower border of the convex hull of the points on or above `(i, padicValRat 2 (P.coeff i))`, `i ∈ P.support` (a definition of this package) | ![](examples/newton-polygon.svg) | ![](examples/newton-polygon-dark.svg) |
+| A Newton polytope | the region is `convexHull ℝ` of the exponents in the support of an `MvPolynomial (Fin 2) ℚ` | ![](examples/newton-polytope.svg) | ![](examples/newton-polytope-dark.svg) |
+| The border of the octahedron | the vertices, edges and triangles are the faces of the `PreAbstractSimplicialComplex`, which has no larger face | ![](examples/octahedron.svg) | ![](examples/octahedron-dark.svg) |
+| A ring of triangles with a tail | the faces drawn are those of a `Geometry.SimplicialComplex ℝ (ℝ × ℝ)`, whose space is the union of the facets | ![](examples/geometric-complex.svg) | ![](examples/geometric-complex-dark.svg) |
+
 ## Number theory and lattices
 
 `PILeanMathlib/NumberTheory.lean` and `PILeanMathlib/Lattice.lean` tie the plots of sequences,
