@@ -4,24 +4,21 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.GroupTheory.Perm.Sign
 import PILean.Trust.Attr
-import PILeanMathlib.FiniteOrder
 import PILeanMathlib.Graph
 import PILeanMathlib.Quiver
-import PILeanMathlib.SubgroupLattice
 import PILeanMathlib.Trees
 
 /-!
-# Finite structures of Mathlib: the figures
+# Graphs, a quiver and trees of Mathlib: the figures
 
 Each figure has the object of Mathlib first and its picture after it. The objects are graphs
-(`SimpleGraph`), orders, the subgroups of a group (`Subgroup`), a quiver (`Quiver`) and trees
-(`BinaryTree`, `SimpleGraph.IsTree`). `PILeanMathlib.Examples.Finite` proves that each picture draws
-its object.
+(`SimpleGraph`), a quiver (`Quiver`) and trees (`BinaryTree`, `SimpleGraph.IsTree`).
+`PILeanMathlib.Examples.Finite` proves that each picture draws its object.
 -/
 
 namespace PILeanMathlib.Examples
 
-open PILean PILean.Diagram PILean.Algebra SimpleGraph
+open PILean PILean.Diagram SimpleGraph
 
 /-! ### Graphs -/
 
@@ -30,7 +27,7 @@ abbrev tesseract : SimpleGraph (Fin 4 → Fin 2) := hypercube 4
 
 /-- The directions of the four axes of the page: each is 45 degrees from the next one. -/
 def axes : Fin 4 → QPoint :=
-  ![(84 / 100, 54 / 100), (21 / 100, 98 / 100), (-54 / 100, 84 / 100), (-98 / 100, 21 / 100)]
+  ![(1, 0), (71 / 100, 71 / 100), (0, 1), (-71 / 100, 71 / 100)]
 
 /-- The point with the coordinates `c` along the vectors `v`. -/
 def project (v : Fin 4 → QPoint) (c : Fin 4 → ℕ) : QPoint :=
@@ -82,56 +79,19 @@ def turanFigure : Diagram :=
       (.place fun v : Fin 9 => (Layout.circular 9).pos (3 * (v.val % 3) + v.val / 3)) with
     title := "The Turán graph on nine vertices without a complete graph on four", width := 380 }
 
-/-! ### Orders -/
-
-/-- The divisors of 360, with the prime quotient at each line. -/
-def divisorLattice : IndexLattice := .divisors 360
-
-/-- The Hasse diagram of the divisors of 360. -/
-@[figure]
-def divisorLatticeFigure : Picture Rat where
-  title := "The divisors of 360"
-  description := "Twenty-four numbers in seven rows, from 1 at the bottom to 360 at the top. \
-    A line joins two numbers when the upper one is a prime number times the lower one, and has \
-    this prime number, 2, 3 or 5, beside it."
-  elems := [divisorLattice.draw (rise := 11 / 10)]
-
-/-- The subsets of a set of four elements, those with two elements in color. -/
-def subsetLattice : IndexLattice := .ofOrder (Finset (Fin 4)) (marked := (·.card = 2))
-
-/-- The Hasse diagram of the subsets. -/
-@[figure]
-def subsetLatticeFigure : Picture Rat where
-  title := "The subsets of a set of four elements"
-  description := "Sixteen sets in five rows, by the number of their elements. A line joins two \
-    sets when the upper one has one element more. The six sets of two elements are in color."
-  elems := [subsetLattice.draw (degrees := false)]
-
-/-! ### Subgroups -/
-
-/-- The subgroups of the symmetry group of a hexagon. -/
-def hexagonSubgroups : IndexLattice := (FinMagma.of (DihedralGroup 6)).subgroupLattice "D_6"
-
-/-- The lattice of the subgroups. -/
-@[figure]
-def hexagonSubgroupsFigure : Picture Rat where
-  title := "The subgroups of the symmetry group of a hexagon"
-  description := "Sixteen subgroups in four rows, named by generators. A line joins a subgroup \
-    with a next larger one and has the index beside it. The seven normal subgroups are in color, \
-    and a dashed frame holds a class of conjugate subgroups."
-  elems := [hexagonSubgroups.draw]
-
 /-! ### A quiver -/
 
-/-- The vertices of the McKay quiver of the cyclic group of order 5. -/
+/-- The vertices of the McKay quiver of the cyclic group of order 5, which acts on the two
+coordinates `x` and `y` of the plane by a root of unity and by its square: the characters. -/
 abbrev McKay : Type := ZMod 5
 
-/-- From each vertex there is one arrow to the next one and one arrow back. -/
+/-- From each vertex there is one arrow `x` to the next one and one arrow `y` to the one after
+it. -/
 instance : Quiver McKay where
-  Hom a b := {e : Bool // b = a + if e then 1 else -1}
+  Hom a b := {e : Bool // b = a + if e then 1 else 2}
 
 instance (a b : McKay) : FinEnum (a ⟶ b) :=
-  inferInstanceAs (FinEnum {e : Bool // b = a + if e then 1 else -1})
+  inferInstanceAs (FinEnum {e : Bool // b = a + if e then 1 else 2})
 
 instance (a b : McKay) : PicName (a ⟶ b) := ⟨fun e => if e.1 then "x" else "y"⟩
 
@@ -152,7 +112,8 @@ def numberTree : BinaryTree ℕ :=
 /-- The tree, with the left child of a node to the left. -/
 @[figure]
 def binaryTreeFigure : Diagram :=
-  { (BinTree.ofBinaryTree numberTree).figure with title := "A binary tree of numbers", width := 420 }
+  { (BinTree.ofBinaryTree numberTree).figure with
+    title := "A binary tree of numbers", width := 420 }
 
 /-- One step of Collatz: half of an even number, and three times an odd number and one. -/
 def collatz (n : ℕ) : ℕ := if n % 2 = 0 then n / 2 else 3 * n + 1
@@ -163,21 +124,19 @@ def early : Finset ℕ := (Finset.Icc 1 256).filter fun n => 1 ∈ (List.range 9
 /-- Two of them are adjacent when a step takes one to the other, but for the step from 1 to 4. -/
 abbrev collatzGraph : SimpleGraph early := .fromRel fun a b => a.1 ≠ 1 ∧ collatz a = b
 
-/-- The graph hung from 1. -/
+/-- The tree of the steps with its root 1. -/
+def collatzTree : Forest := .ofTree collatzGraph ⟨1, by decide +kernel⟩
+
+/-- The tree from the left to the right. -/
 @[figure]
 def collatzFigure : Diagram :=
-  { (Forest.ofTree collatzGraph ⟨1, by decide +kernel⟩).figure with
-    title := "The numbers that come to 1 in at most eight steps of Collatz", width := 460 }
+  { collatzTree.draw { pos i := (-(collatzTree.layout.pos i).2, (collatzTree.layout.pos i).1) } with
+    title := "The numbers that come to 1 in at most eight steps of Collatz", width := 560 }
 
 /-- The diagrams by file stem. -/
 def finiteDiagrams : Array (String × Diagram) :=
   #[("tesseract", tesseractFigure), ("permutohedron", permutohedronFigure),
     ("paley-13", paleyFigure), ("turan-9-3", turanFigure), ("mckay-5", mckayFigure),
     ("binary-tree", binaryTreeFigure), ("collatz", collatzFigure)]
-
-/-- The pictures by file stem. -/
-def finitePictures : Array (String × Picture Rat) :=
-  #[("divisors-360", divisorLatticeFigure), ("subsets-4", subsetLatticeFigure),
-    ("subgroups-d6", hexagonSubgroupsFigure)]
 
 end PILeanMathlib.Examples

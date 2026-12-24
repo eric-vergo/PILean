@@ -13,8 +13,8 @@ import PILeanMathlib.Examples.GaloisFigures
 /-!
 # The Galois correspondence of a cubic: the theorem
 
-`CubicField` is the splitting field of `X³ - 2` in `ℂ`. Its Galois group over `ℚ` is the group of all
-permutations of the three roots `ω^i ∛2`, for `i = 0, 1, 2`. The figure `galoisFigure` therefore
+`CubicField` is the splitting field of `X³ - 2` in `ℂ`. Its Galois group over `ℚ` is the group of
+all permutations of the three roots `ω^i ∛2`, for `i = 0, 1, 2`. The figure `galoisFigure` therefore
 shows its intermediate fields, and each field has the name of its generator.
 
 ## Main definitions
@@ -67,8 +67,8 @@ theorem mem_rootSet_iff (x : ℂ) :
     obtain ⟨i, hi, hx⟩ := unity_isPrimitiveRoot.eq_pow_of_pow_eq_one h1
     exact ⟨⟨i, hi⟩, by rw [hx, div_mul_cancel₀ _ cubeRoot_ne_zero]⟩
   · rintro ⟨i, rfl⟩
-    rw [mul_pow, cubeRoot_pow, ← pow_mul, mul_comm (i : ℕ), pow_mul, unity_isPrimitiveRoot.pow_eq_one,
-      one_pow, one_mul]
+    rw [mul_pow, cubeRoot_pow, ← pow_mul, mul_comm (i : ℕ), pow_mul,
+      unity_isPrimitiveRoot.pow_eq_one, one_pow, one_mul]
 
 /-- The root `ω^i ∛2` of `X³ - 2`. -/
 noncomputable def root (i : Fin 3) : CubicField :=
@@ -168,8 +168,10 @@ theorem adjoin_roots : adjoin ℚ (Set.range root) = ⊤ := by
 theorem adjoin_root_omega : ℚ⟮root 0, omega⟯ = ⊤ := by
   rw [eq_top_iff, ← adjoin_roots, adjoin_le_iff]
   rintro _ ⟨i, rfl⟩
-  rw [root_eq]
-  exact mul_mem (pow_mem (subset_adjoin _ _ (.inr rfl)) _) (subset_adjoin _ _ (.inl rfl))
+  rw [SetLike.mem_coe, root_eq i]
+  have h0 : root 0 ∈ ℚ⟮root 0, omega⟯ := subset_adjoin _ _ (Set.mem_insert _ _)
+  have hw : omega ∈ ℚ⟮root 0, omega⟯ := subset_adjoin _ _ (Set.mem_insert_of_mem _ rfl)
+  exact mul_mem (pow_mem hw _) h0
 
 theorem exists_perm (τ : Gal(CubicField/ℚ)) (i : Fin 3) : ∃ j, τ (root i) = root j :=
   exists_root (by rw [← map_pow, root_pow, map_ofNat])
@@ -245,7 +247,8 @@ noncomputable def field (i : Fin (FinMagma.of (Equiv.Perm (Fin 3))).subgroups.le
 /-- A field with the generator `x` is field `i` when each permutation of subgroup `i` fixes `x` and
 the degree is right. -/
 theorem field_eq (i : Fin (FinMagma.of (Equiv.Perm (Fin 3))).subgroups.length) (x : CubicField)
-    (hx : ∀ a, (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[i].testBit a = true →
+    (hx : ∀ a : Fin (FinEnum.card (Equiv.Perm (Fin 3))),
+      (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[i].testBit a = true →
       galoisEquiv (nth (Equiv.Perm (Fin 3)) a) x = x)
     (hd : finrank ℚ ℚ⟮x⟯ * ((FinMagma.of (Equiv.Perm (Fin 3))).members
       (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[i]).length = 6) :
@@ -275,8 +278,9 @@ theorem length_subgroups : (FinMagma.of (Equiv.Perm (Fin 3))).subgroups.length =
 theorem field_names (i : Fin 6) : field (i.cast length_subgroups.symm) =
     ![ℚ⟮root 0, omega⟯, ℚ⟮root 0⟯, ℚ⟮root 2⟯, ℚ⟮root 1⟯, ℚ⟮omega⟯, ⊥] i := by
   have hroot : ∀ (i : Fin 6) (j : Fin 3),
-      (∀ a, (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[i.cast length_subgroups.symm].testBit a =
-        true → nth (Equiv.Perm (Fin 3)) a j = j) →
+      (∀ a : Fin (FinEnum.card (Equiv.Perm (Fin 3))),
+        (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[i.cast length_subgroups.symm].testBit a =
+          true → nth (Equiv.Perm (Fin 3)) a j = j) →
       ((FinMagma.of (Equiv.Perm (Fin 3))).members
         (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[i.cast length_subgroups.symm]).length = 2 →
       field (i.cast length_subgroups.symm) = ℚ⟮root j⟯ := fun i j h hl =>
@@ -295,7 +299,8 @@ theorem field_names (i : Fin 6) : field (i.cast length_subgroups.symm) =
   · exact hroot 2 2 (by decide +kernel) (by decide +kernel)
   · exact hroot 3 1 (by decide +kernel) (by decide +kernel)
   · refine field_eq _ _ (fun a ha => ?_) ?_
-    · have key : ∀ a, (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[
+    · have key : ∀ a : Fin (FinEnum.card (Equiv.Perm (Fin 3))),
+          (FinMagma.of (Equiv.Perm (Fin 3))).subgroups[
           (4 : Fin 6).cast length_subgroups.symm].testBit a = true →
           (nth (Equiv.Perm (Fin 3)) a 0, nth (Equiv.Perm (Fin 3)) a 1) ∈
             [((0 : Fin 3), (1 : Fin 3)), (1, 2), (2, 0)] := by decide +kernel
@@ -337,11 +342,11 @@ theorem galoisFigure_spec :
     galoisFigure = {
       title := "The Galois correspondence of the splitting field of X³ - 2"
       description := "On the left, the six subgroups of the symmetric group of three letters, with \
-        the indices at the lines. On the right, the six fields between the rational numbers and the \
-        splitting field, with the degrees at the lines: the fixed fields of the subgroups, in the \
-        same order, with the field of the whole group at the bottom. Normal subgroups and normal \
-        fields are in color, and a dashed frame holds a class of conjugates."
-      width := 560
+        the indices at the lines. On the right, the six fields between the rational numbers and \
+        the splitting field, with the degrees at the lines: the fixed fields of the subgroups, in \
+        the same order, with the field of the whole group at the bottom. Normal subgroups and \
+        normal fields are in color, and a dashed frame holds a class of conjugates."
+      width := 760
       elems := [rootSubgroups.draw (name := "groups"),
         cubicFields.draw (name := "fields") |>.shift (15 / 2, 0)] } ∧
     figure_pins% galoisFigure trusting Mathlib ∧
@@ -365,8 +370,8 @@ theorem galoisFigure_spec :
     FinMagma.mem_marked_fieldLattice _ _ _, FinMagma.mem_classes_fieldLattice _ _ _, rfl,
     field_names, fun _ => rfl, coe_omega, by decide +kernel⟩
 
--- the link checks the definitions of the numbering and of the lattice one by one
 set_option maxHeartbeats 1000000 in
+-- the link checks the definitions of the numbering and of the lattice one by one
 figure_links galoisFigure galoisFigure_spec trusting Mathlib
 
 end PILeanMathlib.Examples

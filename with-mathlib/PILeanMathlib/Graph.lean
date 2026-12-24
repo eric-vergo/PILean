@@ -28,8 +28,8 @@ def completeFigure : Diagram := (FinGraph.ofGraph complete).figure
 
 The graphs that Mathlib has a name for are drawn in the same way: `⊤`, `cycleGraph n`,
 `pathGraph n`, `turanGraph n r`, `starGraph v`, `completeBipartiteGraph V W`, `circulantGraph s`,
-`mulCayley s`, `hasse α`, the product `G □ H`, the complement `Gᶜ` and so on. This module adds the graph of a cube,
-`hypercube n`.
+`mulCayley s`, `hasse α`, the product `G □ H`, the complement `Gᶜ` and so on. This module adds the
+graph of a cube, `hypercube n`.
 
 The vertices are on a circle in the picture `figure`. To choose the places, give a function on the
 vertices to `Layout.place`:

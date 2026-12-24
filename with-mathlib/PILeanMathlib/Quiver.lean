@@ -24,7 +24,10 @@ deriving DecidableEq, FinEnum, PicName
 
 /-- Two arrows from the first vertex to the second one. -/
 instance : Quiver Vertex where
-  Hom | .a, .b => Fin 2 | _, _ => Empty
+  Hom v w := {_e : Fin 2 // v = .a ∧ w = .b}
+
+instance (v w : Vertex) : FinEnum (v ⟶ w) := inferInstanceAs (FinEnum {_e : Fin 2 // _})
+instance (v w : Vertex) : PicName (v ⟶ w) := ⟨fun e => picName e.1⟩
 
 /-- The picture. -/
 def kronecker : Diagram :=

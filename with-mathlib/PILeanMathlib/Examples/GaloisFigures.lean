@@ -39,7 +39,7 @@ def galoisFigure : Picture Rat where
     splitting field, with the degrees at the lines: the fixed fields of the subgroups, in the same \
     order, with the field of the whole group at the bottom. Normal subgroups and normal fields \
     are in color, and a dashed frame holds a class of conjugates."
-  width := 560
+  width := 760
   elems := [rootSubgroups.draw (name := "groups"),
     cubicFields.draw (name := "fields") |>.shift (15 / 2, 0)]
 

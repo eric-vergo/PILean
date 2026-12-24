@@ -5,7 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILeanMathlib.Examples.FiniteFigures
 
 /-!
-# Finite structures of Mathlib: the theorems
+# Graphs, a quiver and trees of Mathlib: the theorems
 
 Each figure of `PILeanMathlib.Examples.FiniteFigures` is linked by `figure_links` to a theorem that
 says, in Mathlib's terms, which object it draws. Each theorem begins with the figure and the
@@ -15,10 +15,6 @@ definitions that it is built from, so that it determines the whole figure.
 
 * `tesseractFigure_spec`, `permutohedronFigure_spec`, `paleyFigure_spec`, `turanFigure_spec`: a line
   joins two vertices exactly when they are adjacent in the `SimpleGraph`.
-* `divisorLatticeFigure_spec`, `subsetLatticeFigure_spec`: a line joins two elements exactly when the
-  upper one covers the lower one.
-* `hexagonSubgroupsFigure_spec`: the members are the elements of `Subgroup (DihedralGroup 6)`, with
-  the covers, the indices, the normal subgroups and the classes of conjugate subgroups.
 * `mckayFigure_spec`: the arrows are those of the `Quiver`.
 * `binaryTreeFigure_spec`, `collatzFigure_spec`: the lines are the links of the `BinaryTree` and the
   edges of a graph that is a tree.
@@ -122,93 +118,10 @@ theorem turanFigure_spec :
 
 figure_links turanFigure turanFigure_spec trusting Mathlib
 
-/-! ### Orders -/
-
-/-- The divisors of 360: a line with the number `p` joins two divisors exactly when `p` is prime and
-the upper one is `p` times the lower one. There are 24 divisors, and no fault. -/
-theorem divisorLatticeFigure_spec :
-    divisorLatticeFigure = {
-      title := "The divisors of 360"
-      description := "Twenty-four numbers in seven rows, from 1 at the bottom to 360 at the top. \
-        A line joins two numbers when the upper one is a prime number times the lower one, and has \
-        this prime number, 2, 3 or 5, beside it."
-      elems := [divisorLattice.draw (rise := 11 / 10)] } ∧
-    figure_pins% divisorLatticeFigure trusting Mathlib ∧
-    (∀ (i j : Fin (FinEnum.card (Divisor 360))) (p : ℕ),
-      ((i : ℕ), (j : ℕ), p) ∈ divisorLattice.covers ↔
-        p.Prime ∧ (nth (Divisor 360) j).1 = (nth (Divisor 360) i).1 * p) ∧
-    (∀ i : Fin (FinEnum.card (Divisor 360)),
-      divisorLattice.names[(i : ℕ)]? = some (formulaName (picName (nth (Divisor 360) i)))) ∧
-    divisorLattice.size = 24 ∧ divisorLattice.problems = [] := by
-  refine ⟨rfl, by figure_pins, fun i j p => ?_, fun i => ?_, by decide +kernel, by decide +kernel⟩
-  · exact IndexLattice.mem_covers_divisors 360 _ i j p
-  · exact IndexLattice.names_ofOrder _ _ _ i
-
--- the link checks the definitions of the numbering and of the lattice one by one
-set_option maxHeartbeats 1000000 in
-figure_links divisorLatticeFigure divisorLatticeFigure_spec trusting Mathlib
-
-/-- The subsets of `Fin 4`: a line joins two sets exactly when the upper one covers the lower one,
-and the sets of two elements are in color. There are 16 sets, and no fault. -/
-theorem subsetLatticeFigure_spec :
-    subsetLatticeFigure = {
-      title := "The subsets of a set of four elements"
-      description := "Sixteen sets in five rows, by the number of their elements. A line joins two \
-        sets when the upper one has one element more. The six sets of two elements are in color."
-      elems := [subsetLattice.draw (degrees := false)] } ∧
-    figure_pins% subsetLatticeFigure trusting Mathlib ∧
-    subsetLattice.Presents (nth (Finset (Fin 4))) (fun _ _ => 1) ∧
-    (∀ i : Fin (FinEnum.card (Finset (Fin 4))),
-      subsetLattice.names[(i : ℕ)]? = some (formulaName (picName (nth (Finset (Fin 4)) i)))) ∧
-    (∀ i : Fin (FinEnum.card (Finset (Fin 4))),
-      (i : ℕ) ∈ subsetLattice.marked ↔ (nth (Finset (Fin 4)) i).card = 2) ∧
-    subsetLattice.size = 16 ∧ subsetLattice.problems = [] :=
-  ⟨rfl, by figure_pins, IndexLattice.presents_ofOrder _ _ _, IndexLattice.names_ofOrder _ _ _,
-    IndexLattice.mem_marked_ofOrder _ _ _, by decide +kernel, by decide +kernel⟩
-
-figure_links subsetLatticeFigure subsetLatticeFigure_spec trusting Mathlib
-
-/-! ### Subgroups -/
-
-/-- The subgroups of the dihedral group of order 12: the members are all of them, each once, a line
-is a cover `⋖` with the index, a member is in color exactly when it is normal, two members are in one
-frame exactly when they are conjugate and not normal, and a name lists generators. There are 16
-subgroups, 7 of them normal, and no fault. -/
-theorem hexagonSubgroupsFigure_spec :
-    hexagonSubgroupsFigure = {
-      title := "The subgroups of the symmetry group of a hexagon"
-      description := "Sixteen subgroups in four rows, named by generators. A line joins a \
-        subgroup with a next larger one and has the index beside it. The seven normal subgroups \
-        are in color, and a dashed frame holds a class of conjugate subgroups."
-      elems := [hexagonSubgroups.draw] } ∧
-    figure_pins% hexagonSubgroupsFigure trusting Mathlib ∧
-    hexagonSubgroups.Presents (FinMagma.nthSubgroup (DihedralGroup 6)) Subgroup.relIndex ∧
-    (∀ i : Fin (FinMagma.of (DihedralGroup 6)).subgroups.length,
-      (i : ℕ) ∈ hexagonSubgroups.marked ↔ (FinMagma.nthSubgroup (DihedralGroup 6) i).Normal) ∧
-    (∀ i j : Fin (FinMagma.of (DihedralGroup 6)).subgroups.length,
-      (∃ d ∈ hexagonSubgroups.classes, (i : ℕ) ∈ d ∧ (j : ℕ) ∈ d) ↔
-      ¬ (FinMagma.nthSubgroup (DihedralGroup 6) i).Normal ∧
-        ∃ g : DihedralGroup 6, (FinMagma.nthSubgroup (DihedralGroup 6) i).map (MulAut.conj g) =
-          FinMagma.nthSubgroup (DihedralGroup 6) j) ∧
-    (∀ i : Fin (FinMagma.of (DihedralGroup 6)).subgroups.length,
-      (i : ℕ) + 1 ≠ (FinMagma.of (DihedralGroup 6)).subgroups.length →
-      ∃ gens : List (DihedralGroup 6),
-        hexagonSubgroups.names[(i : ℕ)]? = some (FinMagma.generatorsTex gens) ∧
-          Subgroup.closure {g | g ∈ gens} = FinMagma.nthSubgroup (DihedralGroup 6) i) ∧
-    hexagonSubgroups.size = 16 ∧ hexagonSubgroups.marked.length = 7 ∧
-    hexagonSubgroups.problems = [] :=
-  ⟨rfl, by figure_pins, FinMagma.presents_subgroupLattice _ _ (.inl rfl),
-    FinMagma.mem_marked_subgroupLattice _ _, FinMagma.mem_classes_subgroupLattice _ _,
-    FinMagma.names_subgroupLattice _, by decide +kernel, by decide +kernel, by decide +kernel⟩
-
--- the link checks the definitions of the numbering and of the lattice one by one
-set_option maxHeartbeats 1000000 in
-figure_links hexagonSubgroupsFigure hexagonSubgroupsFigure_spec trusting Mathlib
-
 /-! ### A quiver -/
 
 /-- The McKay quiver: from each residue to each residue modulo 5 there are as many arrows as in the
-quiver, an arrow goes from `a` to `b` exactly when `b = a + 1`, with the name `x`, or `b = a - 1`,
+quiver, an arrow goes from `a` to `b` exactly when `b = a + 1`, with the name `x`, or `b = a + 2`,
 with the name `y`, and the diagram has exactly these arrows. -/
 theorem mckayFigure_spec :
     mckayFigure = { (FinQuiver.ofQuiver McKay).figure with
@@ -221,17 +134,17 @@ theorem mckayFigure_spec :
         Nat.card (nth McKay i ⟶ nth McKay j)) ∧
     ∀ (i j : Fin (FinEnum.card McKay)) (s : String),
       ((i : ℕ), (j : ℕ), s) ∈ (FinQuiver.ofQuiver McKay).arrows ↔
-        (nth McKay j = nth McKay i + 1 ∧ s = "x") ∨ (nth McKay j = nth McKay i - 1 ∧ s = "y") := by
+        (nth McKay j = nth McKay i + 1 ∧ s = "x") ∨ (nth McKay j = nth McKay i + 2 ∧ s = "y") := by
   refine ⟨rfl, by figure_pins, FinQuiver.builder_faithful _ (by decide +kernel),
     FinQuiver.ofQuiver_count _ _ _, fun i j s => ?_⟩
   refine (FinQuiver.ofQuiver_mem_arrows _ _ _ i j s).trans ?_
   constructor
   · rintro ⟨⟨_ | _, h⟩, rfl⟩
-    · exact .inr ⟨by simpa [sub_eq_add_neg] using h, rfl⟩
+    · exact .inr ⟨by simpa using h, rfl⟩
     · exact .inl ⟨by simpa using h, rfl⟩
   · rintro (⟨h, rfl⟩ | ⟨h, rfl⟩)
     · exact ⟨⟨true, by simpa using h⟩, rfl⟩
-    · exact ⟨⟨false, by simpa [sub_eq_add_neg] using h⟩, rfl⟩
+    · exact ⟨⟨false, by simpa using h⟩, rfl⟩
 
 figure_links mckayFigure mckayFigure_spec trusting Mathlib
 
@@ -248,7 +161,8 @@ theorem binaryTreeFigure_spec :
       (BinTree.ofBinaryTree numberTree).left p = some c ∨
         (BinTree.ofBinaryTree numberTree).right p = some c := by
   refine ⟨rfl, by figure_pins, BinTree.ofBinaryTree_at numberTree picName, fun p c => ?_⟩
-  have h : binaryTreeFigure.edges = (BinTree.ofBinaryTree numberTree).toForest.toFinGraph.edgePairs :=
+  have h : binaryTreeFigure.edges =
+      (BinTree.ofBinaryTree numberTree).toForest.toFinGraph.edgePairs :=
     ((BinTree.ofBinaryTree numberTree).builder_faithful (by decide +kernel)).1
   rw [h, ← ((BinTree.ofBinaryTree numberTree).toForest.draw_faithful (.circular 9)).1]
   exact BinTree.ofBinaryTree_mem_edges numberTree picName _ p c
@@ -288,12 +202,13 @@ theorem collatzGraph_isTree : collatzGraph.IsTree := by
   · rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← edgeFinset_card]
     decide +kernel
 
-/-- The tree of Collatz: a line goes down from `u` to `v` exactly when a step takes one of the two
-numbers to the other, but for the step from 1 to 4, and `v` is one step farther from 1. The graph of
-the steps is a tree, and each edge of it is drawn. -/
+/-- The tree of Collatz: a line goes to the right from `u` to `v` exactly when a step takes one of
+the two numbers to the other, but for the step from 1 to 4, and `v` is one step farther from 1.
+The graph of the steps is a tree, and each edge of it is drawn. -/
 theorem collatzFigure_spec :
-    collatzFigure = { (Forest.ofTree collatzGraph ⟨1, by decide +kernel⟩).figure with
-      title := "The numbers that come to 1 in at most eight steps of Collatz", width := 460 } ∧
+    collatzFigure = { collatzTree.draw
+        { pos i := (-(collatzTree.layout.pos i).2, (collatzTree.layout.pos i).1) } with
+      title := "The numbers that come to 1 in at most eight steps of Collatz", width := 560 } ∧
     figure_pins% collatzFigure trusting Mathlib ∧
     collatzGraph.IsTree ∧
     (∀ u v : Fin (FinEnum.card early), ((u : ℕ), (v : ℕ)) ∈ collatzFigure.edges ↔
@@ -301,14 +216,9 @@ theorem collatzFigure_spec :
         collatzGraph.dist one (nth early u) + 1 = collatzGraph.dist one (nth early v)) ∧
     ∀ u v : Fin (FinEnum.card early), collatzGraph.Adj (nth early u) (nth early v) ↔
       ((u : ℕ), (v : ℕ)) ∈ collatzFigure.edges ∨ ((v : ℕ), (u : ℕ)) ∈ collatzFigure.edges := by
-  have h : collatzFigure.edges = (Forest.ofTree collatzGraph one).toFinGraph.edgePairs :=
-    ((Forest.ofTree collatzGraph one).builder_faithful (by decide +kernel)).1
-  rw [← ((Forest.ofTree collatzGraph one).draw_faithful (.circular 9)).1] at h
   refine ⟨rfl, by figure_pins, collatzGraph_isTree, fun u v => ?_, fun u v => ?_⟩
-  · rw [h]
-    exact Forest.ofTree_mem_edges one picName collatzGraph_isTree _ u v
-  · rw [h]
-    exact Forest.ofTree_adj_iff one picName collatzGraph_isTree _ u v
+  · exact Forest.ofTree_mem_edges one picName collatzGraph_isTree _ u v
+  · exact Forest.ofTree_adj_iff one picName collatzGraph_isTree _ u v
 
 figure_links collatzFigure collatzFigure_spec trusting Mathlib
 

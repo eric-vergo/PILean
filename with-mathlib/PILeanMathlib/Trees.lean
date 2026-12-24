@@ -234,19 +234,21 @@ namespace Forest
 
 variable {V : Type*} [FinEnum V] [PicName V]
 
-/-- The vertices at a distance of at most `k` from `r`, by their numbers. -/
+/-- The vertices at a distance of at most `k` from `r`, by their numbers. The result is a table, so
+that each round is computed once. -/
 def ball (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) :
-    ℕ → (Fin (FinEnum.card V) → Bool)
-  | 0 => (memo fun v => decide (nth V v = r)).1
+    ℕ → Vector Bool (FinEnum.card V)
+  | 0 => .ofFn fun v => decide (nth V v = r)
   | k + 1 =>
     let b := ball G r k
-    (memo fun v => b v ||
-      (List.finRange (FinEnum.card V)).any fun u => b u && decide (G.Adj (nth V u) (nth V v))).1
+    .ofFn fun v => b[v] ||
+      (List.finRange (FinEnum.card V)).any fun u => b[u] && decide (G.Adj (nth V u) (nth V v))
 
 /-- The number of steps from `r` to vertex `v`. -/
-def depth (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) : Fin (FinEnum.card V) → ℕ :=
-  let balls := (memo fun k : Fin (FinEnum.card V) => ball G r k).1
-  (memo fun v => ((List.finRange (FinEnum.card V)).findIdx fun k => balls k v)).1
+def depth (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) :
+    Vector ℕ (FinEnum.card V) :=
+  let balls : Vector (Vector Bool (FinEnum.card V)) (FinEnum.card V) := .ofFn fun k => ball G r k
+  .ofFn fun v => (List.finRange (FinEnum.card V)).findIdx fun k => balls[k][v]
 
 /-- The picture data of a graph that is a tree, hung from the vertex `r`: the parent of a vertex is
 its neighbor that is one step nearer to `r`. -/
@@ -255,7 +257,7 @@ def ofTree (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) (name : V → String
   let d := depth G r
   let v := (memo (nth V)).1
   let parents := (memo fun i => (List.finRange (FinEnum.card V)).find? fun u =>
-    d u + 1 = d i && decide (G.Adj (v u) (v i))).1
+    d[u] + 1 = d[i] && decide (G.Adj (v u) (v i))).1
   { n := FinEnum.card V
     parent := fun i => if h : i < FinEnum.card V then (parents ⟨i, h⟩).map Fin.val else none
     names := Array.ofFn fun i => name (v i) }
@@ -264,17 +266,17 @@ variable (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) (name : V → String)
 
 omit [PicName V] in
 theorem ball_eq_true (k : ℕ) (v : Fin (FinEnum.card V)) :
-    ball G r k v = true ↔ ∃ p : G.Walk r (nth V v), p.length ≤ k := by
+    (ball G r k)[v] = true ↔ ∃ p : G.Walk r (nth V v), p.length ≤ k := by
   induction k generalizing v with
   | zero =>
-    rw [ball, (memo _).2, decide_eq_true_eq]
+    rw [ball, Fin.getElem_fin, Vector.getElem_ofFn, decide_eq_true_eq]
     constructor
     · intro h
       exact ⟨.copy .nil rfl h.symm, by simp⟩
     · rintro ⟨p, hp⟩
       exact (SimpleGraph.Walk.eq_of_length_eq_zero (Nat.le_zero.1 hp)).symm
   | succ k ih =>
-    rw [ball, (memo _).2, Bool.or_eq_true, ih, List.any_eq_true]
+    rw [ball, Fin.getElem_fin, Vector.getElem_ofFn, Bool.or_eq_true, ih, List.any_eq_true]
     constructor
     · rintro (⟨p, hp⟩ | ⟨u, -, h⟩)
       · exact ⟨p, by omega⟩
@@ -304,19 +306,19 @@ variable {G}
 omit [PicName V] in
 /-- The number of steps is Mathlib's distance. -/
 theorem depth_eq (hG : G.Connected) (v : Fin (FinEnum.card V)) :
-    depth G r v = G.dist r (nth V v) := by
+    (depth G r)[v] = G.dist r (nth V v) := by
   classical
   have hlt : G.dist r (nth V v) < FinEnum.card V := by
     obtain ⟨p, hp, hl⟩ := hG.exists_path_of_dist r (nth V v)
     have : Finite V := .of_equiv _ (nth V)
     exact hl ▸ hp.length_lt_natCard.trans_eq card_eq
-  have hball : ∀ k, ball G r k v = true ↔ G.dist r (nth V v) ≤ k := by
+  have hball : ∀ k, (ball G r k)[v] = true ↔ G.dist r (nth V v) ≤ k := by
     intro k
     rw [ball_eq_true]
     refine ⟨fun ⟨p, hp⟩ => (SimpleGraph.dist_le p).trans hp, fun h => ?_⟩
     obtain ⟨p, hp⟩ := hG.exists_walk_length_eq_dist r (nth V v)
     exact ⟨p, hp ▸ h⟩
-  simp only [depth, (memo _).2]
+  simp only [depth, Fin.getElem_fin, Vector.getElem_ofFn]
   refine (List.findIdx_eq (by simpa using hlt)).2 ⟨?_, fun j hj => ?_⟩
   · simpa using (hball _).2 le_rfl
   · simpa using mt (hball j).1 (by omega)
@@ -342,7 +344,7 @@ theorem ofTree_parentOf (hG : G.IsTree) (u v : Fin (FinEnum.card V)) :
     simp only [SimpleGraph.Walk.penultimate_concat] at this
     exact (nth V).injective this
   have key : (ofTree G r name).parentOf v = ((List.finRange (FinEnum.card V)).find? fun u =>
-      depth G r u + 1 = depth G r v && decide (G.Adj (nth V u) (nth V v))).map Fin.val := by
+      (depth G r)[u] + 1 = (depth G r)[v] && decide (G.Adj (nth V u) (nth V v))).map Fin.val := by
     simp only [ofTree, parentOf, (memo _).2, Fin.is_lt, dite_true, Fin.eta]
     cases (List.finRange (FinEnum.card V)).find? _ with
     | none => rfl
@@ -357,7 +359,7 @@ theorem ofTree_parentOf (hG : G.IsTree) (u v : Fin (FinEnum.card V)) :
     exact ⟨this.2, this.1⟩
   · rintro ⟨h1, h2⟩
     cases hf : (List.finRange (FinEnum.card V)).find? fun u =>
-        depth G r u + 1 = depth G r v && decide (G.Adj (nth V u) (nth V v)) with
+        (depth G r)[u] + 1 = (depth G r)[v] && decide (G.Adj (nth V u) (nth V v)) with
     | none =>
       rw [List.find?_eq_none] at hf
       exact absurd (hf u (List.mem_finRange _)) (by simp [hd, h1, h2])

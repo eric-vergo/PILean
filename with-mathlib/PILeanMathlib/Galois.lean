@@ -10,8 +10,8 @@ import PILeanMathlib.SubgroupLattice
 # The Galois correspondence
 
 The intermediate fields of a finite Galois extension `E / F` form the lattice of the subgroups of
-the Galois group upside down. `FinMagma.fieldLattice G` draws them, when `G` is a numbered group that is
-isomorphic to the Galois group:
+the Galois group upside down. `FinMagma.fieldLattice G` draws them, when `G` is a numbered group
+that is isomorphic to the Galois group:
 
 ```
 /-- The fields between `ℚ` and an extension with the symmetric group of three letters. -/

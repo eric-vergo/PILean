@@ -31,8 +31,9 @@ The search adds one generator after the other (`FinMagma.subgroups`), so its wor
 number of subgroups and not with the number of sets of elements. A group of order up to 24, such as
 the symmetric group of four letters with its 30 subgroups, is found and drawn in seconds. What
 limits a picture before that is the room: a lattice of more than about 20 subgroups is hard to
-read. The kernel evaluates the search (`decide +kernel`) for groups of order up to about 12.
-The theorems do not need this: they hold for each finite group.
+read. The kernel evaluates the search (`decide +kernel`) quickly for groups of order up to about 12;
+for the symmetric group of four letters it takes about fifteen times as long as for the dihedral
+group of order 12. The theorems do not need this: they hold for each finite group.
 
 ## Main definitions
 
