@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.Tactic.Ring
 import PILeanMathlib.ConvexHull
 
 /-!
@@ -25,7 +26,7 @@ coefficients with a proof that `P` has them, and it draws the polygon:
 ```
 noncomputable def P : ℚ[X] := X ^ 2 + 2 * X + 2
 
-def coeffs : CoeffList P := ⟨[2, 2, 1], by simp [P, ofCoeffs]; ring⟩
+def coeffs : CoeffList P := ⟨[2, 2, 1], by poly_list P⟩
 
 def picture : Picture ℚ where
   elems := [coeffs.drawNewtonPolygon 2]
@@ -42,6 +43,7 @@ not proved here.
 * `newtonRegion`: the set whose lower border is the Newton polygon.
 * `polyline`, `above`: the points on a chain of segments, and the points on or above it.
 * `ofTerms`, `TermList`, `TermList.drawNewtonPolytope`: polynomials in two variables.
+* `poly_list`: the tactic that proves that a list has the coefficients or the terms of a polynomial.
 
 ## Main results
 
@@ -316,6 +318,12 @@ structure TermList (P : MvPolynomial (Fin 2) ℚ) where
   eq : P = ofTerms terms
   /-- The exponents are different, and no coefficient is zero. -/
   reduced : (terms.map (·.1)).Nodup ∧ ∀ t ∈ terms, t.2 ≠ 0 := by decide +kernel
+
+/-- `poly_list P` proves that the polynomial `P`, a definition, is `ofCoeffs l` or `ofTerms l` for a
+list `l` that is written out. A fraction in `P` is written with `C`. -/
+macro "poly_list " P:ident : tactic => `(tactic| (
+  simp only [$P:ident, ofCoeffs, ofTerms, map_ofNat, map_neg, map_one, map_zero]
+  ring))
 
 private theorem term_eq (t : (ℕ × ℕ) × ℚ) :
     (.C t.2 * .X 0 ^ t.1.1 * .X 1 ^ t.1.2 : MvPolynomial (Fin 2) ℚ) =

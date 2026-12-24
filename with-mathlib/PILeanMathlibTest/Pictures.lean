@@ -39,7 +39,7 @@ def pictureLists : List (Name × Name) :=
 
 /-- The type that the constant of a list must have. -/
 def pictureListType : Expr :=
-  mkApp (mkConst ``List [levelZero]) (mkApp2 (mkConst ``Prod [levelZero, levelZero])
+  mkApp (mkConst ``List [.zero]) (mkApp2 (mkConst ``Prod [.zero, .zero])
     (mkConst ``String) (.forallE `a (mkConst ``Picture.DrawOptions)
       (mkConst ``Picture.Drawing) .default))
 

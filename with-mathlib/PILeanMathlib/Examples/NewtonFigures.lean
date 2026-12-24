@@ -2,7 +2,6 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import Mathlib.Tactic.Ring
 import PILean.Picture
 import PILean.Trust.Attr
 import PILeanMathlib.NewtonPolygon
@@ -33,9 +32,7 @@ noncomputable def sextic : Polynomial ℚ :=
 /-- The coefficients of the polynomial. -/
 def sexticCoeffs : CoeffList sextic where
   coeffs := [8, 4, 0, 6, 1, 4, 2]
-  eq := by
-    simp only [sextic, ofCoeffs, map_zero, map_one]
-    ring
+  eq := by poly_list sextic
 
 /-- The Newton polygon at 2: a point for each coefficient that is not zero, and the lower border of
 their hull. -/
@@ -54,9 +51,7 @@ noncomputable def planeCurve : MvPolynomial (Fin 2) ℚ :=
 /-- The terms of the polynomial. -/
 def planeCurveTerms : TermList planeCurve where
   terms := [((0, 0), 1), ((3, 0), 1), ((0, 2), 1), ((1, 1), 1), ((2, 3), 1), ((4, 2), 5)]
-  eq := by
-    simp only [planeCurve, ofTerms, map_one]
-    ring
+  eq := by poly_list planeCurve
 
 /-- The Newton polytope: the hull of the exponents of the terms. -/
 @[figure] def newtonPolytopeFigure : Picture ℚ where

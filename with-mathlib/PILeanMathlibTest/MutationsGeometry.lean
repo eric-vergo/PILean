@@ -26,8 +26,8 @@ open PILeanTest.SpecMutations
 excircle of another side. -/
 def triangleMutations : Array SpecMutation :=
   let f : System.FilePath := "joined"
-  #[{ file := f, what := "the third vertex is (5, 11)", anchor := "def scalene :",
-      edits := [("(5, 12)", "(5, 11)")], spec := "centersFigure_spec" },
+  #[{ file := f, what := "the triangle is reflected", anchor := "def scalene :",
+      edits := [("(5, 12)", "(16, 12)")], spec := "centersFigure_spec" },
     { file := f, what := "the nine-point circle is drawn in place of the circumcircle",
       anchor := "def centersFigure :",
       edits := [("t.circumcircle.draw", "t.ninePointCircle.draw")], spec := "centersFigure_spec" },
@@ -36,8 +36,8 @@ def triangleMutations : Array SpecMutation :=
       edits := [("dot t.orthocenter", "dot t.centroid")], spec := "centersFigure_spec" },
     { file := f, what := "the incenter is named O", anchor := "def centersFigure :",
       edits := [("\"$I$\"", "\"$O$\"")], spec := "centersFigure_spec" },
-    { file := f, what := "the triangle has the height 2√3", anchor := "def equilateral :",
-      edits := [("⟨0, 3⟩", "⟨0, 2⟩")], spec := "excirclesFigure_spec" },
+    { file := f, what := "the triangle points down", anchor := "def equilateral :",
+      edits := [("⟨0, 3⟩", "⟨0, -3⟩")], spec := "excirclesFigure_spec" },
     { file := f, what := "one excircle is drawn two times", anchor := "def excirclesFigure :",
       edits := [("(t.excircle 2)", "(t.excircle 1)")], spec := "excirclesFigure_spec" },
     { file := f, what := "two excenters change their names", anchor := "def excirclesFigure :",
