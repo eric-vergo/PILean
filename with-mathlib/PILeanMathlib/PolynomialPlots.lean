@@ -34,12 +34,16 @@ open PILean
 /-- The computed value is that of the polynomial `Polynomial.Chebyshev.T ℝ n`. -/
 theorem chebyshevValue_eq (n : ℕ) (x : ℚ) :
     (chebyshevValue n x : ℝ) = (Chebyshev.T ℝ n).eval (x : ℝ) := by
-  induction n using Nat.twoStepInduction with
-  | zero => simp [chebyshevValue]
-  | one => simp [chebyshevValue]
-  | more n h1 h2 =>
-    push_cast at *
-    simp [chebyshevValue, h1, h2]
+  have h (n : ℕ) : ((chebyshevPair n x).1 : ℝ) = (Chebyshev.T ℝ n).eval (x : ℝ) ∧
+      ((chebyshevPair n x).2 : ℝ) = (Chebyshev.T ℝ (n + 1)).eval (x : ℝ) := by
+    induction n with
+    | zero => simp [chebyshevPair]
+    | succ n ih =>
+      refine ⟨by simpa [chebyshevPair] using ih.2, ?_⟩
+      push_cast
+      rw [show (n : ℤ) + 1 + 1 = n + 2 by ring, Chebyshev.T_add_two]
+      simp [chebyshevPair, ih.1, ih.2]
+  exact (h n).1
 
 /-- The computed value is that of the polynomial `bernsteinPolynomial ℝ n k`. -/
 theorem bernsteinValue_eq (n k : ℕ) (x : ℚ) :

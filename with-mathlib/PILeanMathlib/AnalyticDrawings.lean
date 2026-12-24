@@ -99,11 +99,15 @@ def drawBinomial (n : Nat) (p : Rat) (width : Rat := 4 / 5) : Elem Rat :=
 
 /-! ### Chebyshev and Bernstein polynomials -/
 
-/-- The value of the Chebyshev polynomial `T n`, by its recursion. -/
-def chebyshevValue : Nat → Rat → Rat
-  | 0, _ => 1
-  | 1, x => x
-  | n + 2, x => 2 * x * chebyshevValue (n + 1) x - chebyshevValue n x
+/-- The values of the Chebyshev polynomials `T n` and `T (n + 1)`, by the recursion. -/
+def chebyshevPair : Nat → Rat → Rat × Rat
+  | 0, x => (1, x)
+  | n + 1, x =>
+    let p := chebyshevPair n x
+    (p.2, 2 * x * p.2 - p.1)
+
+/-- The value of the Chebyshev polynomial `T n`, in `n` steps. -/
+def chebyshevValue (n : Nat) (x : Rat) : Rat := (chebyshevPair n x).1
 
 /-- The value of the Bernstein polynomial of degree `n` with the index `k`. -/
 def bernsteinValue (n k : Nat) (x : Rat) : Rat := binomialCoeff n k * x ^ k * (1 - x) ^ (n - k)

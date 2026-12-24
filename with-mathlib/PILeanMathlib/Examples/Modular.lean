@@ -15,7 +15,8 @@ states what it shows. There is a list `L` of twelve elements of `SL(2, ℤ)` wit
 * The figure draws the region inside one outline for each `g`, then these outlines.
 * The outline for `g` consists of the points of the border `g • (𝒟 \ 𝒟ᵒ)`.
 
-The number twelve is the index of the subgroup in `SL(2, ℤ)` up to the sign.
+The theorems are about the outlines. They do not say that the region is the union of the tiles, and
+they do not state the index of the subgroup.
 
 ## Main results
 

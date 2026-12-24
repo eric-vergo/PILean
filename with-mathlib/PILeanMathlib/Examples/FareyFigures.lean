@@ -8,7 +8,7 @@ import PILeanMathlib.Farey
 /-!
 # A continued fraction in the Farey tessellation: the figure
 
-The figure draws the continued fraction of `8 / 13` as a path in the Farey tessellation of the upper
+The figure draws the continued fraction of `5 / 8` as a path in the Farey tessellation of the upper
 half-plane. `PILeanMathlib.Examples.Farey` proves what it shows.
 -/
 
@@ -17,13 +17,13 @@ namespace PILeanMathlib.Examples
 open PILean PILean.Hyperbolic PILean.Picture
 
 /-- The number whose continued fraction is drawn. -/
-def ratio : Rat := 8 / 13
+def ratio : Rat := 5 / 8
 
-/-- The convergents of `8 / 13`, from 0 to `8 / 13`, as a path in the Farey tessellation. Each side
+/-- The convergents of `5 / 8`, from 0 to `5 / 8`, as a path in the Farey tessellation. Each side
 of the tessellation joins two fractions `p / q` and `r / s` with `q r - p s = 1`. -/
 @[figure]
 def continuedFractionFigure : Picture Rat where
-  title := "The continued fraction of 8/13 in the Farey tessellation"
+  title := "The continued fraction of 5/8 in the Farey tessellation"
   width := 720
   elems := [
     Modular.drawFarey 8 |>.thin,
@@ -33,7 +33,6 @@ def continuedFractionFigure : Picture Rat where
     dot (.pt (1, 0)) |>.label "$1$" .below,
     dot (.pt (1 / 2, 0)) |>.label "$1/2$" .below,
     dot (.pt (2 / 3, 0)) |>.label "$2/3$" .belowRight,
-    dot (.pt (3 / 5, 0)) |>.label "$3/5$" .belowLeft,
-    dot (.pt (8 / 13, 0)) |>.label "$8/13$" .below]
+    dot (.pt (5 / 8, 0)) |>.label "$5/8$" .belowLeft]
 
 end PILeanMathlib.Examples

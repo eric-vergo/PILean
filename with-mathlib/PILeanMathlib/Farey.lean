@@ -13,8 +13,9 @@ import PILeanMathlib.ModularDomain
 # Farey fractions, continued fractions, and the Farey tessellation
 
 `Modular.drawFarey n` draws the sides of the Farey tessellation between the fractions from 0 to 1
-with denominators up to `n`, and `Modular.drawConvergents q n` draws the continued fraction of `q`
-as a path in the tessellation: from each convergent of Mathlib's `GenContFract.of q` to the next.
+with denominators up to `n`, and `Modular.drawConvergents q` draws the continued fraction of `q`
+as a path in the tessellation: from each convergent of Mathlib's `GenContFract.of q` to the next, up
+to the last one, which is `q`. `Modular.drawConvergents q n` draws the first `n` steps only.
 
 ```
 def path : Picture ℚ where
@@ -31,6 +32,8 @@ def path : Picture ℚ where
   `SL(2, ℤ)`.
 * `Modular.mem_convergentSteps`, `Modular.convs_neighbors`: the steps of the drawn path are from a
   convergent to the next, and each is a side of the tessellation.
+* `Modular.mem_convergentSteps_bound`: without a number of steps, all of them are drawn.
+* `Modular.exists_convs_eq`: the path ends at `q`.
 -/
 
 open scoped MatrixGroups Pointwise UpperHalfPlane
@@ -284,6 +287,98 @@ theorem convs_neighbors (q : ℚ) (n : ℕ) (h : ¬(GenContFract.of q).Terminate
   rw [hx, hy]
   exact neighbors_of_det hb hd (by rw [det', Int.natAbs_pow]; simp)
 
+/-- The Fibonacci numbers grow at least like the powers of `√2`. -/
+theorem two_pow_le_fib (m : ℕ) : 2 ^ m ≤ Nat.fib (2 * m + 2) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have h1 : Nat.fib (2 * (m + 1) + 2) = Nat.fib (2 * m + 2) + Nat.fib (2 * m + 3) :=
+      Nat.fib_add_two
+    have h2 : Nat.fib (2 * m + 2) ≤ Nat.fib (2 * m + 3) := Nat.fib_le_fib_succ
+    rw [pow_succ]
+    omega
+
+/-- A convergent after which the continued fraction goes on is not the number itself. -/
+theorem convs_ne {q : ℚ} {k : ℕ} (h : ¬(GenContFract.of q).TerminatedAt k) :
+    q ≠ (GenContFract.of q).convs k := by
+  rw [GenContFract.of_terminatedAt_n_iff_succ_nth_intFractPair_stream_eq_none] at h
+  obtain ⟨p, hp⟩ := Option.ne_none_iff_exists'.1 h
+  obtain ⟨r, hr, hr0, -⟩ := GenContFract.IntFractPair.succ_nth_stream_eq_some_iff.1 hp
+  have hf : 0 < r.fr :=
+    lt_of_le_of_ne (GenContFract.IntFractPair.nth_stream_fr_nonneg hr) (Ne.symm hr0)
+  have hB : 0 < ((GenContFract.of q).contsAux (k + 1)).b := by
+    refine lt_of_lt_of_le ?_ (GenContFract.fib_le_of_contsAux_b (n := k + 1) ?_)
+    · exact_mod_cast Nat.fib_pos.2 k.succ_pos
+    · rcases k with _ | k
+      · exact .inl le_rfl
+      · refine .inr fun ht => h ?_
+        rw [← GenContFract.of_terminatedAt_n_iff_succ_nth_intFractPair_stream_eq_none]
+        exact GenContFract.terminated_stable (by omega) ht
+  have hb : 0 ≤ ((GenContFract.of q).contsAux k).b := GenContFract.zero_le_of_contsAux_b
+  have e := GenContFract.sub_convs_eq hr
+  dsimp only at e
+  rw [ite_eq_right hr0] at e
+  rw [← sub_ne_zero, e]
+  positivity
+
+/-- The denominators of the convergents of `q` are at most the denominator of `q`. -/
+theorem dens_succ_le_den {q : ℚ} {k : ℕ} (h : ¬(GenContFract.of q).TerminatedAt k)
+    {a b : ℤ} (ha : (GenContFract.of q).nums k = a) (hb : (GenContFract.of q).dens k = b) :
+    (GenContFract.of q).dens (k + 1) ≤ q.den := by
+  have b0 : (0 : ℚ) < b := by
+    rw [← hb]
+    refine lt_of_lt_of_le ?_ (GenContFract.succ_nth_fib_le_of_nth_den ?_)
+    · exact_mod_cast Nat.fib_pos.2 k.succ_pos
+    · rcases k with _ | k
+      · exact .inl rfl
+      · exact .inr fun ht => h (GenContFract.terminated_stable (by omega) ht)
+  have d0 : (0 : ℚ) < q.den := by exact_mod_cast q.den_pos
+  have hc : (GenContFract.of q).convs k = a / b := by
+    rw [← ha, ← hb]
+    exact GenContFract.conv_eq_num_div_den
+  have hne := convs_ne h
+  have hle := GenContFract.abs_sub_convs_le h
+  have c0 : 0 < (GenContFract.of q).dens (k + 1) := by
+    refine lt_of_lt_of_le ?_ (GenContFract.succ_nth_fib_le_of_nth_den (.inr h))
+    exact_mod_cast Nat.fib_pos.2 (k + 1).succ_pos
+  rw [hc] at hne hle
+  rw [hb] at hle
+  have e : q - a / b = ((q.num * b - a * q.den : ℤ) : ℚ) / (q.den * b) := by
+    nth_rw 1 [← Rat.num_div_den q]
+    push_cast
+    field_simp
+  have hi : q.num * b - a * q.den ≠ 0 := by
+    intro h0
+    rw [h0, Int.cast_zero, zero_div, sub_eq_zero] at e
+    exact hne e
+  have h1 : (1 : ℚ) ≤ |((q.num * b - a * q.den : ℤ) : ℚ)| := by
+    exact_mod_cast Int.one_le_abs hi
+  rw [e, abs_div, abs_of_pos (mul_pos d0 b0),
+    div_le_div_iff₀ (mul_pos d0 b0) (mul_pos b0 c0)] at hle
+  have : (GenContFract.of q).dens (k + 1) * b ≤ q.den * b := by nlinarith [mul_pos b0 c0]
+  exact le_of_mul_le_mul_right this b0
+
+/-- A number of steps after which the continued fraction of `q` has ended (`terminatedAt`): twice
+the number of binary digits of the denominator. -/
+def convergentBound (q : ℚ) : ℕ := 2 * Nat.log2 q.den + 2
+
+/-- **The continued fraction of a rational number ends** within `convergentBound` steps. -/
+theorem terminatedAt (q : ℚ) {n : ℕ} (hn : convergentBound q ≤ n) :
+    (GenContFract.of q).TerminatedAt n := by
+  refine GenContFract.terminated_stable hn ?_
+  by_contra h
+  obtain ⟨-, a, b, hab⟩ := conts_int q (convergentBound q)
+  have h1 := dens_succ_le_den h (a := a) (b := b)
+    (by rw [GenContFract.num_eq_conts_a, GenContFract.nth_cont_eq_succ_nth_contAux, hab])
+    (by rw [GenContFract.den_eq_conts_b, GenContFract.nth_cont_eq_succ_nth_contAux, hab])
+  have h2 : Nat.fib (convergentBound q + 1 + 1) ≤ q.den := by
+    exact_mod_cast (GenContFract.succ_nth_fib_le_of_nth_den (.inr h)).trans h1
+  have h3 := two_pow_le_fib (Nat.log2 q.den + 1)
+  have h4 : q.den < 2 ^ (Nat.log2 q.den + 1) := Nat.lt_log2_self
+  rw [convergentBound] at h2
+  rw [show 2 * (Nat.log2 q.den + 1) + 2 = 2 * Nat.log2 q.den + 2 + 1 + 1 by ring] at h3
+  omega
+
 /-- The steps of the continued fraction of `q` among the first `n`: the pairs of a convergent and
 the next one, up to the last convergent, which is `q`. -/
 def convergentSteps (q : ℚ) (n : ℕ) : List (ℚ × ℚ) :=
@@ -297,9 +392,30 @@ theorem mem_convergentSteps (q : ℚ) (n : ℕ) (s : ℚ × ℚ) : s ∈ converg
   refine exists_congr fun k => ?_
   rw [List.mem_filter, List.mem_range, decide_eq_true_eq, and_assoc, eq_comm (a := s)]
 
-/-- The continued fraction of `q` as a path in the Farey tessellation, from each of the first
-convergents to the next. -/
-def drawConvergents {K : Type} [Scalar K] (q : ℚ) (n : ℕ := 16) : Elem K :=
+/-- **Every step is in the list** when the number of steps is not given. -/
+theorem mem_convergentSteps_bound (q : ℚ) (s : ℚ × ℚ) :
+    s ∈ convergentSteps q (convergentBound q) ↔ ∃ k, ¬(GenContFract.of q).TerminatedAt k ∧
+      s = ((GenContFract.of q).convs k, (GenContFract.of q).convs (k + 1)) := by
+  rw [mem_convergentSteps]
+  refine exists_congr fun k => ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+  by_contra hk
+  exact h.1 (terminatedAt q (not_lt.1 hk))
+
+/-- **The path ends at `q`**: the convergent at the first place where the continued fraction ends is
+`q`, and each place before it is the start of a step. -/
+theorem exists_convs_eq (q : ℚ) : ∃ k ≤ convergentBound q, (GenContFract.of q).convs k = q ∧
+    ∀ j, ¬(GenContFract.of q).TerminatedAt j ↔ j < k := by
+  classical
+  have h : ∃ k, (GenContFract.of q).TerminatedAt k := ⟨_, terminatedAt q le_rfl⟩
+  refine ⟨Nat.find h, Nat.find_min' h (terminatedAt q le_rfl),
+    (GenContFract.of_correctness_of_terminatedAt (Nat.find_spec h)).symm, fun j => ⟨fun hj => ?_,
+      Nat.find_min h⟩⟩
+  by_contra hk
+  exact hj (GenContFract.terminated_stable (not_lt.1 hk) (Nat.find_spec h))
+
+/-- The continued fraction of `q` as a path in the Farey tessellation: from each convergent to the
+next, up to `q`. A number `n` limits the path to the first `n` steps. -/
+def drawConvergents {K : Type} [Scalar K] (q : ℚ) (n : ℕ := convergentBound q) : Elem K :=
   .scope {} ((convergentSteps q n).map fun s => farey s.1 s.2)
 
 end PILean.Hyperbolic.Modular

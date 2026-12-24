@@ -20,7 +20,8 @@ set also says that the path consists of the parts above.
 
 An arc from `p` to `q` about `c` is `PathTrace.arc c p q ccw`: the points `c + exp (i t) (p - c)`
 for `0 ≤ t ≤ α`, where `α` is the angle in `[0, 2π)` that turns `p` to `q`, and with `-t` for a
-clockwise arc. Two theorems describe it without angles.
+clockwise arc. Two theorems describe it without angles. An arc with an end that is not on the circle
+about `c` through `p` has no trace here either: `PathTrace.arc` is then the whole plane.
 
 ## Main definitions
 
@@ -43,28 +44,36 @@ open Complex RealScalar
 
 /-! ### Arcs -/
 
-/-- The points of the arc about `c` from `p` to `q`, counterclockwise when `ccw`. It is empty when
-`q` is not on the circle about `c` through `p`. -/
+/-- The points of the arc about `c` from `p` to `q`, counterclockwise when `ccw`. It is the whole
+plane when `q` is not on the circle about `c` through `p`. -/
 def arc (c p q : ℂ) (ccw : Bool) : Set ℂ :=
   let s : ℝ := if ccw then 1 else -1
-  {z | ∃ α ∈ Set.Ico 0 (2 * Real.pi), q - c = exp (↑(s * α) * I) * (p - c) ∧
+  {z | ‖q - c‖ = ‖p - c‖ → ∃ α ∈ Set.Ico 0 (2 * Real.pi), q - c = exp (↑(s * α) * I) * (p - c) ∧
     ∃ t ∈ Set.Icc 0 α, z - c = exp (↑(s * t) * I) * (p - c)}
 
+/-- The arc is the whole plane when its end is not on the circle of its start. -/
+theorem arc_eq_univ {c p q : ℂ} (h : ‖q - c‖ ≠ ‖p - c‖) (ccw : Bool) : arc c p q ccw = Set.univ :=
+  Set.eq_univ_of_forall fun _ h' => absurd h' h
+
 /-- The points of a counterclockwise arc. -/
-theorem mem_arc_true {c p q z : ℂ} : z ∈ arc c p q true ↔
+theorem mem_arc_true {c p q z : ℂ} (hq : ‖q - c‖ = ‖p - c‖) : z ∈ arc c p q true ↔
     ∃ α ∈ Set.Ico 0 (2 * Real.pi), q - c = exp (α * I) * (p - c) ∧
       ∃ t ∈ Set.Icc 0 α, z - c = exp (t * I) * (p - c) := by
-  change (∃ α ∈ _, _ ∧ ∃ t ∈ _, _) ↔ _
-  simp
+  change (_ → ∃ α ∈ _, _ ∧ ∃ t ∈ _, _) ↔ _
+  simp [hq]
 
 /-- A clockwise arc is the counterclockwise arc from its end to its start. -/
 theorem arc_false (c p q : ℂ) : arc c p q false = arc c q p true := by
   have key : ∀ {t : ℝ} {u v : ℂ}, v = exp (t * I) * u ↔ u = exp (-(t * I)) * v := by
     intro t u v
     rw [exp_neg, eq_inv_mul_iff_mul_eq₀ (exp_ne_zero _), eq_comm]
+  by_cases hpq : ‖q - c‖ = ‖p - c‖
+  swap
+  · rw [arc_eq_univ hpq, arc_eq_univ (Ne.symm hpq)]
   ext z
-  rw [mem_arc_true]
-  change (∃ α ∈ _, _ ∧ ∃ t ∈ _, _) ↔ _
+  rw [mem_arc_true hpq.symm]
+  change (_ → ∃ α ∈ _, _ ∧ ∃ t ∈ _, _) ↔ _
+  rw [forall_prop_of_true hpq]
   simp only [Bool.false_eq_true, ite_false, neg_mul, one_mul, ofReal_neg]
   refine exists_congr fun α => and_congr_right fun _ => ?_
   rw [key (t := α), and_congr_right_iff]
@@ -153,7 +162,7 @@ theorem mem_arc_iff_cross {c p q z : ℂ} (hq : ‖q - c‖ = ‖p - c‖)
       have h2' : -1 < n := by exact_mod_cast h2
       omega
     simpa [this] using hn'
-  rw [mem_arc_true]
+  rw [mem_arc_true hq]
   constructor
   · rintro ⟨β, hβ, hb, t, ⟨t0, t1⟩, hz⟩
     obtain rfl : β = α := uniq hβ ⟨a0, a1⟩ (hb.symm.trans ha)
@@ -213,7 +222,7 @@ theorem mem_arc_iff_re {c p q z : ℂ} (hq : ‖q - c‖ = ‖p - c‖) (h : q.r
     intro s
     rw [ep, ofReal_add, add_mul, exp_add]
     ring
-  rw [mem_arc_true]
+  rw [mem_arc_true hq]
   constructor
   · rintro ⟨α, ⟨a0, a1⟩, ha, t, ⟨t0, t1⟩, hz⟩
     have e : α = tq - tp := by
@@ -289,7 +298,8 @@ noncomputable def point (p : K × K) : ℂ := ⟨val p.1, val p.2⟩
 @[simp] theorem point_im (p : K × K) : (point p).im = val p.2 := rfl
 
 /-- The points that the segments draw, from the point `cur`, in a subpath that started at `start`.
-It is the whole plane when a segment is not a line, an arc or a circle between given points. -/
+It is the whole plane when a segment is not a line, an arc or a circle between given points, and for
+an arc whose end is not on its circle. -/
 noncomputable def segs : List (Seg (Coord K)) → (cur start : ℂ) → Set ℂ
   | [], _, _ => ∅
   | .move (.pt q) :: l, _, _ => segs l (point q) (point q)
@@ -302,7 +312,7 @@ noncomputable def segs : List (Seg (Coord K)) → (cur start : ℂ) → Set ℂ
   | _, _, _ => Set.univ
 
 /-- The points of `ℂ` that the path draws. It is the whole plane for a path with a part that is not
-a line, an arc or a circle between given points. -/
+a line, an arc or a circle between given points, or with an arc whose end is not on its circle. -/
 noncomputable def path : Path (Coord K) → Set ℂ
   | .segs ss _ => segs ss 0 0
   | _ => Set.univ

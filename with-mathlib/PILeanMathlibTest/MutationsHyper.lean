@@ -80,9 +80,9 @@ def hyperbolicMutations : Array SpecMutation :=
 /-- The changes to the figures of continued fractions that their theorems must catch. -/
 def fareyMutations : Array SpecMutation :=
   let f : System.FilePath := "joined"
-  #[{ file := f, what := "the ratio is 8/11",
+  #[{ file := f, what := "the ratio is 5/7",
       anchor := "def ratio :",
-      edits := [("8 / 13", "8 / 11")],
+      edits := [("5 / 8", "5 / 7")],
       spec := "continuedFractionFigure_spec" },
     { file := f, what := "the denominators go up to 7",
       anchor := "def continuedFractionFigure :",
@@ -92,13 +92,13 @@ def fareyMutations : Array SpecMutation :=
       anchor := "def continuedFractionFigure :",
       edits := [("drawConvergents ratio", "drawConvergents ratio 2")],
       spec := "continuedFractionFigure_spec" },
-    { file := f, what := "the dot of 3/5 is at 4/7",
+    { file := f, what := "the dot of 5/8 is at 3/5",
       anchor := "def continuedFractionFigure :",
-      edits := [(".pt (3 / 5, 0)", ".pt (4 / 7, 0)")],
+      edits := [(".pt (5 / 8, 0)", ".pt (3 / 5, 0)")],
       spec := "continuedFractionFigure_spec" },
-    { file := f, what := "the dot of 8/13 is labeled 5/8",
+    { file := f, what := "the dot of 5/8 is labeled 3/5",
       anchor := "def continuedFractionFigure :",
-      edits := [("$8/13$", "$5/8$")],
+      edits := [("$5/8$", "$3/5$")],
       spec := "continuedFractionFigure_spec" }]
 
 /-- The changes to the figures of analysis and number patterns that their theorems must catch. -/

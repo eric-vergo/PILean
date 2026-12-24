@@ -44,6 +44,8 @@ theorem rootsFigure_spec :
     rootsFigure = ({
       title := "The twelfth roots of unity"
       width := 300
+      view := some ((Scalar.ofRat (-13 / 10), Scalar.ofRat (-13 / 10)),
+        (Scalar.ofRat (13 / 10), Scalar.ofRat (13 / 10)))
       elems := [
         circle (.pt Vec.origin) (.pt (vertex 12 0)) |>.faint,
         drawRootsOfUnity 12,

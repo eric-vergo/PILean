@@ -31,6 +31,8 @@ def powerLabel (k : Nat) : Elem (PolygonField 12) :=
 def rootsFigure : Picture (PolygonField 12) where
   title := "The twelfth roots of unity"
   width := 300
+  view := some ((Scalar.ofRat (-13 / 10), Scalar.ofRat (-13 / 10)),
+    (Scalar.ofRat (13 / 10), Scalar.ofRat (13 / 10)))
   elems := [
     circle (.pt Vec.origin) (.pt (vertex 12 0)) |>.faint,
     drawRootsOfUnity 12,
@@ -110,8 +112,8 @@ def ordersFigure : Diagram := quotient.figure
 
 /-! ### A period lattice -/
 
-/-- The lattice of the periods `ω₁ = 1 + i / 4` and `ω₂ = 1 / 4 + i`. The marked points are those of the
-sublattice of the periods `ω₁ + ω₂` and `ω₁ - ω₂`. -/
+/-- The lattice of the periods `ω₁ = 1 + i / 4` and `ω₂ = 1 / 4 + i`. The marked points are those of
+the sublattice of the periods `ω₁ + ω₂` and `ω₁ - ω₂`. -/
 def periods : PlaneLattice where
   w1 := (1, 1 / 4)
   w2 := (1 / 4, 1)

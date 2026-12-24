@@ -21,7 +21,14 @@ def domain : Picture (QSqrt 3) where
 ```
 
 The group is that of Mathlib, and it needs a test of membership (`DecidablePred (· ∈ Γ)`). There is
-one here for `Gamma0 N`, `Gamma1 N` and `Gamma N`.
+one here for `Gamma0 N`, `Gamma1 N`, `Gamma N`, the whole group `⊤` and the intersection `Γ ⊓ Δ` of
+two subgroups that have a test. For another subgroup, give an instance:
+
+```
+instance : DecidablePred (· ∈ myGroup) := fun _ => decidable_of_iff _ mem_myGroup.symm
+```
+
+`Picture.toSvg`, which writes the picture, needs `import PILean`.
 
 The domain consists of tiles `g • 𝒟`, where `𝒟` is Mathlib's fundamental domain `ModularGroup.fd` of
 the whole group and `g` is in a list of matrices, one of each coset of `Γ`, up to the sign. The list
@@ -973,6 +980,13 @@ instance (N : ℕ) : DecidablePred (· ∈ CongruenceSubgroup.Gamma1 N) :=
 instance (N : ℕ) : DecidablePred (· ∈ CongruenceSubgroup.Gamma N) :=
   fun _ => decidable_of_iff _ CongruenceSubgroup.Gamma_mem.symm
 
+/-- Membership in the whole group is decidable. -/
+instance : DecidablePred (· ∈ (⊤ : Subgroup SL(2, ℤ))) := fun g => .isTrue (Subgroup.mem_top g)
+
+/-- Membership in the intersection of two subgroups is decidable. -/
+instance (Γ Δ : Subgroup SL(2, ℤ)) [DecidablePred (· ∈ Γ)] [DecidablePred (· ∈ Δ)] :
+    DecidablePred (· ∈ Γ ⊓ Δ) := fun _ => decidable_of_iff _ Subgroup.mem_inf.symm
+
 /-- The matrices of the tiles of a fundamental domain of `Γ`, among the products of at most `depth`
 generators. -/
 def domainTiles (Γ : Subgroup SL(2, ℤ)) [DecidablePred (· ∈ Γ)] (depth : ℕ := 12) :
@@ -986,20 +1000,22 @@ def segsOf {P : Type} : Picture.Path P → List (Seg P)
   | _ => []
 
 /-- The elements that draw the tiles with the outlines `outlines`: first the region, tinted, then
-each outline as a thin line. When `ok` is false, the picture has a problem. -/
-def drawTiles (ok : Bool) (outlines : List (Picture.Path (Coord (QSqrt 3)))) : Elem (QSqrt 3) :=
-  .scope {} (Picture.Impl.checked ok
-    "a fundamental domain of the subgroup (the tiles do not cover it: give a larger depth)"
+each outline as a thin line. When `ok` is false, the picture has a problem, for the reason `why`. -/
+def drawTiles (ok : Bool) (outlines : List (Picture.Path (Coord (QSqrt 3))))
+    (why : String := "the tiles do not cover it: give a larger depth") : Elem (QSqrt 3) :=
+  .scope {} (Picture.Impl.checked ok s!"a fundamental domain of the subgroup ({why})"
       (.segs (outlines.flatMap segsOf)) { stroked := some false, fill := some (.flat (.accent 0)) }
     :: outlines.map fun p => (Picture.draw p).thin)
 
 /-- A fundamental domain of the subgroup `Γ` in the upper half-plane. A tile that goes to infinity
-is cut at the height `top`, which must be more than 1. When products of at most `depth` generators
-do not give all tiles, the picture has a problem. -/
+is cut at the height `top`. When `top` is not more than 1, or when products of at most `depth`
+generators do not give all tiles, the picture has a problem. -/
 def drawDomain (Γ : Subgroup SL(2, ℤ)) [DecidablePred (· ∈ Γ)] (depth : ℕ := 12)
     (top : QSqrt 3 := ⟨2, 0⟩) : Elem (QSqrt 3) :=
-  drawTiles (isDomain (inSubgroup Γ) (domainTiles Γ depth) && Scalar.pos (top - ⟨1, 0⟩))
-    ((domainTiles Γ depth).map fun m => UHP.polygonPath (tile m) top)
+  let outlines := (domainTiles Γ depth).map fun m => UHP.polygonPath (tile m) top
+  if Scalar.pos (top - ⟨1, 0⟩) then
+    drawTiles (isDomain (inSubgroup Γ) (domainTiles Γ depth)) outlines
+  else drawTiles false outlines "the height of the cut is not more than 1: give a larger top"
 
 /-- A fundamental domain of the subgroup `Γ` in the disk (`Modular.drawDomain`). -/
 def drawDomainDisk (Γ : Subgroup SL(2, ℤ)) [DecidablePred (· ∈ Γ)] (depth : ℕ := 12) :
@@ -1051,7 +1067,7 @@ theorem drawDomain_spec (Γ : Subgroup SL(2, ℤ)) [DecidablePred (· ∈ Γ)] (
   have hp : Scalar.pos (top - ⟨1, 0⟩) = true := by
     rw [pos_iff, val_sub, show val (⟨1, 0⟩ : QSqrt 3) = 1 by simp [val_qsqrt], sub_pos]
     exact ht
-  rw [drawDomain, h, hp, e, List.map_map]
+  rw [drawDomain, hp, h, e, List.map_map]
   rfl
 
 /-- **What `drawDomainDisk` draws.** When it is not a problem of the picture, there is a list `L` of
