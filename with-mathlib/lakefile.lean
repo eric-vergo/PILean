@@ -34,6 +34,11 @@ lean_lib PILeanMathlib
 
 lean_lib PILeanMathlibTest
 
+/-- The modules of the tests that no program imports: the calls for the objects of Mathlib, checked
+by their build. -/
+lean_lib PILeanMathlibCalls where
+  globs := #[.one `PILeanMathlibTest.Topalg]
+
 /-- Writes the gallery `examples/*.svg` and `*.png` from `PILeanMathlib.Examples.SineFigure`.
 It imports no module that imports Mathlib. -/
 lean_exe «pilean-mathlib-gallery» where
@@ -43,4 +48,4 @@ lean_exe «pilean-mathlib-gallery» where
 @[test_driver]
 lean_exe «pilean-mathlib-test» where
   root := `PILeanMathlibTest.Main
-  needs := #[PILeanMathlib]
+  needs := #[PILeanMathlib, PILeanMathlibCalls]

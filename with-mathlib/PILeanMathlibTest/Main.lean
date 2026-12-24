@@ -8,8 +8,8 @@ import PILeanMathlibTest.MutationsTopalg
 /-!
 # The test driver
 
-`lake test` (from this folder) builds the library, and with it the theorems, and then checks what
-the theorems do not cover:
+`lake test` (from this folder) builds the library, and with it the theorems, and the calls of
+`PILeanMathlibTest.Topalg`, and then checks what the theorems do not cover:
 
 * **goldens**: every file of `PILeanMathlibTest.files` is byte for byte its file in `examples/`,
   and drawing it twice gives the same bytes; `lake exe pilean-mathlib-test --update` rewrites
@@ -27,8 +27,9 @@ the theorems do not cover:
 * **the pin**: `lakefile.lean` and `lake-manifest.json` name the same Mathlib revision;
 * **the diagrams**: the combinatorial figures, those of algebra and those of number theory pass
   the layout checks of plane figures in both themes;
-* **the changes**: changes to the figures of number theory each break their theorem
-  (`PILeanMathlibTest.Mutations`);
+* **the pictures**: the pictures of categories and of topology have no problem and nothing inexact;
+* **the changes**: changes to the figures each break their theorem (`PILeanMathlibTest.Mutations`,
+  `PILeanMathlibTest.MutationsTopalg`);
 * **the modules**: every file below `PILeanMathlib/` on disk is imported by
   `PILeanMathlib/Axioms.lean`, whose axiom check covers the modules it imports, so a new file is
   reported even when that module's build comes from the cache.
@@ -142,7 +143,7 @@ def diagramChecks : Array (String × Bool) :=
 /-- The pictures have no problem and nothing inexact. -/
 def pictureChecks : Array (String × Bool) :=
   pictures.flatMap fun (n, p) =>
-    #[(s!"layout checks: the picture {n} has no problems {(p.problems).length}", p.problems.isEmpty),
+    #[(s!"layout checks: the picture {n} has {p.problems.length} problems", p.problems.isEmpty),
       (s!"exact: the picture {n}", p.inexact.isEmpty)]
 
 end PILeanMathlibTest
@@ -152,7 +153,8 @@ open PILeanMathlibTest in
 def main (args : List String) : IO UInt32 := do
   let all := floatChecks ++ (← certifiedChecks) ++ (← goldenChecks (args == ["--update"])) ++
     (← pinChecks) ++
-    (← moduleChecks) ++ diagramChecks ++ pictureChecks ++ (← Mutations.ioChecks)
+    (← moduleChecks) ++ diagramChecks ++ pictureChecks ++
+    (← Mutations.ioChecks (Mutations.groups ++ Mutations.topalgGroups))
   let mut failed := 0
   for (name, ok) in all do
     if ok then IO.println s!"ok {name}" else

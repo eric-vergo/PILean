@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="746.667" height="260.83" viewBox="0 0 746.667 260.83">
   <g>
-    <title>Where the differentials of two pages are</title>
+    <title>Where the differentials of two pages can be</title>
     <desc>Two grids of dots. On the page 2 the arrows go two steps to the right and one down, and on the page 3 three steps to the right and two down.</desc>
     <path d="M0 260.83 L746.67 260.83 L746.67 0 L0 0 Z" fill="#ffffff"/>
     <path d="M68.8 240.73 L68.8 44.16" fill="none" stroke="#74747e" stroke-width="0.533" stroke-miterlimit="10"/>

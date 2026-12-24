@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="629.693" height="191.24" viewBox="0 0 629.693 191.24">
   <g>
-    <title>The laws of a Hopf object</title>
+    <title>Two laws of a Hopf object</title>
     <desc>Two equations of string diagrams. A product that splits is equal to two splits, a crossing and two products. A split, a box S on the left or on the right strand and a product are equal to a wire that is cut by a counit and a unit.</desc>
     <path d="M0 191.24 L629.69 191.24 L629.69 0 L0 0 Z" fill="#18181b"/>
     <path d="M8.23 16.28 L8.23 27.62 C8.23 41.22 20.69 50.28 30.89 50.28" fill="none" stroke="#e8e8ec" stroke-width="1.067" stroke-miterlimit="10"/>

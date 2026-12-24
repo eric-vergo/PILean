@@ -91,5 +91,21 @@ import PILeanMathlib.Examples.TopologyFigures
   `Field` and `Sign` hold the proofs).
 * `PILeanMathlib.RealValue`: the real number that an exact number of a picture stands for, for the
   rational numbers, `QSqrt d` and `RealCyc m`, with the operations, the tests and the vectors.
+* `PILeanMathlib.StringDiagram`: the value of a string diagram in a monoidal category, with a legend
+  that says what the names stand for.
+* `PILeanMathlib.StringDiagramRead`: the string diagram of a morphism, read off its term, with a
+  proof that the value of the diagram is the morphism.
+* `PILeanMathlib.SpectralGrading`: where the differentials of a page of Mathlib's
+  `CohomologicalSpectralSequence` can be.
+* `PILeanMathlib.Examples.CategoryFigures`, `PILeanMathlib.Examples.Category`: the laws of a monoid
+  object, two laws of a Hopf object, a dual pair, the Yang–Baxter equation and the grading of two
+  pages, with their theorems.
+* `PILeanMathlib.Covering`: coverings of a wedge of circles from permutations, from an action of a
+  free group and from elements of a finite group, and the subgroup of the free group for each.
+* `PILeanMathlib.Braid`: braids and polygons from elements of Mathlib's free groups. The braid group
+  is defined there by the presentation of Artin.
+* `PILeanMathlib.Coloring`: colorings of the arcs of a link diagram by a quandle.
+* `PILeanMathlib.Examples.TopologyFigures`, `PILeanMathlib.Examples.Topology`: two coverings,
+  braids, relators and colorings, with their theorems.
 * `PILeanMathlib.Axioms`: the axioms every theorem depends on, checked by the build.
 -/

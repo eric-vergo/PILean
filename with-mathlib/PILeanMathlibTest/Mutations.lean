@@ -396,7 +396,7 @@ def groupChecks (lean : String) (scratch : System.FilePath) (g : Group) :
 
 /-- The checks of every group; without `LEAN` in the environment the check fails instead of
 running a `lean` of unknown origin. -/
-def ioChecks : IO (Array (String × Bool)) := do
+def ioChecks (groups : Array Group := groups) : IO (Array (String × Bool)) := do
   let some lean ← IO.getEnv "LEAN"
     | return #[("the changes to the figures are checked (LEAN is not set)", false)]
   let scratch ← IO.FS.createTempDir
