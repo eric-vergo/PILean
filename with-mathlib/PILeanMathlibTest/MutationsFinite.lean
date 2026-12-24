@@ -35,6 +35,9 @@ def finiteMutations : Array SpecMutation :=
     { file := f, what := "the second axis of the tesseract lies on the first one",
       anchor := "def axes :", edits := [("(71 / 100, 71 / 100)", "(1, 0)")],
       spec := "tesseractFigure_spec" },
+    { file := f, what := "the coordinate 3 of the permutohedron is on the coordinate 2",
+      anchor := "def corners :", edits := [("(0, -18 / 100)", "(0, -74 / 100)")],
+      spec := "permutohedronFigure_spec" },
     { file := f, what := "the third swap exchanges the last number and the first one",
       anchor := "abbrev swapGraph :", edits := [(".swap 2 3}", ".swap 3 0}")],
       spec := "permutohedronFigure_spec" },
@@ -56,6 +59,9 @@ def finiteMutations : Array SpecMutation :=
       edits := [(".node 7", ".node 5")], spec := "binaryTreeFigure_spec" },
     { file := f, what := "the steps of Collatz take an odd number to three times itself less one",
       anchor := "def collatz (n : ℕ)", edits := [("3 * n + 1", "3 * n - 1")],
+      spec := "collatzFigure_spec" },
+    { file := f, what := "the numbers of the tree need at most seven steps",
+      anchor := "def early : Finset ℕ :=", edits := [("List.range 9", "List.range 8")],
       spec := "collatzFigure_spec" },
     { file := f, what := "the tree of Collatz is the graph of the other pairs",
       anchor := "abbrev collatzGraph :", edits := [("collatz a = b", "collatz a ≠ b")],
@@ -80,7 +86,7 @@ def latticeMutations : Array SpecMutation :=
 /-- The changes to the Galois correspondence: a name of a field, two names exchanged, a group. -/
 def galoisMutations : Array SpecMutation :=
   let f : System.FilePath := "joined"
-  #[{ file := f, what := "the fields of the second and of the third root are exchanged",
+  #[{ file := f, what := "the field of the third root has the name of the second root's field",
       anchor := "def cubicFieldNames :",
       edits := [("(\\\\omega^2\\\\sqrt", "(\\\\omega\\\\sqrt")], spec := "galoisFigure_spec" },
     { file := f, what := "the fields are those of a group that is not the Galois group",

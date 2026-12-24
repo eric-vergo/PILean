@@ -360,7 +360,9 @@ theorem galoisFigure_spec :
       (∃ d ∈ cubicFields.classes, (i : ℕ) ∈ d ∧ (j : ℕ) ∈ d) ↔
         ¬ Normal ℚ (FinMagma.nthField galoisEquiv i) ∧ ∃ σ : Gal(CubicField/ℚ),
           (FinMagma.nthField galoisEquiv i).map σ.toAlgHom = FinMagma.nthField galoisEquiv j) ∧
-    cubicFields.names = cubicFieldNames ∧
+    cubicFields.names = ["\\mathbb{Q}(\\sqrt[3]{2},\\omega)", "\\mathbb{Q}(\\sqrt[3]{2})",
+      "\\mathbb{Q}(\\omega^2\\sqrt[3]{2})", "\\mathbb{Q}(\\omega\\sqrt[3]{2})",
+      "\\mathbb{Q}(\\omega)", "\\mathbb{Q}"] ∧
     (∀ i : Fin 6, FinMagma.nthField galoisEquiv (i.cast length_subgroups.symm) =
       ![ℚ⟮root 0, omega⟯, ℚ⟮root 0⟯, ℚ⟮root 2⟯, ℚ⟮root 1⟯, ℚ⟮omega⟯, ⊥] i) ∧
     (∀ i, (root i : ℂ) = unity ^ (i : ℕ) * cubeRoot) ∧ (omega : ℂ) = unity ∧

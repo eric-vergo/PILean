@@ -20,14 +20,15 @@ definitions that it is built from, so that it determines the whole figure.
   edges of a graph that is a tree.
 -/
 
-open PILean PILean.Diagram PILean.Algebra SimpleGraph
+open PILean PILean.Diagram SimpleGraph
 
 namespace PILeanMathlib.Examples
 
 /-! ### Graphs -/
 
 /-- The tesseract: a line joins two words of four digits exactly when they differ in one digit, and
-there are 32 lines, as many as the graph has edges. Vertex `a` has the digits as its name. -/
+there are 32 lines, as many as the graph has edges. Vertex `a` has the
+digits as its name, and is at the sum of the axes of its digits 1. -/
 theorem tesseractFigure_spec :
     tesseractFigure = { (FinGraph.ofGraph tesseract (name := digits)).draw
       (.place fun w : Fin 4 → Fin 2 => project axes (w ·)) with
@@ -36,8 +37,11 @@ theorem tesseractFigure_spec :
     (∀ a b : Fin (FinEnum.card (Fin 4 → Fin 2)), ((a : ℕ), (b : ℕ)) ∈ tesseractFigure.edges ↔
       a < b ∧ ∃! i, nth (Fin 4 → Fin 2) a i ≠ nth (Fin 4 → Fin 2) b i) ∧
     tesseractFigure.edges.length = tesseract.edgeFinset.card ∧
-    tesseractFigure.edges.length = 32 := by
-  refine ⟨rfl, by figure_pins, fun a b => ?_, ?_, ?_⟩
+    tesseractFigure.edges.length = 32 ∧
+    (∀ w, digits w = s!"{w 0}{w 1}{w 2}{w 3}") ∧
+    axes = ![(1, 0), (71 / 100, 71 / 100), (0, 1), (-71 / 100, 71 / 100)] ∧
+    ∀ v c, project v c = (∑ i, c i * (v i).1, ∑ i, c i * (v i).2) := by
+  refine ⟨rfl, by figure_pins, fun a b => ?_, ?_, ?_, by decide +kernel, rfl, fun _ _ => rfl⟩
   · exact (FinGraph.ofGraph_mem_edges _ _ _ _ a b).trans
       (and_congr_right fun _ => hypercube_adj _ _)
   · exact FinGraph.length_edges_ofGraph _ _ _ _
@@ -63,8 +67,9 @@ theorem permutohedronFigure_spec :
       (FinGraph.ofGraph swapGraph
         (marked := fun σ : Equiv.Perm (Fin 4) => Equiv.Perm.sign σ = 1)).marked.getD a false = true
         ↔ Equiv.Perm.sign (nth (Equiv.Perm (Fin 4)) a) = 1) ∧
-    permutohedronFigure.edges.length = 36 := by
-  refine ⟨rfl, by figure_pins, fun a b => ?_, fun a => ?_, ?_⟩
+    permutohedronFigure.edges.length = 36 ∧
+    corners = ![(71 / 100, 46 / 100), (-71 / 100, 46 / 100), (0, -74 / 100), (0, -18 / 100)] := by
+  refine ⟨rfl, by figure_pins, fun a b => ?_, fun a => ?_, ?_, rfl⟩
   · refine (FinGraph.ofGraph_mem_edges _ _ _ _ a b).trans (and_congr_right fun h => ?_)
     rw [mulCayley_adj']
     have hne : nth (Equiv.Perm (Fin 4)) a ≠ nth _ b := (nth _).injective.ne h.ne
@@ -156,11 +161,14 @@ theorem binaryTreeFigure_spec :
     binaryTreeFigure = { (BinTree.ofBinaryTree numberTree).figure with
       title := "A binary tree of numbers", width := 420 } ∧
     figure_pins% binaryTreeFigure trusting Mathlib ∧
+    numberTree = .node 8
+      (.node 3 (.node 1 .nil .nil) (.node 6 (.node 4 .nil .nil) (.node 7 .nil .nil)))
+      (.node 10 .nil (.node 14 (.node 13 .nil .nil) .nil)) ∧
     (BinTree.ofBinaryTree numberTree).At picName numberTree (some 0) ∧
     ∀ p c : ℕ, (p, c) ∈ binaryTreeFigure.edges ↔
       (BinTree.ofBinaryTree numberTree).left p = some c ∨
         (BinTree.ofBinaryTree numberTree).right p = some c := by
-  refine ⟨rfl, by figure_pins, BinTree.ofBinaryTree_at numberTree picName, fun p c => ?_⟩
+  refine ⟨rfl, by figure_pins, rfl, BinTree.ofBinaryTree_at numberTree picName, fun p c => ?_⟩
   have h : binaryTreeFigure.edges =
       (BinTree.ofBinaryTree numberTree).toForest.toFinGraph.edgePairs :=
     ((BinTree.ofBinaryTree numberTree).builder_faithful (by decide +kernel)).1
@@ -171,6 +179,32 @@ figure_links binaryTreeFigure binaryTreeFigure_spec trusting Mathlib
 
 /-- The number 1. -/
 abbrev one : early := ⟨1, by decide +kernel⟩
+
+/-- A step at most halves a number. -/
+theorem le_two_mul_collatz (n : ℕ) : n ≤ 2 * collatz n := by
+  unfold collatz
+  split_ifs <;> omega
+
+/-- The numbers of the picture are exactly those that come to 1 in at most eight steps. -/
+theorem mem_early (n : ℕ) : n ∈ early ↔ 0 < n ∧ ∃ k ≤ 8, collatz^[k] n = 1 := by
+  have h : ∀ (k n : ℕ), n ≤ 2 ^ k * collatz^[k] n := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      intro n
+      calc n ≤ 2 * collatz n := le_two_mul_collatz n
+        _ ≤ 2 * (2 ^ k * collatz^[k] (collatz n)) := by gcongr; exact ih _
+        _ = 2 ^ (k + 1) * collatz^[k + 1] n := by rw [Function.iterate_succ_apply]; ring
+  simp only [early, Finset.mem_filter, Finset.mem_Icc, List.mem_map, List.mem_range]
+  constructor
+  · rintro ⟨⟨h1, -⟩, k, hk, hn⟩
+    exact ⟨h1, k, by omega, hn⟩
+  · rintro ⟨h1, k, hk, hn⟩
+    refine ⟨⟨h1, ?_⟩, k, by omega, hn⟩
+    calc n ≤ 2 ^ k * collatz^[k] n := h k n
+      _ = 2 ^ k := by rw [hn, mul_one]
+      _ ≤ 2 ^ 8 := Nat.pow_le_pow_right (by norm_num) hk
 
 /-- The graph of the steps is a tree. -/
 theorem collatzGraph_isTree : collatzGraph.IsTree := by
@@ -204,19 +238,24 @@ theorem collatzGraph_isTree : collatzGraph.IsTree := by
 
 /-- The tree of Collatz: a line goes to the right from `u` to `v` exactly when a step takes one of
 the two numbers to the other, but for the step from 1 to 4, and `v` is one step farther from 1.
-The graph of the steps is a tree, and each edge of it is drawn. -/
+The graph of the steps is a tree, and each edge of it is drawn. The numbers are all those that come
+to 1 in at most eight steps, where a step halves an even number `n` and takes an odd one to
+`3 * n + 1`. -/
 theorem collatzFigure_spec :
     collatzFigure = { collatzTree.draw
         { pos i := (-(collatzTree.layout.pos i).2, (collatzTree.layout.pos i).1) } with
       title := "The numbers that come to 1 in at most eight steps of Collatz", width := 560 } ∧
     figure_pins% collatzFigure trusting Mathlib ∧
     collatzGraph.IsTree ∧
+    (∀ n, n ∈ early ↔ 0 < n ∧ ∃ k ≤ 8, collatz^[k] n = 1) ∧
+    (∀ n, collatz n = if n % 2 = 0 then n / 2 else 3 * n + 1) ∧
     (∀ u v : Fin (FinEnum.card early), ((u : ℕ), (v : ℕ)) ∈ collatzFigure.edges ↔
       collatzGraph.Adj (nth early u) (nth early v) ∧
         collatzGraph.dist one (nth early u) + 1 = collatzGraph.dist one (nth early v)) ∧
     ∀ u v : Fin (FinEnum.card early), collatzGraph.Adj (nth early u) (nth early v) ↔
       ((u : ℕ), (v : ℕ)) ∈ collatzFigure.edges ∨ ((v : ℕ), (u : ℕ)) ∈ collatzFigure.edges := by
-  refine ⟨rfl, by figure_pins, collatzGraph_isTree, fun u v => ?_, fun u v => ?_⟩
+  refine ⟨rfl, by figure_pins, collatzGraph_isTree, mem_early, fun _ => rfl,
+    fun u v => ?_, fun u v => ?_⟩
   · exact Forest.ofTree_mem_edges one picName collatzGraph_isTree _ u v
   · exact Forest.ofTree_adj_iff one picName collatzGraph_isTree _ u v
 
