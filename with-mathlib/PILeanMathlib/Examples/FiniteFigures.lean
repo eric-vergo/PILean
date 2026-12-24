@@ -79,10 +79,24 @@ def turanFigure : Diagram :=
       (.place fun v : Fin 9 => (Layout.circular 9).pos (3 * (v.val % 3) + v.val / 3)) with
     title := "The Turán graph on nine vertices without a complete graph on four", width := 380 }
 
+/-- The graph of the prism over a pentagon: the product of a cycle and an edge. -/
+abbrev prism : SimpleGraph (Fin 5 × Fin 2) := cycleGraph 5 □ pathGraph 2
+
+/-- The prism as two pentagons, one inside the other. The inner one is in color. -/
+@[figure]
+def prismFigure : Diagram :=
+  { (FinGraph.ofGraph prism (marked := (·.2 = 1)) (name := fun v => s!"{v.1}{v.2}")).draw
+      (.place fun v : Fin 5 × Fin 2 =>
+        let p := (Layout.circular 5).pos v.1
+        if v.2 = 0 then p else (p.1 * (1 / 2), p.2 * (1 / 2))) with
+    title := "The product of a cycle on five vertices and an edge", width := 340 }
+
 /-! ### A quiver -/
 
-/-- The vertices of the McKay quiver of the cyclic group of order 5, which acts on the two
-coordinates `x` and `y` of the plane by a root of unity and by its square: the characters. -/
+/-- The vertices of the McKay quiver of the cyclic group of order 5 for the weights 1 and 2: the
+characters of the group, which acts on the two coordinates `x` and `y` of the plane by a root of
+unity and by its square. That the quiver below is the McKay quiver of this representation is not
+proved. -/
 abbrev McKay : Type := ZMod 5
 
 /-- From each vertex there is one arrow `x` to the next one and one arrow `y` to the one after
@@ -99,7 +113,7 @@ instance (a b : McKay) : PicName (a ⟶ b) := ⟨fun e => if e.1 then "x" else "
 @[figure]
 def mckayFigure : Diagram :=
   { (FinQuiver.ofQuiver McKay).figure with
-    title := "The McKay quiver of the cyclic group of order 5" }
+    title := "The McKay quiver of the cyclic group of order 5 for the weights 1 and 2" }
 
 /-! ### Trees -/
 
@@ -136,7 +150,7 @@ def collatzFigure : Diagram :=
 /-- The diagrams by file stem. -/
 def finiteDiagrams : Array (String × Diagram) :=
   #[("tesseract", tesseractFigure), ("permutohedron", permutohedronFigure),
-    ("paley-13", paleyFigure), ("turan-9-3", turanFigure), ("mckay-5", mckayFigure),
-    ("binary-tree", binaryTreeFigure), ("collatz", collatzFigure)]
+    ("paley-13", paleyFigure), ("turan-9-3", turanFigure), ("prism-5", prismFigure),
+    ("mckay-5", mckayFigure), ("binary-tree", binaryTreeFigure), ("collatz", collatzFigure)]
 
 end PILeanMathlib.Examples

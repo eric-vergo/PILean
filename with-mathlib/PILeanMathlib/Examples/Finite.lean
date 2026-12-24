@@ -13,8 +13,8 @@ definitions that it is built from, so that it determines the whole figure.
 
 ## Main results
 
-* `tesseractFigure_spec`, `permutohedronFigure_spec`, `paleyFigure_spec`, `turanFigure_spec`: a line
-  joins two vertices exactly when they are adjacent in the `SimpleGraph`.
+* `tesseractFigure_spec`, `permutohedronFigure_spec`, `paleyFigure_spec`, `turanFigure_spec`,
+  `prismFigure_spec`: a line joins two vertices exactly when they are adjacent in the `SimpleGraph`.
 * `mckayFigure_spec`: the arrows are those of the `Quiver`.
 * `binaryTreeFigure_spec`, `collatzFigure_spec`: the lines are the links of the `BinaryTree` and the
   edges of a graph that is a tree.
@@ -89,10 +89,8 @@ theorem paleyFigure_spec :
       a < b ∧ IsSquare (nth (ZMod 13) a - nth (ZMod 13) b)) ∧
     paleyFigure.edges.length = 39 := by
   refine ⟨rfl, by figure_pins, fun a b => ?_, by decide +kernel⟩
-  have h : paleyFigure.edges = (FinGraph.ofGraph paley).edgePairs :=
-    ((FinGraph.ofGraph paley).builder_faithful (by decide +kernel)).1
-  rw [h]
-  refine (FinGraph.ofGraph_mem_edgePairs _ _ _ a b).trans (and_congr_right fun hab => ?_)
+  refine (FinGraph.ofGraph_mem_edges_figure _ _ _ (by decide +kernel) a b).trans
+    (and_congr_right fun hab => ?_)
   have hne : nth (ZMod 13) a ≠ nth _ b := (nth _).injective.ne hab.ne
   have key : ∀ x y : ZMod 13, x ≠ y → (paley.Adj x y ↔ ∃ r, x - y = r * r) := by
     decide +kernel
@@ -123,14 +121,40 @@ theorem turanFigure_spec :
 
 figure_links turanFigure turanFigure_spec trusting Mathlib
 
+/-- The prism: a line joins two pairs exactly when their second entries are equal and their first
+ones are next to each other modulo 5, or the first entries are equal and the second ones are not.
+There are 15 lines. The dot of a pair is in color exactly when its second entry is 1. -/
+theorem prismFigure_spec :
+    prismFigure = { (FinGraph.ofGraph prism (marked := (·.2 = 1))
+        (name := fun v => s!"{v.1}{v.2}")).draw
+        (.place fun v : Fin 5 × Fin 2 =>
+          let p := (Layout.circular 5).pos v.1
+          if v.2 = 0 then p else (p.1 * (1 / 2), p.2 * (1 / 2))) with
+      title := "The product of a cycle on five vertices and an edge", width := 340 } ∧
+    figure_pins% prismFigure trusting Mathlib ∧
+    (∀ a b : Fin (FinEnum.card (Fin 5 × Fin 2)), ((a : ℕ), (b : ℕ)) ∈ prismFigure.edges ↔
+      a < b ∧ prism.Adj (nth _ a) (nth _ b)) ∧
+    (∀ v w : Fin 5 × Fin 2, prism.Adj v w ↔
+      ((v.1 = w.1 + 1 ∨ w.1 = v.1 + 1) ∧ v.2 = w.2) ∨ (v.1 = w.1 ∧ v.2 ≠ w.2)) ∧
+    (∀ a : Fin (FinEnum.card (Fin 5 × Fin 2)),
+      (FinGraph.ofGraph prism (marked := (·.2 = 1))
+        (name := fun v => s!"{v.1}{v.2}")).marked.getD a false = true ↔
+        (nth (Fin 5 × Fin 2) a).2 = 1) ∧
+    prismFigure.edges.length = 15 :=
+  ⟨rfl, by figure_pins, FinGraph.ofGraph_mem_edges _ _ _ _, by decide +kernel,
+    FinGraph.ofGraph_marked _ _ _, by decide +kernel⟩
+
+figure_links prismFigure prismFigure_spec trusting Mathlib
+
 /-! ### A quiver -/
 
-/-- The McKay quiver: from each residue to each residue modulo 5 there are as many arrows as in the
-quiver, an arrow goes from `a` to `b` exactly when `b = a + 1`, with the name `x`, or `b = a + 2`,
-with the name `y`, and the diagram has exactly these arrows. -/
+/-- The `Quiver` on `ZMod 5` that `McKay` defines: from each residue to each residue there are as
+many arrows as in the quiver, an arrow goes from `a` to `b` exactly when `b = a + 1`, with the name
+`x`, or `b = a + 2`, with the name `y`, and the diagram has exactly these arrows. The theorem does
+not say that this is the McKay quiver of a representation. -/
 theorem mckayFigure_spec :
     mckayFigure = { (FinQuiver.ofQuiver McKay).figure with
-      title := "The McKay quiver of the cyclic group of order 5" } ∧
+      title := "The McKay quiver of the cyclic group of order 5 for the weights 1 and 2" } ∧
     figure_pins% mckayFigure trusting Mathlib ∧
     (FinQuiver.ofQuiver McKay).Faithful (FinQuiver.ofQuiver McKay).layout
       (FinQuiver.ofQuiver McKay).figure ∧
@@ -156,7 +180,8 @@ figure_links mckayFigure mckayFigure_spec trusting Mathlib
 /-! ### Trees -/
 
 /-- The binary tree: the data at vertex 0 is the tree, with its numbers, its left and its right
-children, and the lines of the picture are exactly those from a node to its children. -/
+children, and the lines of the picture are exactly those from a node to its children. Each left
+child is to the left of its parent, and each right child to the right. -/
 theorem binaryTreeFigure_spec :
     binaryTreeFigure = { (BinTree.ofBinaryTree numberTree).figure with
       title := "A binary tree of numbers", width := 420 } ∧
@@ -165,15 +190,19 @@ theorem binaryTreeFigure_spec :
       (.node 3 (.node 1 .nil .nil) (.node 6 (.node 4 .nil .nil) (.node 7 .nil .nil)))
       (.node 10 .nil (.node 14 (.node 13 .nil .nil) .nil)) ∧
     (BinTree.ofBinaryTree numberTree).At picName numberTree (some 0) ∧
-    ∀ p c : ℕ, (p, c) ∈ binaryTreeFigure.edges ↔
+    (∀ p c : ℕ, (p, c) ∈ binaryTreeFigure.edges ↔
       (BinTree.ofBinaryTree numberTree).left p = some c ∨
-        (BinTree.ofBinaryTree numberTree).right p = some c := by
-  refine ⟨rfl, by figure_pins, rfl, BinTree.ofBinaryTree_at numberTree picName, fun p c => ?_⟩
-  have h : binaryTreeFigure.edges =
-      (BinTree.ofBinaryTree numberTree).toForest.toFinGraph.edgePairs :=
-    ((BinTree.ofBinaryTree numberTree).builder_faithful (by decide +kernel)).1
-  rw [h, ← ((BinTree.ofBinaryTree numberTree).toForest.draw_faithful (.circular 9)).1]
-  exact BinTree.ofBinaryTree_mem_edges numberTree picName _ p c
+        (BinTree.ofBinaryTree numberTree).right p = some c) ∧
+    (∀ p < 9, ∀ c < 9, (BinTree.ofBinaryTree numberTree).left p = some c →
+      ((BinTree.ofBinaryTree numberTree).layout.pos c).1 <
+        ((BinTree.ofBinaryTree numberTree).layout.pos p).1) ∧
+    (BinTree.ofBinaryTree numberTree).n = 9 ∧
+    ∀ p < 9, ∀ c < 9, (BinTree.ofBinaryTree numberTree).right p = some c →
+      ((BinTree.ofBinaryTree numberTree).layout.pos p).1 <
+        ((BinTree.ofBinaryTree numberTree).layout.pos c).1 :=
+  ⟨rfl, by figure_pins, rfl, BinTree.ofBinaryTree_at numberTree picName,
+    BinTree.ofBinaryTree_mem_edges_figure numberTree picName (by decide +kernel),
+    by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 figure_links binaryTreeFigure binaryTreeFigure_spec trusting Mathlib
 
@@ -256,8 +285,8 @@ theorem collatzFigure_spec :
       ((u : ℕ), (v : ℕ)) ∈ collatzFigure.edges ∨ ((v : ℕ), (u : ℕ)) ∈ collatzFigure.edges := by
   refine ⟨rfl, by figure_pins, collatzGraph_isTree, mem_early, fun _ => rfl,
     fun u v => ?_, fun u v => ?_⟩
-  · exact Forest.ofTree_mem_edges one picName collatzGraph_isTree _ u v
-  · exact Forest.ofTree_adj_iff one picName collatzGraph_isTree _ u v
+  · exact Forest.ofTree_mem_edges collatzGraph one picName collatzGraph_isTree _ u v
+  · exact Forest.ofTree_adj_iff collatzGraph one picName collatzGraph_isTree _ u v
 
 figure_links collatzFigure collatzFigure_spec trusting Mathlib
 

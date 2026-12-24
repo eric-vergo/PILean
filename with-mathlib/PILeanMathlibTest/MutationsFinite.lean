@@ -52,6 +52,12 @@ def finiteMutations : Array SpecMutation :=
     { file := f, what := "another class of the Turán graph is in color",
       anchor := "def turanFigure : Diagram :=",
       edits := [("v.val % 3 = 0)).draw", "v.val % 3 = 1)).draw")], spec := "turanFigure_spec" },
+    { file := f, what := "the prism is the product of a path and an edge",
+      anchor := "abbrev prism :", edits := [("cycleGraph 5 □", "pathGraph 5 □")],
+      spec := "prismFigure_spec" },
+    { file := f, what := "the outer pentagon of the prism is in color",
+      anchor := "def prismFigure : Diagram :=", edits := [("(·.2 = 1)", "(·.2 = 0)")],
+      spec := "prismFigure_spec" },
     { file := f, what := "the names of the arrows of the quiver are exchanged",
       anchor := "instance (a b : McKay) : PicName",
       edits := [("then \"x\" else \"y\"", "then \"y\" else \"x\"")], spec := "mckayFigure_spec" },
@@ -80,7 +86,11 @@ def latticeMutations : Array SpecMutation :=
       edits := [("DihedralGroup 6", "DihedralGroup 5")], spec := "hexagonSubgroupsFigure_spec" },
     { file := f, what := "the subgroups' picture has no indices",
       anchor := "def hexagonSubgroupsFigure :",
-      edits := [("(rise := 17 / 10)", "(rise := 17 / 10) (degrees := false)")],
+      edits := [("(rise := 2)", "(rise := 2) (degrees := false)")],
+      spec := "hexagonSubgroupsFigure_spec" },
+    { file := f, what := "the rows of the subgroups are so near that two indices are left out",
+      anchor := "def hexagonSubgroupsFigure :",
+      edits := [("(rise := 2)", "(rise := 17 / 10)")],
       spec := "hexagonSubgroupsFigure_spec" }]
 
 /-- The changes to the Galois correspondence: a name of a field, two names exchanged, a group. -/

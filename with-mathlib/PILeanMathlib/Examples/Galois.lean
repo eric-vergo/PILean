@@ -337,12 +337,14 @@ theorem field_names (i : Fin 6) : field (i.cast length_subgroups.symm) =
 * A field is in color exactly when it is normal over `ℚ`, and two fields are in one frame exactly
   when they are conjugate and not normal.
 * The names of the fields are, in this order, those of the fields `ℚ(∛2, ω)`, `ℚ(∛2)`, `ℚ(ω²∛2)`,
-  `ℚ(ω∛2)`, `ℚ(ω)` and `ℚ`, where root `i` is `ω^i ∛2`. -/
+  `ℚ(ω∛2)`, `ℚ(ω)` and `ℚ`, where root `i` is `ω^i ∛2`.
+* The drawing leaves out no index and no degree. -/
 theorem galoisFigure_spec :
     galoisFigure = {
       title := "The Galois correspondence of the splitting field of X³ - 2"
-      description := "On the left, the six subgroups of the symmetric group of three letters, with \
-        the indices at the lines. On the right, the six fields between the rational numbers and \
+      description := "On the left, the six subgroups of the symmetric group of the letters 0, 1, \
+        2, with the indices at the lines. A permutation is written by the images of 0, 1 and 2, so \
+        021 exchanges 1 and 2. On the right, the six fields between the rational numbers and \
         the splitting field, with the degrees at the lines: the fixed fields of the subgroups, in \
         the same order, with the field of the whole group at the bottom. Normal subgroups and \
         normal fields are in color, and a dashed frame holds a class of conjugates."
@@ -365,12 +367,13 @@ theorem galoisFigure_spec :
       "\\mathbb{Q}(\\omega)", "\\mathbb{Q}"] ∧
     (∀ i : Fin 6, FinMagma.nthField galoisEquiv (i.cast length_subgroups.symm) =
       ![ℚ⟮root 0, omega⟯, ℚ⟮root 0⟯, ℚ⟮root 2⟯, ℚ⟮root 1⟯, ℚ⟮omega⟯, ⊥] i) ∧
+    rootSubgroups.omittedDegrees = [] ∧ cubicFields.omittedDegrees = [] ∧
     (∀ i, (root i : ℂ) = unity ^ (i : ℕ) * cubeRoot) ∧ (omega : ℂ) = unity ∧
     cubicFields.problems = [] :=
   ⟨rfl, by figure_pins, FinMagma.presents_subgroupLattice _ _ (.inl rfl),
     FinMagma.presents_fieldLattice _ _ _ (.inr length_subgroups.symm), FinMagma.nthField_eq _,
     FinMagma.mem_marked_fieldLattice _ _ _, FinMagma.mem_classes_fieldLattice _ _ _, rfl,
-    field_names, fun _ => rfl, coe_omega, by decide +kernel⟩
+    field_names, by decide +kernel, by decide +kernel, fun _ => rfl, coe_omega, by decide +kernel⟩
 
 set_option maxHeartbeats 1000000 in
 -- the link checks the definitions of the numbering and of the lattice one by one

@@ -34,8 +34,9 @@ def cubicFields : IndexLattice :=
 @[figure]
 def galoisFigure : Picture Rat where
   title := "The Galois correspondence of the splitting field of X³ - 2"
-  description := "On the left, the six subgroups of the symmetric group of three letters, with \
-    the indices at the lines. On the right, the six fields between the rational numbers and the \
+  description := "On the left, the six subgroups of the symmetric group of the letters 0, 1, 2, \
+    with the indices at the lines. A permutation is written by the images of 0, 1 and 2, so 021 \
+    exchanges 1 and 2. On the right, the six fields between the rational numbers and the \
     splitting field, with the degrees at the lines: the fixed fields of the subgroups, in the same \
     order, with the field of the whole group at the bottom. Normal subgroups and normal fields \
     are in color, and a dashed frame holds a class of conjugates."

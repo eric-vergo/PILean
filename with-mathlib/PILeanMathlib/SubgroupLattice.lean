@@ -21,15 +21,21 @@ def subgroupsPicture : Picture Rat where
   elems := [subgroups.draw]
 ```
 
-The theorems say that this picture is Mathlib's lattice `Subgroup G`: every subgroup is there once,
-a line is a cover `⋖` with the index at it, a name lists generators, a subgroup is in color exactly
-when it is normal, and a frame holds a class of conjugate subgroups.
+The theorems say that the data of this picture is Mathlib's lattice `Subgroup G`: every subgroup is
+there once, a line is a cover `⋖` and its number is the index, a name lists generators, a subgroup
+is in color exactly when it is normal, and a frame holds a class of conjugate subgroups.
+
+The theorems do not speak about the numbers that are printed. An index that has no free place beside
+its line is left out of the drawing. `IndexLattice.omittedDegrees` lists the covers without one, for
+the same `rise` and `rows` as `draw`, and `subgroups.omittedDegrees = []` says that every index is
+there. In a large lattice, a larger `rise` makes room: with the default one, the dihedral group of
+order 12 loses four indices, and with `rise := 2` it has them all.
 
 ## Which groups are practical
 
 The search adds one generator after the other (`FinMagma.subgroups`), so its work grows with the
 number of subgroups and not with the number of sets of elements. A group of order up to 24, such as
-the symmetric group of four letters with its 30 subgroups, is found and drawn in seconds. What
+the symmetric group of four letters with its 30 subgroups, is found and placed in seconds. What
 limits a picture before that is the room: a lattice of more than about 20 subgroups is hard to
 read. The kernel evaluates the search (`decide +kernel`) quickly for groups of order up to about 12;
 for the symmetric group of four letters it takes about fifteen times as long as for the dihedral
@@ -305,7 +311,7 @@ theorem mem_conjugateIndices (i j : Fin (ofMul e names).subgroups.length) :
       ⟨g, hg ▸ codes_subgroupEquiv e names j⟩, idxOf_subgroups e names j⟩
 
 /-- **The picture shows `Subgroup G`**: its members are the subgroups, each once, its lines are the
-covers `⋖`, and the number at a line is the index (`Subgroup.relIndex`). -/
+covers `⋖`, and the number of a line is the index (`Subgroup.relIndex`). -/
 theorem presents_subgroupLattice_ofMul (whole : String) (ns : List String)
     (hns : ns = [] ∨ ns.length = (ofMul e names).subgroups.length) :
     ((ofMul e names).subgroupLattice whole ns).Presents (subgroupEquiv e names)
@@ -616,13 +622,13 @@ variable (G : Type*) [FinEnum G] [PicName G] [Group G]
 (`picName`) as a formula (`formulaName`). Each product is computed when it is
 looked up; `subgroupLattice` first computes them all. -/
 def of : FinMagma :=
-  let f := (memo (nth G)).1
-  ⟨FinEnum.card G, fun a b => (nth G).symm (f a * f b),
+  let f := Vector.ofFn (nth G)
+  ⟨FinEnum.card G, fun a b => (nth G).symm (f[a] * f[b]),
     (enumNames G).map formulaName⟩
 
 /-- `of G` is `ofMul` for the numbering `nth G`. -/
 theorem of_eq : of G = ofMul (nth G) ((enumNames G).map formulaName) := by
-  simp only [of, ofMul, (memo _).2]
+  simp [of, ofMul]
 
 /-- The subgroups of `G`, numbered as in the picture. -/
 noncomputable def nthSubgroup : Fin (of G).subgroups.length ≃ Subgroup G :=
@@ -645,7 +651,7 @@ theorem of_rec {motive : (M : FinMagma) → (Fin M.subgroups.length ≃ Subgroup
 variable {G}
 
 /-- **The picture shows `Subgroup G`**: its members are the subgroups, each once, its lines are the
-covers `⋖`, and the number at a line is the index. `names` are other names in place of the
+covers `⋖`, and the number of a line is the index. `names` are other names in place of the
 generators. -/
 theorem presents_subgroupLattice (whole : String) (names : List String)
     (h : names = [] ∨ names.length = (of G).subgroups.length) :

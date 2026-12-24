@@ -14,7 +14,8 @@ import PILeanMathlib.Enumeration
 Mathlib has trees of two kinds, and both are drawn by one call.
 
 * `BinTree.ofBinaryTree t` draws `t : BinaryTree α`: each node by its value, with the left child to
-  the left and the right child to the right.
+  the left and the right child to the right. The theorems below are about the values, the left and
+  the right children in the data, and the lines; for one tree, a computation shows the places.
 * `Forest.ofTree G r` draws a graph `G : SimpleGraph V` that is a tree (`SimpleGraph.IsTree`), hung
   from the vertex `r`.
 
@@ -35,8 +36,9 @@ def searchFigure : Diagram := (BinTree.ofBinaryTree search).figure
 
 * `BinTree.ofBinaryTree_at`: the data at the first vertex is the tree, with its values, its left and
   its right children.
-* `BinTree.ofBinaryTree_mem_edges`: the lines of the picture are exactly those from a node to its
-  children.
+* `BinTree.ofBinaryTree_mem_edges_figure`: the lines of the picture
+  `(BinTree.ofBinaryTree t).figure` are exactly those from a node to its children.
+  `BinTree.ofBinaryTree_mem_edges` says this for each layout.
 * `Forest.ofTree_adj_iff`: when `G` is a tree, two vertices are adjacent exactly when a line joins
   them.
 * `Forest.ofTree_mem_edges`: when `G` is a tree, a line goes down from `u` to `v` exactly when they
@@ -226,6 +228,15 @@ theorem ofBinaryTree_mem_edges (L : Layout) (p c : ℕ) :
       · exact List.pairwise_iff_getElem.1 hd q p hq' hp' hlt hqc hpc
       · exact List.pairwise_iff_getElem.1 hd p q hp' hq' hlt hpc hqc
 
+/-- **The lines of the picture `(BinTree.ofBinaryTree t).figure` are the links of the tree**, for at
+most `Forest.maxVertices` nodes. -/
+theorem ofBinaryTree_mem_edges_figure (h : t.numNodes ≤ Forest.maxVertices) (p c : ℕ) :
+    (p, c) ∈ (ofBinaryTree t name).figure.edges ↔
+      (ofBinaryTree t name).left p = some c ∨ (ofBinaryTree t name).right p = some c := by
+  rw [((ofBinaryTree t name).builder_faithful (by simpa using h)).1,
+    ← ((ofBinaryTree t name).toForest.draw_faithful (.circular 0)).1]
+  exact ofBinaryTree_mem_edges t name _ p c
+
 end BinTree
 
 /-! ### Graphs that are trees -/
@@ -255,12 +266,12 @@ its neighbor that is one step nearer to `r`. -/
 def ofTree (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) (name : V → String := picName) :
     Forest :=
   let d := depth G r
-  let v := (memo (nth V)).1
-  let parents := (memo fun i => (List.finRange (FinEnum.card V)).find? fun u =>
-    d[u] + 1 = d[i] && decide (G.Adj (v u) (v i))).1
+  let v := Vector.ofFn (nth V)
+  let parents := Vector.ofFn fun i => (List.finRange (FinEnum.card V)).find? fun u =>
+    d[u] + 1 = d[i] && decide (G.Adj v[u] v[i])
   { n := FinEnum.card V
-    parent := fun i => if h : i < FinEnum.card V then (parents ⟨i, h⟩).map Fin.val else none
-    names := Array.ofFn fun i => name (v i) }
+    parent := fun i => if h : i < FinEnum.card V then parents[i].map Fin.val else none
+    names := Array.ofFn fun i : Fin (FinEnum.card V) => name v[i] }
 
 variable (G : SimpleGraph V) [DecidableRel G.Adj] (r : V) (name : V → String)
 
@@ -345,7 +356,8 @@ theorem ofTree_parentOf (hG : G.IsTree) (u v : Fin (FinEnum.card V)) :
     exact (nth V).injective this
   have key : (ofTree G r name).parentOf v = ((List.finRange (FinEnum.card V)).find? fun u =>
       (depth G r)[u] + 1 = (depth G r)[v] && decide (G.Adj (nth V u) (nth V v))).map Fin.val := by
-    simp only [ofTree, parentOf, (memo _).2, Fin.is_lt, dite_true, Fin.eta]
+    simp only [ofTree, parentOf, Vector.getElem_ofFn, Fin.getElem_fin, Fin.is_lt, dite_true,
+      Fin.eta]
     cases (List.finRange (FinEnum.card V)).find? _ with
     | none => rfl
     | some w => simp
@@ -369,6 +381,8 @@ theorem ofTree_parentOf (hG : G.IsTree) (u v : Fin (FinEnum.card V)) :
       rw [huniq w u this.2 this.1 h1 h2]
       rfl
 
+variable (G)
+
 /-- **A line goes down from `u` to `v`** exactly when the two are adjacent and `v` is one step
 farther from the root. -/
 theorem ofTree_mem_edges (hG : G.IsTree) (L : Layout) (u v : Fin (FinEnum.card V)) :
@@ -382,7 +396,7 @@ theorem ofTree_adj_iff (hG : G.IsTree) (L : Layout) (u v : Fin (FinEnum.card V))
     G.Adj (nth V u) (nth V v) ↔
       ((u : ℕ), (v : ℕ)) ∈ ((ofTree G r name).draw L).edges ∨
         ((v : ℕ), (u : ℕ)) ∈ ((ofTree G r name).draw L).edges := by
-  rw [ofTree_mem_edges r name hG, ofTree_mem_edges r name hG, G.adj_comm (nth V v)]
+  rw [ofTree_mem_edges G r name hG, ofTree_mem_edges G r name hG, G.adj_comm (nth V v)]
   refine ⟨fun h => ?_, fun h => h.elim (·.1) (·.1)⟩
   rcases hG.dist_eq_dist_add_one_of_adj r h with h' | h'
   · exact .inr ⟨h, h'.symm⟩
@@ -391,7 +405,7 @@ theorem ofTree_adj_iff (hG : G.IsTree) (L : Layout) (u v : Fin (FinEnum.card V))
 /-- Vertex `v` is written as its name. -/
 theorem ofTree_label (v : Fin (FinEnum.card V)) :
     (ofTree G r name).toFinGraph.label v = name (nth V v) := by
-  simp [FinGraph.label, toFinGraph, ofTree, (memo _).2, Array.getD_eq_getD_getElem?]
+  simp [FinGraph.label, toFinGraph, ofTree, Array.getD_eq_getD_getElem?]
 
 /-- The parent links have no cycle. -/
 theorem ofTree_isForest (hG : G.IsTree) : (ofTree G r name).IsForest := by

@@ -31,7 +31,8 @@ The graphs that Mathlib has a name for are drawn in the same way: `⊤`, `cycleG
 `mulCayley s`, `hasse α`, the product `G □ H`, the complement `Gᶜ` and so on. This module adds the
 graph of a cube, `hypercube n`.
 
-The vertices are on a circle in the picture `figure`. To choose the places, give a function on the
+The vertices are on a circle in the picture `figure`. In a graph that is not made for a circle, such
+as a product or a cube, a name can then lie on a line. To choose the places, give a function on the
 vertices to `Layout.place`:
 
 ```
@@ -39,7 +40,8 @@ vertices to `Layout.place`:
 ```
 
 The adjacency must be decidable (`DecidableRel G.Adj`). A graph of your own that is an `abbrev` of a
-graph of Mathlib has this from Mathlib.
+graph of Mathlib has this from Mathlib. For `hasse α` the order must be decidable
+(`DecidableLE α`).
 
 A set of vertices is drawn in color with `ofGraph G (marked := s)`, and `ofGraph G (name := f)`
 writes other names.
@@ -53,7 +55,9 @@ writes other names.
 
 ## Main results
 
-* `FinGraph.ofGraph_mem_edges`: a line joins vertices `a` and `b` exactly when `G.Adj a b`.
+* `FinGraph.ofGraph_mem_edges_figure`: in the picture `(FinGraph.ofGraph G).figure`, a line joins
+  vertices `a` and `b` exactly when `G.Adj a b`. `FinGraph.ofGraph_mem_edges` says this for each
+  layout.
 * `FinGraph.length_edges_ofGraph`: there are as many lines as `G` has edges.
 * `FinGraph.ofGraph_label`, `FinGraph.ofGraph_marked`: the names and the colors.
 -/
@@ -83,6 +87,11 @@ instance {V W : Type*} [DecidableEq V] [DecidableEq W] (G : SimpleGraph V) (H : 
     [DecidableRel G.Adj] [DecidableRel H.Adj] : DecidableRel (G □ H).Adj := fun _ _ =>
   decidable_of_iff _ boxProd_adj.symm
 
+instance (priority := low) {α : Type*} [Preorder α] [Fintype α] [DecidableLE α] :
+    DecidableRel (hasse α).Adj :=
+  letI : DecidableLT α := decidableLTOfDecidableLE
+  inferInstance
+
 end SimpleGraph
 
 namespace PILean.Diagram
@@ -107,17 +116,17 @@ function `name`), and the vertices with the property `marked` have a dot in colo
 computed once. -/
 def ofGraph (G : SimpleGraph V) [DecidableRel G.Adj] (marked : V → Prop := fun _ => False)
     [DecidablePred marked] (name : V → String := picName) : FinGraph :=
-  let v := (memo (nth V)).1
+  let v := Vector.ofFn (nth V)
   { n := FinEnum.card V
-    adj := fun i j => decide (G.Adj (v i) (v j))
-    names := Array.ofFn fun i => name (v i)
+    adj := fun i j => decide (G.Adj v[i] v[j])
+    names := Array.ofFn fun i : Fin (FinEnum.card V) => name v[i]
     marked := enumMarks V marked }
 
 /-- The data written out, without the table. -/
 theorem ofGraph_eq : ofGraph G marked name =
     { n := FinEnum.card V, adj := fun i j => decide (G.Adj (nth V i) (nth V j)),
       names := Array.ofFn fun i => name (nth V i), marked := enumMarks V marked } := by
-  simp only [ofGraph, (memo _).2]
+  simp [ofGraph]
 
 theorem ofGraph_mem_edgePairs (a b : Fin (FinEnum.card V)) :
     ((a : ℕ), (b : ℕ)) ∈ (ofGraph G marked name).edgePairs ↔
@@ -135,10 +144,19 @@ theorem ofGraph_mem_edges (L : Layout) (a b : Fin (FinEnum.card V)) :
   rw [((ofGraph G marked name).draw_faithful L).1]
   exact ofGraph_mem_edgePairs G marked name a b
 
+/-- **The picture `(FinGraph.ofGraph G).figure` draws the graph**, for at most `maxVertices`
+vertices: a line joins vertices `a` and `b` exactly when they are adjacent. -/
+theorem ofGraph_mem_edges_figure (h : FinEnum.card V ≤ maxVertices)
+    (a b : Fin (FinEnum.card V)) :
+    ((a : ℕ), (b : ℕ)) ∈ (ofGraph G marked name).figure.edges ↔
+      a < b ∧ G.Adj (nth V a) (nth V b) := by
+  rw [((ofGraph G marked name).builder_faithful h).1]
+  exact ofGraph_mem_edgePairs G marked name a b
+
 /-- Vertex `a` is written as its name. -/
 theorem ofGraph_label (a : Fin (FinEnum.card V)) :
     (ofGraph G marked name).label a = name (nth V a) := by
-  simp [label, ofGraph, (memo _).2, Array.getD_eq_getD_getElem?]
+  simp [label, ofGraph, Array.getD_eq_getD_getElem?]
 
 /-- The dot of vertex `a` is in color exactly when the vertex is marked. -/
 theorem ofGraph_marked (a : Fin (FinEnum.card V)) :

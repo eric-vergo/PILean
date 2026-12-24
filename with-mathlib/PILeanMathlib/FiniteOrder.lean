@@ -18,7 +18,9 @@ by one call, in one of two ways:
 
 * `FinPoset.of α` is a diagram with a dot for each element: `(FinPoset.of α).figure`.
 * `IndexLattice.ofOrder α` is an element of a picture, with the names as nodes and, when wanted, a
-  number at each line: `(IndexLattice.ofOrder α).draw (degrees := false)`.
+  number at each line: `(IndexLattice.ofOrder α).draw (degrees := false)`. A number that has no free
+  place beside its line is left out of the drawing, and `IndexLattice.omittedDegrees` lists the
+  covers without one. A larger `rise` makes room.
 
 ```
 /-- The order of the subsets of a set of four elements. -/
@@ -32,21 +34,24 @@ def subsetsPicture : Picture Rat where
 The order `≤` of `ℕ` on the divisors of a number is a chain, so the divisors ordered by divisibility
 have a type of their own, `Divisor n`.
 
-The covers are found by comparing each two elements with each third one, so an order of some hundred
-elements can be drawn; a picture that can be read has about thirty.
+The covers are found by comparing each two elements with each third one. `FinPoset.figure` draws at
+most `FinPoset.maxElements` elements. A picture that can be read has about thirty.
 
 ## Main definitions
 
 * `FinPoset.of`, `IndexLattice.ofOrder`: the data of the two pictures of an order.
 * `IndexLattice.Presents L e deg`: the members of `L` are the elements of the order numbered by `e`,
-  its covers are exactly the covers `⋖` of Mathlib, and the number at each cover is `deg`.
+  its covers are exactly the covers `⋖` of Mathlib, and the number of each cover is `deg`. This is
+  a statement about the data of `L`; which numbers the drawing has room for is the subject of
+  `IndexLattice.omittedDegrees`.
 * `formulaName`: a name as a formula, for the members of a lattice.
 * `Divisor n`: the divisors of `n`, ordered by divisibility. `IndexLattice.divisors n`: their
-  picture, with the quotient at each line.
+  picture, with the quotient as the number of each line.
 
 ## Main results
 
-* `FinPoset.of_mem_edges`: an edge joins `a` up to `b` exactly when `a ⋖ b`.
+* `FinPoset.of_mem_edges_figure`: in the picture `(FinPoset.of α).figure`, an edge joins `a` up to
+  `b` exactly when `a ⋖ b`. `FinPoset.of_mem_edges` says this for each layout.
 * `IndexLattice.presents_ofOrder`: `ofOrder α deg` presents `α` with the degrees `deg`.
 * `IndexLattice.mem_covers_divisors`: a line with the number `p` joins the divisor `a` up to `b`
   exactly when `p` is prime and `b = a * p`.
@@ -60,13 +65,14 @@ open PILean.Diagram
 
 variable {α β : Type*} [PartialOrder α] [PartialOrder β] {m : ℕ}
 
-/-- The lattice `L` shows the order `α` numbered by `e`, with the number `deg a b` at each cover. -/
+/-- The data of the lattice `L` is the order `α` numbered by `e`, with the number `deg a b` for each
+cover. -/
 structure Presents (L : IndexLattice) (e : Fin m ≃ α) (deg : α → α → ℕ) : Prop where
   /-- There is one name for each element. -/
   size : L.size = m
   /-- The covers are between members. -/
   lt : ∀ c ∈ L.covers, c.1 < m ∧ c.2.1 < m
-  /-- A line with the number `d` is drawn from `i` up to `j` exactly when element `j` covers
+  /-- The data has a cover from `i` up to `j` with the number `d` exactly when element `j` covers
   element `i` and `d` is the degree. -/
   mem_covers : ∀ (i j : Fin m) (d : ℕ),
     ((i : ℕ), (j : ℕ), d) ∈ L.covers ↔ e i ⋖ e j ∧ d = deg (e i) (e j)
@@ -100,7 +106,7 @@ theorem Presents.congr {L : IndexLattice} {e : Fin m ≃ α} {deg : α → α �
   rw [apply_covBy_apply_iff φ]
   exact and_congr_right fun h => by rw [hd _ _ h]
 
-/-- The number that the picture writes at a cover is the degree. -/
+/-- Two lattices that show the same order with the same degrees have the same covers. -/
 theorem Presents.unique {L L' : IndexLattice} {e : Fin m ≃ α} {deg : α → α → ℕ}
     (h : L.Presents e deg) (h' : L'.Presents e deg) (c : ℕ × ℕ × ℕ) :
     c ∈ L.covers ↔ c ∈ L'.covers := by
@@ -145,16 +151,16 @@ variable (α : Type*) [FinEnum α] [PicName α] [PartialOrder α] [DecidableLE �
 (`picName`). The elements with the property `marked` have a dot in color. Each element and each
 comparison is computed once. -/
 def of (marked : α → Prop := fun _ => False) [DecidablePred marked] : FinPoset :=
-  let f := (memo (nth α)).1
-  let le := (memo fun i => (memo fun j => decide (f i ≤ f j)).1).1
-  ⟨FinEnum.card α, le, enumNames α, enumMarks α marked⟩
+  let f := Vector.ofFn (nth α)
+  let le := Vector.ofFn fun i => Vector.ofFn fun j => decide (f[i] ≤ f[j])
+  ⟨FinEnum.card α, fun i j => le[i][j], enumNames α, enumMarks α marked⟩
 
 variable (marked : α → Prop) [DecidablePred marked]
 
 /-- `of α` is `ofOrder` for the numbering `nth α`. -/
 theorem of_eq : of α marked =
     { ofOrder (nth α) (enumNames α) with marked := enumMarks α marked } := by
-  simp only [of, ofOrder, (memo _).2]
+  simp [of, ofOrder]
 
 /-- A pair is a cover of the data exactly when it is a cover of the order. -/
 theorem of_mem_coverPairs (a b : Fin (FinEnum.card α)) :
@@ -167,6 +173,13 @@ theorem of_mem_coverPairs (a b : Fin (FinEnum.card α)) :
 theorem of_mem_edges (L : Layout) (a b : Fin (FinEnum.card α)) :
     ((a : ℕ), (b : ℕ)) ∈ ((of α marked).draw L).edges ↔ nth α a ⋖ nth α b := by
   rw [((of α marked).draw_faithful L).1]
+  exact of_mem_coverPairs α marked a b
+
+/-- **The picture `(FinPoset.of α).figure` draws the order**, for at most `maxElements` elements: an
+edge joins element `a` up to element `b` exactly when `a ⋖ b`. -/
+theorem of_mem_edges_figure (h : FinEnum.card α ≤ maxElements) (a b : Fin (FinEnum.card α)) :
+    ((a : ℕ), (b : ℕ)) ∈ (of α marked).figure.edges ↔ nth α a ⋖ nth α b := by
+  rw [((of α marked).builder_faithful h).1]
   exact of_mem_coverPairs α marked a b
 
 /-- Element `a` is written as its name. -/
@@ -258,6 +271,8 @@ instance : PartialOrder (Divisor n) where
 
 instance : DecidableLE (Divisor n) := fun a b => inferInstanceAs (Decidable (a.1 ∣ b.1))
 
+instance : DecidableLT (Divisor n) := decidableLTOfDecidableLE
+
 /-- The divisors in increasing order. -/
 instance : FinEnum (Divisor n) := inferInstanceAs (FinEnum {d : ℕ // d ∈ n.divisors})
 
@@ -307,8 +322,8 @@ namespace PILean.Algebra.IndexLattice
 
 open PILean.Diagram
 
-/-- The divisors of `n`, with the quotient at each line, which is a prime number. The numbers with
-the property `marked` are in color. -/
+/-- The divisors of `n`, with the quotient, a prime number, as the number of each line. The divisors
+with the property `marked` are in color. -/
 def divisors (n : ℕ) (marked : ℕ → Prop := fun _ => False) [DecidablePred marked] : IndexLattice :=
   ofOrder (Divisor n) (fun a b => b.1 / a.1) (fun a => marked a.1)
 

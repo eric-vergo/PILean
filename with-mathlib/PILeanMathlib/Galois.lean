@@ -25,7 +25,9 @@ def correspondence : Picture Rat where
 
 Member `i` of this picture is the fixed field of member `i` of the picture of the subgroups. The
 theorems take the isomorphism `φ : G ≃* Gal(E/F)`: Mathlib's Galois group is a type of functions
-without a numbering, so which group it is must be proved for each extension.
+without a numbering, so which group it is must be proved for each extension. As for subgroups, a
+degree without a free place beside its line is left out of the drawing
+(`IndexLattice.omittedDegrees`).
 
 ## Main definitions
 
@@ -35,7 +37,7 @@ without a numbering, so which group it is must be proved for each extension.
 ## Main results
 
 * `FinMagma.presents_fieldLattice`: the members are all intermediate fields, each once, the lines
-  are the covers `⋖`, and the number at a line is the degree of the upper field over the lower one.
+  are the covers `⋖`, and the number of a line is the degree of the upper field over the lower one.
 * `FinMagma.mem_marked_fieldLattice`: a field is in color exactly when it is normal over `F`.
 * `FinMagma.mem_classes_fieldLattice`: two fields are in one frame exactly when they are conjugate
   and not normal.
@@ -77,7 +79,7 @@ theorem mem_nthField (i : Fin (of G).subgroups.length) (x : E) :
   simp
 
 /-- **The picture shows the intermediate fields**: its members are the fields between `F` and `E`,
-each once, its lines are the covers `⋖`, and the number at a line is the degree
+each once, its lines are the covers `⋖`, and the number of a line is the degree
 (`IntermediateField.relfinrank`). -/
 theorem presents_fieldLattice (field : String) (names : List String)
     (hn : names = [] ∨ names.length = (of G).subgroups.length) :

@@ -10,6 +10,7 @@ import Mathlib.Data.FinEnum.Option
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.SpecificGroups.Alternating
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import Mathlib.GroupTheory.SpecificGroups.Quaternion
 import Mathlib.Tactic.DeriveFintype
@@ -34,7 +35,8 @@ A picture of a finite graph, order, group or automaton draws the elements of a t
 Mathlib numbers `Fin n`, sums, products, `Option`, `Finset α`, subtypes with a decidable
 property and functions between numbered types. This module adds `Bool`, `ZMod n`,
 `DihedralGroup n`, `QuaternionGroup n`, `Equiv.Perm α`, the units `αˣ`, `Multiplicative α`,
-`Additive α`, `αᵒᵈ` and the elements of a `Finset` of a linear order, such as `Nat.divisors 60`.
+`Additive α`, `αᵒᵈ`, a subgroup `H` with decidable membership, such as `alternatingGroup (Fin 4)`,
+and the elements of a `Finset` of a linear order, such as `Nat.divisors 60`.
 All of them have names too. For an inductive type of your own, one line is enough:
 
 ```
@@ -68,7 +70,6 @@ have different names.
 * `PicName`, `picName`: the name of an element in a picture.
 * `nth`, `enumNames`, `enumMarks`: the elements by number, their names, and the marks of the
   elements with a property.
-* `memo`: a function on `Fin n` with its values in a table, so that each is computed once.
 * `subtypeEnum`: the elements with a property, numbered as in a list.
 * `subsetEnum`: the finite sets with a property, numbered without comparing them with each other.
 
@@ -222,6 +223,13 @@ instance [FinEnum α] : FinEnum (Multiplicative α) := .ofEquiv α Multiplicativ
 instance [FinEnum α] : FinEnum (Additive α) := .ofEquiv α Additive.toMul
 instance [FinEnum α] : FinEnum αᵒᵈ := .ofEquiv α OrderDual.ofDual
 
+/-- The elements of a subgroup with decidable membership. -/
+instance {G : Type*} [Group G] [FinEnum G] (H : Subgroup G) [DecidablePred (· ∈ H)] : FinEnum H :=
+  inferInstanceAs (FinEnum {x // x ∈ H})
+
+instance [Fintype α] [DecidableEq α] : DecidablePred (· ∈ alternatingGroup α) := fun _ =>
+  decidable_of_iff _ Equiv.Perm.mem_alternatingGroup.symm
+
 /-- The elements with the property `p`, numbered as in a list that has each of them once. -/
 @[instance_reducible]
 def subtypeEnum [DecidableEq α] {p : α → Prop} (l : List α) (hl : l.Nodup)
@@ -319,12 +327,6 @@ theorem toList_fin (n : ℕ) : FinEnum.toList (Fin n) = List.finRange n := by
   have h := toList_getElem (Fin n) i (by rw [length_toList]; exact i.2)
   simp only [toList_fin, List.getElem_finRange] at h
   exact (congrArg Fin.val h).symm
-
-/-- The function `f` with its values in a table, so that each value is computed once, and the proof
-that it is `f`. Bind `(memo f).1` with `let` outside the function that uses it. -/
-def memo {β : Type*} {n : ℕ} (f : Fin n → β) : {g : Fin n → β // g = f} :=
-  let t := Vector.ofFn f
-  ⟨fun i => t[i], by funext i; simp [t]⟩
 
 end Nth
 

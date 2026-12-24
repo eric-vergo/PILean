@@ -69,13 +69,16 @@ def isLow (Q : FinQuiver) (v : Nat) : Bool :=
 
 /-- The arrow of the diagram for arrow `k`, with its ends and name. A loop is bent by the number
 of loops before it at its vertex, and downward at a vertex below the mean height. Of parallel
-arrows, the later half have their labels on their right, so that the labels are outside. -/
+arrows, in either direction, the first half have their labels on the left of the direction from the
+lower-numbered vertex to the other one, where `CommDiagram.shifts` puts them, and the others on the
+right. So the labels of two parallel arrows are outside, and of more than two those of the first
+and of the last one. -/
 def cdArrow (Q : FinQuiver) (k : Nat) (a : Nat × Nat × String) : CDArrow :=
   let j := Q.loopsBefore k a.1
   let (i, m) := Q.parallelIndex k a
   { src := a.1, tgt := a.2.1, label := a.2.2,
     bend := if a.1 = a.2.1 then (if Q.isLow a.1 then -1 - (j : Int) else (j : Int)) else 0,
-    swap := a.1 ≠ a.2.1 && 2 * i ≥ m && m > 1 }
+    swap := a.1 ≠ a.2.1 && m > 1 && (2 * i ≥ m) != (a.2.1 < a.1) }
 
 /-- The quiver as a diagram: its vertices (labeled by `vertexLabel`) and its arrows. -/
 def toCommDiagram (Q : FinQuiver) : CommDiagram where
