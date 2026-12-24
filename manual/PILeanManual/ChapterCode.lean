@@ -37,6 +37,10 @@ def Fence.words (f : Fence) : List String := (f.info.splitOn " ").filter (!·.is
 /-- True for a block of Lean code that the page shows. -/
 def Fence.isShown (f : Fence) : Bool := f.words.head? == some "lean" && !f.words.contains "-show"
 
+/-- True for a block of code that the page shows and does not elaborate: a block without a
+language, or one that `PILeanManual.Meta` colors. -/
+def Fence.isText (f : Fence) : Bool := ["", "leanText", "tomlText", "shellText"].contains f.info
+
 /-- True if the block has lines, and each of them that is not empty starts with `word`. -/
 def Fence.onlyLines (f : Fence) (word : String) : Bool :=
   let lines := f.body.filter (!·.isEmpty)
@@ -83,7 +87,7 @@ def chapterFile (text : String) : Except String (Option String) := do
     throw s!"line {first.line}: the `open` lines come after the first heading"
   let some imports := if i = 0 then none else all[i - 1]?
     | throw s!"line {first.line}: no block with the `import` lines comes before the `open` lines"
-  unless imports.info.isEmpty && imports.onlyLines "import" do
+  unless imports.isText && imports.onlyLines "import" do
     throw s!"line {imports.line}: the block before the `open` lines does not have the `import` \
       lines only"
   let code := (all.extract i all.size).filter (·.isShown) |>.map fun f =>

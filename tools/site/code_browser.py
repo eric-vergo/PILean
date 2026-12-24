@@ -13,7 +13,12 @@ Started, in the light and the dark theme:
   marked and its left edge is not; at the end of the line it is the reverse. The first such block of
   each page is looked at, on the screen.
 
-A last check takes the style of the edge away, and the look must then find nothing.
+The colors are read on each of these pages, and on the first `OTHERS` pages of the API, of the
+figures and of the part on trust: in the light and the dark theme of the system, and with each theme
+set on the page against that of the system. Each word of code that the page shows has a contrast of
+at least 4.5 with the color behind it, and the keywords have the color of `KEYWORDS`.
+
+Last checks: without the style of the edge the look must find nothing, and a pale color must fail.
 """
 
 import base64
@@ -29,21 +34,60 @@ BLOCKS = "main :is(pre, code.hl.lean.block)"
 EXAMPLES = "main section > code.hl.lean.block"
 
 # How far the background of the column `x` (counted from the right when negative) is from that of
-# the middle of the block, as the largest difference of a channel: in each picture row the most
-# frequent color of the column, which no letter covers in all rows.
+# the middle half of the block, as the largest difference of a channel. The background is the most
+# frequent color. The middle is more than one column, because in a block of one line a letter can
+# cover most of a column.
 EDGE = """async ([data, x]) => {
   const image = new Image(); image.src = 'data:image/png;base64,' + data; await image.decode();
   const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
   const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(image, 0, 0);
-  const color = u => { const n = new Map(), d = g.getImageData(u, 0, 1, image.height).data;
+  const color = (u, w) => { const n = new Map(), d = g.getImageData(u, 0, w, image.height).data;
     for (let i = 0; i < d.length; i += 4) { const k = d.slice(i, i + 3).join();
       n.set(k, (n.get(k) || 0) + 1); }
     return [...n].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number); };
-  const a = color(x < 0 ? image.width + x : x), b = color(image.width >> 1);
+  const a = color(x < 0 ? image.width + x : x, 1), b = color(image.width >> 2, image.width >> 1);
   return Math.max(...a.map((v, i) => Math.abs(v - b[i]))); }"""
 
 MARKED = 30
 PLAIN = 4
+
+# The color of keywords in each theme (`PILeanManual.lightCode`, `PILeanManual.darkCode`).
+KEYWORDS = {"light": "rgb(26, 73, 184)", "dark": "rgb(143, 180, 255)"}
+OTHERS = 6
+
+# The words of code that a page shows, as the number of words and keywords, the colors of the
+# keywords, and the words whose contrast is too low. The color behind a word is the first opaque
+# color of its elements.
+COLORS = """() => {
+  const channels = c => (c.match(/[\\d.]+/g) || []).map(Number);
+  const light = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const behind = e => { for (; e; e = e.parentElement) {
+      const c = channels(getComputedStyle(e).backgroundColor);
+      if (c.length === 3 || c[3] === 1) return c; }
+    return [255, 255, 255]; };
+  let words = 0, keywords = 0; const colors = new Set(), low = new Set();
+  for (const code of document.querySelectorAll('main :is(pre, code)')) {
+    const walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const e = walk.currentNode.parentElement;
+      if (!walk.currentNode.data.trim() || !e.checkVisibility() || e.closest('.hover-info')) continue;
+      const style = getComputedStyle(e), a = light(channels(style.color)), b = light(behind(e));
+      words += 1;
+      if (e.matches('.keyword')) { keywords += 1; colors.add(style.color); }
+      if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 4.5)
+        low.add(e.className + ' ' + style.color + ' ' + walk.currentNode.data.slice(0, 30)); } }
+  return [words, keywords, [...colors], [...low].slice(0, 5)]; }"""
+
+
+def colors(page, theme):
+    """The problems of the colors of code on the page in the theme, and the number of keywords."""
+    page.add_style_tag(content="* { transition: none !important }")
+    _, keywords, used, low = page.evaluate(COLORS)
+    problems = [f"too little contrast: {w!r}" for w in low]
+    problems += [f"a keyword has the color {c}" for c in used if c != KEYWORDS[theme]]
+    return problems, keywords
 
 
 def edges(bench, block, left):
@@ -80,7 +124,10 @@ def main(args):
     pages = sorted(os.path.relpath(f, site)[:-len("index.html")]
                    for d in ("Getting-Started", "Guide")
                    for f in glob.glob(os.path.join(site, d, "**", "index.html"), recursive=True))
-    failures, examples, looked = [], 0, 0
+    others = [name for d in ("API-Reference", "Figures", "Trust-and-Proofs") for name in sorted(
+        os.path.relpath(f, site)[:-len("index.html")]
+        for f in glob.glob(os.path.join(site, d, "**", "index.html"), recursive=True))[:OTHERS]]
+    failures, examples, looked, keywords = [], 0, 0, 0
     _, origin = site_browser.serve(site)
     with sync_playwright() as p:
         browser = site_browser.launch(p, engine)
@@ -105,6 +152,22 @@ def main(args):
                         looked += 1
                         if not shows(seen):
                             failures.append(f"{where}: a wide block does not show it: {seen}")
+                if width == 1280:
+                    for name in pages + others:
+                        page.goto(origin + name)
+                        for shown in (theme, "dark" if theme == "light" else "light"):
+                            if shown != theme:
+                                page.evaluate(
+                                    "t => document.documentElement.setAttribute('data-theme', t)",
+                                    shown)
+                            problems, n = colors(page, shown)
+                            keywords += n
+                            failures += [f"{name}, {shown} on a {theme} system: {m}"
+                                         for m in problems]
+                    page.goto(origin + "Guide/Plots/")
+                    page.add_style_tag(content="main code .const { color: #777 !important }")
+                    if not colors(page, theme)[0]:
+                        failures.append("a pale color of code is not found")
                 if width == 390:
                     page.goto(origin + "Guide/Plots/")
                     page.add_style_tag(content=f"{BLOCKS} {{ background: none !important }}")
@@ -113,12 +176,12 @@ def main(args):
                         failures.append(f"without the style, the look finds the mark: {seen}")
                 ctx.close()
         browser.close()
-    if not pages or not examples or not looked:
-        failures.append("no page, no example or no wide block was found")
+    if not (pages and examples and looked and keywords and len(others) > 2 * OTHERS):
+        failures.append("no page, no example, no wide block or no keyword was found")
     for f in failures:
         print("FAIL:", f)
     print(f"{engine}: {len(pages)} pages, {examples} examples measured, {looked} wide blocks "
-          f"looked at, {len(failures)} failures")
+          f"looked at, {keywords} keywords, {len(failures)} failures")
     return 1 if failures else 0
 
 

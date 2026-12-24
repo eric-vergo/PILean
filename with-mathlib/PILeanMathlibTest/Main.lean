@@ -31,7 +31,9 @@ the theorems do not cover:
   (`PILeanMathlibTest.Mutations`);
 * **the modules**: every file below `PILeanMathlib/` on disk is imported by
   `PILeanMathlib/Axioms.lean`, whose axiom check covers the modules it imports, so a new file is
-  reported even when that module's build comes from the cache.
+  reported even when that module's build comes from the cache;
+* **the stored code**: the files in `examples/code/`, which the manual shows, are the code of the
+  source files (`lake exe pilean-mathlib-export --check` in the folder `export/`).
 
 None of these is a theorem.
 -/
@@ -130,6 +132,16 @@ def moduleChecks : IO (Array (String × Bool)) := do
   return #[("modules: every file below PILeanMathlib/ is imported by the axiom check",
     !mods.isEmpty && missing.isEmpty)]
 
+/-- The program in the folder `export/` finds that the files in `examples/code/` are current. It is
+a package of its own, so its `lake` runs in that folder. -/
+def storedChecks : IO (Array (String × Bool)) := do
+  let lake := (← IO.getEnv "LAKE").getD "lake"
+  let run ← IO.Process.output
+    { cmd := lake, cwd := "export", args := #["exe", "pilean-mathlib-export", "--check"] }
+  unless run.exitCode == 0 do IO.eprintln s!"{run.stdout}{run.stderr}"
+  return #[("stored code: the files in examples/code/ are the code of the source files",
+    run.exitCode == 0)]
+
 /-- The diagrams (combinatorics, algebra, number theory) pass the layout checks of plane figures
 in both themes (the points of a plot as `PILean.Diagram.plotProblems` checks them). -/
 def diagramChecks : Array (String × Bool) :=
@@ -146,7 +158,7 @@ open PILeanMathlibTest in
 def main (args : List String) : IO UInt32 := do
   let all := floatChecks ++ (← certifiedChecks) ++ (← goldenChecks (args == ["--update"])) ++
     (← pinChecks) ++
-    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks)
+    (← moduleChecks) ++ (← storedChecks) ++ diagramChecks ++ (← Mutations.ioChecks)
   let mut failed := 0
   for (name, ok) in all do
     if ok then IO.println s!"ok {name}" else

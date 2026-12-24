@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 -/
 import VersoManual.Html.Style
 import PILeanManual
+import PILeanManual.CodeColors
 import PILeanManual.Revision
 import PILeanVersoManual
 import PILean.Trust.Opacity
@@ -186,8 +187,8 @@ private def picturesStyle : String := r#"
 .manual-pictures > * { min-width: 0; margin: 0; }
 "#
 
-/-- Add the Reference stylesheet, the style of the code blocks, the grid and the range layout to the
-standard styles of the manual. -/
+/-- Add the Reference stylesheet, the style and the colors of the code blocks, the grid and the
+range layout to the standard styles of the manual. -/
 private def manualConfig (revision : Option String) : RenderConfig :=
   let base : RenderConfig := {}
   let footer : Lean.Html := match revision with
@@ -197,8 +198,9 @@ private def manualConfig (revision : Option String) : RenderConfig :=
         "Local preview. The generator and a clean checkout have no confirmed common revision.")
   { base with
     extraContents := base.extraContents.push footer
-    extraCss := (((base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
-      ⟨codeStyle⟩).insert ⟨picturesStyle⟩).insert ⟨rangeStyle⟩ }
+    extraCss := ((((base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
+      ⟨codeStyle⟩).insert ⟨PILeanManual.codeColorStyle⟩).insert ⟨picturesStyle⟩).insert
+      ⟨rangeStyle⟩ }
 
 private def builtRevision : Option String := manual_revision%
 

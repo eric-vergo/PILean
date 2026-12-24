@@ -6,6 +6,8 @@ import PILeanManual.Revision
 import PILeanManual.ApiScope
 import PILeanManual.PageFiles
 import PILeanManual.ChapterCode
+import PILeanManual.CodeChecks
+import PILeanManual.CodeColors
 import PILean
 import PILeanVersoManual.SiteLinks
 
@@ -51,8 +53,15 @@ import PILeanVersoManual.SiteLinks
    chapter, and then each Lean block that the page shows (`PILeanManual.ChapterCode`). Lean
    compiles each file with no error and no warning. A file without its `open` lines must fail.
 
-`lake test -- --examples` runs the last check alone, and `lake test -- --examples Scenes Plots` runs
-it on the named chapters. The generator and its site are not used there.
+7. *The code that is not elaborated by a page.* The colors of code have enough contrast with each
+   background (`PILeanManual.CodePalette.lowContrasts`), and each page has them. The page Getting
+   Started shows the text of `FirstPictures.lean` as the file is now. The scanners of project files
+   and shells find the right words. The manual reads each stored example of `pilean-mathlib`, and it
+   refuses each of the changed copies of `PILeanManual.codeChecks`.
+
+`lake test -- --examples` runs the check of the code of the guide alone, and
+`lake test -- --examples Scenes Plots` runs it on the named chapters. The generator and its site
+are not used there.
 
 Each scanner is also run on a planted page that it must report.
 -/
@@ -68,6 +77,17 @@ partial def filesBelow (dir : System.FilePath) : IO (Array System.FilePath) := d
 
 /-- True if `s` contains `t`. -/
 def has (s t : String) : Bool := (s.splitOn t).length > 1
+
+/-- The text of `html` without its tags, with the characters that HTML escapes. -/
+def shownText (html : String) : String := Id.run do
+  let mut text := ""
+  let mut inTag := false
+  for c in html.toList do
+    if c == '<' then inTag := true
+    else if c == '>' then inTag := false
+    else if !inTag then text := text.push c
+  return [("&quot;", "\""), ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")].foldl
+    (fun t (a, b) => t.replace a b) text
 
 /-- Compare the theorem section of the algebra example with the whole source statement.
 The proof marker here belongs to this example. No production ranges or digests are used. -/
@@ -269,7 +289,7 @@ def checkProgramProject (check : Bool → String → IO Unit) (repo : System.Fil
     IO Unit := do
   let form := if toml then "lakefile.toml" else "lakefile.lean"
   let page ← IO.FS.readFile ("PILeanManual" / "GettingStarted.lean")
-  let blocks := (ChapterCode.fences page).filter (·.info.isEmpty)
+  let blocks := (ChapterCode.fences page).filter (·.isText)
   -- the one block of the page whose lines start with `head`
   let block (head : String) (next : String := "") : Option String :=
     match blocks.filter fun b => (b.body[0]?.getD "").startsWith head &&
@@ -443,6 +463,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let mut referred : Std.HashSet String := {}
   let mut coveragePrinted := false
   let mut highlighted := true
+  let mut colored := true
   let coverageText := s!"the {mods} modules of the core had {total} public declarations: \
     {documented} with docstrings, {allowed} on the allow-list, none uncovered."
   for p in pages do
@@ -462,6 +483,9 @@ unsafe def main (args : List String) : IO UInt32 := do
       IO.println s!"  a link without text in {p}: {l}"
     for r in figureRefs t do referred := referred.insert r
     if has t coverageText then coveragePrinted := true
+    unless has t codeColorStyle do
+      colored := false
+      IO.println s!"  a page without the colors of code: {p}"
     -- the sentence a figure's page shows for a declaration without highlighted source
     if has t "Shown by its signature: the highlighted source of its module" then
       highlighted := false
@@ -481,6 +505,11 @@ unsafe def main (args : List String) : IO UInt32 := do
     s!"the pages refer to exactly the {listed.size} figure files of the manifest"
   check coveragePrinted "the coverage page prints the counts of the coverage check"
   check highlighted "every figure's page shows its declarations as highlighted source"
+  check colored "each page has the colors of code"
+  let started := shownText (← IO.FS.readFile (site / "Getting-Started" / "index.html"))
+  let program := fromFirstImport (← IO.FS.readFile ("FirstProgram" / "FirstPictures.lean"))
+  check (has started program && !has started (program.replace "import PILean" "import  PILean"))
+    "Getting Started shows the program as its file is now"
   let algebra ← IO.FS.readFile "PILeanManual/Guide/Algebra.lean"
   let square ← IO.FS.readFile (site / "Figures" / "PILeanManual.AlgebraGuide.squareFigure" /
     "index.html")
@@ -527,4 +556,6 @@ unsafe def main (args : List String) : IO UInt32 := do
     "a changed cell of the range page is reported"
   -- 6. the code of the guide
   checkExamples check
+  -- 7. the code that a page does not elaborate
+  codeChecks check
   finish
