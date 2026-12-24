@@ -38,7 +38,15 @@ space.
 * `BraidWord.place_eq_toPerm`: the strand at the top place `x` ends at the place `toPerm w x`.
 * `BraidWord.permHom_toBraidGroup`: the permutation depends on the braid alone, and it is a
   homomorphism.
-* `BraidWord.ofCoxeterWord_toPerm`: for a Coxeter word, it is the product of the word.
+* `BraidWord.ofCoxeterWord_toPerm`: for a Coxeter word, it is the product of the reversed word,
+  which is the inverse of the product of the word.
+
+The first letter of a word is at the top, so its transposition acts first. In a product of
+permutations the last factor acts first. This is why the words are reversed.
+
+A generator has the strand that goes to the left over the other one, as `PILean.Topology.σ` has it.
+The braiding `β_ X Y` in a string diagram (`PILeanMathlib.StringDiagramRead`) is the crossing of an
+inverse generator.
 -/
 
 namespace PILean.Topology
@@ -204,8 +212,9 @@ theorem gen_isLiftable (n : ℕ) :
 def ofCoxeterWord (ω : List (Fin (n - 1))) : BraidWord n :=
   ⟨ω.map fun i : Fin (n - 1) => ⟨i, true, by have := i.2; omega⟩⟩
 
-/-- The strands of a Coxeter word end where the product of the word in Mathlib's Coxeter group of
-type `A` takes them. -/
+/-- The strands of a Coxeter word end where the product of the reversed word in Mathlib's Coxeter
+group of type `A` takes them. That is the inverse of the product of the word: the drawing is read
+from the top to the bottom, so the first letter acts first. -/
 theorem ofCoxeterWord_toPerm (ω : List (Fin (n - 1))) :
     (ofCoxeterWord (n := n) ω).toPerm =
       ((CoxeterMatrix.A (n - 1)).toCoxeterSystem.lift ⟨_, gen_isLiftable n⟩

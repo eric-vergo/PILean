@@ -149,12 +149,13 @@ string_diagram counitUnitRead := counitUnitHom
 
 end Hopf
 
-/-- The picture shows the diagrams that are read from the two sides of the law of a bimonoid object
-and from the three sides of the law of the antipode. In each braided category and for each Hopf
-object `H`, the values of the diagrams are these morphisms, and the sides are equal. -/
+/-- The picture shows the diagrams that are read from the two sides of `BimonObj.mul_comul`, one of
+the four laws of a bimonoid object, and from the three sides of the law of the antipode. In each
+braided category and for each Hopf object `H`, the values of the diagrams are these morphisms, and
+the sides are equal. -/
 theorem hopfObject_spec :
     hopfObject = {
-      title := "The laws of a Hopf object"
+      title := "Two laws of a Hopf object"
       description := "Two equations of string diagrams. A product that splits is equal to two \
         splits, a crossing and two products. A split, a box S on the left or on the right strand \
         and a product are equal to a wire that is cut by a counit and a unit."
@@ -217,7 +218,8 @@ end Braided
 
 /-- The picture shows the diagrams that are read from `zigzagHom`, `braidLeftHom` and
 `braidRightHom`. The values of the diagrams are these morphisms. The bent wire is the composite of
-two unitors, whose diagram is a wire, and the two braidings are equal. -/
+two unitors, whose diagram is a wire: this is one of the two identities of a dual pair. The two
+braidings are equal. -/
 theorem dualAndBraiding_spec :
     dualAndBraiding = {
       title := "A dual pair and the Yang–Baxter equation"
@@ -275,7 +277,7 @@ goes from place `i` to place `j` exactly when the complex shape of that page of 
 differential of such a page is zero if it has no arrow (`SpectralPage.arrow_of_d_ne_zero`). -/
 theorem spectralGrading_spec :
     spectralGrading = {
-      title := "Where the differentials of two pages are"
+      title := "Where the differentials of two pages can be"
       description := "Two grids of dots. On the page 2 the arrows go two steps to the right and \
         one down, and on the page 3 three steps to the right and two down."
       width := 560

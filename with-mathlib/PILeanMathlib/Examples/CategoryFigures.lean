@@ -79,10 +79,11 @@ def antipodeRight : StringDiagram ["H"] ["H"] := hopfComul ≫ (.id ["H"] ⊗ an
 /-- The counit, and then the unit. -/
 def counitUnit : StringDiagram ["H"] ["H"] := .spider ["H"] [] true ≫ .spider [] ["H"] true
 
-/-- The two laws that make a monoid and a comonoid a Hopf object. -/
+/-- Two laws of a Hopf object: the comultiplication respects the products, and the antipode, with an
+equation for each side. The other laws, which concern the unit and the counit, are not drawn. -/
 @[figure]
 def hopfObject : Picture Rat where
-  title := "The laws of a Hopf object"
+  title := "Two laws of a Hopf object"
   description := "Two equations of string diagrams. A product that splits is equal to two splits, \
     a crossing and two products. A split, a box S on the left or on the right strand and a product \
     are equal to a wire that is cut by a counit and a unit."
@@ -108,7 +109,7 @@ def braidRight : StringDiagram ["X", "Y", "Z"] ["Z", "Y", "X"] :=
 /-- The colors of the three wires. -/
 def wireInks : List (String × Nat) := [("X", 0), ("Y", 1), ("Z", 2)]
 
-/-- The identity of a dual pair and the Yang–Baxter equation. -/
+/-- One of the two identities of a dual pair and the Yang–Baxter equation. -/
 @[figure]
 def dualAndBraiding : Picture Rat where
   title := "A dual pair and the Yang–Baxter equation"
@@ -130,10 +131,10 @@ def quadrantPage (r : Nat) : SpectralPage :=
   .of r (quadrant.map fun p => (p, s!"E_\{{r}}^\{{p.1},{p.2}}"))
     (quadrant.filter fun p => (p.1 + r, p.2 + (1 - r)) ∈ quadrant)
 
-/-- The places of the differentials of the pages 2 and 3. -/
+/-- Where the differentials of the pages 2 and 3 can be. -/
 @[figure]
 def spectralGrading : Picture Rat where
-  title := "Where the differentials of two pages are"
+  title := "Where the differentials of two pages can be"
   description := "Two grids of dots. On the page 2 the arrows go two steps to the right and one \
     down, and on the page 3 three steps to the right and two down."
   width := 560

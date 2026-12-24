@@ -40,6 +40,20 @@ example because two different morphisms have the same name, there is no diagram 
 * Any other morphism is a box with its text as its name. A definition is unfolded at the outside
   only, so a definition with a name inside of `f` is a box with that name.
 * A wire has the text of its object as its name, and `Xᘁ` and `ᘁX` are the dual wire of `X`.
+
+The braiding `β_ X Y` has the wire of `X`, from the upper left, over the wire of `Y`. In a picture
+of a braid word (`PILean.Topology.BraidWord.draw`) this is the crossing of an inverse generator: a
+generator has the strand that goes to the left over the other one.
+
+## Names
+
+A text is written as LaTeX by `leanTeX`: a word of two letters or more is upright, and a space is
+drawn. So the box of `F.map f`, for a functor `F`, has the name `F.map f`, and the wire of `F.obj X`
+has the name `F.obj X`. For a long expression, define the morphism or the object with a short name
+of its own, and use that name inside of `f`.
+
+The variables of a section can occur in `f`; the diagram is that of the morphism as a function of
+them.
 -/
 
 open Lean Meta Elab Term CategoryTheory
@@ -102,14 +116,34 @@ structure State where
 /-- The monad of the reader. -/
 abbrev ReadM := StateRefT State MetaM
 
-/-- The text of an expression, as LaTeX. -/
-def exprText (e : Expr) : MetaM String := do
-  let marks := [("𝟙", "\\mathbb{1}"), ("𝒮", "\\mathcal{S}"), ("_", "\\_")]
-  return marks.foldl (fun s (a, b) => s.replace a b) (← ppExpr e).pretty
+/-- A sign of Lean as LaTeX. -/
+def charTeX (c : Char) : String :=
+  match c with
+  | '𝟙' => "\\mathbb{1}"
+  | '𝒮' => "\\mathcal{S}"
+  | '⊗' => "\\otimes "
+  | '_' | '{' | '}' | '$' | '%' | '&' | '#' => "\\" ++ c.toString
+  | c => if c.isWhitespace then "\\ " else c.toString
 
-/-- The number of the wire `w` with the object `X`. -/
+/-- A text of Lean as a formula of LaTeX: a word of two letters or more is upright, a letter alone
+is a variable, and the spaces are drawn. -/
+def leanTeX (s : String) : String :=
+  let word := fun (cs : List Char) => match cs with
+    | [] | [_] => String.ofList cs
+    | _ => "\\mathrm{" ++ String.ofList cs.reverse ++ "}"
+  let (out, cs) := s.toList.foldl (init := ("", ([] : List Char))) fun (out, cs) c =>
+    if c.isAlpha then (out, c :: cs) else (out ++ word cs ++ charTeX c, [])
+  out ++ word cs
+
+/-- The text of an expression, as LaTeX. -/
+def exprText (e : Expr) : MetaM String :=
+  return leanTeX ((← ppExpr e).pretty (width := 1000))
+
+/-- The number of the wire `w` with the object `X`. An object that is on a wire already, up to
+reducible definitions, keeps that wire. -/
 def addWire (w : Wire) (X : Expr) : ReadM Shape := do
   let ws := (← get).wires
+  if let some k ← ws.findIdxM? fun (_, Y) => withReducible (isDefEq Y X) then return .of k
   match ws.findIdx? (·.1 == w) with
   | some k =>
     unless ← isDefEq ws[k]!.2 X do
@@ -122,14 +156,16 @@ def addWire (w : Wire) (X : Expr) : ReadM Shape := do
 
 /-- The shape of an object. -/
 partial def readObj (X : Expr) : ReadM Shape := do
-  let X ← whnfR (← instantiateMVars X)
-  let args := X.getAppArgs
-  match X.getAppFn.constName? with
+  let X := (← instantiateMVars X).headBeta
+  -- the name is the text of the object as it is written, and not that of its normal form
+  let Y ← whnfR X
+  let args := Y.getAppArgs
+  match Y.getAppFn.constName? with
   | some ``MonoidalCategoryStruct.tensorObj =>
     return .tensor (← readObj args[args.size - 2]!) (← readObj args[args.size - 1]!)
   | some ``MonoidalCategoryStruct.tensorUnit => return .unit
   | some ``HasRightDual.rightDual | some ``HasLeftDual.leftDual =>
-    addWire ⟨← exprText args[args.size - 2]!, true⟩ X
+    addWire ⟨← exprText args[args.size - 2]!, true⟩ Y
   | _ => addWire ⟨← exprText X, false⟩ X
 
 /-- The two ends of a morphism. -/
@@ -462,10 +498,12 @@ def read (f : Expr) : MetaM Result := do
   return ⟨type, D, legend, fun L D => return (mkApp2 st L D).headBeta, p⟩
 
 /-- Elaborates the morphism: a name of a definition stands for the definition with all its
-parameters. -/
+parameters. The variables of the context that occur in the morphism are parameters too, with their
+instances. -/
 def elabMorphism (stx : Term) : TermElabM Expr := do
   let f ← match stx with
     | `($i:ident) =>
+      if (← isLocalIdent? i).isSome then elabTerm stx none else
       match ← observing? (realizeGlobalConstNoOverloadWithInfo i) with
       | some n => mkConstWithFreshMVarLevels n
       | none => elabTerm stx none
@@ -473,14 +511,25 @@ def elabMorphism (stx : Term) : TermElabM Expr := do
   synthesizeSyntheticMVarsNoPostponing
   let f ← instantiateMVars (← levelMVarToParam (← instantiateMVars f))
   if f.hasExprMVar then throwErrorAt stx "the morphism has parts that are not known:{indentExpr f}"
-  return f
+  -- the variables of the morphism, and the instances that speak of them only
+  let mut used ← (collectFVars {} f).addDependencies
+  let mut xs := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let type ← instantiateMVars d.type
+    if d.binderInfo.isInstImplicit && type.hasFVar &&
+        (collectFVars {} type).fvarIds.all used.fvarSet.contains then
+      used := used.add d.fvarId
+    if used.fvarSet.contains d.fvarId then xs := xs.push d.toExpr
+  mkLambdaFVars xs f
 
 /-- The message when the kernel refuses the proof. -/
 def refused (e : Kernel.Exception) : MessageData :=
   m!"the diagram that was read is not proved to show the morphism: {e.toMessageData {}}"
 
 /-- `string_diagram% f` is the string diagram of the morphism `f`: a definition, or a function of a
-category and its objects. The kernel checks that the diagram shows the morphism. -/
+category and its objects, in which variables of the section can occur. The kernel checks that the
+diagram shows the morphism. -/
 syntax (name := stringDiagramTerm) "string_diagram% " term:max : term
 
 /-- The elaborator of `string_diagram%`. -/
@@ -499,12 +548,12 @@ def elabStringDiagram : TermElab := fun stx _ => do
 
 /-- `string_diagram d := f` defines `d` as the string diagram of the morphism `f`, `d.legend` as the
 legend of its names, and proves `d.shows`: with this legend, the drawn rows of `d` have the value
-`f`. -/
+`f`. The variables of the section that occur in `f` are parameters of `d.legend` and `d.shows`. -/
 syntax (name := stringDiagramCommand) (docComment)? "string_diagram " ident " := " term : command
 
 /-- The elaborator of the command `string_diagram`. -/
 @[command_elab stringDiagramCommand]
-def elabStringDiagramCommand : Command.CommandElab := fun stx => Command.liftTermElabM do
+def elabStringDiagramCommand : Command.CommandElab := fun stx => Command.runTermElabM fun _ => do
   let id := stx[2]
   let name := (← getCurrNamespace) ++ id.getId
   let f ← elabMorphism ⟨stx[4]⟩

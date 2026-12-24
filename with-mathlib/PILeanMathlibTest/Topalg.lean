@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import Mathlib.CategoryTheory.Monoidal.Functor
 import Mathlib.CategoryTheory.Monoidal.Types.Basic
 import PILeanMathlib.Examples.Category
 import PILeanMathlib.Examples.Topology
@@ -35,6 +36,52 @@ example : string_diagram% fork =
       ((StringDiagram.id ["Y"]).tensor ((StringDiagram.box "g" ["Z"] ["W"]).tensor (.id ["W"]))) :=
   rfl
 
+/-- The variables of the section are parameters. -/
+string_diagram square := fun (M : C) [MonObj M] => μ[M]
+
+example (M : C) [MonObj M] : (square.legend M).ob "M" = M := rfl
+
+example : string_diagram% (fun (M : C) [MonObj M] => μ[M]) = square := rfl
+
+section Variables
+
+variable (M : C) [MonObj M] {X Y : C} (g : X ⟶ Y)
+
+/-- The morphism is given by variables alone. -/
+string_diagram unitBeside := η[M] ▷ Y
+
+example : (unitBeside.legend (Y := Y) M).ob "Y" = Y := rfl
+
+example : string_diagram% g = StringDiagram.box "g" ["X"] ["Y"] := rfl
+
+end Variables
+
+/-- The value of a functor at a morphism, beside an object. -/
+def mapBeside {D : Type*} [Category* D] [MonoidalCategory D] (F : C ⥤ D) {X Y : C} (f : X ⟶ Y)
+    (Z : D) : F.obj X ⊗ Z ⟶ F.obj Y ⊗ Z := F.map f ▷ Z
+
+/-- An object that is the value of a functor has its text as its name, and the space in the name
+is drawn. -/
+example : string_diagram% mapBeside =
+    (StringDiagram.box "F.\\mathrm{map}\\ f" ["F.\\mathrm{obj}\\ X"] ["F.\\mathrm{obj}\\ Y"]).tensor
+      (.id ["Z"]) :=
+  rfl
+
+/-- The multiplication that a lax monoidal functor gives to the value of a monoid object. -/
+def laxMul {D : Type*} [Category* D] [MonoidalCategory D] (F : C ⥤ D) [F.LaxMonoidal] (A : C)
+    [MonObj A] : F.obj A ⊗ F.obj A ⟶ F.obj A :=
+  Functor.LaxMonoidal.μ F A A ≫ F.map μ[A]
+
+/-- `laxMul`, read. -/
+string_diagram laxMulRead := laxMul
+
+/-- An object that is written in two ways keeps one wire. -/
+abbrev copy (X : C) : C := X
+
+example : string_diagram% (fun {X Y : C} (f : X ⟶ copy Y) (g : Y ⟶ X) => f ≫ g) =
+    (StringDiagram.box "f" ["X"] ["\\mathrm{copy}\\ Y"]).comp
+      (.box "g" ["\\mathrm{copy}\\ Y"] ["X"]) := rfl
+
 /-- Two functions beside each other. -/
 string_diagram functions := fun (X Y : Type) (f : X ⟶ Y) (g : Y ⟶ X) => f ⊗ₘ g
 
@@ -67,7 +114,8 @@ example : Picture Rat := { elems := [(RoseCover.ofPerms ![finRotate 4, Equiv.swa
 
 example : Picture Rat :=
   let gens : Fin 2 → DihedralGroup 4 := ![.r 1, .sr 0]
-  { elems := [(RoseCover.ofGroup gens).draw] }
+  { elems := [(RoseCover.ofGroup gens).draw
+      (sheetNames := (PILean.Diagram.enumNames (DihedralGroup 4)).toList)] }
 
 /-- The action of the free group on three points through two permutations. -/
 example : Picture Rat :=

@@ -42,8 +42,8 @@ def threePerms : Fin 2 → Equiv.Perm (Fin 3) := ![finRotate 3, Equiv.swap 0 1]
 def dihedralGens : Fin 2 → DihedralGroup 3 := ![.r 1, .sr 0]
 
 /-- The data of the picture is `RoseCover.ofPerms threePerms` and `RoseCover.ofGroup dihedralGens`,
-the second one with places for the sheets. The sheets of the second covering are the elements of
-the dihedral group with the names that are drawn.
+the second one with places for the sheets. The sheets of the first covering have their numbers as
+names. Those of the second one are the elements of the dihedral group with the names that are drawn.
 
 Both graphs are connected. The words of the free group that fix a sheet are a subgroup of index 3 in
 the first covering. In the second one they are, for every sheet, the kernel of the map to the
@@ -52,12 +52,13 @@ theorem groupCoverings_spec :
     groupCoverings = {
       title := "Coverings from permutations and from the dihedral group"
       description := "Two graphs with arrows in two colors, each above a wedge of two circles a \
-        and b. The first graph has three vertices. The second one has six, on two triangles, with \
-        the names of the elements of the dihedral group."
+        and b. The first graph has three vertices, 0, 1 and 2. The second one has six, on two \
+        triangles, with the names of the elements of the dihedral group."
       elems :=
-        [ threeSheets.draw,
+        [ threeSheets.draw (sheetNames := threeNames),
           sixSheets.draw (bend := 1 / 10) |>.shift (6, 0),
           (Elem.scope {} sheetNames).shift (6, 0) ] } ∧
+      threeNames = ["$0$", "$1$", "$2$"] ∧
       sheetNames =
         [ node "" "$r^0$" |>.pos at(0, 11 / 5),
           node "" "$r^1$" |>.pos at(2, -11 / 10),
@@ -73,7 +74,7 @@ theorem groupCoverings_spec :
       (∀ x, RoseCover.subgroup (RoseCover.groupPerms dihedralGens) x =
         (FreeGroup.lift dihedralGens).ker) ∧
       figure_pins% groupCoverings := by
-  refine ⟨rfl, rfl, ?_, ?_, ?_, ?_, ?_, RoseCover.index_of_connected threePerms (by decide) ?_,
+  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, RoseCover.index_of_connected threePerms (by decide) ?_,
     RoseCover.subgroup_groupPerms dihedralGens, by figure_pins⟩ <;> decide +kernel
 
 figure_links groupCoverings groupCoverings_spec
@@ -100,9 +101,9 @@ free groups. The first two are the same element of the braid group on three stra
 presentation of Artin, and so they have the same permutation. -/
 theorem braidWords_spec :
     braidWords = {
-      title := "Words of a free group as braids"
+      title := "Words of a free group as braids, and the braid relation"
       description := "Two braids on three strands in three colors with an equals sign between \
-        them, and a braid on four strands with five crossings."
+        them: they are equal in the braid group. And a braid on four strands with five crossings."
       elems :=
         [ braidLHS.draw (palette := strandInks),
           node "" "$=$" |>.pos at(3, -3 / 2),

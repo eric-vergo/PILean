@@ -24,6 +24,9 @@ open PILean PILean.Picture PILean.Topology
 sheets 0 and 1. -/
 def threeSheets : RoseCover := { sheets := 3, perms := [[1, 2, 0], [1, 0, 2]] }
 
+/-- The names of its sheets. -/
+def threeNames : List String := ["$0$", "$1$", "$2$"]
+
 /-- The covering whose sheets are the six elements `r⁰, r¹, r², s, sr, sr²` of the dihedral group,
 with `a` as `r` and `b` as `s`. The three rotations are on the outer triangle. -/
 def sixSheets : RoseCover :=
@@ -45,10 +48,10 @@ def sheetNames : List (Elem Rat) :=
 def groupCoverings : Picture Rat where
   title := "Coverings from permutations and from the dihedral group"
   description := "Two graphs with arrows in two colors, each above a wedge of two circles a and b. \
-    The first graph has three vertices. The second one has six, on two triangles, with the names \
-    of the elements of the dihedral group."
+    The first graph has three vertices, 0, 1 and 2. The second one has six, on two triangles, with \
+    the names of the elements of the dihedral group."
   elems :=
-    [ threeSheets.draw,
+    [ threeSheets.draw (sheetNames := threeNames),
       sixSheets.draw (bend := 1 / 10) |>.shift (6, 0),
       (Elem.scope {} sheetNames).shift (6, 0) ]
 
@@ -63,12 +66,13 @@ def braidRHS : BraidWord 3 := braid 3 [2, 1, 2]
 /-- A braid on four strands. -/
 def freeBraid : BraidWord 4 := braid 4 [1, -2, 3, -2, 1]
 
-/-- The two sides of the braid relation, and the braid of a word. -/
+/-- The two sides of the braid relation, which are equal in the braid group, and the braid of a
+word. -/
 @[figure]
 def braidWords : Picture Rat where
-  title := "Words of a free group as braids"
-  description := "Two braids on three strands in three colors with an equals sign between them, \
-    and a braid on four strands with five crossings."
+  title := "Words of a free group as braids, and the braid relation"
+  description := "Two braids on three strands in three colors with an equals sign between them: \
+    they are equal in the braid group. And a braid on four strands with five crossings."
   elems :=
     [ braidLHS.draw (palette := strandInks),
       node "" "$=$" |>.pos at(3, -3 / 2),

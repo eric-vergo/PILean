@@ -23,6 +23,18 @@ draws both:
 * `RoseCover.ofGroup g` for elements `g` of a finite group: the sheets are the elements of the
   group, and circle `i` acts as the multiplication by `g i` on the left.
 
+The group acts on the left, so in a word such as `of 0 * of 1` the last letter acts first: the lift
+of circle 1 is followed first, and then that of circle 0. Many books of topology follow a word from
+the left to the right.
+
+`draw` draws the sheets as points without names. For names, give it `sheetNames`: for a covering of
+a finite group `G` the names of the elements are `(enumNames G).toList`, in the order of the sheets
+(`getD_enumNames`):
+
+```
+(RoseCover.ofGroup g).draw (sheetNames := (enumNames G).toList)
+```
+
 The theorems speak of permutations, of Mathlib's Schreier graph of the action, and of subgroups of
 the free group. That the drawn graph is a covering space is not stated with Mathlib's
 `IsCoveringMap`, because Mathlib has no wedge of circles.
@@ -103,7 +115,8 @@ theorem ofNumbering_schreier {V : Type*} [MulAction (FreeGroup (Fin k)) V] (e : 
     exact congrArg Quiver.SchreierGraph.toVertex hs
 
 /-- The covering of an action of the free group on a finite type. Sheet `i` is the element number
-`i` (`PILean.Diagram.nth`). -/
+`i` (`PILean.Diagram.nth`), and the argument `sheetNames := (enumNames V).toList` of `draw` names
+the sheets. -/
 def ofAction (k : ℕ) (V : Type*) [MulAction (FreeGroup (Fin k)) V] [FinEnum V] : RoseCover :=
   ofNumbering k (nth V)
 
@@ -222,7 +235,7 @@ def groupPerms (g : Fin k → G) (i : Fin k) : Equiv.Perm (Fin (FinEnum.card G))
   ((nth G).trans (Equiv.mulLeft (g i))).trans (nth G).symm
 
 /-- The covering whose sheets are the elements of a finite group, where circle `i` takes a sheet
-`x` to `g i * x`. -/
+`x` to `g i * x`. The argument `sheetNames := (enumNames G).toList` of `draw` names the sheets. -/
 def ofGroup (g : Fin k → G) : RoseCover := ofPerms (groupPerms g)
 
 /-- A lift of circle `i` is drawn from `x` to `y` exactly when `g i * x = y` in the group. -/
