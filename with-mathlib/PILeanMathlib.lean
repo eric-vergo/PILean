@@ -3,6 +3,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanMathlib.Axioms
+import PILeanMathlib.CartanMatrix
+import PILeanMathlib.Coxeter
+import PILeanMathlib.RootSystem
+import PILeanMathlib.Examples.LieTheory
+import PILeanMathlib.Examples.LieTheoryFigures
 import PILeanMathlib.Category
 import PILeanMathlib.CertifiedPlot
 import PILeanMathlib.CertifiedPlotBound
