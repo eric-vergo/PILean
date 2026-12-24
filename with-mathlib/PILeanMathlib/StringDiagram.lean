@@ -42,7 +42,7 @@ does not have, so each morphism of each monoidal category is the value of a diag
   `Legend.Shows.whiskerRight`, `Legend.shows_id`, `Legend.shows_associator_hom`, …: a composite of
   morphisms is shown by the composite of the diagrams.
 * `Legend.Shows.unique`: two morphisms that one diagram shows are equal.
-* `Legend.Shows.evalRows_pad`: the value is the same with straight wires added above and below, as
+* `Legend.Shows.rowsValue_pad`: the value is the same with straight wires added above and below, as
   `StringDiagram.equation` draws them.
 -/
 

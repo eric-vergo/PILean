@@ -104,7 +104,8 @@ abbrev ReadM := StateRefT State MetaM
 
 /-- The text of an expression, as LaTeX. -/
 def exprText (e : Expr) : MetaM String := do
-  return ((← ppExpr e).pretty.replace "𝟙" "\\mathbb{1}").replace "_" "\\_"
+  let marks := [("𝟙", "\\mathbb{1}"), ("𝒮", "\\mathcal{S}"), ("_", "\\_")]
+  return marks.foldl (fun s (a, b) => s.replace a b) (← ppExpr e).pretty
 
 /-- The number of the wire `w` with the object `X`. -/
 def addWire (w : Wire) (X : Expr) : ReadM Shape := do
@@ -480,12 +481,15 @@ def refused (e : Kernel.Exception) : MessageData :=
 
 /-- `string_diagram% f` is the string diagram of the morphism `f`: a definition, or a function of a
 category and its objects. The kernel checks that the diagram shows the morphism. -/
-syntax (name := stringDiagramTerm) "string_diagram% " term : term
+syntax (name := stringDiagramTerm) "string_diagram% " term:max : term
 
 /-- The elaborator of `string_diagram%`. -/
 @[term_elab stringDiagramTerm]
 def elabStringDiagram : TermElab := fun stx _ => do
+  -- the diagram has no universe levels, so those of the morphism are not kept
+  let names ← getLevelNames
   let r ← read (← elabMorphism ⟨stx[1]⟩)
+  setLevelNames names
   let st ← r.statement r.legend r.diagram
   match Kernel.check (← getEnv) {} (← mkExpectedTypeHint r.proof st) with
   | .ok _ =>
