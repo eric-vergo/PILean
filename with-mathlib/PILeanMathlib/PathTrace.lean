@@ -32,8 +32,8 @@ clockwise arc. Two theorems describe it without angles.
 
 * `PathTrace.mem_arc_iff_re`: an arc above the horizontal line through its center consists of the
   points of the circle above this line between the two abscissas.
-* `PathTrace.mem_arc_iff_cross`: an arc of less than half a turn consists of the points of the circle
-  between the two rays to its ends.
+* `PathTrace.mem_arc_iff_cross`: an arc of less than half a turn consists of the points of the
+  circle between the two rays to its ends.
 -/
 
 namespace PILean.Picture.PathTrace
