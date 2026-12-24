@@ -170,17 +170,25 @@ def weightCheck {K : Type} [Scalar K] (R : Rank2 K) (ws : List ((Nat × Nat) × 
   ws.all fun ((x, y), d, m) => R.dimension x y == d &&
     Rank2.multiplicity (R.weights x y) (0, 0) == m
 
-/-- True if no two labels of the drawing of `R` overlap, and no label is on an arrow or on the dot
-of a fundamental weight, for each choice of the labels. -/
+/-- True if no two labels of the drawing of `R` overlap, and no label is on an arrow, on the dot of
+a fundamental weight, on a dashed line or on the edge of the chamber, and if the label of each root
+is nearer to its own arrow than to the others, for each choice of the labels. -/
 def labelCheck {K : Type} [Scalar K] [DecidableEq K] (R : Rank2 K) : Bool :=
   [Rank2.RootLabels.simple, .positive, .all].all fun which => [true, false].all fun weights =>
     [("\\alpha_1", "\\alpha_2"), ("\\alpha", "\\beta")].all fun names =>
-      let ls := R.rootLabels which weights names (R.walls R.reach)
+      let corners := R.chamber R.reach
+      let ls := R.rootLabels which weights names (R.walls R.reach) corners
+      let parts := (R.walls R.reach).flatMap (R.wallParts ls)
       let (ω₁, ω₂) := R.fundamental
       ls.length == (R.labelled which).length + (if weights then 2 else 0) &&
         (ls.zipIdx.all fun (a, i) => (ls.drop (i + 1)).all fun b => !a.box.meets b.box) &&
         (ls.all fun l => !(R.roots.any fun r => l.box.onSegment Vec.origin r) &&
-          !(weights && [ω₁, ω₂].any fun w => l.box.onSegment w w (1 / 20)))
+          !(parts.any fun (p, q) => l.box.onSegment p q) &&
+          !((corners.zip (corners.drop 1 ++ corners.take 1)).any fun (p, q) =>
+            l.box.onSegment p q) &&
+          !(weights && [ω₁, ω₂].any fun w => l.box.onSegment w w (1 / 20))) &&
+        ((R.labelled which).all fun r => ls.any fun l => !l.weight &&
+          l.text == Rank2.rootName names.1 names.2 r && R.isNearest (R.ofRoot r) l.box.center)
 
 /-- True if the label of the highest weight `x ω₁ + y ω₂` is off the hull: the sides of the hull and
 the dots of the weights. -/
@@ -212,8 +220,8 @@ def rootChecks : Array (String × Bool) :=
     ("the simple roots are combinations of the fundamental weights with the entries of the matrix",
       Rank2.G2.ofWeight (2, Rank2.G2.a₁₂) == Rank2.G2.α₁ &&
         Rank2.G2.ofWeight (Rank2.G2.a₂₁, 2) == Rank2.G2.α₂),
-    ("no two labels of a root system overlap, and none is on an arrow",
-      labelCheck Rank2.A2 && labelCheck Rank2.G2 &&
+    ("the labels of a root system are apart, off the arrows and lines, and next to their own arrow",
+      labelCheck Rank2.A2 && labelCheck Rank2.G2 && labelCheck Rank2.G2.swap &&
         [Rank2.A1A1, Rank2.B2, Rank2.C2, Rank2.BC2].all fun (R : Rank2 Rat) => labelCheck R),
     ("circles that would meet are numbers",
       Rank2.A2.weightMarks (Rank2.A2.weights 3 3) == .rings &&
@@ -223,6 +231,29 @@ def rootChecks : Array (String × Bool) :=
     ("the label of the highest weight is outside the hull",
       [(0, 0), (1, 0), (0, 1), (1, 1), (3, 3), (4, 0), (0, 3)].all fun (x, y) =>
         nameCheck Rank2.A2 x y && nameCheck Rank2.G2 x y && nameCheck B2 x y)]
+
+/-! ### Coxeter diagrams -/
+
+/-- The checks of Coxeter diagrams. -/
+def coxeterChecks : Array (String × Bool) :=
+  let finds := fun (part : String) (rows : List (List Nat)) => says part (Coxeter.mk rows).problems
+  #[("the named matrices are Coxeter matrices, and their lines give them back",
+      ([.I 0, .I 2, .I 5, .H 0, .H 1, .H 2, .H 3, .H 4, .H 5, .triangle 2 3 7, .triangle 0 0 0] ++
+        [Dynkin.A 1, Dynkin.A 6, Dynkin.B 4, Dynkin.C 4, Dynkin.D 5, Dynkin.E 8, Dynkin.F,
+          Dynkin.G].flatMap fun t => [t.cartan.coxeter, t.affine.cartan.coxeter]
+          : List Coxeter).all fun M =>
+        decide M.IsCoxeter && M.problems.isEmpty && Coxeter.ofEdges M.size M.edges == M),
+    ("the Weyl groups of B₄ and C₄ have the same diagram, with one 4",
+      (Dynkin.B 4).cartan.coxeter == (Dynkin.C 4).cartan.coxeter &&
+        (Dynkin.B 4).cartan.coxeter.edges == [((0, 1), 3), ((1, 2), 3), ((2, 3), 4)]),
+    ("the Weyl groups of G₂ and of the affine A₁ have the numbers 6 and ∞",
+      Dynkin.G.cartan.coxeter == .I 6 && (Dynkin.A 1).affine.cartan.coxeter == .I 0),
+    ("3 is not written, and 0 is ∞", Coxeter.lineText 3 == none &&
+      Coxeter.lineText 0 == some "\\infty" && Coxeter.lineText 12 == some "12"),
+    ("a matrix that is not a Coxeter matrix is a problem of the picture",
+      finds "it must be 1" [[2]] && finds "only the diagonal has 1" [[1, 1], [1, 1]] &&
+        finds "and the entry (2, 1) is 4" [[1, 3], [4, 1]] && finds "not square" [[1, 2], [2]] &&
+        refuses "it must be 1" (Coxeter.mk [[2]]).draw)]
 
 /-! ### String diagrams -/
 
@@ -476,8 +507,8 @@ def drawChecks : Array (String × Bool) :=
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=
-  (dynkinChecks ++ rootChecks ++ stringChecks ++ latticeChecks ++ spectralChecks ++ defectChecks ++
-    drawChecks).map fun (n, b) => ("algebra: " ++ n, b)
+  (dynkinChecks ++ rootChecks ++ coxeterChecks ++ stringChecks ++ latticeChecks ++ spectralChecks ++
+    defectChecks ++ drawChecks).map fun (n, b) => ("algebra: " ++ n, b)
 
 /-- The golden files of the gallery over ℚ(√3), as `PictureRender.goldenChecks` does it over ℚ. -/
 def irrationalChecks (update : Bool) : IO (Array (String × Bool)) := do

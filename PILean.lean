@@ -184,6 +184,7 @@ import PILean.Panel.Plane
 import PILean.Algebra
 import PILean.Algebra.Basic
 import PILean.Algebra.Cartan
+import PILean.Algebra.Coxeter
 import PILean.Algebra.Dynkin
 import PILean.Algebra.IndexLattice
 import PILean.Algebra.RootSystem
@@ -234,8 +235,8 @@ An image library written only in Lean. It has these parts:
 * diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`)
 * knots, braids, surfaces, cobordisms, coverings and simplicial complexes as elements of a picture
   (`PILean.Topology`)
-* Dynkin diagrams, root systems, string diagrams, lattices of subgroups and of fields, and spectral
-  sequences as elements of a picture (`PILean.Algebra`)
+* Dynkin diagrams, Coxeter diagrams, root systems, string diagrams, lattices of subgroups and of
+  fields, and spectral sequences as elements of a picture (`PILean.Algebra`)
 * matrices, eliminations, derivations, syntax trees, automata, sorting networks and Venn diagrams as
   elements of a picture (`PILean.Logic`).
 

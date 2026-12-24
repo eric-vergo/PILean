@@ -4,6 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanMathlibTest.Files
 import PILeanMathlibTest.Mutations
+import PILeanMathlibTest.MutationsRoots
 
 /-!
 # The test driver
@@ -146,7 +147,8 @@ open PILeanMathlibTest in
 def main (args : List String) : IO UInt32 := do
   let all := floatChecks ++ (← certifiedChecks) ++ (← goldenChecks (args == ["--update"])) ++
     (← pinChecks) ++
-    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks)
+    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks) ++
+      (← MutationsRoots.ioChecks)
   let mut failed := 0
   for (name, ok) in all do
     if ok then IO.println s!"ok {name}" else

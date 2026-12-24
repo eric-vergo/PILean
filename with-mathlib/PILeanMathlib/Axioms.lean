@@ -4,6 +4,11 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Trust.Attr
 import PILean.Trust.Opacity
+import PILeanMathlib.CartanMatrix
+import PILeanMathlib.Coxeter
+import PILeanMathlib.RootSystem
+import PILeanMathlib.Examples.LieTheory
+import PILeanMathlib.Examples.LieTheoryFigures
 import PILeanMathlib.Category
 import PILeanMathlib.CertifiedPlot
 import PILeanMathlib.CertifiedPlotBound
