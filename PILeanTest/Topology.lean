@@ -69,6 +69,14 @@ theorem braid_relation :
       (σ 2 * σ 1 * σ 2 : BraidWord 3).diagram.tangleBracket := by
   decide +kernel
 
+/-- With one ink for all arcs, the drawing with an ink for each arc is that with one for each
+strand. -/
+theorem drawColored_eq_draw :
+    figureEight.drawColored (K := Rat) (fun _ => .accent 0) =
+      figureEight.draw (palette := [.accent 0]) := by
+  simp only [LinkDiagram.drawColored, LinkDiagram.draw, withReduced_eq]
+  rfl
+
 /-- The components of the Borromean rings are not linked in pairs, and the diagram is not that of
 three circles apart. -/
 theorem borromean :

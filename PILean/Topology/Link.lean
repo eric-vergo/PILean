@@ -41,6 +41,7 @@ width of a cut and the look of a line are drawing.
 * `LinkDiagram.problems`: what is wrong with the data.
 * `LinkDiagram.mirror`, `LinkDiagram.bracket`, `LinkDiagram.jones`.
 * `LinkDiagram.draw`: the diagram as an element of a picture.
+* `LinkDiagram.drawColored`: the diagram with an ink for each arc.
 
 ## Main results
 
@@ -652,6 +653,14 @@ def draw (d : LinkDiagram) (gap : Rat := 7 / 2) (palette : List Ink := [])
             inked (inkOf palette k) (tipOn z)
       else []
     .scope { style := { width := some (7 / 5), join := some .round } } (lines ++ tips)
+
+/-- The diagram with an ink for each arc: arc number `i` of `d.arcs` has the ink `inks i`. This is how
+a coloring of a diagram is drawn. `gap` is as in `LinkDiagram.draw`. -/
+def drawColored (d : LinkDiagram) (inks : Nat → Ink) (gap : Rat := 7 / 2) : Elem K :=
+  withReduced d fun d => withReduced d.arcs fun as =>
+    .scope { style := { width := some (7 / 5), join := some .round } }
+      ((List.range as.length).map fun i =>
+        inked (some (inks i)) ((as.getD i default).draw d gap))
 
 /-- The inks that tell strands apart: the accents and the ink of the text. -/
 def _root_.PILean.Topology.strandInks : List Ink := [.accent 0, .accent 1, .accent 2, .ink]
