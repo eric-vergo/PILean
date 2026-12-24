@@ -35,6 +35,20 @@ import PILeanMathlib.RealCyc.Polynomial
 import PILeanMathlib.RealCyc.Sign
 import PILeanMathlib.RealCyc.Sqrt
 import PILeanMathlib.RealValue
+import PILeanMathlib.ConvexHull
+import PILeanMathlib.ExactField
+import PILeanMathlib.NewtonPolygon
+import PILeanMathlib.SimplicialComplex
+import PILeanMathlib.Triangle
+import PILeanMathlib.Voronoi
+import PILeanMathlib.Examples.Newton
+import PILeanMathlib.Examples.NewtonFigures
+import PILeanMathlib.Examples.PointSet
+import PILeanMathlib.Examples.PointSetFigures
+import PILeanMathlib.Examples.Simplicial
+import PILeanMathlib.Examples.SimplicialFigures
+import PILeanMathlib.Examples.Triangle
+import PILeanMathlib.Examples.TriangleFigures
 
 /-!
 # PILean's plots against the real numbers

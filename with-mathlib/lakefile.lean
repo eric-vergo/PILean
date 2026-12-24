@@ -34,13 +34,16 @@ lean_lib PILeanMathlib
 
 lean_lib PILeanMathlibTest
 
-/-- Writes the gallery `examples/*.svg` and `*.png` from `PILeanMathlib.Examples.SineFigure`.
-It imports no module that imports Mathlib. -/
+/-- Writes the gallery `examples/*.svg` and `*.png`. It imports no module that imports Mathlib; it
+reads the compiled modules of the pictures of objects of Mathlib when it runs. -/
 lean_exe «pilean-mathlib-gallery» where
   root := `PILeanMathlibTest.Gallery
+  supportInterpreter := true
+  needs := #[PILeanMathlib]
 
 /-- The test driver: `lake test` runs it from this folder. -/
 @[test_driver]
 lean_exe «pilean-mathlib-test» where
   root := `PILeanMathlibTest.Main
+  supportInterpreter := true
   needs := #[PILeanMathlib]

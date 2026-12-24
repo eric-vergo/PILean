@@ -4,6 +4,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanMathlibTest.Files
 import PILeanMathlibTest.Mutations
+import PILeanMathlibTest.MutationsGeometry
+import PILeanMathlibTest.Pictures
 
 /-!
 # The test driver
@@ -11,7 +13,7 @@ import PILeanMathlibTest.Mutations
 `lake test` (from this folder) builds the library, and with it the theorems, and then checks what
 the theorems do not cover:
 
-* **goldens**: every file of `PILeanMathlibTest.files` is byte for byte its file in `examples/`,
+* **goldens**: every file of `PILeanMathlibTest.files` and `pictureFiles` is byte for byte its file in `examples/`,
   and drawing it twice gives the same bytes; `lake exe pilean-mathlib-test --update` rewrites
   the goldens;
 * **floating point**: the 97 points of the figure's series, which are floating-point numbers,
@@ -93,9 +95,10 @@ def certifiedChecks : IO (Array (String × Bool)) := do
 `update`, the files are rewritten. -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
   let mut out := #[]
-  let again := files
-  for h : i in [0:files.size] do
-    let (name, bytes) := files[i]
+  let first := files ++ (← pictureFiles)
+  let again := files ++ (← pictureFiles)
+  for h : i in [0:first.size] do
+    let (name, bytes) := first[i]
     match bytes with
     | .error m => out := out.push (s!"golden {name}: {m}", false)
     | .ok b =>
@@ -146,7 +149,7 @@ open PILeanMathlibTest in
 def main (args : List String) : IO UInt32 := do
   let all := floatChecks ++ (← certifiedChecks) ++ (← goldenChecks (args == ["--update"])) ++
     (← pinChecks) ++
-    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks)
+    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks Mutations.geometryGroups)
   let mut failed := 0
   for (name, ok) in all do
     if ok then IO.println s!"ok {name}" else
