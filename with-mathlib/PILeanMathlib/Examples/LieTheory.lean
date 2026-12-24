@@ -19,11 +19,13 @@ that states, with Mathlib's definitions, what it draws.
 * `g2RootsFigure_spec`: the arrows are the twelve roots of the root system that Mathlib makes from
   `CartanMatrix.G₂`.
 * `g2OrbitFigure_spec`: the dots are the orbit of `ω₁ + ω₂` under Mathlib's Weyl group.
-* `dualRootsFigure_spec`: the arrows on the left are the roots and those on the right the coroots of
-  the root system of `CartanMatrix.B 2`.
+* `dualRootsFigure_spec`: the combinations of the simple roots that are drawn on the left are the
+  roots of the root system of `CartanMatrix.B 2`, and those of the simple coroots that are drawn on
+  the right are its coroots.
 * `h4Figure_spec`: the lines are the entries of `CoxeterMatrix.H₄` other than 2, and generators
   without a line commute.
-* `coxeterFigure_spec`: the diagrams of the types A, B, E and F are those of the Weyl groups.
+* `coxeterFigure_spec`: the numbers in the diagrams of the types A, B, E and F are the orders of the
+  products of two simple reflections in Mathlib's Weyl groups.
 -/
 
 open Matrix Set
@@ -236,8 +238,10 @@ theorem h4Figure_spec :
 
 figure_links h4Figure h4Figure_spec trusting Mathlib
 
-/-- The diagrams of the types A, B, E and F are those of the Weyl groups of the Cartan matrices with
-these names. The others are the lines of Mathlib's matrices. -/
+/-- For the types A, B, E and F, the usual rule gives the matrix that is drawn for the Cartan matrix
+with the same name, and its entries are the orders of the products of two simple reflections in the
+Weyl group of the root system that Mathlib makes from this Cartan matrix. For the other types the
+lines are listed. -/
 theorem coxeterFigure_spec :
     coxeterFigure = {
       title := "The Coxeter diagrams of the named Coxeter matrices"
@@ -269,6 +273,18 @@ theorem coxeterFigure_spec :
       (Cartan.ofMatrix (CartanMatrix.E 6)).coxeter = .ofMatrix .E₆ ∧
       (Cartan.ofMatrix (CartanMatrix.E 7)).coxeter = .ofMatrix .E₇ ∧
       (Cartan.ofMatrix (CartanMatrix.E 8)).coxeter = .ofMatrix .E₈) ∧
+    ((∃ hA : (CartanMatrix.A 5).IsFiniteCartan, ∀ i j,
+        CoxeterMatrix.A 5 i j = orderOf (hA.simpleReflection ℚ i * hA.simpleReflection ℚ j)) ∧
+      (∃ hA : (CartanMatrix.B 5).IsFiniteCartan, ∀ i j,
+        CoxeterMatrix.B 5 i j = orderOf (hA.simpleReflection ℚ i * hA.simpleReflection ℚ j)) ∧
+      (∃ hA : CartanMatrix.F₄.IsFiniteCartan, ∀ i j,
+        CoxeterMatrix.F₄ i j = orderOf (hA.simpleReflection ℚ i * hA.simpleReflection ℚ j)) ∧
+      (∃ hA : (CartanMatrix.E 6).IsFiniteCartan, ∀ i j,
+        CoxeterMatrix.E₆ i j = orderOf (hA.simpleReflection ℚ i * hA.simpleReflection ℚ j)) ∧
+      (∃ hA : (CartanMatrix.E 7).IsFiniteCartan, ∀ i j,
+        CoxeterMatrix.E₇ i j = orderOf (hA.simpleReflection ℚ i * hA.simpleReflection ℚ j)) ∧
+      (∃ hA : (CartanMatrix.E 8).IsFiniteCartan, ∀ i j,
+        CoxeterMatrix.E₈ i j = orderOf (hA.simpleReflection ℚ i * hA.simpleReflection ℚ j))) ∧
     ((Coxeter.ofMatrix (.I 3)).edges = [((0, 1), 5)] ∧
       (Coxeter.ofMatrix .H₃).edges = [((0, 1), 3), ((1, 2), 5)] ∧
       (Coxeter.ofMatrix .H₄).edges = [((0, 1), 3), ((1, 2), 3), ((2, 3), 5)]) ∧
@@ -276,6 +292,18 @@ theorem coxeterFigure_spec :
   ⟨rfl,
     ⟨Cartan.coxeter_A 5, Cartan.coxeter_B 5, Cartan.coxeter_F₄, Cartan.coxeter_E₆,
       Cartan.coxeter_E₇, Cartan.coxeter_E₈⟩,
+    ⟨⟨CartanMatrix.isFiniteCartan_A 5,
+        Cartan.apply_eq_orderOf_simpleReflection _ ℚ (Cartan.coxeter_A 5)⟩,
+      ⟨CartanMatrix.isFiniteCartan_B 5,
+        Cartan.apply_eq_orderOf_simpleReflection _ ℚ (Cartan.coxeter_B 5)⟩,
+      ⟨CartanMatrix.isFiniteCartan_F₄,
+        Cartan.apply_eq_orderOf_simpleReflection _ ℚ Cartan.coxeter_F₄⟩,
+      ⟨CartanMatrix.isFiniteCartan_E (by decide),
+        Cartan.apply_eq_orderOf_simpleReflection _ ℚ Cartan.coxeter_E₆⟩,
+      ⟨CartanMatrix.isFiniteCartan_E (by decide),
+        Cartan.apply_eq_orderOf_simpleReflection _ ℚ Cartan.coxeter_E₇⟩,
+      ⟨CartanMatrix.isFiniteCartan_E (by decide),
+        Cartan.apply_eq_orderOf_simpleReflection _ ℚ Cartan.coxeter_E₈⟩⟩,
     ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩, by figure_pins⟩
 
 figure_links coxeterFigure coxeterFigure_spec trusting Mathlib

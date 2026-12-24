@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.GroupTheory.Coxeter.Basic
+import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 import PILean.Algebra.Coxeter
 import PILeanMathlib.CartanMatrix
 
@@ -29,17 +30,27 @@ diagram (`Coxeter.eq_of_edges_eq`).
 
 ## The named matrices
 
-`CoxeterMatrix.I m` is the matrix of the dihedral group with the number `m + 2`. The Coxeter
-matrices of the Weyl groups of `CartanMatrix.A n`, `B n`, `C n`, `E 6`, `E 7`, `E 8`, `F₄` and `G₂`
-are Mathlib's Coxeter matrices of these types (`Cartan.coxeter_A`, …).
+`CoxeterMatrix.I m` is the matrix of the dihedral group with the number `m + 2`. The numbers of
+`H₃` and `H₄` end with the 5; PILean's `Coxeter.H n` begins with it.
+
+## Weyl groups
+
+`(Cartan.ofMatrix A).coxeter` is the Coxeter matrix that the usual rule gives for a Cartan matrix
+`A`. For a root pairing with this Cartan matrix, its entries are the orders of the products of two
+simple reflections in Mathlib's `RootPairing.weylGroup` (`Cartan.entry_coxeter_eq_orderOf`). For
+`CartanMatrix.A n`, `B n`, `C n`, `E 6`, `E 7`, `E 8`, `F₄` and `G₂` it is Mathlib's Coxeter matrix
+of the type, with the type B for `C n` (`Cartan.coxeter_A`, …). So the entries of these matrices are
+the orders in the Weyl groups (`Cartan.apply_eq_orderOf`). That the relations with these numbers
+present the Weyl group, which is then a Coxeter group, is not proved here.
 
 There is no such theorem for type D. In this version of Mathlib `CoxeterMatrix.D n` joins the last
-two generators, so its diagram has a triangle (`Coxeter.edges_D_four`): it is not the diagram of the
-Weyl group of type D. `(Cartan.ofMatrix (CartanMatrix.D n)).coxeter.draw` draws that one.
+two generators, so its diagram has a triangle (`Coxeter.edges_D_four`): it is not the diagram of
+type D. `(Cartan.ofMatrix (CartanMatrix.D n)).coxeter.draw` draws that one.
 
 ## Main definitions
 
 * `PILean.Algebra.Coxeter.ofMatrix`, `CoxeterMatrix.diagram`.
+* `Matrix.IsFiniteCartan.simpleReflection`: the simple reflections in the Weyl group.
 
 ## Main results
 
@@ -48,7 +59,10 @@ Weyl group of type D. `(Cartan.ofMatrix (CartanMatrix.D n)).coxeter.draw` draws 
   the matrix and the group.
 * `PILean.Algebra.Coxeter.commute_of_notMem_edges`, `simple_mul_simple_pow_of_mem_edges`: the
   relations of the group.
-* `PILean.Algebra.Cartan.coxeter_A`, …, `coxeter_G₂`: the matrices of Weyl groups.
+* `PILean.Algebra.Cartan.coxeter_A`, …, `coxeter_G₂`: the Coxeter matrices of the named Cartan
+  matrices.
+* `PILean.Algebra.orderOf_reflection_mul_reflection`, `Cartan.entry_coxeter_eq_orderOf`,
+  `Cartan.apply_eq_orderOf`: the entries are orders in Mathlib's Weyl group.
 -/
 
 open Matrix
@@ -158,7 +172,10 @@ def _root_.CoxeterMatrix.diagram {n : ℕ} {K : Type} [Scalar K] (M : CoxeterMat
     (name : String := "") : Elem K :=
   (Coxeter.ofMatrix M).draw labels (filled.map (·.val)) name
 
-/-! ### The matrices of Weyl groups -/
+/-! ### The Coxeter matrices of Cartan matrices
+
+`Cartan.coxeter` takes the products 0, 1, 2 and 3 of `A i j` and `A j i` to the numbers 2, 3, 4
+and 6. This is the usual rule. -/
 
 namespace Cartan
 
@@ -186,40 +203,230 @@ theorem coxeter_ofMatrix_eq {A : Matrix (Fin n) (Fin n) ℤ} {M : CoxeterMatrix 
     exact (M.diagonal _).symm
   · next e => exact h _ _ (by simpa using e)
 
-/-- The Weyl group of `CartanMatrix.A n` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.A n`. -/
 theorem coxeter_A (n : ℕ) : (ofMatrix (CartanMatrix.A n)).coxeter = .ofMatrix (.A n) := by
   refine coxeter_ofMatrix_eq fun i j hij => ?_
   have hij' := Fin.val_ne_of_ne hij
   simp only [CartanMatrix.A, CoxeterMatrix.A, of_apply, hij, hij.symm, ite_false]
   split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- The Weyl group of `CartanMatrix.B n` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.B n`. -/
 theorem coxeter_B (n : ℕ) : (ofMatrix (CartanMatrix.B n)).coxeter = .ofMatrix (.B n) := by
   refine coxeter_ofMatrix_eq fun i j hij => ?_
   have hij' := Fin.val_ne_of_ne hij
   simp only [CartanMatrix.B, CoxeterMatrix.B, of_apply, hij, hij.symm, ite_false]
   split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- The Weyl group of `CartanMatrix.C n` has Mathlib's Coxeter matrix of type B: the types B and C
-have the same Weyl group. -/
+/-- The usual rule gives Mathlib's matrix of type B for `CartanMatrix.C n` too. -/
 theorem coxeter_C (n : ℕ) : (ofMatrix (CartanMatrix.C n)).coxeter = .ofMatrix (.B n) := by
   refine coxeter_ofMatrix_eq fun i j hij => ?_
   have hij' := Fin.val_ne_of_ne hij
   simp only [CartanMatrix.C, CoxeterMatrix.B, of_apply, hij, hij.symm, ite_false]
   split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- The Weyl group of `CartanMatrix.E 6` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.E 6`. -/
 theorem coxeter_E₆ : (ofMatrix (CartanMatrix.E 6)).coxeter = .ofMatrix .E₆ := by decide +kernel
-/-- The Weyl group of `CartanMatrix.E 7` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.E 7`. -/
 theorem coxeter_E₇ : (ofMatrix (CartanMatrix.E 7)).coxeter = .ofMatrix .E₇ := by decide +kernel
-/-- The Weyl group of `CartanMatrix.E 8` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.E 8`. -/
 theorem coxeter_E₈ : (ofMatrix (CartanMatrix.E 8)).coxeter = .ofMatrix .E₈ := by decide +kernel
-/-- The Weyl group of `CartanMatrix.F₄` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.F₄`. -/
 theorem coxeter_F₄ : (ofMatrix CartanMatrix.F₄).coxeter = .ofMatrix .F₄ := by decide +kernel
-/-- The Weyl group of `CartanMatrix.G₂` has Mathlib's Coxeter matrix of this type. -/
+/-- The usual rule gives Mathlib's matrix of this type for `CartanMatrix.G₂`. -/
 theorem coxeter_G₂ : (ofMatrix CartanMatrix.G₂).coxeter = .ofMatrix .G₂ := by decide +kernel
 
 end Cartan
+
+/-! ### The orders in the Weyl group -/
+
+section WeylGroup
+
+open Module RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (P : RootPairing ι R M N)
+
+/-- The product of two reflections on a vector. -/
+private theorem refl_mul_refl_smul (i j : ι) (x : M) :
+    (Equiv.reflection P i * Equiv.reflection P j) • x =
+      x - (P.coroot' i x - P.coroot' j x * P.pairing j i) • P.root i -
+        P.coroot' j x • P.root j := by
+  rw [mul_smul, Equiv.reflection_smul, Equiv.reflection_smul]
+  simp only [RootPairing.reflection_apply, map_sub, map_smul, root_coroot'_eq_pairing]
+  module
+
+/-- The product of two reflections satisfies `t³ - (d - 1) t² + (d - 1) t - 1 = 0`, where `d` is the
+product of the two pairings. -/
+private theorem refl_mul_refl_cube (i j : ι) (x : M) (t : Aut P)
+    (ht : t = Equiv.reflection P i * Equiv.reflection P j) :
+    t • t • t • x = (P.pairing i j * P.pairing j i - 1) • t • t • x -
+      (P.pairing i j * P.pairing j i - 1) • t • x + x := by
+  subst ht
+  simp only [refl_mul_refl_smul, map_sub, map_smul, root_coroot'_eq_pairing, smul_eq_mul,
+    pairing_same]
+  module
+
+/-- The square of the product of two reflections on the first root. -/
+private theorem refl_mul_refl_sq_root (i j : ι) (t : Aut P)
+    (ht : t = Equiv.reflection P i * Equiv.reflection P j) :
+    t • t • P.root i = (P.pairing i j * P.pairing j i - 2) • t • P.root i - P.root i := by
+  subst ht
+  simp only [refl_mul_refl_smul, map_sub, map_smul, root_coroot'_eq_pairing, smul_eq_mul,
+    pairing_same]
+  module
+
+/-- **The order of the product of two reflections** of a root pairing in independent roots: 2, 3, 4
+or 6 when the product of the two pairings is 0, 1, 2 or 3. -/
+theorem orderOf_reflection_mul_reflection [CharZero R] [IsDomain R] {i j : ι}
+    (hli : LinearIndependent R ![P.root i, P.root j])
+    (h0 : P.pairing i j = 0 ↔ P.pairing j i = 0) {d : ℕ}
+    (hd : P.pairing i j * P.pairing j i = d) (hd4 : d < 4) :
+    orderOf (Equiv.reflection P i * Equiv.reflection P j) =
+      match (generalizing := false) d with | 0 => 2 | 1 => 3 | 2 => 4 | 3 => 6 | _ => 0 := by
+  obtain ⟨t, ht⟩ : ∃ t, t = Equiv.reflection P i * Equiv.reflection P j := ⟨_, rfl⟩
+  rw [← ht]
+  have hone {g : Aut P} (h : ∀ x : M, g • x = x) : g = 1 :=
+    Equiv.weightHom_injective P (LinearEquiv.ext fun x => (h x).trans (one_smul (Aut P) x).symm)
+  have cube := fun x => refl_mul_refl_cube P i j x t ht
+  have sq := refl_mul_refl_sq_root P i j t ht
+  have hx : t • P.root i =
+      (P.pairing i j * P.pairing j i - 1) • P.root i - P.pairing i j • P.root j := by
+    rw [ht, refl_mul_refl_smul]
+    simp only [root_coroot'_eq_pairing, pairing_same]
+    module
+  rw [hd] at cube sq hx
+  -- an automorphism that moves the root `i` is not the identity
+  have move {g : Aut P} (a b : R) (hab : a = 1 → b ≠ 0)
+      (h : g • P.root i = a • P.root i + b • P.root j) : g ≠ 1 := by
+    rintro rfl
+    rw [one_smul] at h
+    have := LinearIndependent.pair_iff.1 hli (a - 1) b (by
+      rw [sub_smul, one_smul, sub_add_eq_add_sub, ← h, sub_self])
+    exact hab (sub_eq_zero.1 this.1) this.2
+  have neg : (-1 : R) = 1 → (0 : R) ≠ 0 := fun h => absurd h (by norm_num)
+  have hp (h : d ≠ 0) : P.pairing i j ≠ 0 := fun h' => h (by simpa [h'] using hd.symm)
+  interval_cases d
+  · change orderOf t = 2
+    have : P.pairing i j = 0 ∧ P.pairing j i = 0 := by
+      rcases mul_eq_zero.1 (hd.trans Nat.cast_zero) with h | h
+      · exact ⟨h, h0.1 h⟩
+      · exact ⟨h0.2 h, h⟩
+    refine orderOf_eq_prime (hone fun x => ?_) (move (-1) 0 neg ?_)
+    · rw [pow_two, mul_smul, ht]
+      simp only [refl_mul_refl_smul, map_sub, map_smul, root_coroot'_eq_pairing, smul_eq_mul,
+        pairing_same, this.1, this.2]
+      module
+    · rw [hx, this.1]
+      module
+  · change orderOf t = 3
+    refine orderOf_eq_prime (hone fun x => ?_)
+      (move 0 (-P.pairing i j) (fun h => absurd h zero_ne_one) ?_)
+    · simp only [pow_succ, pow_zero, one_mul, mul_smul]
+      rw [cube]
+      generalize t • t • x = y
+      generalize t • x = z
+      module
+    · rw [hx]
+      module
+  · change orderOf t = 2 ^ (1 + 1)
+    refine orderOf_eq_prime_pow (move (-1) 0 neg ?_) (hone fun x => ?_)
+    · rw [pow_one, pow_two, mul_smul, sq, hx]
+      module
+    · change t ^ 4 • x = x
+      simp only [pow_succ, pow_zero, one_mul, mul_smul]
+      rw [cube (t • x), cube]
+      generalize t • t • x = y
+      generalize t • x = z
+      module
+  · change orderOf t = 6
+    refine orderOf_eq_of_pow_and_pow_div_prime (hone fun x => ?_) fun q hq hdvd => ?_
+    · simp only [pow_succ, pow_zero, one_mul, mul_smul]
+      rw [cube (t • t • t • x), cube (t • t • x), cube (t • x), cube]
+      generalize t • t • x = y
+      generalize t • x = z
+      module
+    · have : q = 2 ∨ q = 3 := by
+        have : q ≤ 6 := Nat.le_of_dvd (by decide) hdvd
+        interval_cases q <;> revert hq hdvd <;> decide
+      rcases this with rfl | rfl
+      · refine move (-1) 0 neg ?_
+        simp only [Nat.reduceDiv, pow_succ, pow_zero, one_mul, mul_smul]
+        rw [cube, sq, hx]
+        module
+      · refine move 1 (-P.pairing i j) (fun _ => neg_ne_zero.2 (hp (by decide))) ?_
+        simp only [Nat.reduceDiv, pow_succ, pow_zero, one_mul, mul_smul]
+        rw [sq, hx]
+        module
+
+namespace Cartan
+
+/-- **The Coxeter matrix of a Cartan matrix has the orders of the Weyl group.** Let `P` be a
+crystallographic root pairing with a base `b`, enumerated by `e`, whose Cartan matrix is `A`. Then
+the entry `(i, j)` of `(Cartan.ofMatrix A).coxeter` is the order of the product of the simple
+reflections `i` and `j` in Mathlib's `RootPairing.weylGroup`. -/
+theorem entry_coxeter_eq_orderOf {n : ℕ} [CharZero R] [IsDomain R] [Finite ι]
+    [P.IsCrystallographic] (b : P.Base) (e : Fin n ≃ b.support) {A : Matrix (Fin n) (Fin n) ℤ}
+    (hA : b.cartanMatrix.submatrix e e = A) (i j : Fin n) :
+    (Cartan.ofMatrix A).coxeter.entry i j =
+      orderOf (weylGroup.ofIdx P (e i) * weylGroup.ofIdx P (e j)) := by
+  have hpair (i j : Fin n) : (A i j : R) = P.pairing (e i) (e j) := by
+    rw [← hA]
+    exact P.algebraMap_pairingIn ℤ _ _
+  rw [Cartan.coxeter, Coxeter.entry_ofFn (by simp) (by simp), Cartan.entry_ofMatrix,
+    Cartan.entry_ofMatrix, ← Subgroup.orderOf_coe]
+  change _ = orderOf (Equiv.reflection P (e i) * Equiv.reflection P (e j))
+  split
+  · next h =>
+    have h : i = j := Fin.ext h
+    subst h
+    have : Equiv.reflection P (e i) * Equiv.reflection P (e i) = 1 := by
+      rw [mul_eq_one_iff_inv_eq, Equiv.reflection_inv]
+    rw [this, orderOf_one]
+  · next h =>
+    have hij : e i ≠ e j := fun h' => h (congrArg _ (e.injective h'))
+    have hli := b.linearIndependent_pair_of_ne hij
+    have : IsReflexive R M := .of_isPerfPair P.toLinearMap
+    have : IsReflexive R N := .of_isPerfPair P.flip.toLinearMap
+    have h4 := P.coxeterWeightIn_mem_set_of_isCrystallographic (e i) (e j)
+    have h4' := (linearIndependent_iff_coxeterWeightIn_ne_four P ℤ).1 hli
+    have hd : P.coxeterWeightIn ℤ (e i) (e j) = A i j * A j i := by rw [← hA]; rfl
+    rw [hd] at h4 h4'
+    have hd' : A i j * A j i = (A i j * A j i).natAbs := by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h4
+      omega
+    refine (orderOf_reflection_mul_reflection P hli P.pairing_eq_zero_iff ?_ ?_).symm
+    · rw [← hpair, ← hpair, ← Int.cast_mul, hd', Int.cast_natCast, Int.natAbs_natCast]
+    · simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h4
+      omega
+
+/-- When the usual rule gives Mathlib's Coxeter matrix `M` for the Cartan matrix `A` (`coxeter_A`,
+…), the entries of `M` are the orders of the products of two simple reflections in the Weyl group of
+a root pairing with this Cartan matrix. -/
+theorem apply_eq_orderOf {n : ℕ} [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic]
+    (b : P.Base) (e : Fin n ≃ b.support) {A : Matrix (Fin n) (Fin n) ℤ}
+    (hA : b.cartanMatrix.submatrix e e = A) {M : CoxeterMatrix (Fin n)}
+    (h : (ofMatrix A).coxeter = .ofMatrix M) (i j : Fin n) :
+    M i j = orderOf (weylGroup.ofIdx P (e i) * weylGroup.ofIdx P (e j)) := by
+  rw [← entry_coxeter_eq_orderOf P b e hA, h, Coxeter.entry_ofMatrix]
+
+end Cartan
+
+end WeylGroup
+
+/-- The simple reflection number `i` in the Weyl group of the root system that Mathlib makes from a
+finite Cartan matrix. -/
+noncomputable def _root_.Matrix.IsFiniteCartan.simpleReflection {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n ℤ} (hA : A.IsFiniteCartan) (k : Type*) [Field k]
+    [CharZero k] (i : n) : (hA.toRootPairing k).weylGroup :=
+  RootPairing.weylGroup.ofIdx _ (hA.rootPairingBaseEquiv k i)
+
+/-- `Cartan.apply_eq_orderOf` for the root system that Mathlib makes from the Cartan matrix. -/
+theorem Cartan.apply_eq_orderOf_simpleReflection {n : ℕ} {A : Matrix (Fin n) (Fin n) ℤ}
+    (hA : A.IsFiniteCartan) (k : Type*) [Field k] [CharZero k] {M : CoxeterMatrix (Fin n)}
+    (h : (ofMatrix A).coxeter = .ofMatrix M) (i j : Fin n) :
+    M i j = orderOf (hA.simpleReflection k i * hA.simpleReflection k j) :=
+  apply_eq_orderOf _ (hA.rootPairingBase k) (hA.rootPairingBaseEquiv k)
+    (hA.rootPairingBase_cartanMatrix_eq k) h i j
 
 /-- Mathlib's `CoxeterMatrix.D 4` has four lines, with a triangle on the last three generators. The
 diagram of type D₄ has three lines from one vertex. -/
