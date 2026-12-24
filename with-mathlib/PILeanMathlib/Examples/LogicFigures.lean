@@ -192,4 +192,18 @@ def curryFigure : Picture Rat :=
     (description := "A derivation of natural deduction. Its hypothesis A and B implies C is open, \
       and the hypotheses A and B are in brackets, with the number of the rule that closes them.")
 
+/-- The pictures of this module with the names of their files. -/
+def logicFigures : Array (String × Picture Rat) :=
+  #[("dfa-multiples-of-three", div3Figure),
+    ("nfa-third-letter-from-the-end", thirdLastFigure),
+    ("epsilon-nfa-letters-in-order", sortedFigure),
+    ("linear-system", systemFigure),
+    ("matrix-rank", rankFigure),
+    ("cartan-matrix-e8", cartanE8Figure),
+    ("matrix-of-a-game", gameFigure),
+    ("block-matrix", motionFigure),
+    ("sorting-network", batcherFigure),
+    ("parse-tree", productFigure),
+    ("natural-deduction", curryFigure)]
+
 end PILeanMathlib.Examples
