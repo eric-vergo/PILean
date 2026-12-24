@@ -24,9 +24,11 @@ require «pilean-verso» from git "https://github.com/eric-vergo/PILean" @ "<com
 
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
-modules `Verso.*`.
+modules `Verso.*`. Use the Verso commit that this folder's `lakefile.lean` names.
 
-A figure and a theorem about it, in an ordinary Lean module:
+A figure and a theorem about it, in an ordinary Lean module. This is a sketch: `divisors24`,
+`covers` and the dots stand for your own definitions, statement and proof. A complete example is in
+[`example/`](example).
 
 ```lean
 import PILean

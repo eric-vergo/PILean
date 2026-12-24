@@ -183,6 +183,9 @@ In a project's `lakefile.lean`:
 require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "with-mathlib"
 ```
 
+If the project also requires Mathlib itself, put that line first, at the tag of the same Lean version
+(`v4.36.0`). Run `lake update`, and then `lake exe cache get`, which downloads Mathlib's compiled files.
+
 Then `import PILeanMathlib` and apply `PILean.Exact.isVerticallyWithin_plot` to your exact
 function, your real function, its two derivatives and the two bounds;
 `PILeanMathlib/Examples/Sine.lean` is a complete example, and
@@ -195,7 +198,8 @@ Not in this package:
 * interval arithmetic, to obtain the approximation `g` and its error bound mechanically instead
   of by a hand-chosen Taylor polynomial (existing Lean libraries for it track other Mathlib
   versions or use `native_decide` in places);
-* the exponential, the logarithm, square roots and other functions;
+* certified plots of functions other than the sine, the cosine, the exponential, the logarithm, the
+  arctangent and the square root;
 * exact geometry: carrying the bound through the axis scales and the rasteriser, so that a
   statement can be made about pixels;
 * grids that are not uniform, and bounds from a Lipschitz derivative instead of a second

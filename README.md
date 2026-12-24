@@ -20,22 +20,38 @@ PILean is prototype software: names and defaults can still change, so pin a comm
 
 ## Install
 
-Add PILean to a Lake project at a commit
-(`git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest):
+`lake new pictures` makes a project in the new folder `pictures`. Add PILean to its lakefile at a
+commit (`git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest):
 
 ```lean
 -- lakefile.lean
 require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
 ```
 
+```toml
+# lakefile.toml, at the end
+[[require]]
+name = "pilean"
+git = "https://github.com/eric-vergo/PILean"
+rev = "<commit>"
+```
+
 The project's `lean-toolchain` must be the one of this repository, now
-`leanprover/lean4:v4.36.0`. `import PILean` needs Lean's `Init` and `Std` and
+`leanprover/lean4:v4.36.0`. A new project can have a newer one: change it, or the build can stop with
+errors in files of PILean, such as `PILean/Euclid/Proofs.lean`. After these changes, run `lake update`.
+
+In a project with Mathlib, put the `require` line of Mathlib first, at the tag of the same Lean
+version (`v4.36.0`), then the line of PILean; after `lake update`, run `lake exe cache get`.
+
+`import PILean` needs Lean's `Init` and `Std` and
 [LeAnTeX](https://github.com/eric-vergo/LeAnTeX), which sets the labels; it does not need Mathlib or
 a LaTeX installation.
 
 ## Three examples
 
-Each example is a whole file. `#eval` writes the picture into the current folder.
+Each example is a whole file. Open it in the editor, or run it in the project's folder with
+`lake lean Triangle.lean`. `#eval` writes the picture into the current folder, in the editor usually
+the project's folder. Open the picture in a web browser; the editor has no preview yet.
 
 **A picture.** Points are pairs of rational numbers, and constructions such as the circumcenter are
 exact.
@@ -62,8 +78,10 @@ def triangle : Picture Rat where
       dot F |>.label "$F$" .below,
       dot O |>.label "$O$" .right |>.faint ]
 
-#eval show IO Unit from do
+def writeTriangle : IO Unit := do
   IO.FS.writeFile "triangle.svg" (← IO.ofExcept triangle.toSvg)
+
+#eval writeTriangle
 ```
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="examples/picture-triangle-dark.svg"><img src="examples/picture-triangle.svg" width="260" alt="A triangle with its circumcircle, an altitude and the right angle at its foot"></picture>

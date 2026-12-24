@@ -21,7 +21,7 @@ import VersoManual
   by its path from the repository's root, from its first `import` line on (the licence header
   is left out), shown as a code block. The file must exist when the manual is built, so the page
   shows what the file holds. The manual's `lake test` runs the one file Getting Started shows
-  this way, `manual/FirstProgram/Main.lean`; other files shown with it are not elaborated.
+  this way, `manual/FirstProgram/FirstPictures.lean`; other files shown with it are not elaborated.
 * ```` ```wholeFileText "path" ``` ```` (an empty code block): the whole text of a file of the
   repository, by its path from the repository's root, shown as a code block. The Licenses page
   shows the license files with it. The file must exist when the manual is built.

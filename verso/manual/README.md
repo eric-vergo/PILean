@@ -17,7 +17,8 @@ require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" 
 
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
-modules `Verso.*`.
+modules `Verso.*`. Use the version of Verso for the same Lean version: the tag `v4.36.0` of
+`https://github.com/leanprover/verso`, or the commit that this folder's `lakefile.lean` names.
 
 In a chapter (after `import PILeanVersoManual` and `open PILeanVerso.Manual`):
 

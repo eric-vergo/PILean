@@ -34,9 +34,13 @@ import PILeanVersoManual.SiteLinks
    highlighted source was missing); and no page may name a path of the machine it was built on
    (`machinePaths`: the folders of this build and the home folder, and the usual forms of home and
    temporary folders on macOS, Linux and Windows).
-4. *The whole program of Getting Started.* `FirstProgram/Main.lean`, which the page shows, is run
-   with `lean --run` against the core's built library in a scratch folder, and must write its
-   four files.
+4. *The whole program of Getting Started.* `FirstProgram/FirstPictures.lean`, which the page
+   shows, is run with `lean --run` against the core's built library in a scratch folder, and must
+   write its five files. Then `lake new` makes a project, once with a `lakefile.lean` and once with a
+   `lakefile.toml`, the page's lines for the requirement and for the program are added to it as the
+   page says, and `lake exe first-pictures` must build the program and write its files
+   (`checkProgramProject`). The same project with the root `Main` for the program must fail, because
+   the executable of `lake new` has that root.
 
 5. *The checklist of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
    of `docs/TIKZ-RANGE.md`, cell for cell and in the same order (`markdownTables`, `versoTables`).
@@ -245,6 +249,81 @@ def checkExamples (check : Bool → String → IO Unit) (only : List String := [
       reported"
   IO.FS.removeDirAll dir
 
+/-- The files that the program of Getting Started writes. -/
+def programFiles : List String :=
+  ["triangle.svg", "trig.svg", "trig-dark.svg", "trig.png", "pythagoras.svg"]
+
+/-- True if the folder `dir` has each file of `programFiles`, with the start of its format. -/
+def programWrote (dir : System.FilePath) : IO Bool :=
+  programFiles.allM fun (f : String) => do
+    let start := if f.endsWith ".png" then PILean.Png.pngSignature else "<?xml".toUTF8
+    try return (← IO.FS.readBinFile (dir / f)).extract 0 start.size == start
+    catch _ => return false
+
+/-- Checks that the lines of Getting Started for a project make `lake exe first-pictures` work in a
+project that `lake new` makes, for the `lakefile.lean` or, with `toml`, for the `lakefile.toml`. The
+page's lines are used as they are. A manifest that names the built folders of PILean, `repo`, and of
+LeAnTeX stands for what `lake update` writes, so the check downloads nothing. In the `lakefile.lean`
+the requirement is above the `package` declaration, and the program is at the end of the file. -/
+def checkProgramProject (check : Bool → String → IO Unit) (repo : System.FilePath) (toml : Bool) :
+    IO Unit := do
+  let form := if toml then "lakefile.toml" else "lakefile.lean"
+  let page ← IO.FS.readFile ("PILeanManual" / "GettingStarted.lean")
+  let blocks := (ChapterCode.fences page).filter (·.info.isEmpty)
+  -- the one block of the page whose lines start with `head`
+  let block (head : String) (next : String := "") : Option String :=
+    match blocks.filter fun b => (b.body[0]?.getD "").startsWith head &&
+        (b.body[1]?.getD "").startsWith next with
+    | #[b] => some ("\n".intercalate b.body.toList ++ "\n")
+    | _ => none
+  let lines := if toml then
+      (block "[[require]]" "name = \"pilean\"", block "[[lean_exe]]")
+    else (block "require pilean from ", block "lean_exe ")
+  let (some req, some exe) := lines
+    | check false s!"Getting Started has one block for the requirement and one for the program \
+        ({form})"
+  let lake := (← IO.getEnv "LAKE").getD "lake"
+  let scratch : System.FilePath := ".lake" / s!"pilean-manual-project-{← IO.monoNanosNow}"
+  IO.FS.createDirAll scratch
+  let made ← IO.Process.output
+    { cmd := lake, cwd := scratch, args := #["new", "pictures", if toml then ".toml" else ".lean"] }
+  let project := scratch / "pictures"
+  let config := project / form
+  unless made.exitCode == 0 && (← config.pathExists) do
+    check false s!"`lake new` makes a project ({form}): {made.stderr.trimAscii}"
+    IO.FS.removeDirAll scratch
+    return
+  let template ← IO.FS.readFile config
+  let settings (exe : String) : String :=
+    if toml then template ++ "\n" ++ req ++ "\n" ++ exe
+    else template.replace "\npackage " s!"\n{req}\npackage " ++ "\n" ++ exe
+  let folder (name : String) (dir : System.FilePath) (inherited : Bool) : Json :=
+    Json.mkObj [("type", "path"), ("scope", ""), ("name", name), ("dir", dir.toString),
+      ("manifestFile", "lake-manifest.json"), ("configFile", "lakefile.lean"),
+      ("inherited", inherited)]
+  let manifest := Json.mkObj [("version", "1.1.0"), ("packagesDir", ".lake/packages"),
+    ("name", "pictures"), ("lakeDir", ".lake"),
+    ("packages", .arr #[folder "pilean" repo false,
+      folder "leantex" (repo / ".lake" / "packages" / "leantex") true])]
+  IO.FS.writeFile (project / "lake-manifest.json") manifest.pretty
+  let program := "FirstPictures.lean"
+  IO.FS.writeFile (project / program) (← IO.FS.readFile ("FirstProgram" / program))
+  -- git may use local files only: the run fetches nothing
+  let run : IO IO.Process.Output := IO.Process.output
+    { cmd := lake, cwd := project, args := #["exe", "first-pictures"],
+      env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
+  let planted := exe.replace "FirstPictures" "Main"
+  IO.FS.writeFile config (settings planted)
+  let clash ← run
+  check (planted != exe && clash.exitCode != 0 && has clash.stderr "has the same root module")
+    s!"a program with the root of the executable of `lake new` is reported ({form})"
+  IO.FS.writeFile config (settings exe)
+  let ran ← run
+  unless ran.exitCode == 0 do IO.println s!"  {ran.stdout.trimAscii}\n  {ran.stderr.trimAscii}"
+  check (ran.exitCode == 0 && (← programWrote project))
+    s!"the program of Getting Started works in a project of `lake new` ({form})"
+  IO.FS.removeDirAll scratch
+
 /-- Runs the checks; exit status 0 when all hold. With `--examples`, runs the check of the code of
 the guide only, on the chapters named after it or on all. -/
 unsafe def main (args : List String) : IO UInt32 := do
@@ -416,7 +495,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let run : System.FilePath := ".lake" / s!"pilean-manual-program-{← IO.monoNanosNow}"
   IO.FS.createDirAll run
   let lean := (← findSysroot) / "bin" / "lean"
-  let mainFile ← IO.FS.realPath ("FirstProgram" / "Main.lean")
+  let mainFile ← IO.FS.realPath ("FirstProgram" / "FirstPictures.lean")
   -- PILean's build, and LeAnTeX's build
   let texBuild := repo / ".lake" / "packages" / "leantex" / ".lake" / "build" / "lib"
   let sep := toString System.SearchPath.separator
@@ -426,16 +505,11 @@ unsafe def main (args : List String) : IO UInt32 := do
     { cmd := lean.toString, cwd := run, args := texLibraries repo ++ #["--run", mainFile.toString],
       env := #[("LEAN_PATH", some libPath)] }
   unless prog.exitCode == 0 do IO.println s!"  {prog.stderr.trimAscii}"
-  let mut written := prog.exitCode == 0
-  let svg := "<?xml".toUTF8
-  let png := PILean.Png.pngSignature
-  for (f, start) in [("triangle.svg", svg), ("trig.svg", svg), ("trig-dark.svg", svg),
-      ("trig.png", png), ("pythagoras.svg", svg)] do
-    let ok ← try pure ((← IO.FS.readBinFile (run / f)).extract 0 start.size == start)
-      catch _ => pure false
-    unless ok do written := false
-  check written "the whole program of Getting Started runs and writes its five files"
+  check (prog.exitCode == 0 && (← programWrote run))
+    "the whole program of Getting Started runs and writes its five files"
   IO.FS.removeDirAll run
+  checkProgramProject check repo (toml := false)
+  checkProgramProject check repo (toml := true)
   -- 5. the checklist of the range
   let master := mirrored (markdownTables (← IO.FS.readFile (repo / "docs" / "TIKZ-RANGE.md")))
   let pageText ← IO.FS.readFile ("PILeanManual" / "Range.lean")

@@ -26,7 +26,15 @@ require «pilean-verso-manual» from
 
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
-module `Verso` and of the modules below it.
+module `Verso` and of the modules below it. Use the version of Verso for the same Lean version. For
+`pilean-verso-manual` and Lean 4.36.0, this is the tag `v4.36.0`:
+
+```
+require verso from git "https://github.com/leanprover/verso" @ "v4.36.0"
+```
+
+If the project also requires Mathlib itself, put that line first too. The tag of Mathlib is also the
+Lean version. After `lake update`, `lake exe cache get` downloads the compiled files of Mathlib.
 
 :::table +header
 *

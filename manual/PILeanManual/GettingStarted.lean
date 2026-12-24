@@ -36,22 +36,36 @@ open PILean
 ```
 
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+do not need it for a picture alone: without it, leave out the lines `@[figure]`.
 
 # Adding PILean to a Project
 %%%
 tag := "install"
 %%%
 
-In the `lakefile.lean` of the project, add the repository at a commit. Here `<commit>` is a full
-commit hash. The command `git ls-remote https://github.com/eric-vergo/PILean refs/heads/main`
-prints the newest commit.
+If you have no project yet, this command makes one in the new folder `pictures`:
+
+```
+lake new pictures
+```
+
+The settings of the project are in its `lakefile.toml`. (`lake new pictures .lean` makes a
+`lakefile.lean` instead.)
+
+Write the Lean version of PILean into the file `lean-toolchain` of the project. It must be the same
+as in the `lean-toolchain` of the repository at the commit that you use. When this manual was built,
+it was {toolchain}[]. A new project can have a newer version. With a different version, the build can
+stop with errors in files of PILean, for example in `PILean/Euclid/Proofs.lean`.
+
+Then add the repository at a commit. Here `<commit>` is a full commit hash. The command
+`git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest commit. In a
+`lakefile.lean`, add this line:
 
 ```
 require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
 ```
 
-or, in a `lakefile.toml`:
+In a `lakefile.toml`, add these lines at the end:
 
 ```
 [[require]]
@@ -60,12 +74,30 @@ git = "https://github.com/eric-vergo/PILean"
 rev = "<commit>"
 ```
 
-The `lean-toolchain` of the project must name the same toolchain as the `lean-toolchain` of the
-repository at that commit. When this manual was built, that toolchain was {toolchain}[]. Then
-write `import PILean` in a file of the project.
+Run `lake update` in the folder of the project. Then write `import PILean` in a file of the project,
+for example `Triangle.lean`. To run the file, open it in the editor, or use this command:
+
+```
+lake lean Triangle.lean
+```
+
+The first run also builds PILean. The pictures go into the current folder. In the editor, this is
+usually the folder of the project. The editor does not show a preview of a picture yet: open the
+file that the program writes.
 
 `import PILean` uses only the Lean libraries `Init` and `Std`, and LeAnTeX, a Lean package that sets
 the text and the formulas of the pictures. You do not need Mathlib or a LaTeX program.
+
+To use Mathlib in the same project, put its line first, and then the line for PILean. The tag of
+Mathlib is the Lean version. For example, for Lean 4.36.0:
+
+```
+require mathlib from
+  git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
+require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
+```
+
+After `lake update`, the command `lake exe cache get` downloads the compiled files of Mathlib.
 
 Each optional package of the repository is in its own folder. To add an optional package, write
 its folder after the commit (`/ "verso/manual"`, `/ "with-mathlib"`, …). Refer to
@@ -108,7 +140,13 @@ def writeTriangle : IO Unit := do
 A triangle with its circumcircle, the circumcenter `O`, and the altitude from `C` to its foot `F`.
 :::
 
-To write the file from the editor, add the line `#eval writeTriangle`. {ref "pictures"}[Pictures]
+To write the file `triangle.svg`, add this line and run the file:
+
+```
+#eval writeTriangle
+```
+
+{ref "pictures"}[Pictures]
 describes the elements, and {ref "picture-drawing"}[Drawing a Picture] describes the files.
 
 # A First Plot
@@ -154,6 +192,12 @@ def writeTrig : IO Unit := do
   match trig.toPng with
   | some png => IO.FS.writeBinFile "trig.png" png
   | none => IO.eprintln "the figure could not be drawn as PNG"
+```
+
+To write the files, add this line:
+
+```
+#eval writeTrig
 ```
 
 This plot has no theorem. {name}`PILean.Plot.Series.function` takes samples of a floating-point
@@ -202,33 +246,45 @@ def writePythagoras : IO Unit := do
 :::figure PILeanManual.Start.pythagoras (alt := "A large square with four blue right triangles in its corners. The free area in the middle is a square with the label c². Three triangles move, and then the free area is two squares with the labels a² and b².") (width := "60%")
 :::
 
-The file is one animated SVG file without scripts. It has the light and the dark theme. {ref "scenes"}[Scenes]
-describes the clips and the other outputs: GIF, video and slides.
+To write the file `pythagoras.svg`, add this line:
+
+```
+#eval writePythagoras
+```
+
+Open the file in a web browser to see the animation. It is one animated SVG file without scripts. It
+has the light and the dark theme. {ref "scenes"}[Scenes] describes the clips and the other outputs: GIF, video and slides.
 
 # A Whole Program
 %%%
 tag := "first-program"
 %%%
 
-This program is a separate file, `Main.lean`. It has the three examples and writes their files:
+This program is a separate file, `FirstPictures.lean`, in the folder of the project. It has the
+three examples and writes their files:
 
-```fileText "manual/FirstProgram/Main.lean"
+```fileText "manual/FirstProgram/FirstPictures.lean"
 ```
 
-In the `lakefile.lean` of the project, add these lines next to the `require` line. The TOML form
-is below.
+In a `lakefile.lean`, add these lines after the `package` declaration, for example at the end of the
+file:
 
 ```
 lean_exe «first-pictures» where
-  root := `Main
+  root := `FirstPictures
+```
+
+In a `lakefile.toml`, add these lines at the end:
+
+```
+[[lean_exe]]
+name = "first-pictures"
+root = "FirstPictures"
 ```
 
 Then `lake exe first-pictures` builds the program. The program writes `triangle.svg`, `trig.svg`,
 `trig-dark.svg`, `trig.png` and `pythagoras.svg` into the folder that it runs from. The compiled
 program is much faster than `#eval`, which interprets the code. Use a program for long animations.
-
-In a `lakefile.toml`, the executable is `[[lean_exe]]` with `name =
-"first-pictures"` and `root = "Main"`.
 
 # Where to Go Next
 %%%
