@@ -428,6 +428,16 @@ theorem quiver_spec :
 
 figure_links quiver quiver_spec
 
+/-- The labels of two parallel arrows are outside, for each direction of the two: the upper arrow
+has its label above, and the lower one below. -/
+example : ∀ a ∈ [(0, 1), (1, 0)], ∀ b ∈ [(0, 1), (1, 0)],
+    let D := ({ vertices := #["1", "2"], pos := #[(0, 0), (3 / 2, 0)],
+                arrows := [(a.1, a.2, "f"), (b.1, b.2, "g")] } : FinQuiver).toCommDiagram
+    D.arrows.zipIdx.map (fun (e, k) => ((CommDiagram.arrowPoints D.layout k e).map (·.2),
+      CommDiagram.labelSide D.layout e)) =
+      [([1 / 16, 1 / 16], .above), ([-1 / 16, -1 / 16], .below)] := by
+  decide +kernel
+
 /-! ### The gallery -/
 
 /-- The figures by file stem. -/

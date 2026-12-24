@@ -435,8 +435,11 @@ def degreePlaces (L : IndexLattice) (ps : List (Nat × QPoint)) (routes : List (
 /-- The covers whose degree the drawing leaves out, because it has no free place there. -/
 def omittedDegrees (L : IndexLattice) (rows : Option (List (List Nat)) := none)
     (rise : Rat := 3 / 2) : List (Nat × Nat × Nat) :=
-  let ps := L.allPlaces rows rise
-  (L.covers.zip (L.degreePlaces ps (L.routes ps))).filterMap fun (c, box) =>
+  withReduced (L.names, L.covers, L.classes, L.marked) fun (names, covers, classes, marked) =>
+  let L : IndexLattice := { names, covers, classes, marked }
+  withReduced (L.allPlaces rows rise) fun ps =>
+  withReduced (L.routes ps) fun routes =>
+  (L.covers.zip (L.degreePlaces ps routes)).filterMap fun (c, box) =>
     if box.isNone then some c else none
 
 /-- The lattice as an element of a picture. The member number `i` is the node `ni` of the scope
