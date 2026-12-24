@@ -896,8 +896,8 @@ theorem disjoint_tiles (Γ : Subgroup SL(2, ℤ)) (L : List SL(2, ℤ))
   · right; simpa using h4.symm
 
 /-- The finite check that the tiles of `L` are a fundamental domain of the subgroup that `p`
-decides: the determinants are 1, one tile is that of an element of the subgroup, each neighbor of a tile is a
-translate of a tile, and no two tiles are translates of each other. -/
+decides: the determinants are 1, one tile is that of an element of the subgroup, each neighbor of a
+tile is a translate of a tile, and no two tiles are translates of each other. -/
 def isDomain (p : Mob ℤ → Bool) (L : List (Mob ℤ)) : Bool :=
   L.all (fun m => det m == 1) && L.any p &&
   L.all (fun m => [S, T, neg S, Tinv].all fun s =>
