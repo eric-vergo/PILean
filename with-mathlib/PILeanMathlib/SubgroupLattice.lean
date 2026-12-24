@@ -47,6 +47,8 @@ The theorems do not need this: they hold for each finite group.
 * `FinMagma.mem_classes_subgroupLattice`: two members are in one frame exactly when they are
   conjugate and not normal.
 * `FinMagma.names_subgroupLattice`: a name `⟨g, h⟩` lists elements that generate the subgroup.
+* `FinMagma.mem_nthSubgroup`, `FinMagma.card_nthSubgroup`: which elements are in the subgroup of a
+  member, and how many, by a computation.
 * `FinMagma.nthSubgroup_last`: the last member, which has the name of the group, is the group.
 -/
 
@@ -670,6 +672,21 @@ theorem mem_classes_subgroupLattice (whole : String) (names : List String)
     (∃ d ∈ (M.subgroupLattice whole names).classes, (i : ℕ) ∈ d ∧ (j : ℕ) ∈ d) ↔
       ¬ (E i).Normal ∧ ∃ g : G, (E i).map (MulAut.conj g) = E j)
     (mem_classes_subgroupLattice_ofMul _ _ whole names) i j
+
+/-- Element `a` of the group is in subgroup `i` exactly when digit `a` of the entry `i` of the
+core's list is 1. This decides membership by computation. -/
+theorem mem_nthSubgroup (i : Fin (of G).subgroups.length) (a : Fin (FinEnum.card G)) :
+    nth G a ∈ nthSubgroup G i ↔ (of G).subgroups[i].testBit a = true :=
+  of_rec G (motive := fun M E => ∀ i : Fin M.subgroups.length,
+    nth G a ∈ E i ↔ M.subgroups[i].testBit a = true)
+    (fun i => ((codes_subgroupEquiv _ _ i).testBit a).symm) i
+
+/-- The order of subgroup `i`. -/
+theorem card_nthSubgroup (i : Fin (of G).subgroups.length) :
+    Nat.card (nthSubgroup G i) = ((of G).members (of G).subgroups[i]).length :=
+  of_rec G (motive := fun M E => ∀ i : Fin M.subgroups.length,
+    Nat.card (E i) = (M.members M.subgroups[i]).length)
+    (fun i => (codes_subgroupEquiv _ _ i).length_members.symm) i
 
 /-- The last member of the picture, which has the name `whole`, is the group. -/
 theorem nthSubgroup_last (i : Fin (of G).subgroups.length)

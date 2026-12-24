@@ -20,23 +20,26 @@ numbered (`FinEnum`) and named (`PicName`):
 
 ```
 /-- The complete graph on five vertices. -/
-def complete : SimpleGraph (Fin 5) := ⊤
+abbrev complete : SimpleGraph (Fin 5) := ⊤
 
 /-- Its picture. -/
 def completeFigure : Diagram := (FinGraph.ofGraph complete).figure
 ```
 
 The graphs that Mathlib has a name for are drawn in the same way: `⊤`, `cycleGraph n`,
-`pathGraph n`, `turanGraph n r`, `starGraph v`, `completeBipartiteGraph V W`, `circulantGraph s`, `mulCayley s`,
-`hasse α`, the product `G □ H`, the complement `Gᶜ` and so on. This module adds the graph of a cube,
+`pathGraph n`, `turanGraph n r`, `starGraph v`, `completeBipartiteGraph V W`, `circulantGraph s`,
+`mulCayley s`, `hasse α`, the product `G □ H`, the complement `Gᶜ` and so on. This module adds the graph of a cube,
 `hypercube n`.
 
 The vertices are on a circle in the picture `figure`. To choose the places, give a function on the
 vertices to `Layout.place`:
 
 ```
-(FinGraph.ofGraph G).draw (.place fun v => …)
+(FinGraph.ofGraph G).draw (.place fun v : V => …)
 ```
+
+The adjacency must be decidable (`DecidableRel G.Adj`). A graph of your own that is an `abbrev` of a
+graph of Mathlib has this from Mathlib.
 
 A set of vertices is drawn in color with `ofGraph G (marked := s)`, and `ofGraph G (name := f)`
 writes other names.

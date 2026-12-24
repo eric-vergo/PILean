@@ -9,8 +9,8 @@ import PILeanMathlib.SubgroupLattice
 /-!
 # The Galois correspondence
 
-The intermediate fields of a finite Galois extension `E / F` form the lattice of the subgroups of the
-Galois group upside down. `FinMagma.fieldLattice G` draws them, when `G` is a numbered group that is
+The intermediate fields of a finite Galois extension `E / F` form the lattice of the subgroups of
+the Galois group upside down. `FinMagma.fieldLattice G` draws them, when `G` is a numbered group that is
 isomorphic to the Galois group:
 
 ```
@@ -34,8 +34,8 @@ without a numbering, so which group it is must be proved for each extension.
 
 ## Main results
 
-* `FinMagma.presents_fieldLattice`: the members are all intermediate fields, each once, the lines are
-  the covers `⋖`, and the number at a line is the degree of the upper field over the lower one.
+* `FinMagma.presents_fieldLattice`: the members are all intermediate fields, each once, the lines
+  are the covers `⋖`, and the number at a line is the degree of the upper field over the lower one.
 * `FinMagma.mem_marked_fieldLattice`: a field is in color exactly when it is normal over `F`.
 * `FinMagma.mem_classes_fieldLattice`: two fields are in one frame exactly when they are conjugate
   and not normal.
@@ -57,12 +57,13 @@ def fieldLattice (field : String := "E") (names : List String := []) : IndexLatt
 
 variable {G} {F E : Type*} [Field F] [Field E] [Algebra F E]
 
-/-- The fixed field of member `i` of the lattice of the subgroups, through an isomorphism of `G` with
-the Galois group. -/
+/-- The fixed field of member `i` of the lattice of the subgroups, through an isomorphism of `G`
+with the Galois group. -/
 noncomputable def nthField [FiniteDimensional F E] [IsGalois F E] (φ : G ≃* Gal(E/F)) :
     Fin (of G).subgroups.length ≃ IntermediateField F E :=
   ((nthSubgroup G).trans φ.mapSubgroup.toEquiv).trans
-    (OrderDual.toDual.trans (IsGalois.intermediateFieldEquivSubgroup (F := F) (E := E)).symm.toEquiv)
+    (OrderDual.toDual.trans
+      (IsGalois.intermediateFieldEquivSubgroup (F := F) (E := E)).symm.toEquiv)
 
 variable [FiniteDimensional F E] [IsGalois F E] (φ : G ≃* Gal(E/F))
 
