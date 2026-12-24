@@ -7,6 +7,8 @@ import PILeanMathlib.Examples.RealFigures
 import PILeanMathlib.Examples.CombinatoricsFigures
 import PILeanMathlib.Examples.AlgebraFigures
 import PILeanMathlib.Examples.NumberTheoryFigures
+import PILeanMathlib.Examples.CategoryFigures
+import PILeanMathlib.Examples.TopologyFigures
 
 /-!
 # The files of the gallery
@@ -32,6 +34,9 @@ def figures : Array (String × Figure) :=
 def diagrams : Array (String × PILean.Diagram.Diagram) :=
   PILeanMathlib.Examples.figures ++ algebraFigures ++ numberTheoryFigures
 
+/-- The pictures of the gallery: file stem and picture. -/
+def pictures : Array (String × PILean.Picture Rat) := categoryPictures ++ topologyPictures
+
 /-- Every file of the gallery: name and bytes, in a fixed order. -/
 def files : Array (String × Except String ByteArray) := Id.run do
   let mut out := #[]
@@ -46,6 +51,10 @@ def files : Array (String × Except String ByteArray) := Id.run do
       out := out.push (n ++ suffix ++ ".png", match fig.toPng with
         | some b => .ok b
         | none => .error "no pixels")
+  for (n, p) in pictures do
+    for (suffix, theme) in [("", PILean.Picture.Theme.light), ("-dark", .dark)] do
+      out := out.push (n ++ suffix ++ ".svg", (p.toSvg { theme }).map (·.toUTF8))
+      out := out.push (n ++ suffix ++ ".png", p.toPng { theme })
   return out
 
 /-- The number of pixels of the first panel of a figure that one unit of the ordinate covers. -/

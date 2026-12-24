@@ -3,7 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanMathlibTest.Files
-import PILeanMathlibTest.Mutations
+import PILeanMathlibTest.MutationsTopalg
 
 /-!
 # The test driver
@@ -139,6 +139,12 @@ def diagramChecks : Array (String × Bool) :=
     #[(s!"layout checks: {n} has no problems {light}", light.isEmpty),
       (s!"layout checks: {n}-dark has no problems {dark}", dark.isEmpty)]
 
+/-- The pictures have no problem and nothing inexact. -/
+def pictureChecks : Array (String × Bool) :=
+  pictures.flatMap fun (n, p) =>
+    #[(s!"layout checks: the picture {n} has no problems {(p.problems).length}", p.problems.isEmpty),
+      (s!"exact: the picture {n}", p.inexact.isEmpty)]
+
 end PILeanMathlibTest
 
 open PILeanMathlibTest in
@@ -146,7 +152,7 @@ open PILeanMathlibTest in
 def main (args : List String) : IO UInt32 := do
   let all := floatChecks ++ (← certifiedChecks) ++ (← goldenChecks (args == ["--update"])) ++
     (← pinChecks) ++
-    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks)
+    (← moduleChecks) ++ diagramChecks ++ pictureChecks ++ (← Mutations.ioChecks)
   let mut failed := 0
   for (name, ok) in all do
     if ok then IO.println s!"ok {name}" else

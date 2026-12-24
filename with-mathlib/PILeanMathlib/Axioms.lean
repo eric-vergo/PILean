@@ -36,6 +36,16 @@ import PILeanMathlib.RealCyc.Polynomial
 import PILeanMathlib.RealCyc.Sign
 import PILeanMathlib.RealCyc.Sqrt
 import PILeanMathlib.RealValue
+import PILeanMathlib.StringDiagram
+import PILeanMathlib.StringDiagramRead
+import PILeanMathlib.Covering
+import PILeanMathlib.Braid
+import PILeanMathlib.Coloring
+import PILeanMathlib.SpectralGrading
+import PILeanMathlib.Examples.Category
+import PILeanMathlib.Examples.CategoryFigures
+import PILeanMathlib.Examples.Topology
+import PILeanMathlib.Examples.TopologyFigures
 
 /-!
 # The axioms of the library, checked by the build
