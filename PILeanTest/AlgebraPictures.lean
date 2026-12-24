@@ -15,8 +15,8 @@ their data is. The golden files are in `examples/` (`picture-algebra-*`), and
 
 ## Main definitions
 
-* `finiteTypes`, `affineTypes`, `otherDiagrams`, `rootSystems`, `moreRootSystems`, `weightDiagrams`,
-  `monoidLaws`, `dualsAndBraids`, `galoisCorrespondence`, `subgroupLattices`,
+* `finiteTypes`, `affineTypes`, `otherDiagrams`, `coxeterDiagrams`, `rootSystems`,
+  `moreRootSystems`, `weightDiagrams`, `monoidLaws`, `dualsAndBraids`, `galoisCorrespondence`, `subgroupLattices`,
   `symmetricGroupClasses`, `circleBundle`, `pathFibration`, `gradings`.
 * `pictures`, `irrationalPictures`: the pictures over ℚ and over ℚ(√3), with the names of
   their files.
@@ -182,6 +182,74 @@ theorem otherDiagrams_spec :
   refine ⟨rfl, ?_, ?_, ?_, ?_, by figure_pins⟩ <;> decide +kernel
 
 figure_links otherDiagrams otherDiagrams_spec
+
+/-- The Coxeter diagram of the symmetries of the regular pentagon. -/
+def pentagonGroup : Coxeter := .I 5
+
+/-- The Coxeter diagram of the symmetries of the icosahedron. -/
+def icosahedronGroup : Coxeter := .H 3
+
+/-- The Coxeter diagram of the symmetries of the 600-cell. -/
+def cellGroup : Coxeter := .H 4
+
+/-- The Coxeter diagram of the Weyl group of type D₅. -/
+def weylGroup : Coxeter := (Dynkin.D 5).cartan.coxeter
+
+/-- The group of the reflections in the sides of a hyperbolic triangle with the angles `π / 3`,
+`π / 7` and 0. -/
+def triangleGroup : Coxeter := .triangle 3 7 0
+
+/-- Coxeter diagrams of finite groups and of a triangle group. -/
+@[figure]
+def coxeterDiagrams : Picture Rat where
+  title := "Coxeter diagrams"
+  description := "Five diagrams with the symbols of their groups: a line with the number 5, two \
+    paths whose first line has the number 5, a path with a fork at its end, and a triangle whose \
+    sides have the numbers 3, which is not written, 7 and infinity."
+  unit := some 34
+  elems :=
+    [ pentagonGroup.draw .generators,
+      icosahedronGroup.draw .generators |>.shift (4, 0),
+      cellGroup.draw .generators |>.shift (9, 0),
+      weylGroup.draw .generators |>.shift (0, -3),
+      triangleGroup.draw .generators |>.shift (9, -3),
+      node "" "$I_2(5)$" |>.pos at(-6 / 5, 0),
+      node "" "$H_3$" |>.pos at(3, 0),
+      node "" "$H_4$" |>.pos at(8, 0),
+      node "" "$D_5$" |>.pos at(-6 / 5, -3),
+      node "" "$\\Delta(3, 7, \\infty)$" |>.pos at(7, -3) ]
+
+/-- The matrices are Coxeter matrices, each is found again from its lines, and the lines are these
+ones. -/
+theorem coxeterDiagrams_spec :
+    coxeterDiagrams = {
+      title := "Coxeter diagrams"
+      description := "Five diagrams with the symbols of their groups: a line with the number 5, \
+        two paths whose first line has the number 5, a path with a fork at its end, and a \
+        triangle whose sides have the numbers 3, which is not written, 7 and infinity."
+      unit := some 34
+      elems :=
+        [ pentagonGroup.draw .generators,
+          icosahedronGroup.draw .generators |>.shift (4, 0),
+          cellGroup.draw .generators |>.shift (9, 0),
+          weylGroup.draw .generators |>.shift (0, -3),
+          triangleGroup.draw .generators |>.shift (9, -3),
+          node "" "$I_2(5)$" |>.pos at(-6 / 5, 0),
+          node "" "$H_3$" |>.pos at(3, 0),
+          node "" "$H_4$" |>.pos at(8, 0),
+          node "" "$D_5$" |>.pos at(-6 / 5, -3),
+          node "" "$\\Delta(3, 7, \\infty)$" |>.pos at(7, -3) ] } ∧
+      (∀ M ∈ [pentagonGroup, icosahedronGroup, cellGroup, weylGroup, triangleGroup],
+        M.IsCoxeter ∧ .ofEdges M.size M.edges = M) ∧
+      pentagonGroup.edges = [((0, 1), 5)] ∧
+      icosahedronGroup.edges = [((0, 1), 5), ((1, 2), 3)] ∧
+      cellGroup.edges = [((0, 1), 5), ((1, 2), 3), ((2, 3), 3)] ∧
+      weylGroup.edges = [((0, 1), 3), ((1, 2), 3), ((2, 3), 3), ((2, 4), 3)] ∧
+      triangleGroup.edges = [((0, 1), 3), ((0, 2), 0), ((1, 2), 7)] ∧
+      figure_pins% coxeterDiagrams := by
+  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, by figure_pins⟩ <;> decide +kernel
+
+figure_links coxeterDiagrams coxeterDiagrams_spec
 
 /-- The root systems of rank 2 with their dominant chambers. -/
 @[figure]
@@ -678,7 +746,8 @@ def pathFilm : Scene Rat :=
 /-- The pictures over ℚ with the names of their files in `examples/`. -/
 def pictures : List (String × Picture Rat) :=
   [("algebra-finite-types", finiteTypes), ("algebra-affine-types", affineTypes),
-    ("algebra-other-diagrams", otherDiagrams), ("algebra-more-root-systems", moreRootSystems),
+    ("algebra-other-diagrams", otherDiagrams),
+    ("algebra-coxeter", coxeterDiagrams), ("algebra-more-root-systems", moreRootSystems),
     ("algebra-monoid-laws", monoidLaws), ("algebra-duals-braids", dualsAndBraids),
     ("algebra-galois", galoisCorrespondence), ("algebra-subgroups", subgroupLattices),
     ("algebra-symmetric-group", symmetricGroupClasses), ("algebra-circle-bundle", circleBundle),

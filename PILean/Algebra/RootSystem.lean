@@ -28,11 +28,13 @@ and the length of the lines are choices of the drawing: a chamber has no end.
 
 * `Rank2`: a system of rank 2, and the systems with their usual names.
 * `Rank2.coeffs`, `Rank2.positive`, `Rank2.roots`: the roots.
-* `Rank2.fundamental`, `Rank2.ofWeight`, `Rank2.orbit`: the weights and the Weyl group.
+* `Rank2.swap`: the system with its simple roots in the opposite order.
+* `Rank2.fundamental`, `Rank2.ofWeight`, `Rank2.orbit`, `Rank2.orbitPoints`: the weights and the
+  Weyl group.
 * `Rank2.IsRootSystem`: the axioms, as a decidable property.
 * `Rank2.chamber`, `Rank2.walls`: the dominant chamber and the lines of the reflections.
 * `Rank2.rootLabels`: the labels with their places, off each other and off the arrows.
-* `Rank2.draw`: the picture.
+* `Rank2.arrows`, `Rank2.draw`: the arrows of the picture, and the picture.
 
 ## Main results
 
@@ -90,6 +92,10 @@ end Systems
 section Roots
 
 variable {K : Type}
+
+/-- The same system with its two simple roots in the opposite order. `G2.swap` has the short simple
+root first, as in Bourbaki. -/
+def swap (R : Rank2 K) : Rank2 K := { R with a₁₂ := R.a₂₁, a₂₁ := R.a₁₂, α₁ := R.α₂, α₂ := R.α₁ }
 
 /-- The Cartan matrix. -/
 def cartan (R : Rank2 K) : Cartan := ⟨[[2, R.a₁₂], [R.a₂₁, 2]]⟩
@@ -158,6 +164,17 @@ def ofRoot (R : Rank2 K) (r : Int × Int) : K × K :=
 /-- The roots as vectors. -/
 def roots (R : Rank2 K) : List (K × K) := R.coeffs.map R.ofRoot
 
+/-- The arrows of the drawing: the coefficients of each root, and the two ends of its arrow. An
+arrow begins at the origin, or, for the double of another root, at the end of this root. -/
+def arrows (R : Rank2 K) : List ((Int × Int) × (K × K) × (K × K)) :=
+  let half := fun (r : Int × Int) => (r.1 / 2, r.2 / 2)
+  let double := fun (r : Int × Int) => r.1 % 2 = 0 && r.2 % 2 = 0 && R.coeffs.contains (half r)
+  R.coeffs.map fun r => (r, if double r then R.ofRoot (half r) else origin, R.ofRoot r)
+
+/-- The arrows end at the roots, each root one time. -/
+theorem map_arrows (R : Rank2 K) : R.arrows.map (·.2.2) = R.roots := by
+  simp [arrows, roots, Function.comp_def]
+
 /-- The fundamental weights `ω₁` and `ω₂`: `⟨ωᵢ, αⱼ^∨⟩` is 1 for `i = j` and else 0. -/
 def fundamental (R : Rank2 K) : (K × K) × (K × K) :=
   let c := fun (m n : Int) => vadd (vsmul (Scalar.ofRat ((m : Rat) / R.det)) R.α₁)
@@ -168,6 +185,10 @@ def fundamental (R : Rank2 K) : (K × K) × (K × K) :=
 def ofWeight (R : Rank2 K) (w : Rat × Rat) : K × K :=
   let (ω₁, ω₂) := R.fundamental
   vadd (vsmul (Scalar.ofRat w.1) ω₁) (vsmul (Scalar.ofRat w.2) ω₂)
+
+/-- The orbit of the weight `x ω₁ + y ω₂` under the Weyl group, as vectors. -/
+def orbitPoints (R : Rank2 K) (w : Int × Int) : List (K × K) :=
+  (R.orbit w).map fun v => R.ofWeight ((v.1 : Rat), (v.2 : Rat))
 
 /-- The axioms of a root system, for the vectors that are drawn: they are not zero and different;
 for each two of them, `2 (s, r) / (r, r)` is a whole number and the reflection of `s` in the line
@@ -200,6 +221,8 @@ theorem isRootSystem_C2 : (C2 : Rank2 Rat).IsRootSystem := by decide +kernel
 theorem isRootSystem_BC2 : (BC2 : Rank2 Rat).IsRootSystem := by decide +kernel
 /-- G₂ is a root system. -/
 theorem isRootSystem_G2 : G2.IsRootSystem := by decide +kernel
+/-- G₂ with the short simple root first is a root system. -/
+theorem isRootSystem_G2_swap : G2.swap.IsRootSystem := by decide +kernel
 
 /-! ### The drawing -/
 
@@ -308,21 +331,23 @@ def labelled (R : Rank2 K) : RootLabels → List (Int × Int)
 
 /-- The labels of the drawing (`Rank2.draw`) with their places. Each label takes the first one of
 its places that is off the labels before it, off the arrows and the dots, and, if there is one, off
-the lines of the reflections with the ends `ends`:
+the lines of the reflections with the ends `ends` and off the edge of the chamber with the corners
+`corners`:
 
-* for a root that is the longest one in its direction, beyond its arrow, nearer ones first, and then
-  beside it
+* for a root that is the longest one in its direction, beyond its arrow, then beside its end, and
+  then farther beyond it, past the end of a line that goes on from the arrow
 * for another root, beside its arrow
 * for a fundamental weight, beside its dot, first inside the chamber.
 
 The weights come first, and then the shorter roots, which have less room. -/
 def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : String × String)
-    (ends : List (K × K)) : List (RootLabel K) :=
+    (ends : List (K × K)) (corners : List (K × K) := []) : List (RootLabel K) :=
   let vs := R.roots
   let (ω₁, ω₂) := R.fundamental
   let dots : List (TextBox K) := if weights then [⟨ω₁, (1 / 20, 1 / 20)⟩, ⟨ω₂, (1 / 20, 1 / 20)⟩]
     else []
   let rays := ends.flatMap fun p => [p, vneg p]
+  let edges := corners.zip (corners.drop 1 ++ corners.take 1)
   let along := fun (v : K × K) (t : Rat) => vsmul (Scalar.ofRat t) v
   -- the place beside the point `t v`, on the side of the normal vector `u` of `v`
   let beside := fun (half : Rat × Rat) (v u : K × K) (t : Rat) =>
@@ -333,9 +358,10 @@ def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : Str
       let b : TextBox K := ⟨c, half⟩
       !(done.any fun l => l.box.meets b (1 / 24)) && !(dots.any (·.meets b)) &&
         !(vs.any fun w => b.onSegment origin w (1 / 16))
-    let offLines := fun (c : K × K) => !(rays.any fun p =>
-      !(Scalar.isZero (vcross p v) && Scalar.pos (vdot p v)) &&
-        (⟨c, half⟩ : TextBox K).onSegment origin p (1 / 32))
+    let offLines := fun (c : K × K) =>
+      let b : TextBox K := ⟨c, half⟩
+      !(rays.any fun p => b.onSegment origin p (1 / 32)) &&
+        !(edges.any fun (p, q) => b.onSegment p q (1 / 32))
     let c := ((at_.find? fun c => clear c && offLines c).orElse fun _ => at_.find? clear).getD
       (at_.headD v)
     done ++ [{ text, weight, box := ⟨c, half⟩ }]
@@ -358,12 +384,13 @@ def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : Str
       klt (vnormSq v) (vnormSq w))
     let gap : Rat := if dots.any fun d => veq d.center v then 1 / 6 else 1 / 10
     let start := vadd (vadd v (TextBox.support v half)) (along v (share v gap))
-    let beyond := start :: (List.range 12).map fun (i : Nat) =>
+    let beyond := (List.range 20).map fun (i : Nat) =>
       vadd start (along v (share v (((i : Rat) + 1) / 8)))
     let u := if Scalar.pos (vcross v (vneg R.α₁)) then vperp v else vneg (vperp v)
     let aside := [(1 : Rat), 7 / 8, 3 / 4, 5 / 4, 5 / 8, 3 / 2].flatMap fun t =>
       [beside half v u t, beside half v (vneg u) t]
-    place done text false v half (if longest then beyond ++ aside else aside)
+    place done text false v half (if longest then start :: aside.take 2 ++ beyond ++ aside
+      else aside)
 
 /-- The two parts of the line of reflection through the end `p` that are drawn. A part starts at the
 origin, or at the end of the longest root on it, or beyond the last label on it. A part that would
@@ -396,15 +423,11 @@ def draw [Reduce K] (R : Rank2 K) (labels : RootLabels := .simple) (chamber wall
     (weights : Bool := false) (names : String × String := ("\\alpha_1", "\\alpha_2"))
     (size : Option Rat := none) : Elem K :=
   withReduced (size.getD R.reach) fun t =>
-  -- of two roots on one ray, the longer one is drawn from the end of the shorter one
-  let half := fun (r : Int × Int) => (r.1 / 2, r.2 / 2)
-  let double := fun (r : Int × Int) => r.1 % 2 = 0 && r.2 % 2 = 0 && R.coeffs.contains (half r)
-  withReduced (R.coeffs.map fun r =>
-    (r, if double r then R.ofRoot (half r) else origin, R.ofRoot r)) fun roots =>
+  withReduced R.arrows fun roots =>
   withReduced (if walls then R.walls t else []) fun ends =>
-  withReduced (R.rootLabels labels weights names ends) fun marked =>
-  withReduced (ends.flatMap (R.wallParts marked)) fun parts =>
   withReduced (if chamber then R.chamber t else []) fun corners =>
+  withReduced (R.rootLabels labels weights names ends corners) fun marked =>
+  withReduced (ends.flatMap (R.wallParts marked)) fun parts =>
   withReduced (if weights then [R.fundamental.1, R.fundamental.2] else []) fun dots =>
   let region : List (Elem K) := if chamber then
       [fill (.segs (match corners.map Coord.pt with

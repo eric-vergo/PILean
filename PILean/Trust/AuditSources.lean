@@ -6,6 +6,7 @@ import PILean
 import PILean.Algebra
 import PILean.Algebra.Basic
 import PILean.Algebra.Cartan
+import PILean.Algebra.Coxeter
 import PILean.Algebra.Dynkin
 import PILean.Algebra.IndexLattice
 import PILean.Algebra.RootSystem
@@ -324,6 +325,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Algebra.lean", include_str "../../PILean/Algebra.lean"),
   ("PILean/Algebra/Basic.lean", include_str "../../PILean/Algebra/Basic.lean"),
   ("PILean/Algebra/Cartan.lean", include_str "../../PILean/Algebra/Cartan.lean"),
+  ("PILean/Algebra/Coxeter.lean", include_str "../../PILean/Algebra/Coxeter.lean"),
   ("PILean/Algebra/Dynkin.lean", include_str "../../PILean/Algebra/Dynkin.lean"),
   ("PILean/Algebra/IndexLattice.lean", include_str "../../PILean/Algebra/IndexLattice.lean"),
   ("PILean/Algebra/RootSystem.lean", include_str "../../PILean/Algebra/RootSystem.lean"),

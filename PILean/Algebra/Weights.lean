@@ -32,6 +32,7 @@ the reduced system that has a Lie algebra.
 * `Rank2.Consistent`: the check of the two against each other.
 * `WeightMarks`, `Rank2.weightMarks`: how a multiplicity is drawn.
 * `Rank2.weightDiagram`: the picture.
+* `Rank2.orbitDiagram`: the orbit of one weight under the Weyl group.
 -/
 
 namespace PILean.Algebra
@@ -160,25 +161,16 @@ def nameBox (R : Rank2 K) (x y : Nat) (name : String) : TextBox K :=
     let gap := vsmul (Scalar.ofRat (share top (1 / 10))) top
     ⟨vadd (vadd top (TextBox.support top half)) gap, half⟩
 
-/-- The weight diagram of the irreducible representation with the highest weight `x ω₁ + y ω₂`, as
-an element of a picture: the weights, and their hull with the orbit of the highest weight as
-corners.
-
-* `mult` says how a multiplicity is drawn: with circles while those of two neighbors do not meet,
-  and with numbers for a larger representation, unless you choose one.
-* `walls` adds the lines of the reflections, and `chamber` the dominant chamber.
-* `name` is the label of the highest weight, a formula; the empty text gives none. It is outside the
-  hull. -/
-def weightDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .auto)
-    (walls chamber : Bool := false) (name : String := "") : Elem K :=
-  withReduced (R.weights x y) fun known =>
-  withReduced (known.map fun (w, m) => (R.ofWeight ((w.1 : Rat), (w.2 : Rat)), m)) fun ws =>
-  withReduced ((R.orbit (x, y)).map fun w => R.ofWeight ((w.1 : Rat), (w.2 : Rat))) fun corners =>
+/-- The parts that the drawings of weights share, with the marks `marks` of the weights: the hull of
+the orbit of the weight `x ω₁ + y ω₂`, the lines of the reflections, the dominant chamber and the
+name of the weight. -/
+def weightPicture [Reduce K] (R : Rank2 K) (x y : Nat) (marks : List (Elem K))
+    (walls chamber : Bool) (name : String) : Elem K :=
+  withReduced (R.orbitPoints (x, y)) fun corners =>
   let top := R.ofWeight ((x : Rat), (y : Rat))
   let closed := fun (ps : List (K × K)) => (Picture.Path.segs (match ps.map Coord.pt with
     | p :: ps => .move p :: (ps ++ [p]).map .line
     | [] => []) : Picture.Path (Coord K))
-  let mult := if mult = .auto then R.weightMarks known else mult
   -- the size for which the region reaches beyond the hull
   let n := vnormSq (R.ofWeight (1, 1))
   withReduced ((((List.range 200).map fun (i : Nat) => 1 / 2 + (i : Rat) / 4).find? fun t =>
@@ -192,6 +184,24 @@ def weightDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .a
     (segment (.pt (vneg p)) (.pt p)).faint.dashed
   let hull : List (Elem K) := if corners.length < 2 then [] else
     [Picture.draw (closed corners) |>.accent 0]
+  let label : List (Elem K) := if name.isEmpty then [] else
+    [node "" s!"${name}$" |>.pos (.pt (R.nameBox x y name).center)]
+  .scope {} (region ++ lines ++ hull ++ marks ++ label)
+
+/-- The weight diagram of the irreducible representation with the highest weight `x ω₁ + y ω₂`, as
+an element of a picture: the weights, and their hull with the orbit of the highest weight as
+corners.
+
+* `mult` says how a multiplicity is drawn: with circles while those of two neighbors do not meet,
+  and with numbers for a larger representation, unless you choose one.
+* `walls` adds the lines of the reflections, and `chamber` the dominant chamber.
+* `name` is the label of the highest weight, a formula; the empty text gives none. It is outside the
+  hull. -/
+def weightDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .auto)
+    (walls chamber : Bool := false) (name : String := "") : Elem K :=
+  withReduced (R.weights x y) fun known =>
+  withReduced (known.map fun (w, m) => (R.ofWeight ((w.1 : Rat), (w.2 : Rat)), m)) fun ws =>
+  let mult := if mult = .auto then R.weightMarks known else mult
   let marks : List (Elem K) := ws.flatMap fun (p, m) =>
     let more : List (Elem K) := match mult with
       | .rings => (List.range (m - 1)).map fun (k : Nat) =>
@@ -201,9 +211,15 @@ def weightDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .a
             |>.textSize 8]
       | .auto | .none => []
     dot (.pt p) :: more
-  let label : List (Elem K) := if name.isEmpty then [] else
-    [node "" s!"${name}$" |>.pos (.pt (R.nameBox x y name).center)]
-  .scope {} (region ++ lines ++ hull ++ marks ++ label)
+  R.weightPicture x y marks walls chamber name
+
+/-- The orbit of the weight `x ω₁ + y ω₂` under the Weyl group (`Rank2.orbitPoints`), as an
+element of a picture: a dot at each weight of the orbit, and their hull. The parameters are those of
+`Rank2.weightDiagram`. -/
+def orbitDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (walls chamber : Bool := true)
+    (name : String := "") : Elem K :=
+  withReduced (R.orbitPoints (x, y)) fun corners =>
+  R.weightPicture x y (corners.map fun p => dot (.pt p)) walls chamber name
 
 end Weights
 
