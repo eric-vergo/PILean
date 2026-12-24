@@ -26,8 +26,8 @@ def complete : SimpleGraph (Fin 5) := ⊤
 def completeFigure : Diagram := (FinGraph.ofGraph complete).figure
 ```
 
-The graphs that Mathlib has a name for are drawn in the same way: `⊤`, `cycleGraph n`, `pathGraph n`,
-`turanGraph n r`, `starGraph v`, `completeBipartiteGraph V W`, `circulantGraph s`, `mulCayley s`,
+The graphs that Mathlib has a name for are drawn in the same way: `⊤`, `cycleGraph n`,
+`pathGraph n`, `turanGraph n r`, `starGraph v`, `completeBipartiteGraph V W`, `circulantGraph s`, `mulCayley s`,
 `hasse α`, the product `G □ H`, the complement `Gᶜ` and so on. This module adds the graph of a cube,
 `hypercube n`.
 
@@ -57,8 +57,8 @@ writes other names.
 
 namespace SimpleGraph
 
-/-- The graph of the cube of dimension `n`: the words of `n` binary digits, two of them adjacent when
-they differ in exactly one digit. -/
+/-- The graph of the cube of dimension `n`: the words of `n` binary digits, two of them adjacent
+when they differ in exactly one digit. -/
 def hypercube (n : ℕ) : SimpleGraph (Fin n → Fin 2) where
   Adj a b := hammingDist a b = 1
   symm := ⟨fun a b h => by rwa [hammingDist_comm]⟩
@@ -181,14 +181,18 @@ theorem ofGraph_injective {G H : SimpleGraph V} [DecidableRel G.Adj] [DecidableR
     (h : (ofGraph G).edgePairs = (ofGraph H).edgePairs) : G = H := by
   ext x y
   rcases lt_trichotomy ((nth V).symm x) ((nth V).symm y) with hlt | heq | hgt
-  · have h1 := ofGraph_mem_edgePairs G (fun _ => False) (picName (α := V)) ((nth V).symm x) ((nth V).symm y)
-    have h2 := ofGraph_mem_edgePairs H (fun _ => False) (picName (α := V)) ((nth V).symm x) ((nth V).symm y)
+  · have h1 := ofGraph_mem_edgePairs G (fun _ => False) (picName (α := V))
+      ((nth V).symm x) ((nth V).symm y)
+    have h2 := ofGraph_mem_edgePairs H (fun _ => False) (picName (α := V))
+      ((nth V).symm x) ((nth V).symm y)
     rw [h, h2] at h1
     simpa [hlt] using h1.symm
   · obtain rfl := (nth V).symm.injective heq
     simp
-  · have h1 := ofGraph_mem_edgePairs G (fun _ => False) (picName (α := V)) ((nth V).symm y) ((nth V).symm x)
-    have h2 := ofGraph_mem_edgePairs H (fun _ => False) (picName (α := V)) ((nth V).symm y) ((nth V).symm x)
+  · have h1 := ofGraph_mem_edgePairs G (fun _ => False) (picName (α := V))
+      ((nth V).symm y) ((nth V).symm x)
+    have h2 := ofGraph_mem_edgePairs H (fun _ => False) (picName (α := V))
+      ((nth V).symm y) ((nth V).symm x)
     rw [h, h2] at h1
     rw [G.adj_comm, H.adj_comm]
     simpa [hgt] using h1.symm
