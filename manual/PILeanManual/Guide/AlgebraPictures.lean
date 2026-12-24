@@ -23,7 +23,7 @@ namespace PILeanManual.AlgebraPicturesGuide
 ```
 
 The modules `PILean.Algebra.*` draw the objects of algebra and of category theory: Dynkin diagrams,
-root systems of rank 2, weight diagrams, string diagrams, lattices of subgroups and of fields, and
+Coxeter diagrams, root systems of rank 2, weight diagrams, string diagrams, lattices of subgroups and of fields, and
 the pages of a spectral sequence.
 
 The code of this chapter is in a file that starts with these lines:
@@ -143,6 +143,69 @@ is one circle.
 
 The simple roots have the order of Bourbaki. In the type G₂ the first root is the long one, as in
 Mathlib.
+
+# Coxeter Diagrams
+%%%
+tag := "algebra-coxeter"
+%%%
+
+A Coxeter group has generators and a number for each two of them. A
+{name}`PILean.Algebra.Coxeter` is the matrix of these numbers: the entry `m` in row `i` and column
+`j` is the power in the relation `(sᵢ sⱼ) ^ m = 1`. The number 0 stands for `∞`.
+
+```lean
+/-- The symmetry group of the 120-cell. -/
+def h4 : Coxeter := Coxeter.H 4
+
+/-- The triangle group with the numbers 3, 7 and 2. -/
+def triangle372 : Coxeter := Coxeter.triangle 3 7 2
+
+/-- The Weyl group of the type F₄. -/
+def weylF4 : Coxeter := Dynkin.F.cartan.coxeter
+
+/-- Three Coxeter diagrams. -/
+@[figure]
+def coxeter : Picture Rat where
+  title := "Three Coxeter diagrams"
+  unit := some 32
+  elems :=
+    [ h4.draw,
+      triangle372.draw (labels := .generators) |>.shift (5, 0),
+      weylF4.draw |>.shift (9, 0) ]
+
+/-- The figure is written out, with its three matrices. The matrices
+are read back from the lines. -/
+theorem coxeter_spec :
+    coxeter = {
+      title := "Three Coxeter diagrams"
+      unit := some 32
+      elems :=
+        [ h4.draw,
+          triangle372.draw (labels := .generators) |>.shift (5, 0),
+          weylF4.draw |>.shift (9, 0) ] } ∧
+    h4 = Coxeter.H 4 ∧ triangle372 = Coxeter.triangle 3 7 2 ∧
+    weylF4 = Dynkin.F.cartan.coxeter ∧
+    ∀ M ∈ [h4, triangle372, weylF4],
+      Coxeter.ofEdges M.size M.edges = M := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
+  decide +kernel
+
+figure_links coxeter coxeter_spec
+```
+
+:::figure PILeanManual.AlgebraPicturesGuide.coxeter (alt := "Three rows of circles with lines. The type H4 has four circles and the number 5 at its first line. The triangle group has three circles and the number 7 at one of its two lines. The type F4 has four circles and the number 4 at the line in the middle.")
+:::
+
+Two generators without a line commute: their number is 2. A line without a number has the number 3.
+
+* Exact: the lines and their numbers. The matrix is read back from them
+  ({name}`PILean.Algebra.Coxeter.ofEdges_edges`).
+* Decidable: that the matrix is a Coxeter matrix ({name}`PILean.Algebra.Coxeter.IsCoxeter`). Another
+  matrix is a problem of the picture.
+* Illustration: the places of the circles.
+
+{name}`PILean.Algebra.Cartan.coxeter` applies the usual rule to a Cartan matrix. PILean does not
+prove that the result belongs to the Weyl group.
 
 # Root Systems of Rank 2
 %%%

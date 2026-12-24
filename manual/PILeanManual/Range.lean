@@ -5208,8 +5208,9 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * What a link can state
 *
   * Finite simple graphs
-  * `SimpleGraph (Fin n)` by `FinGraph.ofSimpleGraph`
-  * present: binding and theorem written by hand for each figure
+  * a `SimpleGraph` on a finite type by `FinGraph.ofGraph`; `SimpleGraph (Fin n)` by
+    `FinGraph.ofSimpleGraph`
+  * present: any vertex type with a `FinEnum`, with a theorem for every graph
   * X0, X1
   * X-01 Graph families
   * exact: an edge is drawn exactly when `G.Adj` holds
@@ -5222,8 +5223,8 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * exact: the edges
 *
   * Finite orders (Hasse diagrams)
-  * an order with `Fin n ≃ α` by `FinPoset.ofOrder`
-  * present (by hand): divisors of 60, subsets, subgroups
+  * a finite order by `FinPoset.of`; an order with `Fin n ≃ α` by `FinPoset.ofOrder`
+  * present: any finite order with a decidable `≤`; divisors of 60 and 360, subsets, subgroups
   * X0, X1
   * existing: divisors of 60
   * exact: an edge joins `a` to `b` exactly when `a ⋖ b`
@@ -5243,8 +5244,9 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * exact: every arrow joins `g` to `g * s`
 *
   * Subgroup lattices
-  * `Subgroup G` through `FinPoset.ofOrder`
-  * present (by hand): subgroups of `DihedralGroup 4`, normal ones marked
+  * `Subgroup G` by `FinMagma.subgroupLattice`
+  * present: any finite group, with the indices and the classes of conjugate subgroups; figures for
+    `DihedralGroup 4` and `DihedralGroup 6`
   * X0, X1
   * X-04 Quaternion and alternating groups
   * exact: all subgroups, each once; edges are `⋖`; decidable: which are `Normal`
@@ -5337,15 +5339,16 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * exact: the statement holds for every point of the grid
 *
   * Trees
-  * Mathlib's `BinaryTree`
-  * absent
+  * Mathlib's `BinaryTree` by `BinTree.ofBinaryTree`; a `SimpleGraph` with `IsTree` by
+    `Forest.ofTree`
+  * present
   * X0 (new binding)
   * X-02 Catalan objects
   * exact: the parent links
 *
   * Quivers
-  * Mathlib's `Quiver` on a finite type
-  * absent (core `FinQuiver` exists)
+  * Mathlib's `Quiver` on a finite type by `FinQuiver.ofQuiver`
+  * present
   * X0 (new binding)
   * manual: Kronecker quiver
   * exact: vertices and arrows
@@ -5358,8 +5361,9 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * exact: the cells
 *
   * Exact plane points
-  * `EuclideanSpace ℝ (Fin 2)` points with rational or quadratic coordinates
-  * absent
+  * `Affine.Triangle K (K × K)` for `K = ℚ` or `K = ℚ(√d)`
+  * present: triangles with their centers and circles, each proved to be the one of Mathlib in
+    `EuclideanSpace ℝ (Fin 2)`
   * X0 (new binding)
   * X-08 Triangle centers
   * exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open
@@ -5381,29 +5385,26 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * exact: each image point is the matrix applied to the lattice point
 *
   * Finite automata
-  * `DFA`
-  * partial: the core kind `Logic.Automaton`; no binding for `DFA`
-  * not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a
-    later round
-  * none
-  * none
+  * `DFA`, `NFA`, `εNFA` by `Automaton.ofDFA`, `Automaton.ofNFA`, `Automaton.ofεNFA`
+  * present
+  * X0 (new binding)
+  * G-39 DFA
+  * exact: the drawn automaton accepts exactly the words of the Mathlib automaton
 *
   * Simplicial complexes
-  * `AbstractSimplicialComplex`, `Geometry.SimplicialComplex`
-  * absent
-  * not supported this round as a binding: F3 delivers the core kind; a binding to
-    `AbstractSimplicialComplex` is a candidate for a later round (`Geometry.SimplicialComplex` needs
-    real points)
-  * none
-  * none
+  * `PreAbstractSimplicialComplex` with positions for its vertices; `Geometry.SimplicialComplex`
+    from the picture to Mathlib only
+  * present for faces of at most three vertices; a larger face is a problem of the picture
+  * X0 (new binding)
+  * existing: border of the octahedron
+  * exact: the drawn vertices, edges and triangles are the faces
 *
   * Dynkin diagrams from Cartan matrices
-  * `CartanMatrix`, `CoxeterMatrix`
-  * absent
-  * not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a
-    later round
-  * none
-  * none
+  * `CartanMatrix` by `Matrix.dynkin`; `CoxeterMatrix` by `CoxeterMatrix.diagram`
+  * present
+  * X0 (new binding)
+  * existing: E8 and the named Cartan matrices
+  * exact: a line for each entry that is not zero, and the marks of the entries
 :::
 
 ## The Twelve Showpieces
@@ -6118,19 +6119,19 @@ counts the rows that name a package. These include the rows with the word "kept"
 *
   * Table 7: Mathlib figures
   * 27
-  * 18
-  * 1
-  * 8
   * 24
+  * 0
   * 3
+  * 27
+  * 0
 *
   * All capability tables
   * 602
-  * 408
-  * 70
-  * 124
-  * 542
-  * 60
+  * 414
+  * 69
+  * 119
+  * 545
+  * 57
 :::
 
 The other lists contain 12 Mathlib showpieces, 42 gallery pictures, 22 reel scenes that match the

@@ -151,8 +151,8 @@ of the class `linked`; this document writes "the fifth standing" for it.
     live interaction.
 16. TikZ: relative coordinates with rotation along the path; references to nodes of other
     pictures; the ampersand syntax and other syntax helpers of tikz-cd.
-17. Mathlib bindings for `DFA`, simplicial complexes and `CartanMatrix` (the core kinds are
-    delivered; the bindings are candidates for a later round).
+17. Mathlib bindings for simplicial complexes with faces of more than three vertices, and pictures
+    of an arbitrary `Geometry.SimplicialComplex`.
 18. Warps: a grid or a shape that is deformed point by point through a function, in a still
     (TikZ's nonlinear transformations) or over time (Manim's `Homotopy`,
     `ApplyPointwiseFunction`, `ApplyComplexFunction`, and the grid warp of `OpeningManim`).
@@ -974,12 +974,12 @@ a lemma that the binding proves, not an evaluation (open question 7).
 
 | Capability | Reference | PILean today | This round | Planned example | What a link can state |
 |---|---|---|---|---|---|
-| Finite simple graphs | `SimpleGraph (Fin n)` by `FinGraph.ofSimpleGraph` | present: binding and theorem written by hand for each figure | X0, X1 | X-01 Graph families | exact: an edge is drawn exactly when `G.Adj` holds |
+| Finite simple graphs | a `SimpleGraph` on a finite type by `FinGraph.ofGraph`; `SimpleGraph (Fin n)` by `FinGraph.ofSimpleGraph` | present: any vertex type with a `FinEnum`, with a theorem for every graph | X0, X1 | X-01 Graph families | exact: an edge is drawn exactly when `G.Adj` holds |
 | Finite directed graphs | `Digraph (Fin n)` by `ofDigraph` | present (by hand) | X0, X1 | X-01 Graph families (variant) | exact: the edges |
-| Finite orders (Hasse diagrams) | an order with `Fin n ≃ α` by `FinPoset.ofOrder` | present (by hand): divisors of 60, subsets, subgroups | X0, X1 | existing: divisors of 60 | exact: an edge joins `a` to `b` exactly when `a ⋖ b` |
+| Finite orders (Hasse diagrams) | a finite order by `FinPoset.of`; an order with `Fin n ≃ α` by `FinPoset.ofOrder` | present: any finite order with a decidable `≤`; divisors of 60 and 360, subsets, subgroups | X0, X1 | existing: divisors of 60 | exact: an edge joins `a` to `b` exactly when `a ⋖ b` |
 | Finite groups: Cayley tables | a `Mul` with `Fin n ≃ G` by `FinMagma.ofMul` | present (by hand): `DihedralGroup 4` | X0, X1 | X-04 Quaternion and alternating groups | exact: cell `(a, b)` holds `a * b` |
 | Finite groups: Cayley graphs | `FinMagma.ofMul` with generators | present (by hand) | X0, X1 | X-04 Quaternion and alternating groups | exact: every arrow joins `g` to `g * s` |
-| Subgroup lattices | `Subgroup G` through `FinPoset.ofOrder` | present (by hand): subgroups of `DihedralGroup 4`, normal ones marked | X0, X1 | X-04 Quaternion and alternating groups | exact: all subgroups, each once; edges are `⋖`; decidable: which are `Normal` |
+| Subgroup lattices | `Subgroup G` by `FinMagma.subgroupLattice` | present: any finite group, with the indices and the classes of conjugate subgroups; figures for `DihedralGroup 4` and `DihedralGroup 6` | X0, X1 | X-04 Quaternion and alternating groups | exact: all subgroups, each once; edges are `⋖`; decidable: which are `Normal` |
 | Permutations | `Equiv.Perm (Fin n)` by `ofPerm` | present (by hand): cycles, wiring | X0, X1 | P-02 SortingStrands | exact: arrows are `σ a = b`; crossings are the inversions |
 | Young diagrams and partitions | `YoungDiagram` by `ofYoungDiagram`; `Nat.Partition` by `ofPartition` | present (by hand) | X0, X1 | G-19 Young's lattice | exact: the cells |
 | Semistandard tableaux | `SemistandardYoungTableau` by `ofSSYT` | present (by hand) | X0, X1 | existing: highest-weight tableau | exact: the entries |
@@ -992,15 +992,15 @@ a lemma that the binding proves, not an evaluation (open question 7).
 | Lattices of the plane | `Submodule.span ℤ` of two vectors | present (by hand): a lattice, the Gaussian primes | X0, X1 | existing: Gaussian primes | exact: the dots are the lattice points of the window, each once |
 | Zeros and poles | `Polynomial ℚ` by `ofCoeffs`, roots over the complex numbers | present (by hand) | X0, X1 | G-13 Phase portrait | exact: `Polynomial.rootMultiplicity` of each mark; every complex root is marked |
 | Explorers over a grid of parameters | a family of terms, one for each grid point | present (by hand): `cayleyExplorer`, `latticeExplorer` | X0, X1 | X-01 Graph families | exact: the statement holds for every point of the grid |
-| Trees | Mathlib's `BinaryTree` | absent | X0 (new binding) | X-02 Catalan objects | exact: the parent links |
-| Quivers | Mathlib's `Quiver` on a finite type | absent (core `FinQuiver` exists) | X0 (new binding) | manual: Kronecker quiver | exact: vertices and arrows |
+| Trees | Mathlib's `BinaryTree` by `BinTree.ofBinaryTree`; a `SimpleGraph` with `IsTree` by `Forest.ofTree` | present | X0 (new binding) | X-02 Catalan objects | exact: the parent links |
+| Quivers | Mathlib's `Quiver` on a finite type by `FinQuiver.ofQuiver` | present | X0 (new binding) | manual: Kronecker quiver | exact: vertices and arrows |
 | Polyominoes | a `Finset (ℤ × ℤ)` (no Mathlib definition of a polyomino was found) | absent (core `Polyomino` exists) | X0 (new binding) | X-02 Catalan objects (variant) | exact: the cells |
-| Exact plane points | `EuclideanSpace ℝ (Fin 2)` points with rational or quadratic coordinates | absent | X0 (new binding) | X-08 Triangle centers | exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open question 7) |
+| Exact plane points | `Affine.Triangle K (K × K)` for `K = ℚ` or `K = ℚ(√d)` | present: triangles with their centers and circles, each proved to be the one of Mathlib in `EuclideanSpace ℝ (Fin 2)` | X0 (new binding) | X-08 Triangle centers | exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open question 7) |
 | Probability mass functions | `PMF` on a finite type with rational masses | absent | X0 (new binding) | manual: binomial distribution (`PMF.binomial`) | exact: each bar's height is the mass, when the masses are rational (the masses of a `PMF` are extended non-negative reals, so the agreement needs a lemma of the binding; open question 7) |
 | 2 by 2 matrices acting on the plane | `Matrix (Fin 2) (Fin 2) ℚ` | absent | X3 | X-07 Matrix on the grid | exact: each image point is the matrix applied to the lattice point |
-| Finite automata | `DFA` | partial: the core kind `Logic.Automaton`; no binding for `DFA` | not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a later round | none | none |
-| Simplicial complexes | `AbstractSimplicialComplex`, `Geometry.SimplicialComplex` | absent | not supported this round as a binding: F3 delivers the core kind; a binding to `AbstractSimplicialComplex` is a candidate for a later round (`Geometry.SimplicialComplex` needs real points) | none | none |
-| Dynkin diagrams from Cartan matrices | `CartanMatrix`, `CoxeterMatrix` | absent | not supported this round as a binding: F3 delivers the core kind; a binding is a candidate for a later round | none | none |
+| Finite automata | `DFA`, `NFA`, `εNFA` by `Automaton.ofDFA`, `Automaton.ofNFA`, `Automaton.ofεNFA` | present | X0 (new binding) | G-39 DFA | exact: the drawn automaton accepts exactly the words of the Mathlib automaton |
+| Simplicial complexes | `PreAbstractSimplicialComplex` with positions for its vertices; `Geometry.SimplicialComplex` from the picture to Mathlib only | present for faces of at most three vertices; a larger face is a problem of the picture | X0 (new binding) | existing: border of the octahedron | exact: the drawn vertices, edges and triangles are the faces |
+| Dynkin diagrams from Cartan matrices | `CartanMatrix` by `Matrix.dynkin`; `CoxeterMatrix` by `CoxeterMatrix.diagram` | present | X0 (new binding) | existing: E8 and the named Cartan matrices | exact: a line for each entry that is not zero, and the marks of the entries |
 
 ### 7.2 The twelve showpieces
 
@@ -1132,8 +1132,8 @@ package, the rows marked "kept" among them.
 | Table 4: tkz-euclide | 82 | 71 | 9 | 2 | 80 | 2 |
 | Table 5: specialized mathematical pictures | 41 | 31 | 2 | 8 | 38 | 3 |
 | Table 6: Manim Community | 115 | 60 | 32 | 23 | 97 | 18 |
-| Table 7: Mathlib figures | 27 | 18 | 1 | 8 | 24 | 3 |
-| All capability tables | 602 | 408 | 70 | 124 | 542 | 60 |
+| Table 7: Mathlib figures | 27 | 24 | 0 | 3 | 27 | 0 |
+| All capability tables | 602 | 414 | 69 | 119 | 545 | 57 |
 
 Other lists: 12 Mathlib showpieces; 42 gallery pictures;
 22 reel scenes that match Manim's gallery and 5 scenes of PILean's own.

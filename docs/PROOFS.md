@@ -848,6 +848,21 @@ by the 2-subset it is, divisor `d` is labelled `toString d`, a subset by its ele
 element by its number and the set of the multiples of `m` as `mℤ`); `lake test` compiles changed copies
 of each figure (a label, a title, an added mark, a colour role) that must fail inside the theorem.
 
+The modules `Graph`, `Quiver`, `Trees` and `FiniteOrder` take objects on a type of the user, whose
+elements a `FinEnum` numbers and a `PicName` names (`PILeanMathlib/Enumeration.lean`):
+
+* `FinGraph.ofGraph_mem_edges`: a line joins `a` and `b` exactly when `G.Adj a b`;
+  `FinGraph.length_edges_ofGraph`: there are as many lines as edges.
+* `FinQuiver.ofQuiver_mem_arrows`, `ofQuiver_count`: the arrows with their names, and their number.
+* `BinTree.ofBinaryTree_at`: the values and the left and right children of a `BinaryTree`;
+  `Forest.ofTree_mem_edges`: the lines of a `SimpleGraph` that is a tree, from its root down.
+* `FinPoset.of_mem_edges`, `IndexLattice.presents_ofOrder`: the lines are the covers `⋖`;
+  `IndexLattice.mem_covers_divisors`: a line with the number `p` joins the divisor `a` up to `b`
+  exactly when `p` is prime and `b = a * p`.
+
+The theorems of an `IndexLattice` are about its data. A number that has no free place beside its line
+is not drawn, and `IndexLattice.omittedDegrees` lists these.
+
 ## Algebra against Mathlib
 
 `PILeanMathlib/Category.lean` realises a commutative diagram in a category
@@ -873,6 +888,92 @@ reductions in `Type` (`commSqFigure_spec`: each drawn object is named by the `ZM
 each arrow label by the reduction it is, `Realisation.Names`, so a renamed object or two swapped
 labels break the theorem) and the drawing of a short exact sequence
 (`shortExactFigure_spec`, for every short complex of a preadditive category with a zero object).
+
+**Subgroups and fields** (`SubgroupLattice`, `Galois`). For each finite group with numbered elements,
+`FinMagma.presents_subgroupLattice` says that the members of the data are all subgroups, the lines the
+covers and the numbers the indices. `mem_marked_subgroupLattice`: a member is in color exactly when it
+is normal. `mem_classes_subgroupLattice`: two members are in one frame exactly when they are conjugate
+and not normal. `presents_fieldLattice` says the same for the fields between the two fields of a finite
+Galois extension, given an isomorphism of the group with the Galois group.
+
+**Lie theory** (`CartanMatrix`, `Coxeter`, `RootSystem`). `Cartan.mem_bonds_ofMatrix` says what is
+drawn between two vertices of the diagram of a matrix, and `Cartan.eq_of_bonds_eq` that a finite
+Cartan matrix is determined by its diagram. `Coxeter.mem_edges_ofMatrix` and `Coxeter.eq_of_edges_eq`
+do the same for a `CoxeterMatrix`. For the named Cartan matrices the Coxeter numbers are the orders of
+the products of two simple reflections in Mathlib's `RootPairing.weylGroup` (`Cartan.apply_eq_orderOf`).
+That these relations present the Weyl group is not proved. `Rank2.range_root_eq`: for a reduced
+crystallographic root system of rank 2 with a base, the drawn combinations of the simple roots are
+exactly the roots. `Rank2.orbit_eq`: the dots are exactly the orbit of the weight under Mathlib's Weyl
+group. The weight multiplicities of the core are not tied to Mathlib.
+
+**String diagrams** (`StringDiagram`, `StringDiagramRead`). `Legend.value` is the morphism that the
+drawn rows stand for, when a legend gives the wires and the pieces their meaning in a monoidal
+category. `string_diagram% f` makes the diagram of a morphism `f` with the proof that its value is `f`,
+up to associators and unitors at the ends (`canonicalIso`). `Legend.Shows.unique`: two morphisms that
+one diagram shows are equal.
+
+**Spectral sequences** (`SpectralGrading`). The arrows of a page are the pairs that Mathlib's shape of
+page `r` relates (`SpectralPage.mem_arrows_ofShape`), so each differential between drawn places that is
+not zero has an arrow (`SpectralPage.arrow_of_d_ne_zero`). No theorem says which differentials are not
+zero.
+
+## Topology against Mathlib
+
+* `Covering`: the arrows of a covering are those of Mathlib's `Quiver.SchreierGraph`
+  (`RoseCover.ofAction_schreier`). When the graph is connected, the subgroup of the free group that
+  fixes the first sheet has the number of the sheets as its index (`RoseCover.index_of_connected`). No
+  theorem states `IsCoveringMap`, because Mathlib has no wedge of circles.
+* `Braid`: the letters of a drawn braid or polygon read the given element of a `FreeGroup`
+  (`BraidWord.toFreeGroup_ofFreeGroup`, `EdgeWord.toFreeGroup_ofFreeGroup`), and a strand ends where
+  the permutation of the word takes it (`BraidWord.place_eq_toPerm`). `BraidGroup n` is defined in the
+  package, by the relations of Artin; that it is the group of the braids in space is not proved.
+* `Coloring`: `LinkDiagram.IsColoring` is the law of a `Quandle` at each crossing, and it is decided.
+  That the colorings of two diagrams of one knot correspond is not proved.
+
+## Logic and computation against Mathlib
+
+* `Automaton.accepts_ofDFA`, `accepts_ofNFA`, `accepts_ofεNFA`: the drawn automaton accepts exactly
+  the words of Mathlib's, and `arrow_ofDFA`, … say which letters are at which arrow.
+* `ParseTree.mem_language_iff`: a word is in the language of a `ContextFreeGrammar` exactly when it has
+  a parse tree.
+* `Natural.value_eq_top`: a valid derivation without open hypotheses proves an equation in every
+  Heyting algebra, and with RAA in every Boolean algebra (`Natural.value_eq_top_classical`).
+  `Natural.not_excludedMiddle`: no derivation without RAA ends in `A ∨ ¬A`. That each true inequality
+  has a derivation is not stated.
+* `Table.entry_ofMatrix`: the entries of the table are those of the `Matrix`.
+* `Elimination.ofSystem_solutions`: each matrix of the elimination has exactly the solutions of
+  `A *ᵥ x = b`. `Elimination.ofMatrix_rank`: the rows with a leading entry are as many as `A.rank`.
+* `SortingNetwork.output_ofFn`: a network that sorts all lists of truth values computes
+  `f ∘ Tuple.sort f`.
+
+## Geometry against Mathlib
+
+A point of these pictures is a pair of exact numbers, and `RealScalar.val`
+(`PILeanMathlib/RealValue.lean`) is the real number that each stands for.
+
+* `Triangle`: the centers and the circles of a triangle, over `ℚ` or `QSqrt d`, are those that Mathlib
+  defines for the triangle in the Euclidean plane (`Geo.Tri.circumcenter_eq`, `incenter?_eq`,
+  `ninePointCircle_eq`, …).
+* `ConvexHull`: `Finset.drawHull_spec`, `Finset.drawMinkowski_spec`: the drawn polygon is the
+  `convexHull ℝ` of the points, or the sum of two hulls.
+* `Voronoi`: Mathlib has no Voronoi diagram and no Delaunay triangulation. `Finset.region_voronoi`: a
+  cell is the part of the box for which the site is a nearest one. `Finset.empty_circumsphere`: no site
+  is inside the circumsphere of a triangle. That the triangles fill the hull is not proved.
+* `NewtonPolygon`: Mathlib has no Newton polygon either. `CoeffList.above_newtonPolygon`: the polygon
+  is the lower border of the hull of the points above the valuations.
+  `TermList.region_newtonPolytope`: the polytope is the hull of the support.
+* `SimplicialComplex`: `draw_spec`: an abstract complex with faces of at most three vertices is drawn
+  with exactly its faces. `toGeometry_faces`: a drawn complex that passes a test is a
+  `Geometry.SimplicialComplex`; this goes from the picture to Mathlib only.
+
+**The hyperbolic plane.** `PathTrace.path` is the set of the points that a drawn path consists of.
+`UHP.mem_segment_iff`, `UHP.elem_circle` and `UHP.mem_geodesic_bisector_iff`: the drawn segments,
+circles and perpendicular bisectors are those of the metric of `ℍ`. `Modular.isDomain_spec`: a list of
+matrices that passes a finite check gives a fundamental domain of a subgroup of `SL(2, ℤ)`, and
+`Modular.drawDomain_spec` says that the drawn outlines are those of its tiles. `Modular.mem_farey_iff`:
+a side of the Farey tessellation is an image of the imaginary axis. `Modular.mem_convergentSteps` and
+`Modular.exists_convs_eq`: the drawn path goes through the convergents of `GenContFract.of q` up to
+`q`.
 
 ## Number theory against Mathlib
 
@@ -926,6 +1027,11 @@ and nowhere in the figures (`PILeanMathlibTest/Mutations.lean`). Möbius sums ar
 plain function is proved equal to `ArithmeticFunction.moebius`, and the kernel cannot evaluate
 Mathlib's in practice.
 
+`pascalMod_marked_iff` (`PILeanMathlib/Pascal.lean`): a cell of the triangle is filled exactly when it
+is the place of an `n.choose k` that the modulus does not divide.
+`PlaneLattice.mem_dots_iff_mem_lattice` (`PILeanMathlib/PeriodLattice.lean`): the dots are the points of
+`PeriodPair.lattice` in the window.
+
 ## Zeros and poles against Mathlib
 
 `PILeanMathlib/RationalPlot.lean` reads a list of rational coefficients as a polynomial over ℚ
@@ -939,6 +1045,24 @@ denominator) is a supplied zero (pole), by the count of roots (`Polynomial.card_
 `count_roots`). `PILeanMathlib/Examples/Complex.lean`: `rationalFigure_roots` states all of this for
 the gallery's figure, frame by mark: each circle is a root of its written multiplicity, each cross
 a root of the denominator, and there are no other complex roots.
+
+`RationalPlot.meromorphicOrderAt_fn` (`PILeanMathlib/Meromorphic.lean`) says the same with
+`meromorphicOrderAt`: the order is `m` at a circle, `-m` at a cross and 0 at every other point.
+
+## Analysis against Mathlib
+
+* `exists_point_vertex_iff`: a complex number is the place of a dot of `drawRootsOfUnity n` exactly
+  when `z ^ n = 1`; `isPrimitiveRoot_point_vertex_iff`: the dots in color are the primitive roots.
+* `mem_drawCantor_iff`: row `n` consists of the points of `preCantorSet n`.
+* `binomialWeight_eq`: the height given to the bar `k` is `Bin(n, p).real {k}`.
+* `mem_chebyshev_samples`, `mem_bernstein_samples`: the points that a line goes through are on the
+  graph of the polynomial. Nothing is said about the straight segments between them.
+
+## The statements in the manual
+
+The manual shows the statements of some theorems of `pilean-mathlib` from stored files. The build of
+the manual checks that the shown text is the text of the source file. It does not check the theorem:
+Lean does that when `pilean-mathlib` is built.
 
 ## What is tested, not proved
 
