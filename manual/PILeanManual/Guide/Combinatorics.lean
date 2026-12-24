@@ -148,14 +148,16 @@ A {name}`PILean.Diagram.FinPoset` is a relation `le` on `Fin n`. Its diagram dra
 nothing strictly between). The elements are in layers by height, with the lowest at the bottom.
 Each layer is in the order of the mean position of the elements that it covers.
 
-The subsets of a set with three elements, as the bits of a number:
+The subsets of a set with three elements, as the bits of a number. The names are LaTeX, so a brace
+that is drawn has a backslash before it, which is two backslashes in a string of Lean:
 
 ```lean
 /-- The subsets of `{1, 2, 3}`, ordered by inclusion. -/
 def subsets : FinPoset where
   n := 8
   le i j := i.val &&& j.val == i.val
-  names := #["∅", "1", "2", "1,2", "3", "1,3", "2,3", "1,2,3"]
+  names := #["∅", "\\{1\\}", "\\{2\\}", "\\{1,2\\}", "\\{3\\}", "\\{1,3\\}", "\\{2,3\\}",
+    "\\{1,2,3\\}"]
 
 @[figure]
 def subsetsFigure : Diagram :=

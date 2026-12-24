@@ -121,17 +121,19 @@ figure_links petersen petersen_spec
 def booleanLattice : FinPoset where
   n := 8
   le i j := i.val &&& j.val == i.val
-  names := #["∅", "{1}", "{2}", "{1,2}", "{3}", "{1,3}", "{2,3}", "{1,2,3}"]
+  names := #["∅", "\\{1\\}", "\\{2\\}", "\\{1,2\\}", "\\{3\\}", "\\{1,3\\}", "\\{2,3\\}",
+    "\\{1,2,3\\}"]
 
 /-- The Hasse diagram of the subsets of `{1, 2, 3}`: a cube. -/
 @[figure]
 def cube : Diagram := { booleanLattice.figure with title := "Subsets of {1, 2, 3}", width := 300 }
 
 /-- The name of the subset of `{1, 2, 3}` whose bit mask is `i` (bit `k` for the element
-`k + 1`): `∅`, or its elements in increasing order between braces. -/
+`k + 1`): `∅`, or its elements in increasing order between braces, written `\{` and `\}`, because
+LaTeX does not draw plain braces. -/
 def maskName (i : Nat) : String :=
   let s := ((List.range 3).filter fun k => i.testBit k).map (· + 1)
-  if s.isEmpty then "∅" else "{" ++ ",".intercalate (s.map toString) ++ "}"
+  if s.isEmpty then "∅" else "\\{" ++ ",".intercalate (s.map toString) ++ "\\}"
 
 /-- The figure draws exactly the twelve covers of the Boolean lattice (adding one element),
 written out, each element `i` named by the subset its bit mask is (`maskName`) and nothing else
@@ -145,7 +147,8 @@ theorem cube_spec :
     booleanLattice = ({
       n := 8
       le i j := i.val &&& j.val == i.val
-      names := #["∅", "{1}", "{2}", "{1,2}", "{3}", "{1,3}", "{2,3}", "{1,2,3}"] } : FinPoset) ∧
+      names := #["∅", "\\{1\\}", "\\{2\\}", "\\{1,2\\}", "\\{3\\}", "\\{1,3\\}", "\\{2,3\\}",
+        "\\{1,2,3\\}"] } : FinPoset) ∧
     (booleanLattice.Faithful booleanLattice.layout cube ∧ cube.title = "Subsets of {1, 2, 3}" ∧
     (List.range 8).map booleanLattice.toFinGraph.label = (List.range 8).map maskName ∧
     cube.edges = [(0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 6),
