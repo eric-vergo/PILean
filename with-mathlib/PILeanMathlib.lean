@@ -40,6 +40,15 @@ import PILeanMathlib.RealCyc.Polynomial
 import PILeanMathlib.RealCyc.Sign
 import PILeanMathlib.RealCyc.Sqrt
 import PILeanMathlib.RealValue
+import PILeanMathlib.Automaton
+import PILeanMathlib.Grammar
+import PILeanMathlib.LinearSystem
+import PILeanMathlib.MatrixTable
+import PILeanMathlib.NaturalDeduction
+import PILeanMathlib.SortingNetwork
+import PILeanMathlib.Examples.Logic
+import PILeanMathlib.Examples.LogicCalls
+import PILeanMathlib.Examples.LogicFigures
 
 /-!
 # PILean's plots against the real numbers
