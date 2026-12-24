@@ -16,6 +16,9 @@ A formula of propositional logic has a value in each `HeytingAlgebra` when its v
 such algebra: the meet of the open hypotheses is below the conclusion.
 
 ```
+open PILean PILean.Logic PILean.Logic.Natural
+open scoped PILean.Logic.Formula
+
 /-- `A ∧ B → B ∧ A`. -/
 def swap : Derivation Formula :=
   impI "1" ("A" ⋏ "B") (andI (andR (hyp ("A" ⋏ "B") "1")) (andL (hyp ("A" ⋏ "B") "1")))

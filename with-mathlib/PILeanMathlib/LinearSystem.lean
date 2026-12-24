@@ -17,6 +17,8 @@ import PILean.Logic.RowOp
 The elimination of Gauss and Jordan for a matrix or a linear system of Mathlib, in one call:
 
 ```
+open PILean PILean.Logic
+
 def A : Matrix (Fin 3) (Fin 3) ℚ := !![1, 2, -1; 2, 1, 1; 3, 0, 3]
 def b : Fin 3 → ℚ := ![1, 5, 9]
 
@@ -29,7 +31,9 @@ operations over the arrows. Every matrix of it has the solutions of the system, 
 on `A` or `b`. The second one ends in the reduced row echelon form of `A`, whose rows with a leading
 entry are as many as the rank.
 
-The entries are rational numbers, because the elimination computes with them.
+The entries are rational numbers, because the elimination computes with them. A matrix over another
+type, such as `ℤ` or `ℝ`, is not accepted; `A.map (↑)` is the matrix over `ℚ` of a matrix `A` over
+`ℤ`.
 
 ## Main definitions
 
@@ -46,6 +50,8 @@ The entries are rational numbers, because the elimination computes with them.
   matrix of the picture.
 * `Elimination.ofMatrix_last`: the last matrix is `P * A` with `P` invertible, and it is in reduced
   row echelon form (`Matrix.IsReducedRowEchelon`).
+* `Elimination.ofSystem_last`: the last matrix is the augmented matrix of the system
+  `(P * A) *ᵥ x = P *ᵥ b` with `P` invertible, and `P * A` is in reduced row echelon form.
 * `RowOp.apply_rowsOf`: a row operation is the product with its elementary matrix from the left.
 * `Elimination.isReduced_gauss`: `Elimination.gauss` always ends in a reduced matrix.
 * `isReduced_rowsOf`: `IsReduced` is Mathlib's reduced row echelon form.
@@ -327,6 +333,41 @@ theorem isReduced_rowsOf (A : Matrix (Fin m) (Fin n) ℚ) :
     · split_ifs with h
       · subst h; exact H.eq_one hc
       · exact H.eq_zero_of_ne_of_isLeadingEntry h hc
+
+/-- A product with an augmented matrix is the augmented matrix of the products. -/
+theorem mul_augment (P : Matrix (Fin m) (Fin m) ℚ) (A : Matrix (Fin m) (Fin n) ℚ)
+    (b : Fin m → ℚ) : P * augment A b = augment (P * A) (P *ᵥ b) := by
+  ext i j
+  refine Fin.lastCases ?_ (fun j => ?_) j <;>
+    simp [augment, Matrix.mul_apply, Matrix.mulVec, dotProduct]
+
+/-- When the left side of an augmented matrix is reduced, the matrix on this side is. -/
+theorem isReduced_of_augment {A : Matrix (Fin m) (Fin n) ℚ} {b : Fin m → ℚ}
+    (h : IsReduced n (rowsOf (augment A b))) : IsReduced n (rowsOf A) := by
+  have hr : ∀ i, List.ofFn (augment A b i) = List.ofFn (A i) ++ [b i] := fun i => by
+    rw [List.ofFn_succ', List.concat_eq_append]
+    simp [augment]
+  have hl : ((rowsOf (augment A b)).map fun r => leading? (r.take n)) =
+      (rowsOf A).map fun r => leading? (r.take n) := by
+    simp only [rowsOf, List.map_ofFn]
+    congr 1
+    funext i
+    simp [hr, -List.ofFn_succ, List.take_of_length_le]
+  rw [IsReduced] at h ⊢
+  simp only [hl] at h
+  refine ⟨h.1, fun q hq j hj p hp => ?_⟩
+  -- a leading entry is in one of the first `n` columns
+  have hjn : j < n := by
+    obtain ⟨r, -, hr'⟩ := List.mem_map.1 (List.fst_mem_of_mem_zipIdx hq)
+    rw [← hr', leading?, Option.mem_def, List.findIdx?_eq_some_iff_getElem] at hj
+    exact hj.1.trans_le (by simp)
+  obtain ⟨r, k⟩ := p
+  obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.1 (List.mk_mem_zipIdx_iff_getElem?.1 hp)
+  have hk' : k < m := by simpa using hk
+  have := h.2 q hq j hj (List.ofFn (augment A b ⟨k, hk'⟩), k) (by
+    rw [List.mk_mem_zipIdx_iff_getElem?]; simp [rowsOf, hk'])
+  rw [← this]
+  simp [rowsOf, hr, List.getD_eq_getElem?_getD, List.getElem?_append_left, hjn, -List.ofFn_succ]
 
 /-! ### The algorithm of Gauss and Jordan ends in a reduced matrix -/
 
@@ -788,6 +829,22 @@ private theorem applyAll_rowsOf (ops : List RowOp) (h : ∀ op ∈ ops, op.Valid
     change applyAll _ ops = _
     rw [hP, Units.val_mul, hU, Matrix.mul_assoc]
 
+/-- **The left side of the last matrix of the picture is the reduced row echelon form of `A`**: the
+last matrix is the augmented matrix of the system `(P * A) *ᵥ x = P *ᵥ b` with an invertible
+matrix `P`. -/
+theorem ofSystem_last (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) :
+    ∃ P : GL (Fin m) ℚ, (ofSystem A b).last =
+        rowsOf (augment ((P : Matrix (Fin m) (Fin m) ℚ) * A) (P.1 *ᵥ b)) ∧
+      ((P : Matrix (Fin m) (Fin m) ℚ) * A).IsReducedRowEchelon := by
+  obtain ⟨P, hP⟩ := applyAll_rowsOf (ofSystem A b).steps.flatten (fun op hop => by
+    simpa [ofSystem, gauss] using gaussFrom_valid _ _ _ _ op hop) (augment A b)
+  have hl : (ofSystem A b).last = rowsOf (augment ((P : Matrix (Fin m) (Fin m) ℚ) * A)
+      (P.1 *ᵥ b)) := by
+    rw [← mul_augment]; exact hP
+  refine ⟨P, hl, (isReduced_rowsOf _).1 (isReduced_of_augment (b := P.1 *ᵥ b) ?_)⟩
+  rw [← hl]
+  exact ofSystem_isReduced A b
+
 /-- The last matrix of the picture is `P * A` with an invertible matrix `P`, and it is in reduced
 row echelon form. -/
 theorem ofMatrix_last (A : Matrix (Fin m) (Fin n) ℚ) :
@@ -829,8 +886,6 @@ theorem ofMatrix_rank (A : Matrix (Fin m) (Fin n) ℚ) :
   · have h0 : B i = 0 := by
       by_contra h'; exact h (row_ne_zero_iff_exists_isLeadingEntry.1 h')
     simp [l, h, (leading?_eq_none_iff B i).2 h0]
-
-/-! ### Use -/
 
 end Elimination
 

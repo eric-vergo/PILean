@@ -15,10 +15,12 @@ a parse tree of the word `w`: its root is the initial nonterminal, each branchin
 and the leaves spell `w`. The kernel decides it.
 
 ```
+open PILean PILean.Logic
+
 inductive Paren | l | r
 deriving DecidableEq, FinEnum
 
-instance : PicName Paren := ⟨fun | .l => "(" | .r => ")"⟩
+instance : PILean.Diagram.PicName Paren := ⟨fun | .l => "(" | .r => ")"⟩
 
 /-- The words of matching brackets: the rules `S → ( S ) S` and `S → ε`. -/
 abbrev brackets : ContextFreeGrammar Paren where
@@ -217,8 +219,8 @@ mutual
 
 /-- The tree to draw: a terminal is a leaf with its name, and a nonterminal has its name over the
 trees below it. The empty word `ε` is below a nonterminal without a tree. -/
-def toSyntaxTree (terminal : T → String := by exact picName)
-    (nonterminal : N → String := by exact picName) : ParseTree T N → SyntaxTree
+def toSyntaxTree (terminal : T → String := by exact PILean.Diagram.picName)
+    (nonterminal : N → String := by exact PILean.Diagram.picName) : ParseTree T N → SyntaxTree
   | .leaf a => .tree (terminal a) []
   | .node A [] => .tree (nonterminal A) [.empty]
   | .node A (c :: cs) => .tree (nonterminal A)

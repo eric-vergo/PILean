@@ -14,16 +14,18 @@ A `SortingNetwork` of PILean is drawn with an input, and the picture has the val
 the wires:
 
 ```
+open PILean PILean.Logic
+
 def input : Fin 8 → ℤ := ![3, 1, 4, 1, 5, 9, 2, 6]
 
 #check (SortingNetwork.batcher 3).picture (List.ofFn input)
 ```
 
 The kernel decides whether the network sorts all lists of truth values (`SortingNetwork.Sorts`).
-Then, by the principle of zeros and ones, it sorts every tuple `f` over every linear order: its
-output is `f ∘ Tuple.sort f` with the permutation `Tuple.sort f` of Mathlib. The values that the
-picture has at the end of the wires are this output, although the picture has the comparators in
-groups that work at one time, and not one after the other.
+Then, by the principle of zeros and ones, it sorts every tuple `f` over every linear order in
+`Type`: its output is `f ∘ Tuple.sort f` with the permutation `Tuple.sort f` of Mathlib. The values
+that the picture has at the end of the wires are this output, although the picture has the
+comparators in groups that work at one time, and not one after the other.
 
 ## Main definitions
 

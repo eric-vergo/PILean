@@ -87,7 +87,8 @@ theorem div3Figure_spec :
   have h : div3Automaton = .ofDFA div3 := by decide +kernel
   refine ⟨rfl, rfl, by rw [← h]; rfl, fun w => ?_, fun w => ?_⟩
   · have := Automaton.accepts_ofDFA div3 picName picName w
-    rwa [distinctNames_eq "a" (by decide +kernel) (by decide +kernel), ← h] at this
+    rwa [letterNames_eq (by decide +kernel) (by decide +kernel)
+      (by decide +kernel), ← h] at this
   · rw [Nat.dvd_iff_mod_eq_zero, ← div3_eval]
     exact (Fin.ext_iff (a := div3.eval w) (b := 0))
 
@@ -138,7 +139,8 @@ theorem thirdLastFigure_spec :
   have h : thirdLastAutomaton = .ofNFA thirdLast := by decide +kernel
   refine ⟨rfl, rfl, by rw [← h]; rfl, fun w => ?_, fun w => ?_⟩
   · have := Automaton.accepts_ofNFA thirdLast picName picName w
-    rwa [distinctNames_eq "a" (by decide +kernel) (by decide +kernel), ← h] at this
+    rwa [letterNames_eq (by decide +kernel) (by decide +kernel)
+      (by decide +kernel), ← h] at this
   · rw [NFA.mem_accepts]
     change (∃ t ∈ ({3} : Set (Fin 4)), t ∈ thirdLast.eval w) ↔ _
     simp [mem_thirdLast_eval]
@@ -222,7 +224,8 @@ theorem sortedFigure_spec :
   have h : sortedAutomaton = .ofεNFA sortedWords (letter := !["a", "b", "c"]) := by decide +kernel
   refine ⟨rfl, rfl, by rw [← h]; rfl, fun w => ?_, fun w => ?_⟩
   · have := Automaton.accepts_ofεNFA sortedWords picName !["a", "b", "c"] w
-    rwa [distinctNames_eq "a" (by decide +kernel) (by decide +kernel), ← h] at this
+    rwa [letterNames_eq (by decide +kernel) (by decide +kernel)
+      (by decide +kernel), ← h] at this
   · change (∃ t ∈ ({2} : Set (Fin 3)), t ∈ sortedWords.eval w) ↔ _
     simp only [Set.mem_singleton_iff, exists_eq_left, mem_sortedWords_eval, and_iff_left_iff_imp]
     exact fun _ a _ => Fin.le_last a

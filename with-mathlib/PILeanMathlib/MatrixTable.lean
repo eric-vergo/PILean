@@ -14,6 +14,8 @@ import PILeanMathlib.Enumeration
 A `Matrix` of Mathlib is drawn in one call:
 
 ```
+open PILean PILean.Logic
+
 def rotation : Matrix (Fin 2) (Fin 2) ℤ := !![0, -1; 1, 0]
 
 #check (Table.ofMatrix rotation).picture
@@ -26,7 +28,12 @@ between the blocks.
 
 The class `ToEntry` says how an entry is written. Natural numbers, integers and rational numbers are
 numbers of the table, and every other type with a `PicName` is written by its names. The argument
-`entry` replaces the class.
+`entry` replaces the class. A matrix over another type, such as `ℝ`, needs one of the two:
+
+```
+#check fun x : ℝ => (Table.ofMatrix !![x, 0; 0, x] (entry := fun y =>
+  if y = 0 then .num 0 else .tex "x")).picture
+```
 
 ## Main definitions
 
@@ -82,7 +89,8 @@ variable {R : Type*} {m n : ℕ}
 /-! ### Matrices with numbered rows and columns -/
 
 /-- The table of a matrix. -/
-def ofMatrix (A : Matrix (Fin m) (Fin n) R) (entry : R → Entry := by exact toEntry)
+def ofMatrix (A : Matrix (Fin m) (Fin n) R)
+    (entry : R → Entry := by exact PILean.Logic.ToEntry.toEntry)
     (delim : Delim := .paren) : Table :=
   matrix (List.ofFn fun i => List.ofFn fun j => entry (A i j)) delim
 
@@ -134,7 +142,8 @@ variable {ι κ : Type*} [FinEnum ι] [FinEnum κ]
 
 /-- The table of a matrix whose rows and columns are the elements of two types, in the order of
 `FinEnum`, with their names beside the rows and above the columns. -/
-def ofIndexed [PicName ι] [PicName κ] (A : Matrix ι κ R) (entry : R → Entry := by exact toEntry)
+def ofIndexed [PicName ι] [PicName κ] (A : Matrix ι κ R)
+    (entry : R → Entry := by exact PILean.Logic.ToEntry.toEntry)
     (delim : Delim := .paren) : Table :=
   ofMatrix (A.submatrix (nth ι) (nth κ)) entry delim |>.rowNames (enumNames ι).toList
     |>.colNames (enumNames κ).toList
@@ -168,7 +177,8 @@ variable {k l : ℕ}
 /-- The table of a matrix of blocks, such as `Matrix.fromBlocks A B C D`, with dashed lines between
 the blocks. -/
 def ofBlocks (A : Matrix (Fin m ⊕ Fin k) (Fin n ⊕ Fin l) R)
-    (entry : R → Entry := by exact toEntry) (delim : Delim := .paren) : Table :=
+    (entry : R → Entry := by exact PILean.Logic.ToEntry.toEntry)
+    (delim : Delim := .paren) : Table :=
   ofMatrix (A.submatrix finSumFinEquiv.symm finSumFinEquiv.symm) entry delim |>.partition [m] [n]
 
 /-- The entry in row `i` and column `j`, which are counted through the blocks, is `A i j`. -/

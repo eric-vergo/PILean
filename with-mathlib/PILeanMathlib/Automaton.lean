@@ -13,6 +13,8 @@ import Std.Data.String.ToNat
 The state diagram of a `DFA`, an `NFA` or an `εNFA` of Mathlib, in one call:
 
 ```
+open PILean PILean.Logic
+
 abbrev div3 : DFA (Fin 2) (Fin 3) where
   step r b := 2 * r + b.castLE (by decide)
   start := 0
@@ -23,17 +25,28 @@ abbrev div3 : DFA (Fin 2) (Fin 3) where
 
 The types of the letters and of the states need a `FinEnum`, which lists their elements, and the
 sets of the automaton need to be decidable. Lean finds that by itself when the automaton is an
-`abbrev`. The names in the picture come from `PicName`; the arguments `name` and `letter` replace
-them. For a type of your own, `deriving FinEnum, PicName` gives both.
+`abbrev`. The names in the picture come from `PILean.Diagram.PicName`; the arguments `name` and
+`letter` replace them. For a type of your own, `deriving FinEnum, PILean.Diagram.PicName` gives
+both.
 
 An `Automaton` of PILean knows its states and letters by their names only. So the names must be
 different, and the empty name is a transition that reads nothing. When the names that are given do
-not have this property, `distinctNames` numbers the states `q_0, q_1, …` or the letters
-`a_0, a_1, …` instead. Thus the theorems below hold for every automaton and all names.
+not have this property, `distinctNames` numbers the states `q_0, q_1, …` and `letterNames` the
+letters `a_0, a_1, …` instead. `letterNames` also does this when a letter has a name that looks like
+`ε`, the sign of a transition that reads nothing. Thus the theorems below hold for every automaton
+and all names. Names are different when they are different strings: `1` and `{1}` are, although they
+look the same.
+
+`(Automaton.ofDFA M).picture (word := some w)` marks a path of the word `w`, a list of names of
+letters. After a renumbering these are the new names.
+
+The places of the states are found for small automata. For a large one,
+`(Automaton.ofDFA M).picture (.places ps)` draws the states at the points `ps`.
 
 ## Main definitions
 
 * `distinctNames`: names that are different and not empty.
+* `letterNames`: names of letters that are also different from `ε`.
 * `Automaton.ofDFA`, `Automaton.ofNFA`, `Automaton.ofεNFA`: the automaton to draw.
 
 ## Main results
@@ -91,6 +104,43 @@ theorem distinctNames_ne_empty (name : α → String) (a : α) : distinctNames b
   · intro h
     simpa using congrArg String.toList h
 
+/-- The names of a letter that look like the sign `ε` of a transition that reads nothing. -/
+def epsilonNames : List String := ["ε", "ϵ", "\\varepsilon", "\\epsilon", "$ε$", "$ϵ$",
+  "$\\varepsilon$", "$\\epsilon$"]
+
+/-- The names of the letters: `letter` when these names are different, none is empty and none looks
+like `ε`, and else `a_0`, `a_1`, … by the numbers of the letters. -/
+def letterNames (letter : α → String) : α → String :=
+  distinctNames "a" (if ∀ a, letter a ∉ epsilonNames then letter else fun _ => "")
+
+/-- Names that are different, not empty and not `ε` stay as they are. -/
+theorem letterNames_eq {letter : α → String} (hn : Function.Injective letter)
+    (h0 : ∀ a, letter a ≠ "") (hε : ∀ a, letter a ∉ epsilonNames) :
+    letterNames letter = letter := by
+  rw [letterNames, ite_eq_left hε, distinctNames_eq "a" hn h0]
+
+/-- Different letters have different names. -/
+theorem letterNames_injective (letter : α → String) : Function.Injective (letterNames letter) :=
+  distinctNames_injective "a" _
+
+/-- No name of a letter is empty. -/
+theorem letterNames_ne_empty (letter : α → String) (a : α) : letterNames letter a ≠ "" :=
+  distinctNames_ne_empty "a" _ a
+
+/-- No name of a letter looks like the sign `ε` of a transition that reads nothing. -/
+theorem letterNames_notMem_epsilonNames (letter : α → String) (a : α) :
+    letterNames letter a ∉ epsilonNames := by
+  unfold letterNames distinctNames
+  split_ifs with h1 h2 h2
+  · exact h1 a
+  · intro h
+    have ha : ∀ s ∈ epsilonNames, s.toList.head? ≠ some 'a' := by decide
+    exact ha _ h (by simp)
+  · exact absurd rfl (h2.2 a)
+  · intro h
+    have ha : ∀ s ∈ epsilonNames, s.toList.head? ≠ some 'a' := by decide
+    exact ha _ h (by simp)
+
 end distinctNames
 
 namespace Automaton
@@ -112,15 +162,17 @@ theorem symbol_injective {letter : α → String} (hl : Function.Injective lette
   · exact congrArg some (hl h)
 
 /-- The automaton of a Mathlib `εNFA`. Its states are all elements of `σ`, named by `name` and in
-the order of `FinEnum`, and its letters are named by `letter`. -/
-def ofεNFA [FinEnum α] [FinEnum σ] (M : εNFA α σ) (name : σ → String := by exact picName)
-    (letter : α → String := by exact picName) [∀ s a t, Decidable (t ∈ M.step s a)]
+the order of `FinEnum`, and its letters are named by `letter`. The names are made different when
+they are not (`distinctNames`, `letterNames`). -/
+def ofεNFA [FinEnum α] [FinEnum σ] (M : εNFA α σ)
+    (name : σ → String := by exact PILean.Diagram.picName)
+    (letter : α → String := by exact PILean.Diagram.picName) [∀ s a t, Decidable (t ∈ M.step s a)]
     [DecidablePred (· ∈ M.start)] [DecidablePred (· ∈ M.accept)] : Automaton where
   states := (FinEnum.toList σ).map (distinctNames "q" name)
   transitions := (FinEnum.toList σ).flatMap fun s =>
     (none :: (FinEnum.toList α).map some).flatMap fun a =>
       ((FinEnum.toList σ).filter (· ∈ M.step s a)).map fun t =>
-        (distinctNames "q" name s, symbol (distinctNames "a" letter) a, distinctNames "q" name t)
+        (distinctNames "q" name s, symbol (letterNames letter) a, distinctNames "q" name t)
   initial := ((FinEnum.toList σ).filter (· ∈ M.start)).map (distinctNames "q" name)
   accepting := ((FinEnum.toList σ).filter (· ∈ M.accept)).map (distinctNames "q" name)
 
@@ -133,7 +185,7 @@ variable [FinEnum α] [FinEnum σ] (M : εNFA α σ) (name : σ → String) (let
 private theorem mem_transitions_ofεNFA {p b q : String} :
     (p, b, q) ∈ (ofεNFA M name letter).transitions ↔
       ∃ s a t, t ∈ M.step s a ∧ p = distinctNames "q" name s ∧
-        b = symbol (distinctNames "a" letter) a ∧ q = distinctNames "q" name t := by
+        b = symbol (letterNames letter) a ∧ q = distinctNames "q" name t := by
   simp only [ofεNFA, List.mem_flatMap, List.mem_map, List.mem_filter, FinEnum.mem_toList,
     true_and, decide_eq_true_eq, Prod.mk.injEq, List.mem_cons]
   constructor
@@ -197,21 +249,21 @@ theorem allStates_ofεNFA :
 `M` has this transition. -/
 theorem arrow_ofεNFA (s t : σ) (a : Option α) :
     (∃ as, (distinctNames "q" name s, distinctNames "q" name t, as) ∈
-        (ofεNFA M name letter).edges ∧ symbol (distinctNames "a" letter) a ∈ as) ↔
+        (ofεNFA M name letter).edges ∧ symbol (letterNames letter) a ∈ as) ↔
       t ∈ M.step s a := by
   rw [← mem_edges, mem_transitions_ofεNFA]
   constructor
   · rintro ⟨s', a', t', h, h1, h2, h3⟩
-    rwa [distinctNames_injective _ _ h1, symbol_injective (distinctNames_injective _ _)
-      (distinctNames_ne_empty _ _) h2, distinctNames_injective _ _ h3]
+    rwa [distinctNames_injective _ _ h1, symbol_injective (letterNames_injective _)
+      (letterNames_ne_empty _) h2, distinctNames_injective _ _ h3]
   · exact fun h => ⟨s, a, t, h, rfl, rfl, rfl⟩
 
 /-- The paths of the drawing from a state are the paths of `M` from there. -/
 theorem path_ofεNFA {s : σ} {u : List String} {q : String} :
     (ofεNFA M name letter).Path (distinctNames "q" name s) u q ↔
       ∃ t x, q = distinctNames "q" name t ∧
-        u = x.reduceOption.map (distinctNames "a" letter) ∧ M.IsPath s t x := by
-  have h0 := distinctNames_ne_empty "a" letter
+        u = x.reduceOption.map (letterNames letter) ∧ M.IsPath s t x := by
+  have h0 := letterNames_ne_empty letter
   constructor
   · intro h
     generalize hp : distinctNames "q" name s = p at h
@@ -244,7 +296,7 @@ theorem path_ofεNFA {s : σ} {u : List String} {q : String} :
 their names. So a string that is not the name of a letter is in no word. -/
 theorem accepts_ofεNFA_iff_exists (u : List String) :
     (ofεNFA M name letter).accepts u = true ↔
-      ∃ w ∈ M.accepts, u = w.map (distinctNames "a" letter) := by
+      ∃ w ∈ M.accepts, u = w.map (letterNames letter) := by
   rw [accepts_iff, Accepts]
   simp only [M.mem_accepts_iff_exists_path]
   constructor
@@ -263,9 +315,9 @@ theorem accepts_ofεNFA_iff_exists (u : List String) :
 
 /-- **The state diagram of an `εNFA` accepts exactly its words.** -/
 theorem accepts_ofεNFA (w : List α) :
-    (ofεNFA M name letter).accepts (w.map (distinctNames "a" letter)) = true ↔ w ∈ M.accepts := by
+    (ofεNFA M name letter).accepts (w.map (letterNames letter)) = true ↔ w ∈ M.accepts := by
   rw [accepts_ofεNFA_iff_exists]
-  exact ⟨fun ⟨v, hv, h⟩ => List.map_injective_iff.2 (distinctNames_injective _ _) h ▸ hv,
+  exact ⟨fun ⟨v, hv, h⟩ => List.map_injective_iff.2 (letterNames_injective _) h ▸ hv,
     fun h => ⟨w, h, rfl⟩⟩
 
 end εNFA
@@ -288,7 +340,8 @@ variable [FinEnum α] [FinEnum σ]
 
 /-- The automaton of a Mathlib `NFA`. Its states are all elements of `σ`, named by `name` and in the
 order of `FinEnum`, and its letters are named by `letter`. -/
-def ofNFA (name : σ → String := by exact picName) (letter : α → String := by exact picName)
+def ofNFA (name : σ → String := by exact PILean.Diagram.picName)
+    (letter : α → String := by exact PILean.Diagram.picName)
     [∀ s a t, Decidable (t ∈ M.step s a)] [DecidablePred (· ∈ M.start)]
     [DecidablePred (· ∈ M.accept)] : Automaton :=
   ofεNFA M.toεNFA name letter
@@ -300,12 +353,12 @@ variable (name : σ → String) (letter : α → String) [∀ s a t, Decidable (
 transition. -/
 theorem arrow_ofNFA (s t : σ) (a : α) :
     (∃ as, (distinctNames "q" name s, distinctNames "q" name t, as) ∈
-        (ofNFA M name letter).edges ∧ distinctNames "a" letter a ∈ as) ↔ t ∈ M.step s a :=
+        (ofNFA M name letter).edges ∧ letterNames letter a ∈ as) ↔ t ∈ M.step s a :=
   arrow_ofεNFA M.toεNFA name letter s t (some a)
 
 /-- **The state diagram of an `NFA` accepts exactly its words.** -/
 theorem accepts_ofNFA (w : List α) :
-    (ofNFA M name letter).accepts (w.map (distinctNames "a" letter)) = true ↔ w ∈ M.accepts := by
+    (ofNFA M name letter).accepts (w.map (letterNames letter)) = true ↔ w ∈ M.accepts := by
   rw [ofNFA, accepts_ofεNFA, NFA.toεNFA_correct]
 
 end NFA
@@ -344,7 +397,8 @@ variable [FinEnum α] [FinEnum σ]
 
 /-- The automaton of a Mathlib `DFA`. Its states are all elements of `σ`, named by `name` and in the
 order of `FinEnum`, and its letters are named by `letter`. -/
-def ofDFA (name : σ → String := by exact picName) (letter : α → String := by exact picName)
+def ofDFA (name : σ → String := by exact PILean.Diagram.picName)
+    (letter : α → String := by exact PILean.Diagram.picName)
     [DecidablePred (· ∈ M.accept)] : Automaton :=
   ofNFA M.toNFA name letter
 
@@ -353,12 +407,12 @@ variable (name : σ → String) (letter : α → String) [DecidablePred (· ∈ 
 /-- The letter `a` is written at the arrow from `s` to `t` exactly when `M.step s a` is `t`. -/
 theorem arrow_ofDFA (s t : σ) (a : α) :
     (∃ as, (distinctNames "q" name s, distinctNames "q" name t, as) ∈
-        (ofDFA M name letter).edges ∧ distinctNames "a" letter a ∈ as) ↔ M.step s a = t :=
+        (ofDFA M name letter).edges ∧ letterNames letter a ∈ as) ↔ M.step s a = t :=
   (arrow_ofNFA M.toNFA name letter s t a).trans eq_comm
 
 /-- **The state diagram of a `DFA` accepts exactly its words.** -/
 theorem accepts_ofDFA (w : List α) :
-    (ofDFA M name letter).accepts (w.map (distinctNames "a" letter)) = true ↔ w ∈ M.accepts := by
+    (ofDFA M name letter).accepts (w.map (letterNames letter)) = true ↔ w ∈ M.accepts := by
   rw [ofDFA, accepts_ofNFA, DFA.toNFA_correct]
 
 omit [FinEnum α] [FinEnum σ] [DecidablePred (· ∈ M.accept)] in
@@ -376,12 +430,12 @@ private theorem eq_evalFrom_of_isPath {s t : σ} {x : List (Option α)}
 /-- Reading the word `w` in the drawing leads to the state `M.eval w`, and to no other one. -/
 theorem path_ofDFA (w : List α) (q : String) :
     (ofDFA M name letter).Path (distinctNames "q" name M.start)
-      (w.map (distinctNames "a" letter)) q ↔ q = distinctNames "q" name (M.eval w) := by
+      (w.map (letterNames letter)) q ↔ q = distinctNames "q" name (M.eval w) := by
   rw [ofDFA, ofNFA, path_ofεNFA]
   constructor
   · rintro ⟨t, x, rfl, hw, h⟩
     rw [eq_evalFrom_of_isPath M h,
-      ← List.map_injective_iff.2 (distinctNames_injective _ _) hw]
+      ← List.map_injective_iff.2 (letterNames_injective _) hw]
     rfl
   · rintro rfl
     refine ⟨_, w.map some, rfl, by simp [List.reduceOption], ?_⟩
