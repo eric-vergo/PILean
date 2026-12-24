@@ -345,7 +345,10 @@ package to a project, write its folder after the commit.</p><pre>require «pilea
   git "https://github.com/eric-vergo/PILean" @ "&lt;commit&gt;" / "verso/manual"
 </pre><p>If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
-module <code>Verso</code> and of the modules below it.</p><table class="tabular"><thead><tr><th><p>Package</p></th><th><p>Folder</p></th><th><p>Adds</p></th><th><p>What it is for
+module <code>Verso</code> and of the modules below it. Use the version of Verso for the same Lean version. For
+<code>pilean-verso-manual</code> and Lean 4.36.0, this is the tag <code>v4.36.0</code>:</p><pre>require verso from git "https://github.com/leanprover/verso" @ "v4.36.0"
+</pre><p>If the project also requires Mathlib itself, put that line first too. The tag of Mathlib is also the
+Lean version. After <code>lake update</code>, <code>lake exe cache get</code> downloads the compiled files of Mathlib.</p><table class="tabular"><thead><tr><th><p>Package</p></th><th><p>Folder</p></th><th><p>Adds</p></th><th><p>What it is for
 </p></th></tr></thead><tr><td><p><code>pilean-verso-manual</code></p></td><td><p><code>verso/manual</code></p></td><td><p>Verso</p></td><td><p>PILean figures in documents of the Manual genre of Verso. It has the <code>:::figure</code> directive,
 references to figures, the figures page, and the generator wrapper. The wrapper renders each
 figure that a document uses, with its source record, fingerprint and manifest, and checks the
@@ -392,4 +395,4 @@ of the page with its title in view.</p><p>The <code>README.md</code> of the Vers
 <code>lake exe pilean-site-links
 SITE</code> (from <code>pilean-verso-manual</code>) checks each link that PILean writes into a built site. Each
 link must go to its file and to the element that its fragment names. <code>--all</code> applies that rule to
-all links of the site.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>ce7b010e00b746fcee68bb8623e7dde001fd7726</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.24. PDF for Papers"><span class="arrow">←</span><span class="where">5.24. PDF for Papers</span></a><a class="local-button active" href="Trust-and-Proofs/#trust" rel="next" title="6. Trust and Proofs"><span class="where">6. Trust and Proofs</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+all links of the site.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>fbe4802cf4079903c5976a1921407aa03a5af979</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.24. PDF for Papers"><span class="arrow">←</span><span class="where">5.24. PDF for Papers</span></a><a class="local-button active" href="Trust-and-Proofs/#trust" rel="next" title="6. Trust and Proofs"><span class="where">6. Trust and Proofs</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
