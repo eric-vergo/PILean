@@ -24,8 +24,10 @@ with a planted defect, and the check that names the defect must find it.
   (`Natural.sound`).
 * `Derivation.marked` that closes no hypothesis: the build (`naturalDeduction_spec`).
 * `Automaton.next` for the transitions with each letter: the build (`Automaton.accepts_iff`).
-* `Automaton.freeSide` that takes the first side: "a loop is off the arrows".
-* `Automaton.wayCost` without the states on the curve: "an arrow goes round the states in its way".
+* `Automaton.loopTracks` with the side above only: "a loop is off the arrows".
+* `Automaton.onStates` that is zero: "an arrow goes round the states in its way".
+* `Automaton.tagClash`, `Automaton.tagOnCurve` or `Automaton.curveClash` that is zero, and
+  `Automaton.tagCost` without the states: "the labels of small automata are off the states, the arrows and each other".
 * `SortingNetwork.compare` that never exchanges: the build (`SortingNetwork.run_perm`).
 * `SortingNetwork.columns` with one column: "comparators whose lines overlap are in two columns".
 * `Venn.sides` with the whole circles: "the boundary has an arc for each change of the shading".
@@ -238,6 +240,37 @@ def over : Automaton :=
   { initial := ["p"], accepting := ["r"]
     transitions := [("p", "a", "q"), ("q", "a", "r"), ("p", "b", "r"), ("q", "b", "q")] }
 
+/-- The automaton of the binary numbers that `n` divides. -/
+def remainders (n : Nat) : Automaton :=
+  .ofFun (List.range n) ["0", "1"] toString
+    (fun r d => (2 * r + if d = "1" then 1 else 0) % n) 0 (· == 0)
+
+/-- Automata with two to six states and many arrows: remainders, a product of two automata, and one
+that is not deterministic, with long names of the letters. -/
+def small : List Automaton :=
+  [remainders 2, remainders 3, remainders 4, remainders 5, remainders 6,
+    .ofFun ((List.range 6).map fun i => (i / 3, i % 3)) ["0", "1"] (fun s => s!"({s.1}, {s.2})")
+      (fun (x, y) d => if d = "1" then ((x + 1) % 2, y) else (x, (y + 1) % 3)) (0, 0)
+      (· == (0, 0)),
+    { initial := ["none", "1"], accepting := ["2"], transitions :=
+        [("0", "1"), ("1", "2"), ("2", "0"), ("none", "none"), ("0", "none"), ("1", "none"),
+            ("2", "none")].flatMap (fun (p, q) => [(p, "false", q), (p, "true", q)]) ++
+          [("none", "true", "0")] }]
+
+/-- True if no label of the drawing is on a state, on an arrow or on another label, and no arrow is
+on a state. -/
+def labelsFree (A : Automaton) (how : Automaton.Arrange) : Bool :=
+  let index := A.allStates.idxOf
+  let edges := A.edges.map fun (p, q, as) => (index p, index q, Automaton.lettersTex as)
+  let disks := A.disks (A.positions how) A.radius
+  let rs := Automaton.routes disks (A.initial.map index)
+    ((edges.filter fun e => e.1 = e.2.1).map (·.2)) (edges.filter fun e => e.1 ≠ e.2.1)
+  rs.length == A.initial.length + edges.length && rs.all (·.cost < 200) &&
+    rs.zipIdx.all fun (a, i) => a.tag.frame.all fun b =>
+      disks.all (fun (c, r) => !b.nearDot c (r + 8)) && rs.zipIdx.all fun (o, j) =>
+        i == j || (o.segs.all (fun (p, q) => !b.onSegment 16 p q) &&
+          o.tag.frame.all fun c => !b.meets c 40)
+
 /-- The checks of automata, and of sorting networks. -/
 def machineChecks : List (String × Bool) :=
   let N : SortingNetwork := ⟨4, [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]⟩
@@ -261,23 +294,38 @@ def machineChecks : List (String × Bool) :=
     ("the arrows of the path of a word are marked",
       let B : Automaton := { initial := ["p"], accepting := ["r"], transitions :=
         [("p", "", "q"), ("q", "b", "r"), ("q", "c", "q")] }
-      let widths := fun (w : List String) => (B.elems (word := w) : List (Elem Rat)).filterMap fun
+      let widths := fun w => (B.elems (word := some w) : List (Elem Rat)).filterMap fun
         | .leaf (.path n _ st _) => if n.startsWith "e" then some (n, st.width) else none
         | _ => none
       let marked := fun w => ((widths w).filter (·.2 == some (13 / 10))).map (·.1)
-      marked ["b"] == ["e0-1", "e1-2"] && marked [] == []),
+      marked ["b"] == ["e0-1", "e1-2"] && marked [] == [] && !((widths []).isEmpty)),
+    ("the path of the empty word is marked only when the word is given",
+      let B : Automaton := { initial := ["p"], accepting := ["q"], transitions := [("p", "", "q")] }
+      (B.elems : List (Elem Rat)) != B.elems (word := some []) &&
+        (B.elems : List (Elem Rat)) == B.elems (word := some ["b"])),
     ("the states of an automaton are all that it names", over.allStates == ["p", "q", "r"]),
     ("two transitions from one state with one letter are not deterministic",
       !decide ({ over with transitions := ("q", "a", "p") :: over.transitions } :
         Automaton).Deterministic),
     ("an arrow goes round the states in its way",
-      let ps : List Diagram.QPoint := [(0, 0), (2, 0), (4, 0), (6, 0)]
-      let ways := (Automaton.routes ps (2 / 5) {} [(0, 3, "$b$")] [(0, 3, "$b$")]).1
-      ways.length == 1 && ways.all (·.bend ≠ 0)),
+      let disks : Automaton.Disks := [((0, 0), 90), ((450, 0), 90), ((900, 0), 90), ((1350, 0), 90)]
+      let ways := (Automaton.routes disks [] [] [(0, 3, "$b$")]).map (·.way)
+      ways.length == 1 && ways.all (· ≠ .bend 0)),
     ("a loop is off the arrows",
-      let ps : List Diagram.QPoint := [(0, 0), (0, 2)]
-      (Automaton.freeSides ps (2 / 5) [.above, .below] { curves := [ps] } [(0, 1, 1)]).1 ==
-        [.below]),
+      let disks : Automaton.Disks := [((0, 0), 90), ((0, 450), 90)]
+      (Automaton.routes disks [] [(0, "$a$")] [(0, 1, "$b$")]).map (·.way) ==
+        [.side .below, .bend 0]),
+    ("the arrows between two states do not lie on each other",
+      let disks : Automaton.Disks := [((0, 0), 90), ((450, 0), 90)]
+      let ways := (Automaton.routes disks [] [] [(0, 1, "$a$"), (1, 0, "$b$")]).map (·.way)
+      ways.length == 2 && ways.all (· ≠ .bend 0)),
+    ("the labels of small automata are off the states, the arrows and each other",
+      small.all (labelsFree · .auto) && small.all (labelsFree · .circle)),
+    ("wide names and letters move the states apart",
+      let A := remainders 2
+      let B : Automaton := { A with transitions := A.transitions.map fun (p, a, q) =>
+        (p, "\\text{a long name of the letter " ++ a ++ "}", q) }
+      A.pace == 2 && 3 < B.pace),
     ("places of another number of states, and two states at one place, are problems",
       refused (over.draw (.places [(0, 0)])) &&
         refused (over.draw (.places [(0, 0), (1, 0), (0, 0)])) &&
