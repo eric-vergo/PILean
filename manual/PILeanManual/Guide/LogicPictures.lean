@@ -59,40 +59,48 @@ tag := "logic-matrices"
 and columns are counted from 0.
 
 ```lean
+/-- A matrix in Jordan form, with two blocks. -/
+def jordanForm : Table :=
+  matrix [["\\lambda", 1, 0], [0, "\\lambda", 0], [0, 0, "\\mu"]]
+
+/-- A matrix of two rows and two columns. -/
+def general : Table := matrix [["a", "b"], ["c", "d"]] .bracket
+
 /-- Two matrices with marks. -/
 @[figure]
 def jordan : Picture Rat where
   title := "Two matrices"
   unit := some 28
   elems :=
-    [ (matrix [["\\lambda", 1, 0], [0, "\\lambda", 0],
-          [0, 0, "\\mu"]]
+    [ (jordanForm
         |>.highlight (0, 0) (1, 1)
         |>.highlight (2, 2)).draw "J",
-      (matrix [["a", "b"], ["c", "d"]] .bracket
+      (general
         |>.rowNames ["$x$", "$y$"]
         |>.colNames ["$u$", "$v$"]
         |>.arrow (0, 0) (1, 1)).draw "M" |>.shift (6, 0) ]
 
-/-- The figure is written out, and the first matrix has no problem. -/
+/-- The figure is written out, with its matrices. The first matrix
+with its marks has no problem. -/
 theorem jordan_spec :
     jordan = {
       title := "Two matrices"
       unit := some 28
       elems :=
-        [ (matrix [["\\lambda", 1, 0], [0, "\\lambda", 0],
-              [0, 0, "\\mu"]]
+        [ (jordanForm
             |>.highlight (0, 0) (1, 1)
             |>.highlight (2, 2)).draw "J",
-          (matrix [["a", "b"], ["c", "d"]] .bracket
+          (general
             |>.rowNames ["$x$", "$y$"]
             |>.colNames ["$u$", "$v$"]
             |>.arrow (0, 0) (1, 1)).draw "M" |>.shift (6, 0) ] } ∧
-    (matrix [["\\lambda", 1, 0], [0, "\\lambda", 0],
-        [0, 0, "\\mu"]]
+    jordanForm = matrix [["\\lambda", 1, 0],
+      [0, "\\lambda", 0], [0, 0, "\\mu"]] ∧
+    general = matrix [["a", "b"], ["c", "d"]] .bracket ∧
+    (jordanForm
       |>.highlight (0, 0) (1, 1)
       |>.highlight (2, 2)).problems = [] := by
-  refine ⟨rfl, ?_⟩
+  refine ⟨rfl, rfl, rfl, ?_⟩
   decide +kernel
 
 figure_links jordan jordan_spec
@@ -128,6 +136,7 @@ example :
     some [[1, 2, 5], [3, 4, 6], [0, 0, 7]] := by
   decide +kernel
 
+/-- Two functions and their derivatives. -/
 def derivatives : Table :=
   table ["$f$", "$Df$"]
     [["x^n", "nx^{n - 1}"], ["\\sin x", "\\cos x"]]
@@ -148,25 +157,28 @@ the operations yourself with {name}`PILean.Logic.Elimination.of`: the picture co
 matrices.
 
 ```lean
+/-- The system `2y = 4`, `x + y = 3`: in each row the
+coefficients and then the right side. -/
+def rows : List (List Rat) := [[0, 2, 4], [1, 1, 3]]
+
 /-- A system of two equations and its solution. -/
 @[figure]
 def system : Picture Rat where
   title := "A system of two equations"
   unit := some 28
-  elems :=
-    [(Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).draw]
+  elems := [(Elimination.gauss rows 2).draw]
 
-/-- The figure is written out. The vector (1, 2) solves the system. -/
+/-- The figure is written out, with its system. The vector (1, 2)
+solves the system. -/
 theorem system_spec :
     system = {
       title := "A system of two equations"
       unit := some 28
-      elems :=
-        [(Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).draw] } ∧
-    SolvesSystem [1, 2] [[0, 2, 4], [1, 1, 3]] ∧
-    IsReduced 2
-      (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).last := by
-  refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
+      elems := [(Elimination.gauss rows 2).draw] } ∧
+    rows = [[0, 2, 4], [1, 1, 3]] ∧
+    SolvesSystem [1, 2] rows ∧
+    IsReduced 2 (Elimination.gauss rows 2).last := by
+  refine ⟨rfl, rfl, ?_, ?_⟩ <;> decide +kernel
 
 figure_links system system_spec
 ```
@@ -175,6 +187,7 @@ figure_links system system_spec
 :::
 
 ```lean
+/-- An elimination with the operations written out. -/
 def byHand : Elimination :=
   Elimination.of [[1, 2, 5], [3, 4, 6]]
     [[.add 1 0 (-3)], [.scale 1 (-1 / 2), .add 0 1 (-2)]]
@@ -208,6 +221,7 @@ rules of natural deduction, and they compute the conclusions:
 open scoped PILean.Logic.Formula
 open PILean.Logic.Natural
 
+/-- A derivation of `A ∧ B → B ∧ A`. -/
 def swapped : Derivation Formula :=
   impI "1" ("A" ⋏ "B")
     (andI (andR (hyp ("A" ⋏ "B") "1"))
@@ -254,6 +268,7 @@ def evenRules : Checker Nat := fun rule premises n =>
 instance : Judgement Nat :=
   ⟨fun n => s!"{n} \\in E"⟩
 
+/-- A derivation that 2 is even. -/
 def two : Derivation Nat :=
   .infer "2" [.infer "0" [] 0] 2
 
@@ -287,9 +302,16 @@ a label, for a rule with an empty right side, and it is drawn as `ε`.
 ```lean
 open PILean.Logic.SyntaxTree (tree roof empty)
 
+/-- The sentence "every proof has a last line". -/
+def sentence : SyntaxTree :=
+  tree "S" [tree "NP" [tree "D" ["every"], tree "N" ["proof"]],
+    tree "VP" [tree "V" ["has"], roof "NP" "a last line"]]
+
+/-- The term `2 × x + 1`. -/
 def term : SyntaxTree :=
   tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"]
 
+/-- A grammar with the term. -/
 def sums : Grammar where
   start := "$+$"
   rules := [("$+$", ["$\\times$", "$1$"]),
@@ -301,25 +323,25 @@ def trees : Picture Rat where
   title := "Two syntax trees"
   unit := some 28
   elems :=
-    [ (tree "S" [tree "NP" [tree "D" ["every"], tree "N" ["proof"]],
-        tree "VP" [tree "V" ["has"], roof "NP" "a last line"]]).draw
-        (name := "sentence"),
+    [ sentence.draw (name := "sentence"),
       term.draw (name := "term") |>.shift (6, 0) ]
 
-/-- The figure is written out, and the term follows the grammar. -/
+/-- The figure is written out, with its trees. The term follows
+the grammar. -/
 theorem trees_spec :
     trees = {
       title := "Two syntax trees"
       unit := some 28
       elems :=
-        [ (tree "S" [tree "NP" [tree "D" ["every"], tree "N" ["proof"]],
-            tree "VP" [tree "V" ["has"], roof "NP" "a last line"]]).draw
-            (name := "sentence"),
+        [ sentence.draw (name := "sentence"),
           term.draw (name := "term") |>.shift (6, 0) ] } ∧
+    sentence =
+      tree "S" [tree "NP" [tree "D" ["every"], tree "N" ["proof"]],
+        tree "VP" [tree "V" ["has"], roof "NP" "a last line"]] ∧
     term =
       tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"] ∧
     term.Follows sums := by
-  refine ⟨rfl, rfl, ?_⟩
+  refine ⟨rfl, rfl, rfl, ?_⟩
   decide +kernel
 
 figure_links trees trees_spec
@@ -354,6 +376,8 @@ the path ends in an accepting state, also when the automaton is not deterministi
 that read nothing. If not, the path goes as far as the word can be read.
 
 ```lean
+/-- The automaton of the binary numbers that 3 divides. A state is
+a remainder. -/
 def thirds : Automaton where
   initial := ["r_0"]
   accepting := ["r_0"]
@@ -418,6 +442,7 @@ are counted from 0, from the top. A comparator with `i < j` is a line with two d
 with `j < i`, as in a bitonic network, is an arrow to the upper wire, which gets the greater value.
 
 ```lean
+/-- A network with four wires and five comparators. -/
 def four : SortingNetwork where
   wires := 4
   comparators := [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]
@@ -468,6 +493,7 @@ nodes. A line is drawn exactly when one member covers the other one
 member is in the list twice, the picture has a problem ({name}`PILean.Logic.fault_hasse`).
 
 ```lean
+/-- The divisors of 12. A line goes up to a multiple. -/
 def divisorsOfTwelve : Picture Rat where
   unit := some 34
   elems :=
@@ -485,29 +511,37 @@ which are counted from 0. Its coordinates are in ℚ(√3).
 ```lean
 open scoped PILean.Logic.SetExpr
 
-/-- The points of `A` that are in `B` or in `C`. -/
+/-- `A ∩ (B ∪ C)`: the points of `A` that are in `B` or in `C`. -/
+def meetUnion : SetExpr := .set 0 ⊓ (.set 1 ⊔ .set 2)
+
+/-- `(A ∩ B) ∪ (A ∩ C)`. -/
+def unionOfMeets : SetExpr :=
+  (.set 0 ⊓ .set 1) ⊔ (.set 0 ⊓ .set 2)
+
+/-- The set `A ∩ (B ∪ C)`, with a number in each region of `A`. -/
 @[figure]
 def distributive : Picture (QSqrt 3) where
   title := "A Venn diagram"
   unit := some 28
   elems :=
-    [venn ["A", "B", "C"] (.set 0 ⊓ (.set 1 ⊔ .set 2))
+    [venn ["A", "B", "C"] meetUnion
       [([0], "11"), ([0, 1], "4"), ([0, 2], "3"),
         ([0, 1, 2], "1")]]
 
-/-- The figure is written out. The two sides of the distributive law
-shade the same regions. -/
+/-- The figure is written out, with its set. The two sides of the
+distributive law shade the same regions. -/
 theorem distributive_spec :
     distributive = {
       title := "A Venn diagram"
       unit := some 28
       elems :=
-        [venn ["A", "B", "C"] (.set 0 ⊓ (.set 1 ⊔ .set 2))
+        [venn ["A", "B", "C"] meetUnion
           [([0], "11"), ([0, 1], "4"), ([0, 2], "3"),
             ([0, 1, 2], "1")]] } ∧
-    (SetExpr.set 0 ⊓ (.set 1 ⊔ .set 2)).regions 3 =
-      ((SetExpr.set 0 ⊓ .set 1) ⊔ (.set 0 ⊓ .set 2)).regions 3 := by
-  refine ⟨rfl, ?_⟩
+    meetUnion = .set 0 ⊓ (.set 1 ⊔ .set 2) ∧
+    unionOfMeets = (.set 0 ⊓ .set 1) ⊔ (.set 0 ⊓ .set 2) ∧
+    meetUnion.regions 3 = unionOfMeets.regions 3 := by
+  refine ⟨rfl, rfl, rfl, ?_⟩
   decide +kernel
 
 figure_links distributive distributive_spec

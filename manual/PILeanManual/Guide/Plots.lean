@@ -74,6 +74,17 @@ tag := "plot-line"
 `dash` pattern. Each series uses the next color of the palette, unless the series names a color.
 
 ```lean
+/-- The points `(n, f n)` for the numbers `n` from `lo` to `hi`. -/
+def valuesOf (f : Nat → Float) (lo hi : Nat) : Array Point :=
+  (List.range' lo (hi + 1 - lo)).toArray.map fun n =>
+    ⟨n.toFloat, f n⟩
+
+/-- The sequence `n² / 10`. -/
+def tenthOfSquare (n : Nat) : Float := n.toFloat ^ 2 / 10
+
+/-- The sequence `3n`. -/
+def triple (n : Nat) : Float := 3 * n.toFloat
+
 /-- Two sequences as lines. -/
 @[figure]
 def lines : Figure where
@@ -81,11 +92,8 @@ def lines : Figure where
   panels := #[{
     x := { label := "n" }, y := { label := "value" },
     series := #[
-      .line "n² / 10" ((List.range 21).toArray.map fun i =>
-        ⟨i.toFloat, i.toFloat ^ 2 / 10⟩),
-      .line "3n" ((List.range 21).toArray.map fun i =>
-        ⟨i.toFloat, 3 * i.toFloat⟩)
-        (dash := #[6, 4])] }]
+      .line "n² / 10" (valuesOf tenthOfSquare 0 20),
+      .line "3n" (valuesOf triple 0 20) (dash := #[6, 4])] }]
 ```
 
 :::figure PILeanManual.Plots.lines (alt := "Two lines over n from 0 to 20. A parabola n squared over 10 rises to 40. A dashed straight line 3n rises to 60.")
@@ -111,14 +119,17 @@ def collatzSteps (n : Nat) : Nat := Id.run do
     k := k + 1
   return k
 
+/-- The points `(n, steps)` for `n` from 1 to 30. -/
+def collatzPoints : Array Point :=
+  valuesOf (fun n => (collatzSteps n).toFloat) 1 30
+
 /-- Collatz stopping times of 1 to 30, with markers and a labeled point. -/
 @[figure]
 def collatz : Figure where
   title := "Collatz stopping times"
   panels := #[{
     x := { label := "n" }, y := { label := "steps to reach 1" },
-    series := #[.line "steps" ((List.range 30).toArray.map fun i =>
-      ⟨(i + 1).toFloat, (collatzSteps (i + 1)).toFloat⟩) (markers := true)],
+    series := #[.line "steps" collatzPoints (markers := true)],
     notes := #[
       .point ⟨27, (collatzSteps 27).toFloat⟩ "27 takes 111 steps"] }]
 ```
@@ -182,6 +193,14 @@ def primeCount (n : Nat) : Nat :=
     k ≥ 2 && (List.range (k.sqrt + 1)).all fun d =>
       d < 2 || k % d != 0).length
 
+/-- The number of primes up to 0, 4, 8, …, 200. -/
+def primeCounts : Array Point :=
+  (List.range 51).toArray.map fun i =>
+    ⟨(4 * i).toFloat, (primeCount (4 * i)).toFloat⟩
+
+/-- The function `x / ln x`. -/
+def overLog (x : Float) : Float := x / x.log
+
 /-- The prime-counting function as steps, against `n / ln n`. -/
 @[figure]
 def primes : Figure where
@@ -189,9 +208,8 @@ def primes : Figure where
   panels := #[{
     x := { label := "n" }, y := { label := "primes up to n" },
     series := #[
-      .step "π(n)" ((List.range 51).toArray.map fun i =>
-        ⟨(4 * i).toFloat, (primeCount (4 * i)).toFloat⟩),
-      .function "n / ln n" (fun x => x / x.log) 3 200 (dash := #[5, 4])] }]
+      .step "π(n)" primeCounts,
+      .function "n / ln n" overLog 3 200 (dash := #[5, 4])] }]
 ```
 
 :::figure PILeanManual.Plots.primes (alt := "A staircase that counts the primes up to n for n from 0 to 200, and reaches 46. The dashed curve n over ln n is below it.")
@@ -206,15 +224,22 @@ tag := "plot-area"
 default), at the {name}`PILean.Style.areaOpacity` of the style. It also draws the line.
 
 ```lean
-/-- A damped oscillation over its baseline. -/
+/-- A damped oscillation about the value 2. -/
+def signal (t : Float) : Float := 2 + (-t / 4).exp * (2 * t).sin
+
+/-- The signal at 81 times from 0 to 10. -/
+def signalPoints : Array Point :=
+  (List.range 81).toArray.map fun i =>
+    let t := i.toFloat / 8
+    ⟨t, signal t⟩
+
+/-- The signal over the value 1. -/
 @[figure]
 def area : Figure where
   title := "An area"
   panels := #[{
     x := { label := "t" }, y := { label := "signal" },
-    series := #[.area "signal" ((List.range 81).toArray.map fun i =>
-      let t := i.toFloat / 8
-      ⟨t, 2 + (-t / 4).exp * (2 * t).sin⟩) (base := 1)] }]
+    series := #[.area "signal" signalPoints (base := 1)] }]
 ```
 
 :::figure PILeanManual.Plots.area (alt := "A filled region between the level 1 and a damped oscillation that starts at 2, swings between about 1.3 and 2.8 and settles at 2.")
@@ -238,15 +263,21 @@ def bandXs : Array Float :=
 /-- The middle line of the band. -/
 def bandMid : Array Float := bandXs.map fun x => 2 + x.sin + 0.15 * x
 
+/-- The lower edge of the band. -/
+def bandLo : Array Float :=
+  bandMid.mapIdx fun i m => m - 0.4 - 0.05 * i.toFloat / 6
+
+/-- The upper edge of the band. -/
+def bandHi : Array Float :=
+  bandMid.mapIdx fun i m => m + 0.4 + 0.05 * i.toFloat / 6
+
 /-- A mean with a widening spread around it. -/
 @[figure]
 def band : Figure where
   title := "Mean and spread"
   panels := #[{
     x := { label := "time" }, y := { label := "value" },
-    series := #[.band "mean ± spread" bandXs
-      (bandMid.mapIdx fun i m => m - 0.4 - 0.05 * i.toFloat / 6)
-      (bandMid.mapIdx fun i m => m + 0.4 + 0.05 * i.toFloat / 6)
+    series := #[.band "mean ± spread" bandXs bandLo bandHi
       (some bandMid)],
     notes := #[.hline 3 "threshold"] }]
 ```
@@ -263,15 +294,21 @@ tag := "plot-bars"
 categories, and one array of values for each group. The groups are side by side.
 
 ```lean
+/-- Five days. -/
+def days : Array String := #["Mon", "Tue", "Wed", "Thu", "Fri"]
+
+/-- For each group, its value on each day. -/
+def counts : Array (String × Array Float) :=
+  #[("north", #[12, 15, 9, 17, 14]), ("south", #[8, 11, 13, 10, 16]),
+    ("east", #[5, 7, 6, 9, 8])]
+
 /-- Three groups of five values. -/
 @[figure]
 def groupedBars : Figure where
   title := "Grouped bars"
   panels := #[{
     x := { label := "day" }, y := { label := "count" },
-    series := #[.bars #["Mon", "Tue", "Wed", "Thu", "Fri"]
-      #[("north", #[12, 15, 9, 17, 14]), ("south", #[8, 11, 13, 10, 16]),
-        ("east", #[5, 7, 6, 9, 8])]] }]
+    series := #[.bars days counts] }]
 ```
 
 :::figure PILeanManual.Plots.groupedBars (alt := "Bars for Monday to Friday, three per day for north, south and east. North is highest on most days, at 17 on Thursday.")
@@ -285,15 +322,21 @@ tag := "plot-stacked"
 With `stacked := true`, the groups are stacked. Negative values stack below the baseline.
 
 ```lean
+/-- The four quarters of a year. -/
+def quarters : Array String := #["Q1", "Q2", "Q3", "Q4"]
+
+/-- What comes in and what goes out in each quarter. -/
+def balance : Array (String × Array Float) :=
+  #[("income", #[30, 34, 28, 40]), ("grants", #[10, 8, 12, 9]),
+    ("costs", #[-22, -25, -20, -27])]
+
 /-- Income and grants above the line, costs below. -/
 @[figure]
 def stackedBars : Figure where
   title := "Stacked bars"
   panels := #[{
     x := { label := "quarter" }, y := { label := "balance" },
-    series := #[.bars #["Q1", "Q2", "Q3", "Q4"]
-      #[("income", #[30, 34, 28, 40]), ("grants", #[10, 8, 12, 9]),
-        ("costs", #[-22, -25, -20, -27])] (stacked := true)] }]
+    series := #[.bars quarters balance (stacked := true)] }]
 ```
 
 :::figure PILeanManual.Plots.stackedBars (alt := "Four quarters, each a bar of income with grants stacked on top, between 40 and 49 high. Costs are below the zero line, between -20 and -27.")
@@ -316,13 +359,16 @@ def normals (seed n : Nat) : Array Float :=
   (List.range n).toArray.map fun i =>
     (List.range 12).foldl (fun acc j => acc + u[12 * i + j]!) 0 - 6
 
-/-- A histogram of 1000 such numbers. -/
+/-- 1000 such numbers. -/
+def samples : Array Float := normals 7 1000
+
+/-- A histogram of the numbers. -/
 @[figure]
 def histogram : Figure where
   title := "A histogram"
   panels := #[{
     x := { label := "value" }, y := { label := "count" },
-    series := #[.histogram "samples" (normals 7 1000)] }]
+    series := #[.histogram "samples" samples] }]
 ```
 
 :::figure PILeanManual.Plots.histogram (alt := "A bell-shaped histogram of values between about -3.5 and 3.5, highest around 0.")
@@ -349,7 +395,13 @@ It does this only if those samples are far from the other samples.
 /-- π, for the interval. -/
 def pi : Float := 3.141592653589793
 
-/-- Functions with poles and a jump, drawn without lines across them. -/
+/-- A function with a pole at 0. -/
+def reciprocal (x : Float) : Float := 1 / x
+
+/-- A function with a jump at each integer. -/
+def stairs (x : Float) : Float := x.floor / 2
+
+/-- Functions with poles and jumps, drawn without lines across them. -/
 @[figure]
 def poles : Figure where
   title := "Poles and jumps"
@@ -357,8 +409,8 @@ def poles : Figure where
     x := { label := "x", domain := some (-2 * pi, 2 * pi) },
     y := { label := "y", domain := some (-4, 4) },
     series := #[.function "tan x" Float.tan (-2 * pi) (2 * pi),
-      .function "1 / x" (fun x => 1 / x) (-2 * pi) (2 * pi),
-      .function "⌊x⌋ / 2" (fun x => x.floor / 2) (-2 * pi) (2 * pi)] }]
+      .function "1 / x" reciprocal (-2 * pi) (2 * pi),
+      .function "⌊x⌋ / 2" stairs (-2 * pi) (2 * pi)] }]
 ```
 
 :::figure PILeanManual.Plots.poles (alt := "The tangent with its branches separated at the poles, the hyperbola 1/x in two branches, and a staircase floor(x)/2, all between -4 and 4.")
@@ -377,6 +429,20 @@ tag := "plot-errorbars"
 `(below, above)`.
 
 ```lean
+/-- The fitted line. -/
+def fit (x : Float) : Float := 0.8 + 0.55 * x
+
+/-- Eight measured points, scattered about the line. -/
+def measured : Array Point :=
+  (List.range 8).toArray.map fun i =>
+    let x := (i + 1).toFloat
+    ⟨x, fit x + 0.4 * (uniforms 11 8)[i]! - 0.2⟩
+
+/-- The errors of the points, below and above. -/
+def spreads : Array (Float × Float) :=
+  (List.range 8).toArray.map fun i =>
+    (0.3 + 0.04 * i.toFloat, 0.3 + 0.05 * i.toFloat)
+
 /-- Measurements with error bars and a fitted line. -/
 @[figure]
 def errors : Figure where
@@ -384,13 +450,8 @@ def errors : Figure where
   panels := #[{
     x := { label := "dose" }, y := { label := "response" },
     series := #[
-      .function "fit" (fun x => 0.8 + 0.55 * x) 0.5 8.5 (dash := #[5, 4]),
-      .errorBars "measured"
-        ((List.range 8).toArray.map fun i =>
-          let x := (i + 1).toFloat
-          ⟨x, 0.8 + 0.55 * x + 0.4 * (uniforms 11 8)[i]! - 0.2⟩)
-        ((List.range 8).toArray.map fun i =>
-          (0.3 + 0.04 * i.toFloat, 0.3 + 0.05 * i.toFloat))] }]
+      .function "fit" fit 0.5 8.5 (dash := #[5, 4]),
+      .errorBars "measured" measured spreads] }]
 ```
 
 :::figure PILeanManual.Plots.errors (alt := "Eight measured points from dose 1 to 8, with vertical error bars that grow slightly. They are scattered about a dashed straight line that rises from about 1 to 5.5.")
@@ -492,6 +553,16 @@ The plot can omit labels that do not fit and keep the tick marks. Near the preci
 of the data, the plot can use the two ends as ticks.
 
 ```lean
+/-- The sequence `n³`. -/
+def cube (n : Nat) : Float := n.toFloat ^ 3
+
+/-- The sequence `2ⁿ`. -/
+def powerOfTwo (n : Nat) : Float := (2 : Float) ^ n.toFloat
+
+/-- The sequence `n!`. -/
+def factorial (n : Nat) : Float :=
+  (List.range n).foldl (fun a k => a * (k + 1).toFloat) 1
+
 /-- `n!`, `2ⁿ` and `n³` on a logarithmic axis. -/
 @[figure]
 def growth : Figure where
@@ -499,15 +570,9 @@ def growth : Figure where
   panels := #[{
     x := { label := "n" }, y := { label := "value", scale := .log },
     series := #[
-      .line "n³" ((List.range 16).toArray.map fun i =>
-        ⟨(i + 1).toFloat, (i + 1).toFloat ^ 3⟩)
-        (markers := true),
-      .line "2ⁿ" ((List.range 16).toArray.map fun i =>
-        ⟨(i + 1).toFloat, (2 : Float) ^ (i + 1).toFloat⟩) (markers := true),
-      .step "n!" ((List.range 16).toArray.map fun i =>
-        ⟨(i + 1).toFloat,
-          ((List.range (i + 1)).foldl
-            (fun a k => a * (k + 1).toFloat) 1)⟩)] }]
+      .line "n³" (valuesOf cube 1 16) (markers := true),
+      .line "2ⁿ" (valuesOf powerOfTwo 1 16) (markers := true),
+      .step "n!" (valuesOf factorial 1 16)] }]
 ```
 
 :::figure PILeanManual.Plots.growth (alt := "Three series on a logarithmic vertical axis from 1 to about 10 to the 13. n cubed bends over, and 2 to the n is a straight line. n factorial is steps that curve upwards past both.")
@@ -534,6 +599,10 @@ Panels fill a grid of `columns`, row by row. With `shareX` or `shareY`, the pane
 domain, and only the outer panels show tick labels.
 
 ```lean
+/-- The wave with the frequency `k` and the amplitude `1 / k`. -/
+def harmonic (k : Nat) (t : Float) : Float :=
+  (k.toFloat * t).sin / k.toFloat
+
 /-- Four panels sharing their axes. -/
 @[figure]
 def smallMultiples : Figure where
@@ -548,8 +617,7 @@ def smallMultiples : Figure where
     { title := s!"harmonic {k}"
       x := { label := "t" }
       y := { label := "amplitude" }
-      series := #[.function s!"sin {k}t"
-        (fun t => (k.toFloat * t).sin / k.toFloat) 0 (2 * pi)] }
+      series := #[.function s!"sin {k}t" (harmonic k) 0 (2 * pi)] }
 ```
 
 :::figure PILeanManual.Plots.smallMultiples (alt := "A two by two grid of panels titled harmonic 1 to 4, on the same axes. Each panel is one sine wave on 0 to 2 pi with 1 to 4 periods and amplitudes 1, 1/2, 1/3 and 1/4. Only the outer panels have tick labels.")
@@ -561,6 +629,12 @@ down. To do this, it makes its plot area narrower or shorter, and centers it. Th
 vertical or the horizontal axis, with a label, under the series.
 
 ```lean
+/-- The unit circle, as 96 equal steps. -/
+def circlePoints : Array Point :=
+  (List.range 97).toArray.map fun i =>
+    let a := 2 * pi * i.toFloat / 96
+    ⟨a.cos, a.sin⟩
+
 /-- A unit circle on equal axes with a shaded band. -/
 @[figure]
 def equalAxes : Figure where
@@ -571,9 +645,7 @@ def equalAxes : Figure where
       equalAspect := true
       x := { label := "x", domain := some (-1.5, 1.5) }
       y := { label := "y", domain := some (-1.2, 1.2) }
-      series := #[.line "unit circle" ((List.range 97).toArray.map fun i =>
-        let a := 2 * pi * i.toFloat / 96
-        ⟨a.cos, a.sin⟩)]
+      series := #[.line "unit circle" circlePoints]
       notes := #[.hband (-0.5) 0.5 "|y| ≤ 1/2"] }]
 ```
 

@@ -61,6 +61,9 @@ A name that is not in the table is an error when you compile the file.
 {name}`PILean.Topology.borromeanRings` have names of their own.
 
 ```lean
+/-- The knot 6₂. -/
+def sixTwo : LinkDiagram := knot 6 2
+
 /-- Three knots. -/
 @[figure]
 def knots : Picture Rat where
@@ -69,10 +72,10 @@ def knots : Picture Rat where
   elems :=
     [ trefoil.draw,
       figureEight.draw (arrows := true) |>.shift (5, 0),
-      (knot 6 2).draw |>.shift (10, 0) |>.accent 0 ]
+      sixTwo.draw |>.shift (10, 0) |>.accent 0 ]
 
-/-- The figure is written out; its trefoil is positive, and the
-other two diagrams have 4 and 6 crossings. -/
+/-- The figure is written out, with its last knot. The trefoil is
+positive, and the other two diagrams have 4 and 6 crossings. -/
 theorem knots_spec :
     knots = {
       title := "Three knots"
@@ -80,12 +83,13 @@ theorem knots_spec :
       elems :=
         [ trefoil.draw,
           figureEight.draw (arrows := true) |>.shift (5, 0),
-          (knot 6 2).draw |>.shift (10, 0) |>.accent 0 ] } ∧
+          sixTwo.draw |>.shift (10, 0) |>.accent 0 ] } ∧
+    sixTwo = knot 6 2 ∧
     trefoil.signs = [1, 1, 1] ∧
     trefoil.jones.terms = [(2, 1), (6, 1), (8, -1)] ∧
     figureEight.crossingNumber = 4 ∧
-    (knot 6 2).crossingNumber = 6 := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+    sixTwo.crossingNumber = 6 := by
+  refine ⟨rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links knots knots_spec
 ```
@@ -101,6 +105,7 @@ You write a diagram of your own as the points that each strand goes through.
 and {name}`PILean.Topology.thru` is a point without a crossing.
 
 ```lean
+/-- Two circles that are linked. -/
 def hopf : LinkDiagram :=
   ⟨[.loop [over 0 1, thru (-2) 0, under 0 (-1), thru 1 0],
     .loop [under 0 1, thru (-1) 0, over 0 (-1), thru 2 0]]⟩
@@ -191,14 +196,16 @@ it as a product, or with {name}`PILean.Topology.braid` as a list of numbers: `br
 `σ 1 * (σ 2)⁻¹`. The strands go down the page. In `σ i` the strand that goes to the left is over.
 
 ```lean
+/-- A braid of three strands with four letters. -/
+def word : BraidWord 3 := (σ 1 * (σ 2)⁻¹) ^ 2
+
 /-- A braid and its closure. -/
 @[figure]
 def braids : Picture Rat where
   title := "A braid and its closure"
   elems :=
-    let w : BraidWord 3 := (σ 1 * (σ 2)⁻¹) ^ 2
-    [ w.draw (palette := strandInks),
-      w.closure.draw |>.shift (9 / 2, 0) ]
+    [ word.draw (palette := strandInks),
+      word.closure.draw |>.shift (9 / 2, 0) ]
 
 /-- The figure is written out with the letters of the word. The
 closure has a crossing for each letter, with the sign of the letter,
@@ -207,14 +214,13 @@ theorem braids_spec :
     braids = {
       title := "A braid and its closure"
       elems :=
-        [ (braid 3 [1, -2, 1, -2]).draw (palette := strandInks),
-          (braid 3 [1, -2, 1, -2]).closure.draw
-            |>.shift (9 / 2, 0) ] } ∧
-    (braid 3 [1, -2, 1, -2]).HasCrossings
-      (braid 3 [1, -2, 1, -2]).closure ∧
-    (braid 3 [1, -2, 1, -2]).perm = [1, 2, 0] ∧
-    (braid 3 [1, -2, 1, -2]).closure.jones = figureEight.jones := by
-  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+        [ word.draw (palette := strandInks),
+          word.closure.draw |>.shift (9 / 2, 0) ] } ∧
+    word = braid 3 [1, -2, 1, -2] ∧
+    word.HasCrossings word.closure ∧
+    word.perm = [1, 2, 0] ∧
+    word.closure.jones = figureEight.jones := by
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links braids braids_spec
 ```
@@ -243,27 +249,35 @@ decides if two words are the same braid.
 torus from above.
 
 ```lean
+/-- The torus knot (3, 5). -/
+def torus35 : LinkDiagram := torusKnot 3 5
+
+/-- The torus link (3, 3). -/
+def torus33 : LinkDiagram := torusKnot 3 3
+
 /-- A torus knot and a torus link. -/
 @[figure]
 def torusKnots : Picture Rat where
   title := "The torus knot (3, 5) and the torus link (3, 3)"
   elems :=
-    [ (torusKnot 3 5).draw,
-      (torusKnot 3 3).draw (palette := strandInks)
+    [ torus35.draw,
+      torus33.draw (palette := strandInks)
         |>.shift (15 / 2, 0) ]
 
-/-- The figure is written out. The knot has 10 positive crossings,
-and two components of the link have the linking number 1. -/
+/-- The figure is written out, with its diagrams. The knot has 10
+positive crossings, and two components of the link have the linking
+number 1. -/
 theorem torusKnots_spec :
     torusKnots = {
       title := "The torus knot (3, 5) and the torus link (3, 3)"
       elems :=
-        [ (torusKnot 3 5).draw,
-          (torusKnot 3 3).draw (palette := strandInks)
+        [ torus35.draw,
+          torus33.draw (palette := strandInks)
             |>.shift (15 / 2, 0) ] } ∧
-    (torusKnot 3 5).signs = List.replicate 10 1 ∧
-    (torusKnot 3 3).linking 0 1 = 1 := by
-  refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
+    torus35 = torusKnot 3 5 ∧ torus33 = torusKnot 3 3 ∧
+    torus35.signs = List.replicate 10 1 ∧
+    torus33.linking 0 1 = 1 := by
+  refine ⟨rfl, rfl, rfl, ?_, ?_⟩ <;> decide +kernel
 
 figure_links torusKnots torusKnots_spec
 ```
@@ -280,27 +294,30 @@ An {name}`PILean.Topology.EdgeWord` gives the names of the edges of a polygon, c
 the bottom. An inverse has its arrow in the opposite direction.
 
 ```lean
-/-- A square whose edges are glued to a Klein bottle. -/
+/-- The word of a square whose edges are glued to a Klein bottle. -/
+def kleinWord : EdgeWord :=
+  side "a" * side "b" * (side "a")⁻¹ * side "b"
+
+/-- The square with its glued edges. -/
 @[figure]
 def klein : Picture Rat where
   title := "The Klein bottle"
   width := 160
-  elems :=
-    [ (side "a" * side "b" * (side "a")⁻¹ * side "b").draw
-        (tint := some .faint) ]
+  elems := [kleinWord.draw (tint := some .faint)]
 
-/-- The figure is written out. The surface has one vertex and the
-Euler characteristic 0, and it has no orientation. -/
+/-- The figure is written out, with its word. The surface has one
+vertex and the Euler characteristic 0, and it has no orientation. -/
 theorem klein_spec :
     klein = {
       title := "The Klein bottle"
       width := 160
-      elems := [EdgeWord.kleinBottle.draw (tint := some .faint)] } ∧
-    EdgeWord.kleinBottle.vertices = 1 ∧
-    EdgeWord.kleinBottle.euler = 0 ∧
-    EdgeWord.kleinBottle.orientable = false ∧
-    EdgeWord.kleinBottle.surface? = some ⟨0, 2⟩ := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+      elems := [kleinWord.draw (tint := some .faint)] } ∧
+    kleinWord = side "a" * side "b" * (side "a")⁻¹ * side "b" ∧
+    kleinWord = EdgeWord.kleinBottle ∧
+    kleinWord.vertices = 1 ∧ kleinWord.euler = 0 ∧
+    kleinWord.orientable = false ∧
+    kleinWord.surface? = some ⟨0, 2⟩ := by
+  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links klein klein_spec
 ```
@@ -334,25 +351,29 @@ A {name}`PILean.Topology.ClosedSurface` is a sphere with handles and crosscaps.
 {name}`PILean.Topology.genus` gives the orientable surface of a genus.
 
 ```lean
+/-- The surface of genus 2. -/
+def genusTwo : ClosedSurface := genus 2
+
 /-- A torus with its two curves, and a surface of genus 2. -/
 @[figure]
 def surfaces : Picture Rat where
   title := "The torus and the surface of genus 2"
   elems :=
     [ torusSurface.draw (curves := true),
-      (genus 2).draw |>.shift (5, 0) ]
+      genusTwo.draw |>.shift (5, 0) ]
 
-/-- The figure is written out. The surfaces have one and two holes,
-and the Euler characteristics 0 and -2. -/
+/-- The figure is written out, with its surfaces. They have one and
+two holes, and the Euler characteristics 0 and -2. -/
 theorem surfaces_spec :
     surfaces = {
       title := "The torus and the surface of genus 2"
       elems :=
         [ torusSurface.draw (curves := true),
-          (genus 2).draw |>.shift (5, 0) ] } ∧
+          genusTwo.draw |>.shift (5, 0) ] } ∧
+    genusTwo = genus 2 ∧
     torusSurface.holes.length = 1 ∧ torusSurface.euler = 0 ∧
-    (genus 2).holes.length = 2 ∧ (genus 2).euler = -2 := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+    genusTwo.holes.length = 2 ∧ genusTwo.euler = -2 := by
+  refine ⟨rfl, rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links surfaces surfaces_spec
 ```
@@ -376,30 +397,41 @@ bottom. It is made from six pieces: {name}`PILean.Topology.cylinder`, {name}`PIL
 right of `f`. The type has the numbers of circles. Thus `split >>> death` is an error.
 
 ```lean
+/-- A circle that splits and joins again. -/
+def handle : Cobordism 1 1 := split >>> merge
+
+/-- The left circle splits, and its right part joins the right
+circle. -/
+def shifted : Cobordism 2 2 :=
+  (split + cylinder) >>> (cylinder + merge)
+
+/-- Two circles that change places and then join. -/
+def crossed : Cobordism 2 1 := swap >>> merge
+
 /-- Three surfaces from pieces. -/
 @[figure]
 def cobordisms : Picture Rat where
   title := "Cobordisms"
   elems :=
-    [ (split >>> merge).draw,
-      ((split + cylinder) >>> (cylinder + merge)).draw
-        (cuts := true) |>.shift (5, 0),
-      (swap >>> merge).draw |>.shift (10, 0) ]
+    [ handle.draw,
+      shifted.draw (cuts := true) |>.shift (5, 0),
+      crossed.draw |>.shift (10, 0) ]
 
-/-- The figure is written out. The first surface has the genus 1,
-and the other two have the genus 0. -/
+/-- The figure is written out, with its surfaces. The first one has
+the genus 1, and the other two have the genus 0. -/
 theorem cobordisms_spec :
     cobordisms = {
       title := "Cobordisms"
       elems :=
-        [ (split >>> merge).draw,
-          ((split + cylinder) >>> (cylinder + merge)).draw
-            (cuts := true) |>.shift (5, 0),
-          (swap >>> merge).draw |>.shift (10, 0) ] } ∧
-    (split >>> merge).genus? = some 1 ∧
-    ((split + cylinder) >>> (cylinder + merge)).genus? = some 0 ∧
-    (swap >>> merge).genus? = some 0 := by
-  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+        [ handle.draw,
+          shifted.draw (cuts := true) |>.shift (5, 0),
+          crossed.draw |>.shift (10, 0) ] } ∧
+    handle = split >>> merge ∧
+    shifted = (split + cylinder) >>> (cylinder + merge) ∧
+    crossed = swap >>> merge ∧
+    handle.genus? = some 1 ∧ shifted.genus? = some 0 ∧
+    crossed.genus? = some 0 := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links cobordisms cobordisms_spec
 ```
@@ -423,30 +455,29 @@ give the permutation of the sheets.
 
 ```lean
 /-- A covering of the figure eight with three sheets. -/
+def cover : RoseCover where
+  sheets := 3
+  perms := [[1, 2, 0], [0, 2, 1]]
+
+/-- The covering above the wedge of two circles. -/
 @[figure]
 def covering : Picture Rat where
   title := "A covering of a wedge of two circles"
   width := 200
-  elems :=
-    [ ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
-        : RoseCover).draw ]
+  elems := [cover.draw]
 
-/-- The figure is written out. The data is a connected covering, and
-the identity is its only deck transformation. -/
+/-- The figure is written out, with its data. The data is a
+connected covering, and the identity is its only deck
+transformation. -/
 theorem covering_spec :
     covering = {
       title := "A covering of a wedge of two circles"
       width := 200
-      elems :=
-        [ ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
-            : RoseCover).draw ] } ∧
-    ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
-      : RoseCover).IsCovering ∧
-    ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
-      : RoseCover).connected ∧
-    ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
-      : RoseCover).deck = [[0, 1, 2]] := by
-  refine ⟨rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+      elems := [cover.draw] } ∧
+    cover = { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } ∧
+    cover.IsCovering ∧ cover.connected ∧
+    cover.deck = [[0, 1, 2]] := by
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links covering covering_spec
 ```

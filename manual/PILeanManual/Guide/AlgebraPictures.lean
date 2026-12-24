@@ -57,29 +57,40 @@ tag := "algebra-dynkin"
 {name}`PILean.Algebra.DynkinType.twisted` gives a twisted affine type.
 
 ```lean
+/-- The type E₆. -/
+def e6 : DynkinType := Dynkin.E 6
+
+/-- The type F₄. -/
+def f4 : DynkinType := Dynkin.F
+
+/-- The affine type of B₄. -/
+def affineB4 : DynkinType := (Dynkin.B 4).affine
+
 /-- Three Dynkin diagrams. -/
 @[figure]
 def dynkin : Picture Rat where
   title := "Three Dynkin diagrams"
   unit := some 32
   elems :=
-    [ (Dynkin.E 6).draw,
-      Dynkin.F.draw .roots |>.shift (6, 0),
-      (Dynkin.B 4).affine.draw .marks |>.shift (11, 0) ]
+    [ e6.draw,
+      f4.draw .roots |>.shift (6, 0),
+      affineB4.draw .marks |>.shift (11, 0) ]
 
-/-- The figure is written out, and the three matrices are
-read back from their bonds. -/
+/-- The figure is written out, with its three types. The three
+matrices are read back from their bonds. -/
 theorem dynkin_spec :
     dynkin = {
       title := "Three Dynkin diagrams"
       unit := some 32
       elems :=
-        [ (Dynkin.E 6).draw,
-          Dynkin.F.draw .roots |>.shift (6, 0),
-          (Dynkin.B 4).affine.draw .marks |>.shift (11, 0) ] } ∧
-    ∀ t ∈ [Dynkin.E 6, Dynkin.F, (Dynkin.B 4).affine],
+        [ e6.draw,
+          f4.draw .roots |>.shift (6, 0),
+          affineB4.draw .marks |>.shift (11, 0) ] } ∧
+    e6 = Dynkin.E 6 ∧ f4 = Dynkin.F ∧
+    affineB4 = (Dynkin.B 4).affine ∧
+    ∀ t ∈ [e6, f4, affineB4],
       Cartan.ofBonds t.size t.cartan.bonds = t.cartan := by
-  refine ⟨rfl, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
   decide +kernel
 
 figure_links dynkin dynkin_spec
@@ -91,6 +102,7 @@ figure_links dynkin dynkin_spec
 A Dynkin diagram is a Cartan matrix. You can write the matrix, and its diagram is drawn:
 
 ```lean
+/-- A Cartan matrix that is not the matrix of a type. -/
 def hyperbolic : Cartan := ⟨[[2, -1, 0], [-1, 2, -2], [0, -2, 2]]⟩
 
 example : hyperbolic.IsCartan ∧ hyperbolic.type? = none := by
@@ -239,8 +251,21 @@ its right. You read a diagram from the top down.
 open scoped PILean.Algebra.StringDiagram
 open PILean.Algebra.StringDiagram (cap cup equation)
 
+/-- A multiplication: two wires that join. -/
 def mult : StringDiagram ["A", "A"] ["A"] :=
   .spider ["A", "A"] ["A"]
+
+/-- The product of three factors, the first two first. -/
+def leftFirst : StringDiagram ["A", "A", "A"] ["A"] :=
+  (mult ⊗ .id ["A"]) ≫ mult
+
+/-- The product of three factors, the last two first. -/
+def rightFirst : StringDiagram ["A", "A", "A"] ["A"] :=
+  (.id ["A"] ⊗ mult) ≫ mult
+
+/-- A wire that is bent up and down. -/
+def bent : StringDiagram ["V"] ["V"] :=
+  (cap "V" ⊗ .id ["V"]) ≫ (.id ["V"] ⊗ cup ⟨"V", true⟩)
 
 /-- An associative law and a zig-zag identity. -/
 @[figure]
@@ -248,33 +273,27 @@ def strings : Picture Rat where
   title := "Two laws as string diagrams"
   unit := some 34
   elems :=
-    [ equation
-        [(mult ⊗ .id ["A"]) ≫ mult, (.id ["A"] ⊗ mult) ≫ mult],
-      equation (directed := true)
-        [(cap "V" ⊗ .id ["V"]) ≫ (.id ["V"] ⊗ cup ⟨"V", true⟩),
-          .id ["V"]]
+    [ equation [leftFirst, rightFirst],
+      equation (directed := true) [bent, .id ["V"]]
         |>.shift (8, 0) ]
 
-/-- The figure is written out, with `mult`. The bent wire joins
-the top with the bottom, as the straight wire does. -/
+/-- The figure is written out, with its diagrams. The bent wire
+joins the top with the bottom, as the straight wire does. -/
 theorem strings_spec :
     strings = {
       title := "Two laws as string diagrams"
       unit := some 34
       elems :=
-        [ equation
-            [(mult ⊗ .id ["A"]) ≫ mult,
-              (.id ["A"] ⊗ mult) ≫ mult],
-          equation (directed := true)
-            [(cap "V" ⊗ .id ["V"]) ≫
-                (.id ["V"] ⊗ cup ⟨"V", true⟩),
-              .id ["V"]]
+        [ equation [leftFirst, rightFirst],
+          equation (directed := true) [bent, .id ["V"]]
             |>.shift (8, 0) ] } ∧
     mult = .spider ["A", "A"] ["A"] ∧
-    ((cap "V" ⊗ .id ["V"]) ≫
-        (.id ["V"] ⊗ cup ⟨"V", true⟩)).wiring =
-      [(.top 0, .bottom 0)] := by
-  refine ⟨rfl, rfl, ?_⟩
+    leftFirst = (mult ⊗ .id ["A"]) ≫ mult ∧
+    rightFirst = (.id ["A"] ⊗ mult) ≫ mult ∧
+    bent = (cap "V" ⊗ .id ["V"]) ≫
+      (.id ["V"] ⊗ cup ⟨"V", true⟩) ∧
+    bent.wiring = [(.top 0, .bottom 0)] := by
+  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_⟩
   decide +kernel
 
 figure_links strings strings_spec
@@ -320,6 +339,13 @@ You write a lattice of fields with its towers. `("L", 2, "K")` is a cover: `L` h
 over `K`.
 
 ```lean
+/-- The symmetric group of three letters. -/
+def s3 : Diagram.FinMagma := symmetricGroup 3
+
+/-- The subgroups of S₃. -/
+def subgroupsS3 : IndexLattice := s3.subgroupLattice "S_3"
+
+/-- The field `ℚ(√2, √3)` and its subfields. -/
 def biquadratic : IndexLattice := .of
   [("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
       "\\mathbb{Q}(\\sqrt{2})"),
@@ -337,22 +363,22 @@ def lattices : Picture Rat where
   title := "Subgroups and fields"
   unit := some 34
   elems :=
-    [ (symmetricGroup 3).subgroupLattice "S_3" |>.draw
-        (name := "groups"),
+    [ subgroupsS3.draw (name := "groups"),
       biquadratic.draw (name := "fields")
         |>.shift (8, 0) ]
 
-/-- The figure is written out, with the fields. The group S₃ has
-six subgroups, and the degrees multiply along the towers. -/
+/-- The figure is written out, with its two lattices. The group S₃
+has six subgroups, and the degrees multiply along the towers. -/
 theorem lattices_spec :
     lattices = {
       title := "Subgroups and fields"
       unit := some 34
       elems :=
-        [ (symmetricGroup 3).subgroupLattice "S_3" |>.draw
-            (name := "groups"),
+        [ subgroupsS3.draw (name := "groups"),
           biquadratic.draw (name := "fields")
             |>.shift (8, 0) ] } ∧
+    s3 = symmetricGroup 3 ∧
+    subgroupsS3 = s3.subgroupLattice "S_3" ∧
     biquadratic = .of
       [("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
           "\\mathbb{Q}(\\sqrt{2})"),
@@ -363,10 +389,9 @@ theorem lattices_spec :
         ("\\mathbb{Q}(\\sqrt{2})", 2, "\\mathbb{Q}"),
         ("\\mathbb{Q}(\\sqrt{6})", 2, "\\mathbb{Q}"),
         ("\\mathbb{Q}(\\sqrt{3})", 2, "\\mathbb{Q}")] ∧
-    (symmetricGroup 3).subgroups.length = 6 ∧
-    ((symmetricGroup 3).subgroupLattice "S_3").problems = [] ∧
-    biquadratic.problems = [] := by
-  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
+    s3.subgroups.length = 6 ∧
+    subgroupsS3.problems = [] ∧ biquadratic.problems = [] := by
+  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
 
 figure_links lattices lattices_spec
 ```
@@ -394,6 +419,7 @@ differentials. Each generator generates a cyclic group: ℤ, or ℤ/n when you g
 computes the pages.
 
 ```lean
+/-- The spectral sequence of a bundle of circles. -/
 def circleBundle : SpectralSequence where
   classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)),
     ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
@@ -493,6 +519,7 @@ differentials are drawn, and then the entries change. The scene has a pause at e
 differentials. It plays one time and stops at the last page.
 
 ```lean (name := spectralFilm)
+/-- The pages of the spectral sequence, one after the other. -/
 def film : Scene Rat := circleBundle.film
 
 #eval film.pauses.map (·.1)

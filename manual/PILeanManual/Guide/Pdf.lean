@@ -52,6 +52,12 @@ to its SVG and PNG, with the same source record.
 /-- The integers from -3 to 3. -/
 def ns : List Int := [-3, -2, -1, 0, 1, 2, 3]
 
+/-- The points `(n, n²)`. -/
+def squares : List (Int × Int) := ns.map fun n => (n, n ^ 2)
+
+/-- The points `(n, n³)`. -/
+def cubes : List (Int × Int) := ns.map fun n => (n, n ^ 3)
+
 /-- The squares and the cubes of the integers from -3 to 3. -/
 @[figure]
 def powers : Figure where
@@ -60,8 +66,8 @@ def powers : Figure where
   height := 300
   panels := #[{
     x := { label := "n" }, y := { label := "value" },
-    series := #[.ofIntPoints "n²" (ns.map fun n => (n, n ^ 2)),
-      .ofIntPoints "n³" (ns.map fun n => (n, n ^ 3))] }]
+    series := #[.ofIntPoints "n²" squares,
+      .ofIntPoints "n³" cubes] }]
 ```
 
 ```lean (name := pdfEx)

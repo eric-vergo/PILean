@@ -116,12 +116,14 @@ figure_links reductionSquare reductionSquare_spec
 
 /-! ### An illustration -/
 
+/-- The partition `(3, 2, 1)` of 6. -/
+def partition321 : YoungShape := { rows := [3, 2, 1] }
+
 /-- The Young diagram of the partition `(3, 2, 1)` of 6: shown for what it shows, with no
 theorem about it. -/
 @[figure illustration]
 def sketch : Diagram :=
-  let young : YoungShape := { rows := [3, 2, 1] }
-  { young.figure with width := 160, title := "The partition (3, 2, 1)" }
+  { partition321.figure with width := 160, title := "The partition (3, 2, 1)" }
 
 /-! ### A name that holds markup -/
 

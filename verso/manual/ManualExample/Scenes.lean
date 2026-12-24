@@ -16,13 +16,16 @@ namespace ManualExample
 
 open PILean PILean.Picture PILean.Scene PILean.Trust
 
+/-- The square of both scenes, centered at the origin. -/
+def square : Elem Rat := box (-1, -1) (1, 1) |>.tint |>.named "square"
+
 /-- A square slides, turns and changes its color, with a pause point after each move. -/
 @[figure illustration]
 def squareMoves : Scene Rat where
   title := "A square moves"
   description := "A square slides three units to the left, turns by an eighth of a turn about its \
     center and changes its color."
-  stage := [box (-1, -1) (1, 1) |>.tint |>.named "square"]
+  stage := [square]
   poster := some 2
   play :=
     [ pause "start" "The square, centered at the origin.",
@@ -36,7 +39,7 @@ def squareMoves : Scene Rat where
 @[figure illustration]
 def squareLoops : Scene Rat where
   title := "A square goes out and back"
-  stage := [box (-1, -1) (1, 1) |>.tint |>.named "square"]
+  stage := [square]
   play := [slide "square" (2, 0), slide "square" (-2, 0)]
   poster := some 1
   loop := some .cut

@@ -281,15 +281,18 @@ and Tilford ({name}`PILean.Diagram.tidy`), in exact rationals:
 * A binary child without a sibling is to the side of its parent.
 
 ```lean
-/-- A tree with the root 0, as the list of the parents. -/
+/-- The parent of each vertex. The vertex 0 is the root. -/
 def parents : List (Option Nat) :=
   [none, some 0, some 0, some 0, some 1, some 1, some 2, some 3, some 3,
     some 3, some 7, some 7]
 
+/-- The tree with these parents. -/
+def rooted : Forest where
+  n := 12
+  parent v := parents.getD v none
+
 @[figure]
-def tree : Diagram :=
-  { (⟨12, fun v => parents.getD v none, #[]⟩ : Forest).figure with
-    title := "A rooted tree" }
+def tree : Diagram := { rooted.figure with title := "A rooted tree" }
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.tree (alt := "A tree with the root 0 at the top and twelve vertices on four levels. Each parent is centered above its children.") (width := "70%")
@@ -343,11 +346,14 @@ A {name}`PILean.Diagram.LatticePath` is a list of integer steps. A Dyck path has
 polyomino of a partition.
 
 ```lean
+/-- The Dyck path UUDUUDDDUD, where `true` is a step up. -/
+def path : LatticePath :=
+  .ofDyck [true, true, false, true, true, false, false, false,
+    true, false]
+
 @[figure]
 def dyck : Diagram :=
-  { (LatticePath.ofDyck [true, true, false, true, true, false, false,
-      false, true, false]).figure with
-    title := "The Dyck path UUDUUDDDUD" }
+  { path.figure with title := "The Dyck path UUDUUDDDUD" }
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.dyck (alt := "A blue path of ten diagonal steps on a grid. It goes up two, down one, up two, down three to the start level, up one and down one.") (width := "70%")

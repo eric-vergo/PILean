@@ -62,6 +62,7 @@ The square is a {name}`PILean.Diagram.CommDiagram`, as in
 curve. The arrow goes from the object with the number 1 to this point.
 
 ```lean
+/-- A commutative square. -/
 def square : Diagram.CommDiagram where
   objects := #["A", "B", "C", "D"]
   pos := #[(0, 1), (1, 1), (0, 0), (1, 0)]
@@ -70,10 +71,13 @@ def square : Diagram.CommDiagram where
     { src := 1, tgt := 3, label := "h" },
     { src := 2, tgt := 3, label := "k", swap := true }]
 
+/-- The function whose graph is the parabola. -/
+def f (x : Rat) : Rat := x ^ 2
+
+/-- The parabola with its axes. -/
 def parabola : Panel Rat :=
   Axes.plot { x := .every (-2) 2, y := .every 0 4 }
-    [curve "f" (samples (fun x => x ^ 2) (-2) 2),
-      coord "top" at(2, 4)]
+    [curve "f" (samples f (-2) 2), coord "top" at(2, 4)]
 
 @[figure] def together : Picture Rat :=
   Panel.row [panel "cd" square, panel "plot" parabola]
@@ -152,15 +156,18 @@ element: {name}`PILean.Picture.curve`, {name}`PILean.Picture.points`,
 their coordinates are those of the data.
 
 ```lean
+/-- The tangent to the graph of `f` at the point (1, 1). -/
+def t (x : Rat) : Rat := 2 * x - 1
+
 @[figure] def tangent : Picture Rat :=
   Axes.plot
     { x := { Axis.every (-2) 2 with
         place := .origin, tip := true, label := "$x$" }
       y := { Axis.every (-1) 4 with
         place := .origin, tip := true, label := "$y$" } }
-    [curve "f" (samples (fun x => x ^ 2) (-2) 2),
-      segment at(0, -1) at(2, 3) |>.accent 1 |>.named "tangent",
-      dot at(1, 1) |>.named "P",
+    [curve "f" (samples f (-2) 2),
+      segment at(0, t 0) at(2, t 2) |>.accent 1 |>.named "tangent",
+      dot at(1, f 1) |>.named "P",
       node "p" "$(1, 1)$" |>.beside "P" .right 6]
     |>.picture
 ```
@@ -174,6 +181,7 @@ tick is an integer or a fraction. For decimal numbers, use {name}`PILean.Picture
 the number of digits after the point:
 
 ```lean (name := decimalTicks)
+/-- An axis from 0 to 1 with a tick at each tenth. -/
 def tenths : Axis Rat :=
   .every 0 1 (1 / 10) (text := decimalText 1)
 
@@ -197,15 +205,16 @@ the second axis. An entry of the legend is a name of an element and a text.
 {name}`PILean.Picture.Panel.inset` puts a small plot into a box of the large plot.
 
 ```lean
+/-- The parabola near 0. -/
 def near0 : Panel Rat :=
   Axes.plot { x := .every 0 1, y := .every 0 1 }
-    [curve "f" (samples (· ^ 2) 0 1)]
+    [curve "f" (samples f 0 1)]
 
 @[figure] def twoScales : Picture Rat :=
   Axes.plot
     { x := .every 0 4, y := .every 0 16 4
       y2 := some (.every 0 100 25) }
-    [curve "sq" (samples (· ^ 2) 0 4)]
+    [curve "sq" (samples f 0 4)]
     (right := [curve "lin" [(0, 0), (4, 100)] |>.dashed])
     (legend := [("sq", "$x^2$"), ("lin", "$25x$")])
     (legendAt := .southEast)
@@ -245,8 +254,10 @@ tag := "panels-graphs"
 picture has the bars of the degrees next to the graph.
 
 ```lean
+/-- A triangle with one more edge. -/
 def g : Graph := .ofPairs [(0, 1), (1, 2), (2, 0), (2, 3)] false
 
+/-- The degree of each vertex, as bars. -/
 def degrees : Panel Rat :=
   Axes.plot
     { x := { Axis.names ["0", "1", "2", "3"] with label := "vertex" }
@@ -254,6 +265,7 @@ def degrees : Panel Rat :=
       size := (3, 2) }
     [bars "deg" [(1, 2), (2, 2), (3, 3), (4, 1)] (1 / 2)]
 
+/-- The places of the four vertices. -/
 def places : Array (Rat × Rat) := #[(0, 0), (0, 2), (1, 1), (2, 1)]
 
 @[figure] def graphDegrees : Picture Rat :=
@@ -287,6 +299,7 @@ position are a problem of the picture. Thus, do not replace the result `none` wi
 Use a different layout for this case:
 
 ```lean
+/-- A planar drawing of the graph, if there is one. -/
 def layoutOf (g : Graph) : Panel Rat :=
   g.at (.given (g.planarPlaces?.getD g.stressPlaces))
 ```
@@ -301,12 +314,14 @@ that contains them, and {name}`PILean.Picture.vertex` gives a vertex. `panel.ove
 panel into a picture over the field `K`.
 
 ```lean
+/-- A regular heptagon with two diagonals that meet in `X`. -/
 def heptagon : List (Elem (PolygonField 7)) :=
   [polygon ((List.range 7).map fun k => .pt (vertex 7 k)) |>.named "P",
     segment (.pt (vertex 7 0)) (.pt (vertex 7 2)) |>.accent 1 |>.named "d",
     segment (.pt (vertex 7 1)) (.pt (vertex 7 4)) |>.accent 1 |>.named "e",
     coord "X" (.meet "d" "e"), dot "X"]
 
+/-- The number of the vertex as a function of the angle. -/
 def turns : Panel Rat :=
   Axes.plot { x := .pi 0 2, y := .every 0 7 }
     [curve "f" [(0, 0), (2, 7)], coord "one" at(2 / 7, 1), dot "one"]
@@ -352,6 +367,7 @@ the picture. If you give the picture a unit, give the same number to `perUnit`: 
 the geometry agree.
 
 ```lean
+/-- A plot of the sine. -/
 def wave : Plot.Figure where
   width := 240
   height := 160
