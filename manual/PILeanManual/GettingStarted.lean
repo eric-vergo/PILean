@@ -83,8 +83,8 @@ this command:
 lake lean First.lean
 ```
 
-The first run also builds PILean. A line that starts with `#eval` writes the pictures of an example.
-Run the file again after you add such a line.
+The first run also builds PILean. A definition alone writes no file. For each example, you add a
+line that starts with `#eval`, and then you run the file again.
 
 The pictures go into the current folder. In the editor, this is usually the folder of the project.
 The editor does not show a preview of a picture yet: open the file that the program writes.
