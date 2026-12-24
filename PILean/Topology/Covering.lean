@@ -26,7 +26,7 @@ their covering: only the number of their sheets or turns is data.
 ## Main definitions
 
 * `RoseCover`, `RoseCover.IsCovering`, `connected`, `deck`, `regular`, `euler`, `rank`, `draw`,
-  `tipsEarly`, `circleNames`.
+  `drawSheetNames`, `tipsEarly`, `circleNames`.
 * `circleCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered`.
 
 ## Main results
@@ -257,19 +257,49 @@ def drawBase (c : RoseCover) (names : List String := c.circleNames)
 def projection (y y' : Rat) (name : String := "$p$") : Elem K :=
   line (0, y) (0, y') |>.tips { head := [{}] } |>.label name
 
+/-- The direction in which the name of the sheet `x` stands beside the sheet: away from the middle
+of the drawing. -/
+def nameTurn (c : RoseCover) (x : Nat) : QPoint :=
+  let p := c.placeOf x
+  let size := max (max p.1 (-p.1)) (max p.2 (-p.2))
+  if size = 0 then (0, 1)
+  else if c.points[x]?.isSome then vsmul (1 / size) p
+  else circlePoint (1 / 4 - (x : Rat) / c.sheets)
+
+/-- The side of its name at which the sheet `x` is. -/
+def nameSide (c : RoseCover) (x : Nat) : Anchor :=
+  let u := c.nameTurn x
+  if 1 / 2 < u.1 then .west else if u.1 < -1 / 2 then .east else if 0 < u.2 then .south else .north
+
+/-- The names of the sheets, each on the outer side of its sheet, and beyond the lifts that are
+loops there. A name is a text of LaTeX, such as `$x_1$`. A sheet after the end of the list has no
+name. -/
+def drawSheetNames (c : RoseCover) (names : List String) : Elem K :=
+  scope <| (names.take c.sheets).zipIdx.map fun (name, x) =>
+    let u := c.nameTurn x
+    let loops := (List.range c.perms.length).any fun g => c.next g x = x
+    let q := if loops then vadd (c.placeOf x) (vsmul (9 / 10) u) else c.placeOf x
+    node "" name |>.pos (withReduced (q, vsmul 6 u) fun (q, out) => .nudge (pt q) out)
+      (c.nameSide x)
+
 /-- The covering over its base, with the projection between them. The parameters are those of
-`drawCover` and `drawBase`. -/
+`drawCover` and `drawBase`, and `sheetNames` are the names of the sheets (`drawSheetNames`). -/
 def draw (c : RoseCover) (names : List String := c.circleNames)
-    (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
+    (palette : List Ink := strandInks) (bend : Rat := 1 / 5) (sheetNames : List String := []) :
+    Elem K :=
   -- the lowest point of a sheet or of the middle of a lift
   let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>
     let z := c.liftCurve g x bend
     min y (min z.a.2 z.mid.2)
+  -- a name below a sheet needs room above the arrow
+  let below := (List.range (min sheetNames.length c.sheets)).any fun x => c.nameSide x == .north
+  let low := if below then low - 3 / 4 else low
   -- five circles or more have a name near the arrow, so the wedge is lower
   let base := low - if c.perms.length ≤ 4 then 21 / 10 else 27 / 10
-  withReduced (low, base) fun (low, base) => scope [c.drawCover palette bend,
+  withReduced (low, base) fun (low, base) => scope <| [c.drawCover palette bend,
     projection (low - 2 / 5) (low - 6 / 5),
-    (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat base)]
+    (c.drawBase names palette).shift (Scalar.ofRat 0, Scalar.ofRat base)] ++
+      if sheetNames.isEmpty then [] else [c.drawSheetNames sheetNames]
 
 end Draw
 

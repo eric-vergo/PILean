@@ -481,7 +481,12 @@ def drawChecks : Array (String × Bool) :=
       least < z.c.2 - z.a.2 && least < z.d.2 - z.c.2 && least < z.b.2 - z.d.2),
     ("a covering has two marks for each lift and one for each sheet",
       (P ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } : RoseCover).drawCover).plan.marks.length
-        == 2 * 6 + 3)]
+        == 2 * 6 + 3),
+    ("a covering has a name for each of its sheets, and none without `sheetNames`",
+      let c : RoseCover := { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      let marks := fun (names : List String) => (P (c.draw (sheetNames := names))).plan.marks.length
+      marks ["0", "1", "2"] == marks [] + 3 && marks ["0", "1", "2", "3"] == marks [] + 3 &&
+        marks ["0"] == marks [] + 1)]
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=
