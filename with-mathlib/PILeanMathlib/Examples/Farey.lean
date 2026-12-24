@@ -29,7 +29,7 @@ tessellation. -/
 theorem continuedFractionFigure_spec :
     continuedFractionFigure = ({
       title := "The continued fraction of 8/13 in the Farey tessellation"
-      width := 640
+      width := 720
       elems := [
         Modular.drawFarey 8 |>.thin,
         Modular.drawConvergents ratio |>.accent 1 |>.thick,

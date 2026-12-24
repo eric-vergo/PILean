@@ -137,8 +137,8 @@ theorem binomialFigure_spec :
 
 figure_links binomialFigure binomialFigure_spec trusting Mathlib, Batteries
 
-/-- **Chebyshev polynomials.** The line `n` goes through 129 points with abscissas from -1 to 1, each
-of them on the graph of the polynomial `Polynomial.Chebyshev.T ℝ n`. -/
+/-- **Chebyshev polynomials.** The line `n` goes through 129 points with abscissas from -1 to 1,
+each of them on the graph of the polynomial `Polynomial.Chebyshev.T ℝ n`. -/
 theorem chebyshevFigure_spec :
     figure_pins% chebyshevFigure trusting Mathlib, Batteries ∧
     chebyshevFigure = ({

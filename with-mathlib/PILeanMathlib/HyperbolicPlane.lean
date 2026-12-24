@@ -347,8 +347,8 @@ theorem mem_path_geodesic {g : Geodesic K} {a b : K} (hv : g.vertical = false)
     exact ⟨by linear_combination h1, hz.le, by linarith [h2.1], by linarith [h2.2]⟩
 
 /-- **The perpendicular bisector**, as `UHP.geodesic` draws it. For points at different heights
-whose bisector has its ends in the field, the drawn half circle consists of the points at equal distances
-from `p` and `q`. -/
+whose bisector has its ends in the field, the drawn half circle consists of the points at equal
+distances from `p` and `q`. -/
 theorem mem_geodesic_bisector_iff (p q : K × K) (hp : 0 < val p.2) (hq : 0 < val q.2)
     (hv : val p.2 ≠ val q.2) (he : (Geodesic.bisector p q).ends?.isSome = true) (top : K)
     (z : UpperHalfPlane) : (z : ℂ) ∈ elem (UHP.geodesic (.bisector p q) top) ↔

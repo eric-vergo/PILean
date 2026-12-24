@@ -124,4 +124,12 @@ def periods : PlaneLattice where
 def periodFigure : Diagram :=
   { periods.figure with title := "A period lattice with a sublattice of index 2" }
 
+/-- The plots by file stem. -/
+def analyticPlots : Array (String × Plot.Figure) :=
+  #[("chebyshev", chebyshevFigure), ("bernstein", bernsteinFigure)]
+
+/-- The diagrams by file stem. -/
+def analyticDiagrams : Array (String × Diagram) :=
+  #[("pascal-mod-2", pascalFigure), ("orders", ordersFigure), ("period-lattice", periodFigure)]
+
 end PILeanMathlib.Examples
