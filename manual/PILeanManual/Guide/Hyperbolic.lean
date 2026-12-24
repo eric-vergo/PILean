@@ -63,6 +63,12 @@ that are not at infinity. The color of a polygon goes up to this height, but the
 this height, because it is not a side of the polygon.
 
 ```lean
+/-- Two points of the upper half-plane. -/
+def p : QPoint := (0, 1)
+def q : QPoint := (4, 4)
+```
+
+```lean
 /-- Two points of the upper half-plane with the geodesic segment between
 them, the perpendicular bisector, the circle about the one through the
 other, a geodesic, and an ideal triangle. -/
@@ -70,8 +76,6 @@ other, a geodesic, and an ideal triangle. -/
 def halfPlane : Picture Rat where
   title := "The upper half-plane"
   elems :=
-    let p : QPoint := (0, 1)
-    let q : QPoint := (4, 4)
     [ UHP.polygon [(7, 0), (9, 0), (13, 0)] |>.tint (.accent 2),
       UHP.line (-3, 4) (0, 5) |>.faint,
       UHP.geodesic (.bisector p q) |>.accent 1,
@@ -111,19 +115,29 @@ between the two models. They keep distances ({name}`PILean.Hyperbolic.Disk.cosh_
 center. The hexagon needs $`\sqrt3`, so the picture is over `QSqrt 3`.
 
 ```lean
+/-- The two ends of the horizontal diameter. -/
+def a : QSqrt 3 × QSqrt 3 := (-1, 0)
+def b : QSqrt 3 × QSqrt 3 := (1, 0)
+
+/-- A point above the center. -/
+def c : QSqrt 3 × QSqrt 3 := (0, ⟨3 / 10, 0⟩)
+
+/-- The vertices of the ideal hexagon, if the field holds them. -/
+def hexagon : Option (List (QSqrt 3 × QSqrt 3)) := Disk.regular? 6 b
+```
+
+```lean
 /-- The disk with an ideal hexagon, two circles about one point, and the
 geodesics from the point to two vertices. -/
 @[figure]
 def disk : Picture (QSqrt 3) where
   title := "The disk"
   elems :=
-    let r : QSqrt 3 → QSqrt 3 × QSqrt 3 := fun x => (x, 0)
-    let c : QSqrt 3 × QSqrt 3 := (0, ⟨3 / 10, 0⟩)
-    [ given (Disk.regular? 6 (r 1)) (fun vs => [Disk.polygon vs |>.tint]),
+    [ given hexagon (fun vs => [Disk.polygon vs |>.tint]),
       Disk.circle c (0, ⟨1 / 2, 0⟩) |>.accent 1,
       Disk.circle c (0, 0) |>.accent 1,
-      Disk.segment (r (-1)) c |>.accent 0,
-      Disk.segment c (r 1) |>.accent 0,
+      Disk.segment a c |>.accent 0,
+      Disk.segment c b |>.accent 0,
       dot c,
       Disk.boundary ]
 ```
@@ -154,6 +168,11 @@ $`\mathbb Q(\sqrt3)`.
   determinant is a problem of the picture.
 
 ```lean
+/-- The matrices of the words of at most four letters. -/
+def tiles : List (Mob Int) := Modular.translates 4
+```
+
+```lean
 /-- The modular domain and its translates by the words of at most four
 letters, up to the height 2. A tile goes up without an end; the view cuts
 it. -/
@@ -163,7 +182,7 @@ def modular : Picture (QSqrt 3) where
   width := 480
   view := some ((⟨-5 / 2, 0⟩, 0), (⟨5 / 2, 0⟩, 2))
   elems :=
-    [ Modular.drawTiling (Modular.translates 4) |>.thin,
+    [ Modular.drawTiling tiles |>.thin,
       Modular.drawTile Modular.I |>.tint (.accent 0),
       UHP.axis ⟨-5 / 2, 0⟩ ⟨5 / 2, 0⟩ ]
 ```
@@ -172,13 +191,18 @@ def modular : Picture (QSqrt 3) where
 :::
 
 ```lean
+/-- The matrices of the words of at most five letters. -/
+def moreTiles : List (Mob Int) := Modular.translates 5
+```
+
+```lean
 /-- The modular domain in the disk, with its translates by the words of at
 most five letters. -/
 @[figure]
 def modularDisk : Picture (QSqrt 3) where
   title := "Translates of the modular domain, in the disk"
   elems :=
-    [ Modular.drawTilingDisk (Modular.translates 5) |>.thin,
+    [ Modular.drawTilingDisk moreTiles |>.thin,
       Modular.drawTilingDisk [Modular.I] |>.tint (.accent 0),
       Disk.boundary ]
 ```
@@ -188,7 +212,7 @@ def modularDisk : Picture (QSqrt 3) where
 
 ```lean
 theorem modular_exact :
-    (∀ m ∈ Modular.translates 4, Modular.det m = 1) ∧
+    (∀ m ∈ tiles, Modular.det m = 1) ∧
       modular.problems = [] ∧ modular.inexact = [] := by
   decide +kernel
 ```
@@ -200,16 +224,24 @@ fractions from 0 to 1 with denominators up to a number, and
 {name}`PILean.Hyperbolic.Modular.fareySides` gives all pairs of neighbors.
 
 ```lean
+/-- The fractions from 0 to 1 with denominators up to 5. -/
+def fractions : List Rat := Modular.fareySequence 5
+
+/-- The pairs of neighbors of these fractions. -/
+def neighbors : List (Rat × Rat) := Modular.fareySides 5
+```
+
+```lean
 /-- The fractions between 0 and 1 with denominators up to 5, and the
 geodesics between neighbors. -/
 @[figure]
 def fareySides : Picture Rat where
   title := "The Farey tessellation"
   elems :=
-    let ticks := (Modular.fareySequence 5).map fun x =>
+    let ticks := fractions.map fun x =>
       let s := if x.den = 1 then s!"{x.num}" else s!"\\frac{x.num}{x.den}"
       node "" s!"${s}$" |>.pos at(x, 0) .north
-    [ scope ((Modular.fareySides 5).map fun (x, y) => Modular.farey x y),
+    [ scope (neighbors.map fun (x, y) => Modular.farey x y),
       Modular.farey 0 1 |>.accent 0,
       UHP.axis (-1 / 8) (9 / 8) ] ++ ticks
 ```

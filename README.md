@@ -51,7 +51,8 @@ a LaTeX installation.
 
 Each example is a whole file. Open it in the editor, or run it in the project's folder with
 `lake lean Triangle.lean`. `#eval` writes the picture into the current folder, in the editor usually
-the project's folder. Open the picture in a web browser; the editor has no preview yet.
+the project's folder. Open the picture in a web browser; the editor has no preview yet. In each
+example, the mathematical objects come first, and then the picture that draws them.
 
 **A picture.** Points are pairs of rational numbers, and constructions such as the circumcenter are
 exact.
@@ -60,14 +61,21 @@ exact.
 import PILean
 open PILean PILean.Picture
 
+/-- The vertices of the triangle. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (6, 0)
+def C : QPoint := (4, 5)
+
+/-- The circumcenter of the triangle. -/
+def O : QPoint := Geo.circumcenter A B C
+
+/-- The foot of the altitude from `C`. -/
+def F : QPoint := Geo.foot C A B
+
+/-- The triangle with its circumcircle and an altitude. -/
 def triangle : Picture Rat where
   title := "A triangle, its circumcircle and an altitude"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (6, 0)
-    let C : QPoint := (4, 5)
-    let O := Geo.circumcenter A B C
-    let F := Geo.foot C A B
     [ circle O A |>.faint,
       polygon [A, B, C],
       segment C F |>.dashed,
@@ -94,6 +102,10 @@ open PILean PILean.Plot
 
 def pi : Float := 3.141592653589793
 
+/-- The function `sin x / x`, with its limit 1 at 0. -/
+def sinc (x : Float) : Float := if x == 0 then 1 else x.sin / x
+
+/-- The sine, the cosine and `sinc` on two periods. -/
 def functions : Figure where
   title := "Trigonometric functions"
   panels := #[{
@@ -102,8 +114,7 @@ def functions : Figure where
     series := #[
       .function "sin x" Float.sin (-2 * pi) (2 * pi),
       .function "cos x" Float.cos (-2 * pi) (2 * pi),
-      .function "sin x / x" (fun x => if x == 0 then 1 else x.sin / x)
-        (-2 * pi) (2 * pi)] }]
+      .function "sin x / x" sinc (-2 * pi) (2 * pi)] }]
 
 #eval IO.FS.writeFile "functions.svg" functions.toSvg
 #eval IO.FS.writeFile "functions-dark.svg"
@@ -119,6 +130,12 @@ animated SVG without scripts.
 import PILean
 open PILean PILean.Picture PILean.Scene
 
+/-- Four copies of a right triangle in the corners of a square of side 7. -/
+def p : List QPoint := [(0, 0), (4, 0), (0, 3)]
+def q : List QPoint := [(4, 0), (7, 0), (7, 4)]
+def r : List QPoint := [(7, 4), (7, 7), (3, 7)]
+def s : List QPoint := [(0, 3), (3, 7), (0, 7)]
+
 /-- Four copies of a right triangle in a square leave the area `c²`.
 After three moves they leave `a² + b²`. -/
 def pythagoras : Scene Rat where
@@ -127,10 +144,10 @@ def pythagoras : Scene Rat where
   width := 360
   stage :=
     [ rect at(0, 0) at(7, 7),
-      polygon [at(0, 0), at(4, 0), at(0, 3)] |>.tint |>.named "p",
-      polygon [at(4, 0), at(7, 0), at(7, 4)] |>.tint |>.named "q",
-      polygon [at(7, 4), at(7, 7), at(3, 7)] |>.tint,
-      polygon [at(0, 3), at(3, 7), at(0, 7)] |>.tint |>.named "s",
+      polygonOf p |>.tint |>.named "p",
+      polygonOf q |>.tint |>.named "q",
+      polygonOf r |>.tint,
+      polygonOf s |>.tint |>.named "s",
       formula "c" "c^2" |>.pos at(7 / 2, 7 / 2) |>.textSize 24,
       formula "a" "a^2" |>.pos at(3 / 2, 11 / 2) |>.textSize 24,
       formula "b" "b^2" |>.pos at(5, 2) |>.textSize 24 ]

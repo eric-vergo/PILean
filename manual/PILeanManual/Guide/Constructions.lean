@@ -42,6 +42,10 @@ open PILean.Exact (QSqrt)
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
 do not need it for a picture alone.
 
+In this chapter, the objects of a picture come first, and then the picture that draws them. Several
+pictures use the same names, such as `A`. Thus the objects of each picture are in a namespace, and
+the line `open … in` opens it for one declaration.
+
 # Lines and Circles
 %%%
 tag := "constructions-lines"
@@ -64,6 +68,21 @@ these constructions, with others:
 The next picture shows the nine-point circle of a triangle.
 
 ```lean
+namespace Heronian
+
+/-- The vertices of a triangle with the sides 13, 14 and 15. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (14, 0)
+def C : QPoint := (5, 12)
+
+/-- The orthocenter of the triangle. -/
+def H : QPoint := orthocenter A B C
+
+end Heronian
+```
+
+```lean
+open Heronian in
 /-- The nine-point circle of a triangle: the middles of the sides, the feet
 of the altitudes, and the middles between the vertices and the orthocenter.
 -/
@@ -71,10 +90,6 @@ of the altitudes, and the middles between the vertices and the orthocenter.
 def ninePoint : Picture Rat where
   title := "The nine-point circle"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (14, 0)
-    let C : QPoint := (5, 12)
-    let H := orthocenter A B C
     [ (altitude A B C).draw |>.faint,
       (altitude B C A).draw |>.faint,
       (altitude C A B).draw |>.faint,
@@ -97,9 +112,9 @@ The theorem {name}`PILean.Picture.Geo.ninePointCircle_contains` states that the 
 on the circle for each triangle. For one picture, the kernel of Lean calculates the statement:
 
 ```lean
+open Heronian in
 theorem ninePoint_exact :
-    (∀ p ∈ ninePoints (K := Rat) (0, 0) (14, 0) (5, 12),
-      (ninePointCircle (0, 0) (14, 0) (5, 12)).contains p = true) ∧
+    (∀ p ∈ ninePoints A B C, (ninePointCircle A B C).contains p = true) ∧
       ninePoint.problems = [] ∧ ninePoint.inexact = [] := by
   decide +kernel
 ```
@@ -115,23 +130,31 @@ in the field. A function whose name ends with `?` gives an option: it has no val
 does not hold the root. The function with the same name without `?` takes a proof that the result
 exists, and Lean finds the proof with a calculation.
 
-The sides of the next triangle are 13, 14 and 15. Thus the centers of its four circles are rational
-points.
+The sides of the triangle of the last picture are 13, 14 and 15. Thus the centers of its incircle
+and of its three excircles are rational points.
 
 ```lean
+namespace Heronian
+
+/-- The incenter of the triangle. -/
+def I : QPoint := incenter A B C
+
+/-- The three excenters of the triangle. -/
+def U : QPoint := excenter A B C
+def V : QPoint := excenter B C A
+def W : QPoint := excenter C A B
+
+end Heronian
+```
+
+```lean
+open Heronian in
 /-- The incircle and the three excircles of the triangle with the sides 13,
 14 and 15, the triangle of the excenters, and the bisectors. -/
 @[figure]
 def touching : Picture Rat where
   title := "The four circles that touch the lines of a triangle"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (14, 0)
-    let C : QPoint := (5, 12)
-    let I := incenter A B C
-    let U := excenter A B C
-    let V := excenter B C A
-    let W := excenter C A B
     [ polygon [U, V, W] |>.faint |>.dashed,
       (Line.mk A U).draw |>.faint,
       (Line.mk B V).draw |>.faint,
@@ -160,6 +183,28 @@ When the root is not in the rational numbers, use a larger field. The type
 `a` and `b`.
 
 ```lean
+namespace Bisector
+
+/-- The ends of the segment. -/
+def A : QSqrt 3 × QSqrt 3 := (0, 0)
+def B : QSqrt 3 × QSqrt 3 := (4, 0)
+
+/-- The two circles, each about one end through the other end. -/
+def c : Circ (QSqrt 3) := ⟨A, B⟩
+def d : Circ (QSqrt 3) := ⟨B, A⟩
+
+/-- The points where the two circles meet. -/
+def P : QSqrt 3 × QSqrt 3 := (c.meets d).1
+def Q : QSqrt 3 × QSqrt 3 := (c.meets d).2
+
+/-- The middle of the segment. -/
+def M : QSqrt 3 × QSqrt 3 := midpoint A B
+
+end Bisector
+```
+
+```lean
+open Bisector in
 /-- The perpendicular bisector of a segment by compass and straightedge. The
 field `ℚ(√3)` holds the two points where the circles through the ends meet.
 -/
@@ -167,12 +212,8 @@ field `ℚ(√3)` holds the two points where the circles through the ends meet.
 def compassBisector : Picture (QSqrt 3) where
   title := "The perpendicular bisector, by compass and straightedge"
   elems :=
-    let A : QSqrt 3 × QSqrt 3 := (0, 0)
-    let B : QSqrt 3 × QSqrt 3 := (4, 0)
-    let (P, Q) := (Circ.mk A B).meets (Circ.mk B A)
-    let M := midpoint A B
-    [ (Circ.mk A B).draw |>.faint |>.dashed,
-      (Circ.mk B A).draw |>.faint |>.dashed,
+    [ c.draw |>.faint |>.dashed,
+      d.draw |>.faint |>.dashed,
       compass A P, compass A Q, compass B P, compass B Q,
       (Line.mk P Q).draw (1 / 6) (1 / 6) |>.accent 0,
       equalLengths [(A, M), (M, B)],
@@ -216,16 +257,32 @@ polar of the point, and {name}`PILean.Picture.Geo.pole?` gives the point again.
 common tangents of two circles.
 
 ```lean
+namespace Tangents
+
+/-- The center of the circle. -/
+def O : QPoint := (0, 0)
+
+/-- The point outside the circle. -/
+def P : QPoint := (5, 0)
+
+/-- The circle of radius 3 about `O`. -/
+def c : Circ Rat := ⟨O, (3, 0)⟩
+
+/-- The two tangents of the circle from `P`. -/
+def s : Line Rat := (tangents c P).1
+def t : Line Rat := (tangents c P).2
+
+end Tangents
+```
+
+```lean
+open Tangents in
 /-- The two tangents of a circle from a point, and the polar of the point,
 which goes through the points of contact. -/
 @[figure]
 def tangentsPolar : Picture Rat where
   title := "Tangents from a point, and its polar"
   elems :=
-    let O : QPoint := (0, 0)
-    let P : QPoint := (5, 0)
-    let c := Circ.mk O (3, 0)
-    let (s, t) := tangents c P
     [ c.draw,
       s.draw 0 (1 / 2) |>.accent 0,
       t.draw 0 (1 / 2) |>.accent 0,
@@ -265,15 +322,26 @@ point of this line has equal powers for the two circles
 all results are rational.
 
 ```lean
+namespace ThreeCircles
+
+/-- Three circles, each by its center and a point on it. -/
+def c : Circ Rat := ⟨(0, 0), (3, 0)⟩
+def d : Circ Rat := ⟨(8, 0), (6, 0)⟩
+def e : Circ Rat := ⟨(3, 7), (3, 5)⟩
+
+/-- The radical center of the three circles. -/
+def R : QPoint := radicalCenter c d e
+
+end ThreeCircles
+```
+
+```lean
+open ThreeCircles in
 /-- Three circles, their three radical axes, and the radical center. -/
 @[figure]
 def radical : Picture Rat where
   title := "The radical center of three circles"
   elems :=
-    let c : Circ Rat := ⟨(0, 0), (3, 0)⟩
-    let d : Circ Rat := ⟨(8, 0), (6, 0)⟩
-    let e : Circ Rat := ⟨(3, 7), (3, 5)⟩
-    let R := radicalCenter c d e
     [ (radicalAxis c d).drawIn (-3, -3) (10, 9) |>.accent 0,
       (radicalAxis d e).drawIn (-3, -3) (10, 9) |>.accent 0,
       (radicalAxis c e).drawIn (-3, -3) (10, 9) |>.accent 0,
@@ -316,6 +384,7 @@ An inversion takes two circles that touch each other to two parallel lines. The 
 this fact: it has the images of equal circles between two parallel lines.
 
 ```lean
+/-- The first `n` circles: the images of equal circles in a column. -/
 def chain (n : Nat) : List (Circ Rat) :=
   let k : Circ Rat := ⟨(0, 0), (6, 0)⟩
   (List.range n).filterMap fun (i : Nat) =>
@@ -350,6 +419,7 @@ The next picture is the image of a ring of six equal circles. The kernel decides
 touches its two neighbors, the inner circle and the outer circle.
 
 ```lean
+/-- The inner circle, the outer circle, and the six circles between them. -/
 def steinerCircles : List (Circ (QSqrt 3)) :=
   let k : Circ (QSqrt 3) := ⟨(5, 0), (1, 0)⟩
   let o : QSqrt 3 × QSqrt 3 := (0, 0)
@@ -402,16 +472,25 @@ The picture tests the statement in the field. If the statement is false, the pic
 * {name}`PILean.Picture.rightAngle` is the mark of a right angle.
 
 ```lean
+namespace Parallelogram
+
+/-- The vertices of a parallelogram. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (6, 0)
+def C : QPoint := (8, 3)
+def D : QPoint := (2, 3)
+
+end Parallelogram
+```
+
+```lean
+open Parallelogram in
 /-- The marks that the data must satisfy, on a parallelogram, and a
 dimension line. -/
 @[figure]
 def marks : Picture Rat where
   title := "Marks that the data satisfy"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (6, 0)
-    let C : QPoint := (8, 3)
-    let D : QPoint := (2, 3)
     [ fillAngle (4, 0) A (4, 3) (1 / 4),
       parallelMarks [(A, B), (D, C)],
       parallelMarks [(A, D), (B, C)] 2,
@@ -449,18 +528,33 @@ The marks of the next picture show why an inscribed angle is half of the central
 have equal lengths, so each of the two triangles has two equal angles.
 
 ```lean
+namespace Inscribed
+
+/-- The center of the circle. -/
+def O : QPoint := (0, 0)
+
+/-- The circle of radius 5 about `O`. -/
+def c : Circ Rat := ⟨O, (5, 0)⟩
+
+/-- Three points of the circle. -/
+def A : QPoint := (-4, -3)
+def B : QPoint := (24 / 5, -7 / 5)
+def C : QPoint := (7 / 5, 24 / 5)
+
+/-- The point of the circle opposite to `C`. -/
+def D : QPoint := reflectPoint C O
+
+end Inscribed
+```
+
+```lean
+open Inscribed in
 /-- An inscribed angle is half of the central angle on the same arc: the two
 radii to the vertex make two triangles with equal sides. -/
 @[figure]
 def inscribed : Picture Rat where
   title := "The inscribed angle"
   elems :=
-    let O : QPoint := (0, 0)
-    let c : Circ Rat := ⟨O, (5, 0)⟩
-    let A : QPoint := (-4, -3)
-    let B : QPoint := (24 / 5, -7 / 5)
-    let C : QPoint := (7 / 5, 24 / 5)
-    let D := reflectPoint C O
     [ c.draw,
       equalAngles [(A, C, O), (O, A, C)],
       equalAngles [(O, C, B), (C, B, O)] 2,
@@ -532,6 +626,24 @@ gives the golden section. {name}`PILean.Picture.given` draws the elements for th
 function that gives an option.
 
 ```lean
+namespace GoldenSection
+
+/-- The vertices of a right triangle in which `BC` is half of `AB`. -/
+def A : QSqrt 5 × QSqrt 5 := (0, 0)
+def B : QSqrt 5 × QSqrt 5 := (4, 0)
+def C : QSqrt 5 × QSqrt 5 := (4, 2)
+
+/-- The point of `CA` at the distance 2 from `C`, if the field holds it. -/
+def D? : Option (QSqrt 5 × QSqrt 5) := atDistance? C A 2
+
+/-- The golden section of `AB`, if the field holds it. -/
+def E? : Option (QSqrt 5 × QSqrt 5) := goldenPoint? A B
+
+end GoldenSection
+```
+
+```lean
+open GoldenSection in
 /-- The golden section of a segment by compass and straightedge, over
 `ℚ(√5)`: `BC` is half of `AB`, the circle about `C` through `B` cuts `AC` in
 `D`, and the circle about `A` through `D` cuts `AB` in `E`. -/
@@ -539,12 +651,7 @@ function that gives an option.
 def golden : Picture (QSqrt 5) where
   title := "The golden section, by compass and straightedge"
   elems :=
-    let A : QSqrt 5 × QSqrt 5 := (0, 0)
-    let B : QSqrt 5 × QSqrt 5 := (4, 0)
-    let C : QSqrt 5 × QSqrt 5 := (4, 2)
-    given (do let D ← atDistance? C A 2
-              let E ← goldenPoint? A B
-              return (D, E)) (fun (D, E) =>
+    given (do return (← D?, ← E?)) (fun (D, E) =>
       [ polygon [A, B, C],
         rightAngleDot A B C (1 / 12),
         draw (.segs [.move (.pt B), .arc (.pt C) (.pt D) false])
@@ -574,22 +681,37 @@ A theorem of plane geometry with rational data is a calculation. The next pictur
 of Desargues for two triangles.
 
 ```lean
+namespace Desargues
+
+/-- The center of the perspective. -/
+def O : QPoint := (0, 0)
+
+/-- The vertices of the first triangle. -/
+def A : QPoint := (6, 1)
+def B : QPoint := (3, -1)
+def C : QPoint := (4, 3)
+
+/-- The vertices of the second triangle. -/
+def A' : QPoint := (12, 2)
+def B' : QPoint := (9, -3)
+def C' : QPoint := (6, 9 / 2)
+
+/-- The points where corresponding sides meet. -/
+def P : QPoint := (Line.mk A B).meet ⟨A', B'⟩
+def Q : QPoint := (Line.mk B C).meet ⟨B', C'⟩
+def R : QPoint := (Line.mk A C).meet ⟨A', C'⟩
+
+end Desargues
+```
+
+```lean
+open Desargues in
 /-- Two triangles in perspective from the point `O`: the three points where
 corresponding sides meet are on one line. -/
 @[figure]
 def desargues : Picture Rat where
   title := "The theorem of Desargues"
   elems :=
-    let O : QPoint := (0, 0)
-    let A : QPoint := (6, 1)
-    let B : QPoint := (3, -1)
-    let C : QPoint := (4, 3)
-    let A' : QPoint := (12, 2)
-    let B' : QPoint := (9, -3)
-    let C' : QPoint := (6, 9 / 2)
-    let P := (Line.mk A B).meet ⟨A', B'⟩
-    let Q := (Line.mk B C).meet ⟨B', C'⟩
-    let R := (Line.mk A C).meet ⟨A', C'⟩
     [ polygon [A, B, C] |>.tint (.accent 0) |>.accent 0,
       scope ([A', B', C'].map fun X => segment (.pt O) (.pt X)) |>.faint,
       scope ([(B, P), (B', P), (B, Q), (B', Q), (A, R), (A', R)].map
@@ -607,17 +729,34 @@ def desargues : Picture Rat where
 :::
 
 ```lean
-theorem desargues_collinear :
-    (let P := (Line.mk ((6, 1) : QPoint) (3, -1)).meet ⟨(12, 2), (9, -3)⟩
-     let Q := (Line.mk ((3, -1) : QPoint) (4, 3)).meet ⟨(9, -3), (6, 9 / 2)⟩
-     let R := (Line.mk ((6, 1) : QPoint) (4, 3)).meet ⟨(12, 2), (6, 9 / 2)⟩
-     collinear P Q R = true) := by
+open Desargues in
+theorem desargues_collinear : collinear P Q R = true := by
   decide +kernel
 ```
 
 Polygons with rational vertices are sufficient for a proof by rearrangement:
 
 ```lean
+namespace Pythagoras
+
+/-- Four right triangles that leave the square on the hypotenuse. -/
+def around : List (List QPoint) :=
+  [[(0, 0), (4, 0), (0, 3)], [(4, 0), (7, 0), (7, 4)],
+    [(7, 4), (7, 7), (3, 7)], [(3, 7), (0, 7), (0, 3)]]
+
+/-- The same triangles, moved so that they leave the two other squares. -/
+def paired : List (List QPoint) :=
+  [[(4, 0), (7, 0), (7, 4)], [(4, 0), (7, 4), (4, 4)],
+    [(0, 4), (4, 4), (4, 7)], [(0, 4), (4, 7), (0, 7)]]
+
+/-- The square of side 7. -/
+def square : List QPoint := [(0, 0), (7, 0), (7, 7), (0, 7)]
+
+end Pythagoras
+```
+
+```lean
+open Pythagoras in
 /-- The theorem of Pythagoras by rearrangement: four equal right triangles
 in a square of side `a + b` leave the square on the hypotenuse, or the
 squares on the two other sides. -/
@@ -629,21 +768,16 @@ def pythagoras : Picture Rat where
       (polygonOf vs |>.tint (.accent 0) : Elem Rat)
     let text := fun (s : String) (p : QPoint) =>
       (node "" s |>.pos (.pt p) : Elem Rat)
-    [ scope [
-        tile [(0, 0), (4, 0), (0, 3)], tile [(4, 0), (7, 0), (7, 4)],
-        tile [(7, 4), (7, 7), (3, 7)], tile [(3, 7), (0, 7), (0, 3)],
+    [ scope (around.map tile ++ [
         rightAngle at(4, 0) at(0, 0) at(0, 3),
         rightAngle at(7, 4) at(7, 0) at(4, 0),
         rightAngle at(3, 7) at(7, 7) at(7, 4),
         rightAngle at(0, 3) at(0, 7) at(3, 7),
         text "$c^2$" (7 / 2, 7 / 2),
-        text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ],
-      scope [
-        polygonOf ([(0, 0), (7, 0), (7, 7), (0, 7)] : List QPoint),
-        tile [(4, 0), (7, 0), (7, 4)], tile [(4, 0), (7, 4), (4, 4)],
-        tile [(0, 4), (4, 4), (4, 7)], tile [(0, 4), (4, 7), (0, 7)],
+        text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ]),
+      scope (polygonOf square :: paired.map tile ++ [
         text "$a^2$" (2, 2), text "$b^2$" (11 / 2, 11 / 2),
-        text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ]
+        text "$a$" (2, -2 / 5), text "$b$" (11 / 2, -2 / 5) ])
         |>.shift (9, 0) ]
 ```
 
@@ -653,6 +787,25 @@ def pythagoras : Picture Rat where
 The lines of the Fano plane are six lines and one circle:
 
 ```lean
+namespace Fano
+
+/-- The vertices of an equilateral triangle. -/
+def A : QSqrt 3 × QSqrt 3 := (-1, 0)
+def B : QSqrt 3 × QSqrt 3 := (1, 0)
+def C : QSqrt 3 × QSqrt 3 := (0, ⟨0, 1⟩)
+
+/-- The triangle of the middles of the sides. -/
+def m : Tri (QSqrt 3) := medialTriangle A B C
+
+/-- The seven points of the plane. -/
+def points : List (QSqrt 3 × QSqrt 3) :=
+  [A, B, C, m.a, m.b, m.c, centroid A B C]
+
+end Fano
+```
+
+```lean
+open Fano in
 /-- The Fano plane: seven points and seven lines, of which one is drawn as
 the incircle of the triangle. -/
 @[figure]
@@ -660,15 +813,10 @@ def fano : Picture (QSqrt 3) where
   title := "The Fano plane"
   width := 260
   elems :=
-    let A : QSqrt 3 × QSqrt 3 := (-1, 0)
-    let B : QSqrt 3 × QSqrt 3 := (1, 0)
-    let C : QSqrt 3 × QSqrt 3 := (0, ⟨0, 1⟩)
-    let m := medialTriangle A B C
     [ (incircle A B C).draw |>.accent 0,
       polygon [A, B, C],
       (median A B C).draw, (median B C A).draw, (median C A B).draw,
-      scope ([A, B, C, m.a, m.b, m.c, centroid A B C].map fun p =>
-        dot (.pt p)) ]
+      scope (points.map fun p => dot (.pt p)) ]
 ```
 
 :::figure ConstructionsGuide.fano (alt := "A triangle with its three medians and its incircle in blue. The seven points are the vertices, the middles of the sides and the center.")
@@ -678,6 +826,7 @@ The circle of Ford at a fraction $`p/q` touches the axis at the fraction and has
 $`1/(2q^2)`. Two circles touch if their fractions are neighbors of a Farey sequence.
 
 ```lean
+/-- The circle of Ford at the fraction `x`. -/
 def fordCircle (x : Rat) : Circ Rat :=
   ⟨(x, 1 / (2 * (x.den : Rat) * x.den)), (x, 0)⟩
 ```
@@ -705,23 +854,38 @@ def ford : Picture Rat where
 reflection principle for a walk that reaches a level.
 
 ```lean
+namespace Walk
+
+/-- The steps of the walk, up and down. -/
+def steps : List Rat := [1, 1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1]
+
+/-- The points of the walk from the origin. -/
+def walk : List QPoint :=
+  (steps.foldl (fun (s : List QPoint) d => match s with
+    | (x, y) :: r => (x + 1, y + d) :: (x, y) :: r
+    | [] => []) [(0, 0)]).reverse
+
+/-- The level that the walk reaches. -/
+def level : Line Rat := ⟨(0, 3), (12, 3)⟩
+
+/-- The walk after its first visit to the level, reflected in it. -/
+def reflected : List QPoint := (walk.drop 5).map level.reflect
+
+end Walk
+```
+
+```lean
+open Walk in
 /-- The reflection principle: a walk that reaches the level 3 and the walk
 reflected in that level after the first visit. -/
 @[figure]
 def reflection : Picture Rat where
   title := "The reflection principle"
   elems :=
-    let steps : List Rat := [1, 1, -1, 1, 1, -1, -1, 1, -1, -1, -1, 1]
-    let walk := (steps.foldl (fun (s : List QPoint) d => match s with
-      | (x, y) :: r => (x + 1, y + d) :: (x, y) :: r
-      | [] => []) [(0, 0)]).reverse
-    let level : Line Rat := ⟨(0, 3), (12, 3)⟩
-    let after := walk.drop 5
     [ grid (0, -1) (12, 7) (12, 8) |>.faint |>.thin,
       level.draw |>.accent 1,
       polyline (walk.map .pt) |>.thick,
-      polyline (after.map fun p => .pt (level.reflect p))
-        |>.accent 0 |>.thick |>.dashed,
+      polyline (reflected.map .pt) |>.accent 0 |>.thick |>.dashed,
       dot at(5, 3) |>.accent 1 ]
 ```
 
@@ -732,6 +896,24 @@ A picture over {name}`Float` has no exact points, and you can use the same const
 chords of the next picture touch a cardioid.
 
 ```lean
+namespace TimesTable
+
+/-- The number of points on the circle. -/
+def n : Nat := 144
+
+/-- The point `k` of the circle. -/
+def p (k : Nat) : Float × Float :=
+  (rotate? ((k : Rat) / n) (0, 0) (-1, 0)).getD (0, 0)
+
+/-- The chords from the point `k` to the point `2 k`. -/
+def chords : List ((Float × Float) × (Float × Float)) :=
+  (List.range n).drop 1 |>.map fun k => (p k, p (2 * k % n))
+
+end TimesTable
+```
+
+```lean
+open TimesTable in
 /-- The chords from `k` to `2 k` on a circle of 144 points: they touch a
 cardioid. The points are calculated in floating point, since no quadratic
 field holds them. -/
@@ -739,13 +921,8 @@ field holds them. -/
 def timesTable : Picture Float where
   title := "The table of two on a circle"
   elems :=
-    let n : Nat := 144
-    let p := fun (k : Nat) =>
-      (Coord.pt ((rotate? ((k : Rat) / n) (0, 0) (-1, 0)).getD (0, 0)) :
-        Coord Float)
     [ circle at(0, 0) at(-1, 0),
-      scope ((List.range n).drop 1 |>.map fun (k : Nat) =>
-          segment (p k) (p (2 * k % n)))
+      scope (chords.map fun (a, b) => segment (.pt a) (.pt b))
         |>.accent 0 |>.width (2 / 5) ]
 ```
 
@@ -764,6 +941,25 @@ eccentricity. {name}`PILean.Picture.Geo.parabolaPath` and
 {name}`PILean.Picture.Geo.hyperbolaPath` give exact curves.
 
 ```lean
+namespace Parabola
+
+/-- The focus of the parabola. -/
+def F : QPoint := (0, 1)
+
+/-- The directrix of the parabola. -/
+def l : Line Rat := ⟨(-1, -1), (1, -1)⟩
+
+/-- A point of the parabola. -/
+def P : QPoint := (3, 9 / 4)
+
+/-- The foot of `P` on the directrix. -/
+def D : QPoint := l.foot P
+
+end Parabola
+```
+
+```lean
+open Parabola in
 /-- A parabola with its focus and directrix. For a point `P` of it, the
 distance to the focus `F` and the distance to the directrix are equal, and
 the tangent bisects the angle. -/
@@ -771,10 +967,6 @@ the tangent bisects the angle. -/
 def conics : Picture Rat where
   title := "A parabola, its focus and its directrix"
   elems :=
-    let F : QPoint := (0, 1)
-    let l : Line Rat := ⟨(-1, -1), (1, -1)⟩
-    let P : QPoint := (3, 9 / 4)
-    let D := l.foot P
     [ (perpBisector F D).drawIn (-1, -2) (4, 4) |>.faint,
       draw (parabolaPath F l 2) |>.accent 0 |>.thick,
       l.drawIn (-4, -2) (4, 5),
@@ -795,19 +987,35 @@ parabola and a hyperbola go to infinity, so they need a box: the curve goes to t
 The next picture shows three conics with the same focus and the same directrix.
 
 ```lean
+namespace ThreeConics
+
+/-- The focus of the three conics. -/
+def F : QPoint := (0, 0)
+
+/-- The directrix of the three conics. -/
+def l : Line Rat := ⟨(-3, 0), (-3, 1)⟩
+
+/-- The conics with the eccentricities 1/2, 1 and 2. -/
+def ellipse : Conic Rat := .ofFocus F l (1 / 2)
+def parabola : Conic Rat := .ofFocus F l 1
+def hyperbola : Conic Rat := .ofFocus F l 2
+
+end ThreeConics
+```
+
+```lean
+open ThreeConics in
 /-- An ellipse, a parabola and a hyperbola with one focus and one directrix:
 the eccentricities are 1/2, 1 and 2. -/
 @[figure]
 def eccentricities : Picture Rat where
   title := "Three conics with one focus and one directrix"
   elems :=
-    let F : QPoint := (0, 0)
-    let l : Line Rat := ⟨(-3, 0), (-3, 1)⟩
     let box : Option (QPoint × QPoint) := some ((-9, -5), (6, 5))
     [ l.drawIn (-9, -5) (6, 5) |>.dashed,
-      (Conic.ofFocus F l (1 / 2)).draw (-1, 0) box |>.accent 0,
-      (Conic.ofFocus F l 1).draw (-3 / 2, 0) box |>.accent 1,
-      (Conic.ofFocus F l 2).draw (-2, 0) box |>.accent 2,
+      ellipse.draw (-1, 0) box |>.accent 0,
+      parabola.draw (-3 / 2, 0) box |>.accent 1,
+      hyperbola.draw (-2, 0) box |>.accent 2,
       dot F |>.label "$F$" .right ]
 ```
 
@@ -822,6 +1030,29 @@ locus. The curve between two of these points is an illustration. The picture tel
 between two points that the curve connects.
 
 ```lean
+namespace Loci
+
+/-- Five points, no three of them on a line. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (4, 0)
+def C : QPoint := (5, 2)
+def D : QPoint := (2, 4)
+def E : QPoint := (-1, 2)
+
+/-- The conic through the five points. -/
+def q : Conic Rat := .through A B C D E
+
+/-- The fixed point of the chords. -/
+def P : QPoint := (12, 2)
+
+/-- The circle of the chords, which goes through `P`. -/
+def c : Circ Rat := ⟨(9, 2), P⟩
+
+end Loci
+```
+
+```lean
+open Loci in
 /-- The conic through five points, and a locus: the middle of a chord
 through a fixed point. The two curves join exact points, and the picture
 says that they are illustrations. -/
@@ -829,14 +1060,12 @@ says that they are illustrations. -/
 def loci : Picture Rat where
   title := "The conic through five points, and a locus"
   elems :=
-    let q := Conic.through ((0, 0) : QPoint) (4, 0) (5, 2) (2, 4) (-1, 2)
-    let c : Circ Rat := ⟨(9, 2), (12, 2)⟩
-    [ q.draw (0, 0) |>.accent 0,
-      drawSites [(0, 0), (4, 0), (5, 2), (2, 4), (-1, 2)],
+    [ q.draw A |>.accent 0,
+      drawSites [A, B, C, D, E],
       c.draw,
-      locusOn c (midpoint (12, 2)) |>.accent 1,
-      segment at(12, 2) (c.at_ 2) |>.faint,
-      dot (midpoint (12, 2) (c.at_ 2)), dot (c.at_ 2), dot at(12, 2) ]
+      locusOn c (midpoint P) |>.accent 1,
+      segment P (c.at_ 2) |>.faint,
+      dot (midpoint P (c.at_ 2)), dot (c.at_ 2), dot P ]
 ```
 
 :::figure ConstructionsGuide.loci (alt := "On the left, a blue ellipse through five marked points. On the right, a black circle with a chord from a fixed point, and the orange circle of the middles of all these chords.")

@@ -77,14 +77,25 @@ label, or a polygon and its vertex marks, as one actor.
 /-- A rational point. -/
 abbrev Q := Rat × Rat
 
+/-- The origin. -/
+def O : Q := (0, 0)
+
+/-- The triangle `T` before and after its quarter turn about `O`. -/
+def before : Q × Q × Q := ((1, 0), (3, 0), (1, 1))
+def after : Q × Q × Q := ((0, 1), (0, 3), (-1, 1))
+
+/-- The two positions of the mark `S`. -/
+def S₀ : Q := (-2, -2)
+def S₁ : Q := (0, -2)
+
 /-- Faint reference marks, the same in every key: the origin and its name.
 -/
 def backdrop : Array Item :=
-  #[Plane.Exact.point ((0, 0) : Q) |>.faint,
-    Plane.Exact.label "O" ((0, 0) : Q) .belowLeft |>.faint]
+  #[Plane.Exact.point O |>.faint,
+    Plane.Exact.label "O" O .belowLeft |>.faint]
 
 /-- The triangle `T` (actor `"T"`), with its label at its first vertex. -/
-def triangle (a b c : Q) : Item :=
+def triangle : Q × Q × Q → Item := fun (a, b, c) =>
   (group #[Plane.Exact.polygon [a, b, c] |>.filled |>.accent 0,
     Plane.Exact.label "T" a .aboveRight |>.accent 0]).actor "T"
 
@@ -101,11 +112,11 @@ def newcomer : Item :=
 def disk (r : Rat) : Item :=
   Plane.Exact.disk ((3, -2) : Q) r |>.accent 1 |>.actor "D"
 
-/-- The key frame of the motion below with the triangle at `(a, b, c)`, the
-mark at `s` (if any), `B` present or not and the disk of radius `r`. -/
-def tourKey (a b c : Q) (s : Option Q) (b? : Bool) (r : Rat) :
+/-- The key frame of the motion below with the triangle at `t`, the mark at
+`s` (if any), `B` present or not and the disk of radius `r`. -/
+def tourKey (t : Q × Q × Q) (s : Option Q) (b? : Bool) (r : Rat) :
     Plane.Figure :=
-  { items := backdrop ++ #[triangle a b c] ++
+  { items := backdrop ++ #[triangle t] ++
       (s.map fun p => #[mark p]).getD #[] ++
       (if b? then #[newcomer] else #[]) ++ #[disk r],
     width := 420 }
@@ -143,19 +154,15 @@ its time.
 @[figure illustration]
 def tour : Motion where
   keys :=
-    let t0 : Q × Q × Q := ((1, 0), (3, 0), (1, 1))
-    let t1 : Q × Q × Q := ((0, 1), (0, 3), (-1, 1))
-    let k := fun (t : Q × Q × Q) => tourKey t.1 t.2.1 t.2.2
-    #[k t0 (some (-2, -2)) false (1 / 2),
-      k t1 (some (-2, -2)) false (1 / 2),
-      k t1 (some (0, -2)) false (1 / 2), k t1 (some (0, -2)) true (1 / 2),
-      k t1 (some (0, -2)) true 1, k t1 none true 1]
+    #[tourKey before S₀ false (1 / 2), tourKey after S₀ false (1 / 2),
+      tourKey after S₁ false (1 / 2), tourKey after S₁ true (1 / 2),
+      tourKey after S₁ true 1, tourKey after none true 1]
   captions := #["T, the square S, the disk D.",
     "T turns a quarter about O.", "S slides two to the right.",
     "B appears.", "The radius of D grows from 1/2 to 1.", "S vanishes."]
   steps := #[
-    { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
-    { moves := #[("S", Plane.Exact.slideFromTo ((-2, -2) : Q) (0, -2))] },
+    { moves := #[("T", Plane.Exact.turnAbout O (1 / 4))] },
+    { moves := #[("S", Plane.Exact.slideFromTo S₀ S₁)] },
     { moves := #[("B", .appear)] },
     { moves := #[("D", .morph)] },
     { moves := #[("S", .vanish)] }]
@@ -257,22 +264,31 @@ only. Thus the motion does not use keys for the change between arrows, and it ha
 each state:
 
 ```lean
+/-- The centers of the two turns. -/
+def A : Q := (0, 0)
+def B : Q := (0, 2)
+
+/-- The triangle at the start and after each of the two turns. -/
+def T₀ : Q × Q × Q := ((1, 0), (2, 0), (1, 1))
+def T₁ : Q × Q × Q := ((0, 1), (0, 2), (-1, 1))
+def T₂ : Q × Q × Q := ((1, 2), (0, 2), (1, 1))
+
 /-- The centers `A` and `B` of the turns, faint, with their names. -/
 def centresAB : Array Item :=
-  #[Plane.Exact.point ((0, 0) : Q) |>.faint,
-    Plane.Exact.label "A" ((0, 0) : Q) .below |>.faint,
-    Plane.Exact.point ((0, 2) : Q) |>.faint,
-    Plane.Exact.label "B" ((0, 2) : Q) .above |>.faint]
+  #[Plane.Exact.point A |>.faint,
+    Plane.Exact.label "A" A .below |>.faint,
+    Plane.Exact.point B |>.faint,
+    Plane.Exact.label "B" B .above |>.faint]
 
 /-- A curved arrow of a counterclockwise turn about `c`, from the angle `θ₀`
 to `θ₁` (radians), the actor `id`. -/
-def senseArrow (id : String) (c : Point) (θ₀ θ₁ : Float) : Item :=
-  Plane.arc c 0.5 θ₀ θ₁ |>.withArrow |>.accent 1 |>.actor id
+def senseArrow (id : String) (c : Q) (θ₀ θ₁ : Float) : Item :=
+  Plane.Exact.arc c (1 / 2 : Rat) θ₀ θ₁ |>.withArrow |>.accent 1 |>.actor id
 
-/-- The key of `announce` with the triangle at `(a, b, c)` and the marks
-`marks`. -/
-def announceKey (a b c : Q) (marks : Array Item) : Plane.Figure :=
-  { items := centresAB ++
+/-- The key of `announce` with the triangle `(a, b, c)` and the marks. -/
+def announceKey : Q × Q × Q → Array Item → Plane.Figure :=
+  fun (a, b, c) marks => {
+    items := centresAB ++
       #[Plane.Exact.polygon [a, b, c] |>.filled |>.accent 0 |>.actor "T"] ++
       marks,
     width := 320 }
@@ -282,15 +298,15 @@ arrow announces each turn. -/
 @[figure illustration]
 def announce : Motion where
   keys := #[
-    announceKey (1, 0) (2, 0) (1, 1) #[senseArrow "toA" ⟨0, 0⟩ 1.9 3.9],
-    announceKey (0, 1) (0, 2) (-1, 1) #[senseArrow "toB" ⟨0, 2⟩ (-0.7) 1.3],
-    announceKey (1, 2) (0, 2) (1, 1) #[]]
+    announceKey T₀ #[senseArrow "toA" A 1.9 3.9],
+    announceKey T₁ #[senseArrow "toB" B (-0.7) 1.3],
+    announceKey T₂ #[]]
   captions := #["The arrow about A announces a quarter turn about A.",
     "Turned about A; the arrow about B announces a quarter turn about B.",
     "Turned about B."]
   steps := #[
-    { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 4))] },
-    { moves := #[("T", Plane.Exact.turnAbout ((0, 2) : Q) (1 / 4)),
+    { moves := #[("T", Plane.Exact.turnAbout A (1 / 4))] },
+    { moves := #[("T", Plane.Exact.turnAbout B (1 / 4)),
         ("toB", .vanish)],
       windows := #[("toB", .last (3 / 10))] }]
   keyOptions := #[{},
@@ -406,7 +422,7 @@ This example shows a step that cannot be as declared:
 key 1. -/
 def badTour : Motion :=
   let eighth : MotionStep :=
-    { moves := #[("T", Plane.Exact.turnAbout ((0, 0) : Q) (1 / 8))] }
+    { moves := #[("T", Plane.Exact.turnAbout O (1 / 8))] }
   { tour with steps := tour.steps.set! 0 eighth }
 
 #eval match badTour.svg? with

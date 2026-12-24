@@ -119,16 +119,23 @@ You can animate a plot through its drawing: `frame := fun t => (fig t).draw` for
 the path commands stay equal. Thus the SVG interpolates, and it does not switch frames:
 
 ```lean
-/-- The bars of a small chart growing to their values with an ease-out. -/
-def growing (t : Float) : Figure :=
+/-- The days of the chart, and the count of each day. -/
+def days : Array String := #["Mon", "Tue", "Wed", "Thu", "Fri"]
+def counts : Array Float := #[12, 15, 9, 17, 14]
+
+/-- The part of its height that a bar has at the time `t`. -/
+def grown (t : Float) : Float :=
   let p := min 1 (t / 1.2)
-  let k := 0.02 + 0.98 * (1 - (1 - p) ^ 3)
+  0.02 + 0.98 * (1 - (1 - p) ^ 3)
+
+/-- The bars of a small chart at the time `t`. -/
+def growing (t : Float) : Figure :=
   { title := "Growing bars", width := 360, height := 240, legend := false,
     panels := #[{
       x := { label := "day" },
       y := { label := "count", domain := some (0, 20) },
-      series := #[.bars #["Mon", "Tue", "Wed", "Thu", "Fri"]
-        #[("north", #[12, 15, 9, 17, 14].map (· * k))]] }] }
+      series := #[.bars days
+        #[("north", counts.map (· * grown t))]] }] }
 
 /-- The growing bars, played once and held. -/
 @[figure]

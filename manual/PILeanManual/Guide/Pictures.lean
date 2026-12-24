@@ -40,6 +40,10 @@ open PILean PILean.Picture
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
 do not need it for a picture alone.
 
+In this chapter, the objects of a picture come first, and then the picture that draws them. Several
+pictures use the same names, such as `A`. Thus the objects of each picture are in a namespace, and
+the line `open … in` opens it for one declaration.
+
 This page tells you how to write a picture and what a theorem can state about it. The page
 "Drawing a Picture" tells you how to write the files of a picture.
 
@@ -53,21 +57,33 @@ A theorem can state the picture, the marks and each position.
 tag := "pictures-points"
 %%%
 
-A world point is a pair of numbers of the field. Give a name to a point with `let`. The functions
+A world point is a pair of numbers of the field. Give a name to a point with `def`. The functions
 {name}`PILean.Picture.Geo.circumcenter` and {name}`PILean.Picture.Geo.foot` calculate in the
 field, so
 their results are exact points.
 
 ```lean
+namespace Triangle
+
+/-- The vertices of the triangle. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (6, 0)
+def C : QPoint := (4, 5)
+
+/-- The circumcenter of the triangle. -/
+def O : QPoint := Geo.circumcenter A B C
+
+/-- The foot of the altitude from `C`. -/
+def F : QPoint := Geo.foot C A B
+
+end Triangle
+
+open Triangle in
+/-- The triangle with its circumcircle and an altitude. -/
 @[figure]
 def triangle : Picture Rat where
   title := "A triangle, its circumcircle and an altitude"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (6, 0)
-    let C : QPoint := (4, 5)
-    let O := Geo.circumcenter A B C
-    let F := Geo.foot C A B
     [ circle O A |>.faint,
       polygon [A, B, C],
       segment C F |>.dashed,
@@ -90,7 +106,7 @@ a picture, and {name}`PILean.Picture.inexact` gives the parts that are not exact
 ```lean (name := triangleChecks)
 #eval triangle.problems.length
 #eval triangle.inexact.length
-#eval Geo.circumcenter ((0, 0) : QPoint) (6, 0) (4, 5)
+#eval Triangle.O
 ```
 
 ```PILeanManual.leanResult triangleChecks
@@ -198,14 +214,24 @@ def axes (x y : Rat) : Elem Rat :=
     [ arrow at(-1 / 2, 0) at(x, 0) |>.label "$x$" .below (pos := 1),
       arrow at(0, -1 / 2) at(0, y) |>.label "$y$" .left (pos := 1) ]
 
+namespace Parabola
+
+/-- The corners of the region under the parabola. -/
+def O : QPoint := (0, 0)
+def a : QPoint := (2, 0)
+def P : QPoint := (2, 4)
+
+/-- The arc of the parabola `y = x²` from `O` to `P`. -/
+def arc : Path (Coord Rat) := Path.start O |>.quadTo at(1, 0) P
+
+end Parabola
+
+open Parabola in
+/-- The region between the parabola and the axis. -/
 @[figure]
 def parabola : Picture Rat where
   title := "The area under a parabola"
   elems :=
-    let O : QPoint := (0, 0)
-    let a : QPoint := (2, 0)
-    let P : QPoint := (2, 4)
-    let arc := Path.start O |>.quadTo at(1, 0) P
     [ rect O P |>.hatch (deg 45) 6 |>.noStroke
         |>.clip (arc |>.lineTo a |>.close),
       axes 3 (9 / 2),
@@ -285,14 +311,25 @@ picture core calculates the intersection in the field if the two paths are lines
 arcs of circles. The operators `∩`, `∪` and `\` make a region from two paths.
 
 ```lean
+namespace TwoDisks
+
+/-- The centers of the disks. -/
+def A : QPoint := (0, 0)
+def B : QPoint := (6, 0)
+
+/-- The disks of radius 5 about `A` and `B`. -/
+def a : Path (Coord Rat) := Path.disk A 5
+def b : Path (Coord Rat) := Path.disk B 5
+
+end TwoDisks
+
+open TwoDisks in
+/-- The two disks, their intersection, and a point where their circles
+meet. -/
 @[figure]
 def lens : Picture Rat where
   title := "The lens of two disks"
   elems :=
-    let A : QPoint := (0, 0)
-    let B : QPoint := (6, 0)
-    let a := Path.disk A 5
-    let b := Path.disk B 5
     [ fill (a ∩ b) |>.named "lens",
       draw a |>.named "a",
       draw b |>.named "b",
