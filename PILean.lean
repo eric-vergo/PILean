@@ -235,8 +235,8 @@ An image library written only in Lean. It has these parts:
 * diagrams of combinatorial objects and orders, drawn from their data (`PILean.Diagram`)
 * knots, braids, surfaces, cobordisms, coverings and simplicial complexes as elements of a picture
   (`PILean.Topology`)
-* Dynkin diagrams, Coxeter diagrams, root systems, string diagrams, lattices of subgroups and of fields, and spectral
-  sequences as elements of a picture (`PILean.Algebra`)
+* Dynkin diagrams, Coxeter diagrams, root systems, string diagrams, lattices of subgroups and of
+  fields, and spectral sequences as elements of a picture (`PILean.Algebra`)
 * matrices, eliminations, derivations, syntax trees, automata, sorting networks and Venn diagrams as
   elements of a picture (`PILean.Logic`).
 

@@ -33,7 +33,8 @@ and the length of the lines are choices of the drawing: a chamber has no end.
   Weyl group.
 * `Rank2.IsRootSystem`: the axioms, as a decidable property.
 * `Rank2.chamber`, `Rank2.walls`: the dominant chamber and the lines of the reflections.
-* `Rank2.rootLabels`: the labels with their places, off each other and off the arrows.
+* `Rank2.rootLabels`: the labels with their places, off each other and off the arrows, each one
+  nearest to its own arrow.
 * `Rank2.arrows`, `Rank2.draw`: the arrows of the picture, and the picture.
 
 ## Main results
@@ -329,15 +330,26 @@ def labelled (R : Rank2 K) : RootLabels → List (Int × Int)
   | .all => R.coeffs
   | .none => []
 
+/-- True if the direction of the point `c` is nearer to that of the root `v` than to that of each
+root of another direction: a reader takes a label with the center `c` for the label of `v`. -/
+def isNearest (R : Rank2 K) (v c : K × K) : Bool :=
+  let d := vdot c v
+  Scalar.pos d && R.roots.all fun w =>
+    let e := vdot c w
+    (Scalar.isZero (vcross v w) && Scalar.pos (vdot v w)) || !Scalar.pos e ||
+      klt (e * e * vnormSq v) (d * d * vnormSq w)
+
 /-- The labels of the drawing (`Rank2.draw`) with their places. Each label takes the first one of
 its places that is off the labels before it, off the arrows and the dots, and, if there is one, off
 the lines of the reflections with the ends `ends` and off the edge of the chamber with the corners
-`corners`:
+`corners`. The label of a root is nearer to its arrow than to the others (`Rank2.isNearest`) if a
+place allows it. The places are:
 
 * for a root that is the longest one in its direction, beyond its arrow, then beside its end, and
   then farther beyond it, past the end of a line that goes on from the arrow
 * for another root, beside its arrow
-* for a fundamental weight, beside its dot, first inside the chamber.
+* for a fundamental weight, beside its dot, first inside the chamber. A place that is nearer to the
+  end of an arrow than to the dot is taken only if there is no other.
 
 The weights come first, and then the shorter roots, which have less room. -/
 def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : String × String)
@@ -354,6 +366,9 @@ def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : Str
     vadd (along v t) (vadd (TextBox.support u half) (along u (share v (1 / 10))))
   let place := fun (done : List (RootLabel K)) (text : String) (weight : Bool) (v : K × K)
       (half : Rat × Rat) (at_ : List (K × K)) =>
+    let own := fun (c : K × K) => if weight then
+        vs.all fun r => veq r v || klt (vnormSq (vsub c v)) (vnormSq (vsub c r))
+      else R.isNearest v c
     let clear := fun (c : K × K) =>
       let b : TextBox K := ⟨c, half⟩
       !(done.any fun l => l.box.meets b (1 / 24)) && !(dots.any (·.meets b)) &&
@@ -362,8 +377,8 @@ def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : Str
       let b : TextBox K := ⟨c, half⟩
       !(rays.any fun p => b.onSegment origin p (1 / 32)) &&
         !(edges.any fun (p, q) => b.onSegment p q (1 / 32))
-    let c := ((at_.find? fun c => clear c && offLines c).orElse fun _ => at_.find? clear).getD
-      (at_.headD v)
+    let c := ((at_.find? fun c => own c && clear c && offLines c).orElse fun _ =>
+      (at_.find? fun c => clear c && offLines c).orElse fun _ => at_.find? clear).getD (at_.headD v)
     done ++ [{ text, weight, box := ⟨c, half⟩ }]
   let named := if !weights then []
     else [(ω₁, ω₂, "\\omega_1"), (ω₂, ω₁, "\\omega_2")].foldl (init := []) fun done (w, o, text) =>
@@ -371,7 +386,7 @@ def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : Str
       let u := if Scalar.pos (vcross w o) then vperp w else vneg (vperp w)
       -- beyond the dot there is more room, but there the label of a root with this end is
       let ts : List Rat := (if vs.any (veq w) then [] else [1 + share w (1 / 4)]) ++
-        [1, 15 / 16, 7 / 8, 3 / 4, 5 / 8, 1 + share w (1 / 2)]
+        [1, 15 / 16, 7 / 8, 3 / 4, 5 / 8, 1 + share w (1 / 2), 9 / 8, 5 / 4]
       place done text true w half
         (ts.map (beside half w u) ++ ts.map (beside half w (vneg u)))
   let (short, long) := (R.labelled labels).partition fun r =>
@@ -389,7 +404,7 @@ def rootLabels (R : Rank2 K) (labels : RootLabels) (weights : Bool) (names : Str
     let u := if Scalar.pos (vcross v (vneg R.α₁)) then vperp v else vneg (vperp v)
     let aside := [(1 : Rat), 7 / 8, 3 / 4, 5 / 4, 5 / 8, 3 / 2].flatMap fun t =>
       [beside half v u t, beside half v (vneg u) t]
-    place done text false v half (if longest then start :: aside.take 2 ++ beyond ++ aside
+    place done text false v half (if longest then start :: aside.take 6 ++ beyond ++ aside
       else aside)
 
 /-- The two parts of the line of reflection through the end `p` that are drawn. A part starts at the

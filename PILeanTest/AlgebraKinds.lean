@@ -171,8 +171,8 @@ def weightCheck {K : Type} [Scalar K] (R : Rank2 K) (ws : List ((Nat × Nat) × 
     Rank2.multiplicity (R.weights x y) (0, 0) == m
 
 /-- True if no two labels of the drawing of `R` overlap, and no label is on an arrow, on the dot of
-a fundamental weight, on a dashed line or on the edge of the chamber, for each choice of the
-labels. -/
+a fundamental weight, on a dashed line or on the edge of the chamber, and if the label of each root
+is nearer to its own arrow than to the others, for each choice of the labels. -/
 def labelCheck {K : Type} [Scalar K] [DecidableEq K] (R : Rank2 K) : Bool :=
   [Rank2.RootLabels.simple, .positive, .all].all fun which => [true, false].all fun weights =>
     [("\\alpha_1", "\\alpha_2"), ("\\alpha", "\\beta")].all fun names =>
@@ -186,7 +186,9 @@ def labelCheck {K : Type} [Scalar K] [DecidableEq K] (R : Rank2 K) : Bool :=
           !(parts.any fun (p, q) => l.box.onSegment p q) &&
           !((corners.zip (corners.drop 1 ++ corners.take 1)).any fun (p, q) =>
             l.box.onSegment p q) &&
-          !(weights && [ω₁, ω₂].any fun w => l.box.onSegment w w (1 / 20)))
+          !(weights && [ω₁, ω₂].any fun w => l.box.onSegment w w (1 / 20))) &&
+        ((R.labelled which).all fun r => ls.any fun l => !l.weight &&
+          l.text == Rank2.rootName names.1 names.2 r && R.isNearest (R.ofRoot r) l.box.center)
 
 /-- True if the label of the highest weight `x ω₁ + y ω₂` is off the hull: the sides of the hull and
 the dots of the weights. -/
@@ -218,7 +220,7 @@ def rootChecks : Array (String × Bool) :=
     ("the simple roots are combinations of the fundamental weights with the entries of the matrix",
       Rank2.G2.ofWeight (2, Rank2.G2.a₁₂) == Rank2.G2.α₁ &&
         Rank2.G2.ofWeight (Rank2.G2.a₂₁, 2) == Rank2.G2.α₂),
-    ("no two labels of a root system overlap, and none is on an arrow or a line",
+    ("the labels of a root system are apart, off the arrows and lines, and next to their own arrow",
       labelCheck Rank2.A2 && labelCheck Rank2.G2 && labelCheck Rank2.G2.swap &&
         [Rank2.A1A1, Rank2.B2, Rank2.C2, Rank2.BC2].all fun (R : Rank2 Rat) => labelCheck R),
     ("circles that would meet are numbers",

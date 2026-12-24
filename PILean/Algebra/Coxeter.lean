@@ -32,8 +32,8 @@ Coxeter matrix is a problem of the picture, which is then not written.
 
 * `Coxeter`, `Coxeter.entry`, `Coxeter.IsCoxeter`, `Coxeter.problems`.
 * `Coxeter.edges`, `Coxeter.ofEdges`: the lines with their numbers, and the matrix that has them.
-* `Coxeter.I`, `Coxeter.H`, `Coxeter.triangle`: groups that are not all Weyl groups.
-* `Cartan.coxeter`: the Coxeter matrix of the Weyl group of a Cartan matrix.
+* `Coxeter.I`, `Coxeter.H`, `Coxeter.triangle`: dihedral groups, the types H, and triangle groups.
+* `Cartan.coxeter`: the Coxeter matrix that the usual rule gives for a Cartan matrix.
 * `CoxeterLabels`, `Coxeter.draw`: the picture.
 
 ## Main results
@@ -174,7 +174,8 @@ dihedral group. -/
 def I (m : Nat) : Coxeter := ⟨[[1, m], [m, 1]]⟩
 
 /-- The type `Hₙ`: a path with the number 5 on its first line. `H 3` is the group of the
-icosahedron, and `H 4` that of the 600-cell. -/
+icosahedron, and `H 4` that of the 600-cell. Mathlib numbers the generators in the opposite
+order: its `CoxeterMatrix.H₃` and `CoxeterMatrix.H₄` have the 5 on the last line. -/
 def H (n : Nat) : Coxeter :=
   ofFn n fun i j => if i = j then 1 else if i + 1 = j || j + 1 = i then
     if min i j = 0 then 5 else 3 else 2
@@ -185,14 +186,14 @@ def triangle (p q r : Nat) : Coxeter := ⟨[[1, p, r], [p, 1, q], [r, q, 1]]⟩
 
 end Coxeter
 
-/-- The Coxeter matrix of the Weyl group of a Cartan matrix: 2, 3, 4 or 6 for two simple roots whose
-entries have the product 0, 1, 2 or 3, and `∞` for a larger product. -/
+/-- The Coxeter matrix of a Cartan matrix by the usual rule for the Weyl group: 2, 3, 4 or 6 for two
+simple roots whose entries have the product 0, 1, 2 or 3, and `∞` for a larger product. -/
 def Cartan.coxeter (M : Cartan) : Coxeter :=
   .ofFn M.size fun i j => if i = j then 1 else
     match (M.entry i j * M.entry j i).natAbs with
     | 0 => 2 | 1 => 3 | 2 => 4 | 3 => 6 | _ => 0
 
-/-- The matrix of the Weyl group is a Coxeter matrix. -/
+/-- The matrix that the rule gives is a Coxeter matrix. -/
 theorem Cartan.isCoxeter_coxeter (M : Cartan) : M.coxeter.IsCoxeter := by
   refine ⟨fun r hr => by simpa [coxeter] using Coxeter.length_of_mem_ofFn hr,
     fun i hi j hj => ?_⟩

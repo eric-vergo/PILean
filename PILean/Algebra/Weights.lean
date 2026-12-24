@@ -171,10 +171,19 @@ def weightPicture [Reduce K] (R : Rank2 K) (x y : Nat) (marks : List (Elem K))
   let closed := fun (ps : List (K × K)) => (Picture.Path.segs (match ps.map Coord.pt with
     | p :: ps => .move p :: (ps ++ [p]).map .line
     | [] => []) : Picture.Path (Coord K))
-  -- the size for which the region reaches beyond the hull
+  -- the sizes for which the region reaches beyond the hull
   let n := vnormSq (R.ofWeight (1, 1))
-  withReduced ((((List.range 200).map fun (i : Nat) => 1 / 2 + (i : Rat) / 4).find? fun t =>
-    klt (Scalar.ofRat (3 / 2) * vnormSq top) (Scalar.ofRat (t * t) * n)).getD 50) fun size =>
+  let sizes := ((List.range 200).map fun (i : Nat) => 1 / 2 + (i : Rat) / 4).filter fun t =>
+    klt (Scalar.ofRat (3 / 2) * vnormSq top) (Scalar.ofRat (t * t) * n)
+  -- the outer edges of the region stay off the name of the weight
+  let offName := fun (t : Rat) => match R.chamber t with
+    | [_, p, m, q] => !((R.nameBox x y name).onSegment p m (1 / 12)) &&
+        !((R.nameBox x y name).onSegment m q (1 / 12))
+    | _ => true
+  let size := if chamber && !name.isEmpty then
+      ((sizes.take 8).find? offName).orElse fun _ => sizes.head?
+    else sizes.head?
+  withReduced (size.getD 50) fun size =>
   withReduced (if chamber then R.chamber size else []) fun chamberCorners =>
   withReduced (if walls then R.walls size else []) fun ends =>
   let region : List (Elem K) := if chamber then

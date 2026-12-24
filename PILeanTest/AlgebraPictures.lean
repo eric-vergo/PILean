@@ -16,8 +16,8 @@ their data is. The golden files are in `examples/` (`picture-algebra-*`), and
 ## Main definitions
 
 * `finiteTypes`, `affineTypes`, `otherDiagrams`, `coxeterDiagrams`, `rootSystems`,
-  `moreRootSystems`, `weightDiagrams`, `monoidLaws`, `dualsAndBraids`, `galoisCorrespondence`, `subgroupLattices`,
-  `symmetricGroupClasses`, `circleBundle`, `pathFibration`, `gradings`.
+  `moreRootSystems`, `weightDiagrams`, `monoidLaws`, `dualsAndBraids`, `galoisCorrespondence`,
+  `subgroupLattices`, `symmetricGroupClasses`, `circleBundle`, `pathFibration`, `gradings`.
 * `pictures`, `irrationalPictures`: the pictures over ℚ and over ℚ(√3), with the names of
   their files.
 * `pathFilm`: the pages of `pathFibration` as a scene.
