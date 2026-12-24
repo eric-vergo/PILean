@@ -69,6 +69,14 @@ theorem braid_relation :
       (σ 2 * σ 1 * σ 2 : BraidWord 3).diagram.tangleBracket := by
   decide +kernel
 
+/-- With one ink for all arcs, the drawing with an ink for each arc is that with one for each
+strand. -/
+theorem drawColored_eq_draw :
+    figureEight.drawColored (K := Rat) (fun _ => .accent 0) =
+      figureEight.draw (palette := [.accent 0]) := by
+  simp only [LinkDiagram.drawColored, LinkDiagram.draw, withReduced_eq]
+  rfl
+
 /-- The components of the Borromean rings are not linked in pairs, and the diagram is not that of
 three circles apart. -/
 theorem borromean :
@@ -473,7 +481,12 @@ def drawChecks : Array (String × Bool) :=
       least < z.c.2 - z.a.2 && least < z.d.2 - z.c.2 && least < z.b.2 - z.d.2),
     ("a covering has two marks for each lift and one for each sheet",
       (P ({ sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] } : RoseCover).drawCover).plan.marks.length
-        == 2 * 6 + 3)]
+        == 2 * 6 + 3),
+    ("a covering has a name for each of its sheets, and none without `sheetNames`",
+      let c : RoseCover := { sheets := 3, perms := [[1, 2, 0], [0, 2, 1]] }
+      let marks := fun (names : List String) => (P (c.draw (sheetNames := names))).plan.marks.length
+      marks ["0", "1", "2"] == marks [] + 3 && marks ["0", "1", "2", "3"] == marks [] + 3 &&
+        marks ["0"] == marks [] + 1)]
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=

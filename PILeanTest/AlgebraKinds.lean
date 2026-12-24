@@ -28,6 +28,8 @@ data, and the check that names the defect must find it.
 * `Rank2.weights` that leaves out the nearest weight of each string: "the multiplicities of the
   weight 0 and the dimensions of A₂".
 * `StringDiagram.pad` that adds no straight wires below: the build (`StringDiagram.Fits.pad`).
+* `StringDiagram.nameGap` that is always one unit: "two wires with long names are farther apart than
+  their names are wide, and others are not".
 * A cup that ends where it starts: the build (`StringDiagram.zigzag_left`).
 * `IndexLattice.dual` that keeps the direction of the covers: "the dual lattice is upside down".
 * `IndexLattice.problems` without the degrees: "a tower with a wrong degree is found".
@@ -263,7 +265,15 @@ def stringChecks : Array (String × Bool) :=
   let g : StringDiagram ["A"] ["A"] := box "g" ["A"] ["A"]
   let circle : StringDiagram [] [] :=
     cap "A" ≫ cup "A"
-  #[("a composite has a row for each factor, and a product has the rows of the longer factor",
+  #[("two wires with long names are farther apart than their names are wide, and others are not",
+      let gap := fun (v w : Wire) =>
+        match (StringDiagram.layout [v, w] (StringDiagram.spider [v, w] ["A"]).rows).2.1 with
+        | x :: y :: _ => y - x
+        | _ => 0
+      let long := "\\mathrm{F.obj}\\ A"
+      gap "A" "B" == 1 && gap "A" ⟨"B", true⟩ == 1 &&
+        gap long long > (PILean.Algebra.nameWidth long : Rat) / 8),
+    ("a composite has a row for each factor, and a product has the rows of the longer factor",
       (f ≫ g).rows.length == 2 && ((f ≫ g) ⊗ f).rows.length == 2),
     ("the strands of a composite go through the boxes in the order of the formula",
       (f ≫ g).wiring ==

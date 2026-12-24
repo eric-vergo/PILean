@@ -293,15 +293,21 @@ def Placed.overhang (p : Placed) : Nat :=
   | .box name => max 3 ((nameWidth name + 4 - 8 * (max p.ins.length p.outs.length - 1) + 1) / 2)
   | _ => 1
 
-/-- Each two consecutive columns of the list, with the distance of one unit. -/
-def neighbors (cs : List Nat) : List (Nat × Nat × Nat) :=
-  (cs.zip (cs.drop 1)).map fun (a, b) => (a, b, 8)
+/-- The least distance of two wires beside each other, in eighths of a unit: one unit, and more when
+the names of the wires need it. -/
+def nameGap (v w : Wire) : Nat := max 8 ((nameWidth v.tex + nameWidth w.tex + 1) / 2 + 2)
+
+/-- Each two consecutive columns of the wires `ws`, with their distance (`nameGap`). -/
+def neighbors (cs : List Nat) (ws : List Wire) : List (Nat × Nat × Nat) :=
+  let xs := cs.zip ws
+  (xs.zip (xs.drop 1)).map fun ((a, v), (b, w)) => (a, b, nameGap v w)
 
 /-- The least distances between columns, in eighths of a unit: `(a, b, d)` says that the column `b`
 is at least `d` to the right of the column `a`. -/
 def spacing (rows : List (List Placed)) : List (Nat × Nat × Nat) :=
   rows.flatMap fun r =>
-    (r.flatMap fun p => neighbors p.ins ++ neighbors p.outs) ++
+    neighbors (r.flatMap (·.ins)) (r.flatMap (·.piece.dom)) ++
+      neighbors (r.flatMap (·.outs)) (r.flatMap (·.piece.cod)) ++
       (r.zip (r.drop 1)).flatMap fun (p, q) =>
         let d := max 8 (p.overhang + q.overhang + 3)
         [p.ins, p.outs, p.alone].flatMap fun cs => match cs.getLast? with
