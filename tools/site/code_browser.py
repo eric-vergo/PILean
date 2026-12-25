@@ -7,7 +7,9 @@
 SITE_DIR is the generator's `html-multi` folder. Checked on each page of the guide and on Getting
 Started, in the light and the dark theme:
 
-* on a desktop (1280 px), each Lean example fits its column;
+* on a desktop (1280 px), each Lean example fits its column. The examples with stored code
+  (`div.manual-mathlib`) count too, with the statements that are not folded;
+* on a desktop and on a phone, no short word of the text of a table is broken over two lines;
 * on a desktop and on a phone (390 px), the page does not scroll sideways;
 * a code block that is wider than its column shows it: before it is scrolled, its right edge is
   marked and its left edge is not; at the end of the line it is the reverse. The first such block of
@@ -18,7 +20,8 @@ figures and of the part on trust: in the light and the dark theme of the system,
 set on the page against that of the system. Each word of code that the page shows has a contrast of
 at least 4.5 with the color behind it, and the keywords have the color of `KEYWORDS`.
 
-Last checks: without the style of the edge the look must find nothing, and a pale color must fail.
+Last checks: without the style of the edge the look must find nothing, a pale color must fail, and
+in a table with a narrow column a broken word must be found.
 """
 
 import base64
@@ -31,7 +34,24 @@ import site_browser  # noqa: E402
 
 # the code blocks of the page, and those of them that are examples of a chapter
 BLOCKS = "main :is(pre, code.hl.lean.block)"
-EXAMPLES = "main section > code.hl.lean.block"
+STORED = "main .manual-mathlib > code.hl.lean.block"
+EXAMPLES = f"main section > code.hl.lean.block, {STORED}"
+
+# The words of at most twelve letters in the tables of the page, outside code, that are on more than
+# one line.
+BROKEN = """() => { const bad = [];
+  for (const cell of document.querySelectorAll('main table :is(th, td)')) {
+    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const n = walk.currentNode;
+      if (n.parentElement.closest('code, .hover-info, .katex')) continue;
+      for (const m of n.data.matchAll(/\\p{L}+/gu)) {
+        if (m[0].length > 12) continue;
+        const r = document.createRange();
+        r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        const tops = [...r.getClientRects()].filter(q => q.width > 0).map(q => Math.round(q.top));
+        if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) bad.push(m[0]); } } }
+  return bad.slice(0, 5); }"""
 
 # How far the background of the column `x` (counted from the right when negative) is from that of
 # the middle half of the block, as the largest difference of a channel. The background is the most
@@ -127,7 +147,7 @@ def main(args):
     others = [name for d in ("API-Reference", "Figures", "Trust-and-Proofs") for name in sorted(
         os.path.relpath(f, site)[:-len("index.html")]
         for f in glob.glob(os.path.join(site, d, "**", "index.html"), recursive=True))[:OTHERS]]
-    failures, examples, looked, keywords = [], 0, 0, 0
+    failures, examples, stored, looked, keywords = [], 0, 0, 0, 0
     _, origin = site_browser.serve(site)
     with sync_playwright() as p:
         browser = site_browser.launch(p, engine)
@@ -141,11 +161,14 @@ def main(args):
                     page.goto(origin + name)
                     if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                         failures.append(f"{where}: the page scrolls sideways")
+                    failures += [f"{where}: a word of a table is broken: {w!r}"
+                                 for w in page.evaluate(BROKEN)]
                     if width == 1280:
                         wide = page.locator(EXAMPLES).evaluate_all(
                             "es => [es.length, es.filter(e => e.scrollWidth > e.clientWidth)."
                             "map(e => e.textContent.slice(0, 60))]")
                         examples += wide[0]
+                        stored += page.locator(STORED).count()
                         failures += [f"{where}: an example is too wide: {t!r}" for t in wide[1]]
                     seen = look(bench, page)
                     if seen is not None:
@@ -168,6 +191,11 @@ def main(args):
                     page.add_style_tag(content="main code .const { color: #777 !important }")
                     if not colors(page, theme)[0]:
                         failures.append("a pale color of code is not found")
+                    page.goto(origin + "Guide/Drawing-Mathlib-Objects/")
+                    page.add_style_tag(content="main table :is(th, td):last-child p "
+                                       "{ width: 1ch; overflow-wrap: anywhere }")
+                    if not page.evaluate(BROKEN):
+                        failures.append("a broken word of a table is not found")
                 if width == 390:
                     page.goto(origin + "Guide/Plots/")
                     page.add_style_tag(content=f"{BLOCKS} {{ background: none !important }}")
@@ -176,12 +204,13 @@ def main(args):
                         failures.append(f"without the style, the look finds the mark: {seen}")
                 ctx.close()
         browser.close()
-    if not (pages and examples and looked and keywords and len(others) > 2 * OTHERS):
-        failures.append("no page, no example, no wide block or no keyword was found")
+    if not (pages and examples and stored and looked and keywords and len(others) > 2 * OTHERS):
+        failures.append("no page, no example, no stored example, no wide block or no keyword was "
+                        "found")
     for f in failures:
         print("FAIL:", f)
-    print(f"{engine}: {len(pages)} pages, {examples} examples measured, {looked} wide blocks "
-          f"looked at, {keywords} keywords, {len(failures)} failures")
+    print(f"{engine}: {len(pages)} pages, {examples} examples measured ({stored} stored), "
+          f"{looked} wide blocks looked at, {keywords} keywords, {len(failures)} failures")
     return 1 if failures else 0
 
 
