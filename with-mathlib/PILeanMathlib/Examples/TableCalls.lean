@@ -116,7 +116,8 @@ example (σ : Fin 2 → Equiv.Perm (Fin 3)) : Elem ℚ := (RoseCover.ofPerms σ)
 example (g : Fin 2 → DihedralGroup 3) : Elem ℚ := (RoseCover.ofGroup g).draw
 example (w : FreeGroup (Fin 3)) : Elem ℚ := (BraidWord.ofFreeGroup (n := 4) w).draw
 example (r : FreeGroup String) : Elem ℚ := (EdgeWord.ofFreeGroup r).draw
-example {Q : Type} (d : LinkDiagram) (ink : Q → Picture.Ink) (f : ℕ → Q) : Elem ℚ := d.drawColoring ink f
+example {Q : Type} (d : LinkDiagram) (ink : Q → Picture.Ink) (f : ℕ → Q) : Elem ℚ :=
+  d.drawColoring ink f
 
 /-! ### Plots -/
 

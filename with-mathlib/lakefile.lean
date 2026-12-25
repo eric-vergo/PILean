@@ -34,10 +34,10 @@ lean_lib PILeanMathlib
 
 lean_lib PILeanMathlibTest
 
-/-- The modules of the tests that no program imports: the calls for the objects of Mathlib, checked
-by their build. -/
+/-- The modules of the tests that no program imports: the calls for the objects of Mathlib and the
+first picture of the manual, checked by their build. -/
 lean_lib PILeanMathlibCalls where
-  globs := #[.one `PILeanMathlibTest.Topalg]
+  globs := #[.one `PILeanMathlibTest.Topalg, .one `PILeanMathlibTest.FirstPicture]
 
 /-- Writes the gallery `examples/*.svg` and `*.png`. It imports no module that imports Mathlib; it
 reads the compiled modules of the pictures of objects of Mathlib when it runs. -/

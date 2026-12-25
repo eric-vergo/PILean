@@ -51,7 +51,9 @@ import PILeanVersoManual.SiteLinks
 6. *The code of the guide.* For each chapter of the guide, the code that the page shows is put into
    one file, as a reader copies it: the `import` lines and the `open` lines from the top of the
    chapter, and then each Lean block that the page shows (`PILeanManual.ChapterCode`). Lean
-   compiles each file with no error and no warning. A file without its `open` lines must fail.
+   compiles each file with no error and no warning. A file without its `open` lines must fail. The
+   chapter on the objects of Mathlib needs Mathlib, so its code is compared with modules of
+   `with-mathlib/` instead (`checkMathlibText`).
 
 7. *The code that is not elaborated by a page.* The colors of code have enough contrast with each
    background (`PILeanManual.CodePalette.lowContrasts`), and each page has them. The page Getting
@@ -206,6 +208,25 @@ def texLibraries (repo : System.FilePath) : Array String :=
   #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
     s!"--load-dynlib={(lib / s!"{f}.{ext}").toString}"
 
+/-- Checks the code of the chapter on the objects of Mathlib, which the manual does not compile: the
+first picture is the module `PILeanMathlibTest.FirstPicture`, and the `open` line of the table is that
+of `PILeanMathlib.Examples.TableCalls`. The build of `pilean-mathlib` compiles both modules. -/
+def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
+  let page ← IO.FS.readFile ("PILeanManual" / "Guide" / "MathlibObjects.lean")
+  let blocks := (ChapterCode.fences page).filter (·.info == "leanText")
+    |>.map fun f => "\n".intercalate f.body.toList
+  let root : System.FilePath := ".." / "with-mathlib"
+  let first ← IO.FS.readFile (root / "PILeanMathlibTest" / "FirstPicture.lean")
+  -- the module without the licence header and without its docstring
+  let parts := (fromFirstImport first).splitOn "/-!"
+  let rest := "-/\n\n".intercalate (((parts.getD 1 "").splitOn "-/\n\n").drop 1)
+  let first := (parts.headD "" ++ rest).trimAscii.toString
+  check (parts.length == 2 && !rest.isEmpty && blocks.contains first)
+    "the first picture of the chapter on Mathlib is the module that pilean-mathlib compiles"
+  let calls ← IO.FS.readFile (root / "PILeanMathlib" / "Examples" / "TableCalls.lean")
+  check (blocks.any fun b => b.startsWith "open " && has calls s!"\n{b}\n")
+    "the `open` line of the table of objects is that of the module with the calls"
+
 /-- Checks that the code of Getting Started and of each chapter of the guide, or of the pages
 `only`, compiles as a reader copies it (`PILeanManual.ChapterCode`). -/
 def checkExamples (check : Bool → String → IO Unit) (only : List String := []) : IO Unit := do
@@ -240,7 +261,10 @@ def checkExamples (check : Bool → String → IO Unit) (only : List String := [
     | .ok none => silent := silent.push n
     | .error e => check false s!"the chapter {n} starts with the lines of its file: {e}"
   if only.isEmpty then
-    check (silent == #["Packages"]) s!"only the chapter Packages shows no Lean code ({silent})"
+    check (silent == #["MathlibObjects", "Packages"])
+      s!"only the chapters MathlibObjects and Packages have no code that the manual compiles \
+        ({silent})"
+    checkMathlibText check
   -- four files at a time
   let mut start := 0
   while start < files.size do
