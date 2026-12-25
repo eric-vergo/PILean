@@ -32,6 +32,9 @@ the manifest of the manual's figures, because this build does not draw them.
 
 The figure is not a figure of the manual (`:::figure`): the manual has no theorem about it, so the
 page of such a figure would call it an illustration.
+
+The role ``{mathlibFile "examples/lie-e8.svg"}`` links to a file of `with-mathlib/` on GitHub, at
+the revision of the site (`mathlibRevision`).
 -/
 
 namespace PILeanManual
@@ -94,18 +97,26 @@ def mathlibPictures (name alt : String) (e : Loaded) : Html :=
   .element "div" #[("class", "pilean-figure-frame pilean-figure-has-dark")] <|
     .seq #[picture false e.light, picture true e.dark]
 
-/-- The folder of `pilean-mathlib` on GitHub. -/
-def mathlibUrl : String := "https://github.com/eric-vergo/PILean/blob/main/with-mathlib/"
+/-- The revision that the links to `with-mathlib/` name. The generator sets it. A local preview has
+no confirmed revision, and its links go to the branch `main`. -/
+initialize mathlibRevision : IO.Ref (Option String) ← IO.mkRef none
+
+/-- A link to a file of `with-mathlib/` on GitHub, at the revision of the site.
+`tools/site/manual_revision.py` checks the address of each such link. -/
+def mathlibLink (file : String) (content : Html) : IO Html := do
+  let revision := (← mathlibRevision.get).getD "main"
+  return .element "a" #[("class", "manual-mathlib-file"),
+    ("href", s!"https://github.com/eric-vergo/PILean/blob/{revision}/with-mathlib/{file}")] content
 
 /-- The line under the statement of a theorem: its name and its source file. -/
-def mathlibNote (e : StoredCode.Example) : Html :=
+def mathlibNote (e : StoredCode.Example) : IO Html := do
   let code (s : String) : Html := .element "code" #[] (.text s)
   let part := e.parts.find? (·.role == .theorem)
   let file := (part.bind fun p =>
     e.sources[p.source]?.bind fun s => StoredCode.sourcePath? s.module).getD ""
-  .element "p" #[("class", "manual-mathlib-note")] <| .seq #[
+  return .element "p" #[("class", "manual-mathlib-note")] <| .seq #[
     .text "Theorem ", code (part.map lastName |>.getD ""), .text " in ",
-    .element "a" #[("href", mathlibUrl ++ file)] (code file)]
+    ← mathlibLink file (code file)]
 
 block_extension Block.mathlibExample (name : String) (alt : String) via withHighlighting where
   data := ToJson.toJson (name, alt)
@@ -145,7 +156,7 @@ block_extension Block.mathlibExample (name : String) (alt : String) via withHigh
     return .element "div" #[("class", "manual-mathlib"), ("data-example", name)] <| .seq <|
       (← code .object) ++ (← code .figure) ++ #[
         .element "figure" #[] (.seq #[mathlibPictures name alt e, caption]),
-        statement, mathlibNote e.code]
+        statement, ← mathlibNote e.code]
 
 /-- The arguments of `mathlibExample`. -/
 structure MathlibExampleArgs where
@@ -165,5 +176,31 @@ def mathlibExample : DirectiveExpanderOf MathlibExampleArgs
     discard <| StoredCode.load mathlibRoot name
     ``(Verso.Doc.Block.other (Block.mathlibExample $(quote name) $(quote alt))
         #[$(← contents.mapM elabBlock),*])
+
+inline_extension Inline.mathlibFile (file : String) where
+  data := .str file
+  traverse _ _ _ := pure none
+  toTeX := some fun goI _ _ contents => .seq <$> contents.mapM goI
+  toHtml := some fun goI _ data contents => do
+    let .str file := data
+      | reportError "A link to a file of pilean-mathlib without its path."; pure .empty
+    mathlibLink file (.seq (← contents.mapM goI))
+
+/-- The argument of `mathlibFile`. -/
+structure MathlibFileArgs where
+  /-- The path of the file in `with-mathlib/`. -/
+  file : String
+
+instance : FromArgs MathlibFileArgs DocElabM where
+  fromArgs := MathlibFileArgs.mk <$> .positional `file .string
+
+/-- A link to a file of `with-mathlib/`, which must exist (see the module docstring). -/
+@[role]
+def mathlibFile : RoleExpanderOf MathlibFileArgs
+  | ⟨file⟩, contents => do
+    unless ← (mathlibRoot / file).pathExists do
+      throwError "with-mathlib/ has no file {file}"
+    ``(Verso.Doc.Inline.other (Inline.mathlibFile $(quote file))
+        #[$(← contents.mapM elabInline),*])
 
 end PILeanManual

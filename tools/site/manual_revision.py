@@ -114,10 +114,11 @@ def locations(index, root, tracked, revision):
 class Identity(HTMLParser):
     """Read structural evidence, excluding comments, scripts and unrelated examples."""
 
-    def __init__(self, revision, declarations):
+    def __init__(self, revision, declarations, tracked=frozenset()):
         super().__init__()
         self.rev = revision
         self.declarations = declarations
+        self.tracked = tracked
         self.pending = None
         self.expected_text = None
         self.reading_name = False
@@ -154,6 +155,11 @@ class Identity(HTMLParser):
             self.pending = None
             self.expected_text = label
             self.links += 1
+        elif "manual-mathlib-file" in cls:
+            base = f"{REPO}/blob/{self.rev}/"
+            require(tag == "a" and attrs == [("class", "manual-mathlib-file"), ("href", href)] and
+                    href.startswith(base + "with-mathlib/") and href[len(base):] in self.tracked,
+                    f"incorrect link to a file of pilean-mathlib: {href}")
         elif ("pilean-repo-link" in cls or "pilean-place" in cls or
               href.lower().startswith(REPO.lower()+"/blob/")):
             raise ValueError("unexpected source link or location")
@@ -239,7 +245,7 @@ def unique_keys(pairs):
     return dict(pairs)
 
 
-def check(site, fresh, revision, declarations):
+def check(site, fresh, revision, declarations, tracked=frozenset()):
     """Require an exact copy of the fresh pages and assets and matching figure metadata."""
     files = inventory(site)
     require(files == inventory(fresh), "staged site differs from fresh generator output")
@@ -248,7 +254,8 @@ def check(site, fresh, revision, declarations):
     for name in files:
         if name.lower().endswith((".html", ".htm")):
             try:
-                Identity(revision, declarations).verify((site / name).read_text(encoding="utf-8"))
+                Identity(revision, declarations, tracked).verify(
+                    (site / name).read_text(encoding="utf-8"))
             except ValueError as error:
                 raise ValueError(f"{name}: {error}") from error
     folder = "-verso-data/pilean-figures/"
@@ -275,7 +282,7 @@ if __name__ == "__main__":
         tracked = checkout(Path.cwd(), args.revision)
         declarations = locations(args.fresh.parent / "pilean-locations.json", Path.cwd(),
                                  tracked, args.revision)
-        check(args.site, args.fresh, args.revision, declarations)
+        check(args.site, args.fresh, args.revision, declarations, tracked)
         checkout(Path.cwd(), args.revision)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.error(str(error))

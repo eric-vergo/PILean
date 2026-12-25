@@ -263,8 +263,7 @@ tag := "mathlib-objects-table"
 %%%
 
 The name of an object is a link to a picture of it on GitHub. The
-[gallery](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/README.md#the-gallery) has
-all pictures of the package.
+{mathlibFile "README.md"}[gallery] has all pictures of the package.
 
 The last column says what the theorem is about:
 
@@ -289,33 +288,33 @@ open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
   * Theorem
   * About
 *
-  * [`Matrix (Fin n) (Fin n) ℤ` as a Cartan matrix](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/lie-cartan.svg)
+  * {mathlibFile "examples/lie-cartan.svg"}[`Matrix (Fin n) (Fin n) ℤ` as a Cartan matrix]
   * `A.dynkin`
   * The bonds are the entries that are not zero. A finite Cartan matrix is determined by them.
   * data
 *
-  * [`CoxeterMatrix (Fin n)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/lie-coxeter.svg)
+  * {mathlibFile "examples/lie-coxeter.svg"}[`CoxeterMatrix (Fin n)`]
   * `M.diagram`
   * The bonds are the entries other than 2. They determine the matrix. That the relations with
     these numbers present the Weyl group is not proved.
   * data
 *
-  * [Root system of a Cartan matrix with two rows](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/lie-g2-roots.svg)
+  * {mathlibFile "examples/lie-g2-roots.svg"}[Root system of a Cartan matrix with two rows]
   * `A.drawRoots`
   * The arrows are the roots of a `RootPairing` with this matrix.
   * data
 *
-  * [Orbit of its Weyl group](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/lie-g2-orbit.svg)
+  * {mathlibFile "examples/lie-g2-orbit.svg"}[Orbit of its Weyl group]
   * `A.drawOrbit x y`
   * The dots are the orbit of `x • ω₁ + y • ω₂`.
   * data
 *
-  * [`SimpleGraph V`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/petersen.svg)
+  * {mathlibFile "examples/petersen.svg"}[`SimpleGraph V`]
   * `(FinGraph.ofGraph G).figure`
   * A line joins `a` and `b` exactly when `G.Adj a b`.
   * lines
 *
-  * [`SimpleGraph.hypercube n`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/tesseract.svg) \*
+  * {mathlibFile "examples/tesseract.svg"}[`SimpleGraph.hypercube n`] \*
   * `(FinGraph.ofGraph (.hypercube n)).figure`
   * A line joins two words of digits exactly when they differ in one digit.
   * lines
@@ -325,252 +324,252 @@ open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
   * An arrow goes from `a` to `b` exactly when `G.Adj a b`.
   * data
 *
-  * [`Quiver V`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/mckay-5.svg)
+  * {mathlibFile "examples/mckay-5.svg"}[`Quiver V`]
   * `(FinQuiver.ofQuiver V).figure`
   * The arrows are those of the quiver, with their names.
   * lines
 *
-  * [`BinaryTree α`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/binary-tree.svg)
+  * {mathlibFile "examples/binary-tree.svg"}[`BinaryTree α`]
   * `(BinTree.ofBinaryTree t).figure`
   * The lines go from each node to its children.
   * lines
 *
-  * [`SimpleGraph V` with `IsTree`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/collatz.svg)
+  * {mathlibFile "examples/collatz.svg"}[`SimpleGraph V` with `IsTree`]
   * `(Forest.ofTree G r).figure`
   * The lines are the edges, and they go down from the root `r`.
   * lines
 *
-  * [`PartialOrder α`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/subsets.svg)
+  * {mathlibFile "examples/subsets.svg"}[`PartialOrder α`]
   * `(FinPoset.of α).figure`
   * A line goes up from `a` to `b` exactly when `a ⋖ b`.
   * lines
 *
-  * [`PartialOrder α`, with numbers at the lines](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/subsets-4.svg)
+  * {mathlibFile "examples/subsets-4.svg"}[`PartialOrder α`, with numbers at the lines]
   * `(IndexLattice.ofOrder α).draw`
   * The covers `⋖`, and the number that you give to each.
   * data
 *
-  * [Divisors of `n`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/divisors-360.svg)
+  * {mathlibFile "examples/divisors-360.svg"}[Divisors of `n`]
   * `(IndexLattice.divisors n).draw`
   * The covers of divisibility, each with its prime quotient.
   * data
 *
-  * [`YoungDiagram`, `Nat.Partition n`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/young.svg)
+  * {mathlibFile "examples/young.svg"}[`YoungDiagram`, `Nat.Partition n`]
   * `(YoungShape.ofYoungDiagram μ).figure`, `(YoungShape.ofPartition p).figure`
   * The cells of `μ`, and the parts of `p` as the lengths of the rows.
   * data
 *
-  * [`SemistandardYoungTableau μ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/highest-weight.svg)
+  * {mathlibFile "examples/highest-weight.svg"}[`SemistandardYoungTableau μ`]
   * `(Tableau.ofSSYT T).figure`
   * The entries are those of `T`.
   * data
 *
-  * [`Equiv.Perm (Fin n)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/cycles.svg)
+  * {mathlibFile "examples/cycles.svg"}[`Equiv.Perm (Fin n)`]
   * `(FinPerm.ofPerm σ).figure FinPerm.cycles`, `(FinPerm.ofPerm σ).figure FinPerm.wiring`
   * The arrows go from `a` to `σ a`. The crossings are the inversions.
   * data
 *
-  * [`DyckWord`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/dyck.svg)
+  * {mathlibFile "examples/dyck.svg"}[`DyckWord`]
   * `(LatticePath.ofDyckWord w).figure`
   * A step goes up exactly at a letter `U`.
   * data
 *
-  * [`Finset`s, as a Venn diagram](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/venn.svg)
+  * {mathlibFile "examples/venn.svg"}[`Finset`s, as a Venn diagram]
   * `(SetSystem.ofFinsets sets).vennFigure`
   * A number is written in a circle exactly when it is in that set.
   * data
 *
-  * [`Group G`, finite](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/dihedral-table.svg)
+  * {mathlibFile "examples/dihedral-table.svg"}[`Group G`, finite]
   * `(FinMagma.of G).tableFigure`, `(FinMagma.of G).cayleyFigure gens places`
   * The entries are the products. The arrows go from `g` to `g * s`.
   * data
 *
-  * [`Subgroup G`, all of them](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/subgroups-d6.svg)
+  * {mathlibFile "examples/subgroups-d6.svg"}[`Subgroup G`, all of them]
   * `((FinMagma.of G).subgroupLattice "G").draw`
   * Each subgroup once, the covers, the indices, the normal subgroups and the conjugates.
   * data
 *
-  * [`IntermediateField F E` of a Galois extension](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/galois-cubic.svg)
+  * {mathlibFile "examples/galois-cubic.svg"}[`IntermediateField F E` of a Galois extension]
   * `(FinMagma.fieldLattice G).draw`
   * The same for the fields and the degrees. You supply the isomorphism of `G` with the Galois
     group.
   * data
 *
-  * [`DFA`, `NFA`, `εNFA`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/nfa-third-letter-from-the-end.svg)
+  * {mathlibFile "examples/nfa-third-letter-from-the-end.svg"}[`DFA`, `NFA`, `εNFA`]
   * `(Automaton.ofDFA M).picture`, `(Automaton.ofNFA M).picture`, `(Automaton.ofεNFA M).picture`
   * The automaton of the drawing accepts the same words.
   * data
 *
-  * [`ContextFreeGrammar`, a parse tree](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/parse-tree.svg) \*
+  * {mathlibFile "examples/parse-tree.svg"}[`ContextFreeGrammar`, a parse tree] \*
   * `t.toSyntaxTree.picture`
   * A word is in the language exactly when it has a parse tree. The leaves are its letters.
   * data
 *
-  * [`HeytingAlgebra`, `BooleanAlgebra`: a derivation](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/natural-deduction.svg) \*
+  * {mathlibFile "examples/natural-deduction.svg"}[`HeytingAlgebra`, `BooleanAlgebra`: a derivation] \*
   * `derivation.picture`
   * The open hypotheses are below the conclusion in each such algebra.
   * data
 *
-  * [`Matrix m n R`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/cartan-matrix-e8.svg)
+  * {mathlibFile "examples/cartan-matrix-e8.svg"}[`Matrix m n R`]
   * `(Table.ofMatrix A).picture`, `(Table.ofIndexed A).picture`, `(Table.ofBlocks A).picture`
   * The entries are those of `A`.
   * data
 *
-  * [`A *ᵥ x = b` over `ℚ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/linear-system.svg)
+  * {mathlibFile "examples/linear-system.svg"}[`A *ᵥ x = b` over `ℚ`]
   * `(Elimination.ofSystem A b).picture`
   * Each matrix has the same solutions.
   * data
 *
-  * [`Matrix.rank` over `ℚ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/matrix-rank.svg)
+  * {mathlibFile "examples/matrix-rank.svg"}[`Matrix.rank` over `ℚ`]
   * `(Elimination.ofMatrix A).picture`
   * The rank is the number of the leading entries in the last matrix.
   * data
 *
-  * [`Tuple.sort`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/sorting-network.svg)
+  * {mathlibFile "examples/sorting-network.svg"}[`Tuple.sort`]
   * `(SortingNetwork.batcher 3).picture (List.ofFn f)`
   * The values at the right are `f ∘ Tuple.sort f`.
   * data
 *
-  * [`Affine.Triangle K (K × K)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/excircles.svg)
+  * {mathlibFile "examples/excircles.svg"}[`Affine.Triangle K (K × K)`]
   * `T.draw`, `T.toTri.incircle.draw`, …
   * The centers and circles are those of Mathlib.
   * data
 *
-  * [`convexHull ℝ` of a `Finset (ℚ × ℚ)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/finset-hull.svg)
+  * {mathlibFile "examples/finset-hull.svg"}[`convexHull ℝ` of a `Finset (ℚ × ℚ)`]
   * `s.drawHull`, `s.drawMinkowski t`
   * The polygon is the border of the hull, or of the sum of the two hulls.
   * lines
 *
-  * [Voronoi diagram of a `Finset (ℚ × ℚ)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/finset-voronoi.svg) \*
+  * {mathlibFile "examples/finset-voronoi.svg"}[Voronoi diagram of a `Finset (ℚ × ℚ)`] \*
   * `s.drawVoronoi lo hi`
   * The cell of `p` has the points of the box that have `p` as a nearest point of `s`.
   * lines
 *
-  * [Delaunay triangulation](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/finset-empty-circles.svg) \*
+  * {mathlibFile "examples/finset-empty-circles.svg"}[Delaunay triangulation] \*
   * `s.drawDelaunay`, `s.drawEmptyCircles`
   * No point of `s` is inside the `circumsphere` of a triangle.
   * lines
 *
-  * [Newton polygon of `P : ℚ[X]`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/newton-polygon.svg) \*
+  * {mathlibFile "examples/newton-polygon.svg"}[Newton polygon of `P : ℚ[X]`] \*
   * `coeffs.drawNewtonPolygon p`
   * The lower border of the hull of the points above the `p`-adic valuations. `coeffs :
     CoeffList P` is the list of the coefficients.
   * lines
 *
-  * [Newton polytope of `P : MvPolynomial (Fin 2) ℚ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/newton-polytope.svg) \*
+  * {mathlibFile "examples/newton-polytope.svg"}[Newton polytope of `P : MvPolynomial (Fin 2) ℚ`] \*
   * `terms.drawNewtonPolytope`
   * The hull of the exponents. `terms : TermList P` is the list of the terms.
   * lines
 *
-  * [`PreAbstractSimplicialComplex α`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/octahedron.svg)
+  * {mathlibFile "examples/octahedron.svg"}[`PreAbstractSimplicialComplex α`]
   * `K.draw position`
   * The vertices, edges and triangles are the faces of `K`.
   * lines
 *
-  * [`Geometry.SimplicialComplex ℝ (ℝ × ℝ)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/geometric-complex.svg)
+  * {mathlibFile "examples/geometric-complex.svg"}[`Geometry.SimplicialComplex ℝ (ℝ × ℝ)`]
   * `K.draw`, then `K.toGeometry h`
   * From the picture to Mathlib: the faces drawn are those of `K.toGeometry h`.
   * lines
 *
-  * [Segments and spheres of `ℍ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/hyperbolic-triangle.svg)
+  * {mathlibFile "examples/hyperbolic-triangle.svg"}[Segments and spheres of `ℍ`]
   * `UHP.segment p q`, `UHP.circle o p`
   * The drawn points are those that the distance of `ℍ` gives.
   * lines
 *
-  * [Action of `GL (Fin 2) ℝ` on `ℍ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/moebius-powers.svg)
+  * {mathlibFile "examples/moebius-powers.svg"}[Action of `GL (Fin 2) ℝ` on `ℍ`]
   * `m.segment p q`, `m.circle o p`, `m.polygon ps`, for `m : Mob K`
   * The drawing is the image of the drawing without `m`.
   * lines
 *
-  * [Subgroup `Γ` of `SL(2, ℤ)`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/gamma0-11.svg)
+  * {mathlibFile "examples/gamma0-11.svg"}[Subgroup `Γ` of `SL(2, ℤ)`]
   * `Modular.drawDomain Γ`, `Modular.drawDomainDisk Γ`
   * The lines are the borders of tiles `g • 𝒟` that form a fundamental domain.
   * lines
 *
-  * [`GenContFract.of q`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/continued-fraction.svg)
+  * {mathlibFile "examples/continued-fraction.svg"}[`GenContFract.of q`]
   * `Modular.drawConvergents q`, `Modular.drawFarey n`
   * The thick sides join the convergents. Each side is an image of the imaginary axis.
   * lines
 *
-  * [Morphism of a `MonoidalCategory`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/hopf-object.svg)
+  * {mathlibFile "examples/hopf-object.svg"}[Morphism of a `MonoidalCategory`]
   * `(string_diagram% f).draw`
   * The value of the diagram is `f`.
   * data
 *
-  * [`CommSq`, triangles, `ShortComplex.ShortExact`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/comm-square.svg)
+  * {mathlibFile "examples/comm-square.svg"}[`CommSq`, triangles, `ShortComplex.ShortExact`]
   * `(CommDiagram.square objects arrows).figure`, …
   * The square commutes exactly when `CommSq f g h i`. The other two are similar.
   * data
 *
-  * [Page `r` of a `CohomologicalSpectralSequence`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/spectral-grading.svg)
+  * {mathlibFile "examples/spectral-grading.svg"}[Page `r` of a `CohomologicalSpectralSequence`]
   * `(SpectralPage.cohomological r places).draw`
   * The arrows show where a differential can be different from zero.
   * data
 *
-  * [Action of a `FreeGroup`, as a covering of circles](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/group-coverings.svg)
+  * {mathlibFile "examples/group-coverings.svg"}[Action of a `FreeGroup`, as a covering of circles]
   * `(RoseCover.ofPerms σ).draw`, `(RoseCover.ofGroup g).draw`
   * The arrows are those of `Quiver.SchreierGraph`. That the drawing is a covering space is not
     proved.
   * data
 *
-  * [`FreeGroup`, as a braid](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/braid-words.svg) \*
+  * {mathlibFile "examples/braid-words.svg"}[`FreeGroup`, as a braid] \*
   * `(BraidWord.ofFreeGroup w).draw`
   * The crossings are the letters of `w`.
   * data
 *
-  * [`FreeGroup String`, as a polygon](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/relators.svg)
+  * {mathlibFile "examples/relators.svg"}[`FreeGroup String`, as a polygon]
   * `(EdgeWord.ofFreeGroup r).draw`
   * The border is the reduced word of `r`.
   * data
 *
-  * [`Quandle Q`: a coloring of a knot diagram](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/knot-colorings.svg)
+  * {mathlibFile "examples/knot-colorings.svg"}[`Quandle Q`: a coloring of a knot diagram]
   * `d.drawColoring ink f`
   * The law of the quandle holds at each crossing. That the colorings are an invariant of the
     knot is not proved.
   * data
 *
-  * [`z ^ n = 1` in `ℂ`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/roots-of-unity.svg)
+  * {mathlibFile "examples/roots-of-unity.svg"}[`z ^ n = 1` in `ℂ`]
   * `drawRootsOfUnity n`
   * The dots are the roots, in color when `IsPrimitiveRoot z n`.
   * lines
 *
-  * [`preCantorSet n`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/cantor-set.svg)
+  * {mathlibFile "examples/cantor-set.svg"}[`preCantorSet n`]
   * `drawCantor stages`
   * Row `n` has the points of `preCantorSet n`.
   * lines
 *
-  * [`Nat.choose` modulo `m`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/pascal-mod-2.svg)
+  * {mathlibFile "examples/pascal-mod-2.svg"}[`Nat.choose` modulo `m`]
   * `(pascalMod rows m).figure`
   * A cell is filled exactly when `m` does not divide the coefficient.
   * data
 *
-  * [Binomial distribution](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/binomial.svg)
+  * {mathlibFile "examples/binomial.svg"}[Binomial distribution]
   * `drawBinomial n p`
   * The heights are the probabilities.
   * data
 *
-  * [`Polynomial.Chebyshev.T`, `bernsteinPolynomial`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/chebyshev.svg)
+  * {mathlibFile "examples/chebyshev.svg"}[`Polynomial.Chebyshev.T`, `bernsteinPolynomial`]
   * `chebyshevSeries n`, `bernsteinSeries n k`
   * The points that a line goes through are on the graph. Nothing is said about the points
     between them.
   * data
 *
-  * [`meromorphicOrderAt` of a rational function](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/orders.svg)
+  * {mathlibFile "examples/orders.svg"}[`meromorphicOrderAt` of a rational function]
   * `plot.figure`, for `plot : RationalPlot`
   * The orders at the marked zeros and poles, and the order 0 elsewhere.
   * data
 *
-  * [`Submodule.span ℤ {ω₁, ω₂}`, `PeriodPair.lattice`](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/lattice.svg)
+  * {mathlibFile "examples/lattice.svg"}[`Submodule.span ℤ {ω₁, ω₂}`, `PeriodPair.lattice`]
   * `lattice.figure`, for `lattice : PlaneLattice`
   * The dots are the points of the lattice in the window.
   * lines
 *
-  * [`Nat.totient`, `Nat.primeCounting`, `legendreSym` and others](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/totient.svg)
+  * {mathlibFile "examples/totient.svg"}[`Nat.totient`, `Nat.primeCounting`, `legendreSym` and others]
   * `plot.figure`, for a `SeqPlot` or a `CellPlot`
   * Each figure has a theorem that its values are those of the function.
   * data
 *
-  * [`Real.sin`, `Real.exp`, `Real.log` and others](https://github.com/eric-vergo/PILean/blob/main/with-mathlib/examples/exp-proved.svg)
+  * {mathlibFile "examples/exp-proved.svg"}[`Real.sin`, `Real.exp`, `Real.log` and others]
   * `plot.figure`, for `plot : CertifiedPlot`
   * The line through the exact points is near the graph, with a bound.
   * data

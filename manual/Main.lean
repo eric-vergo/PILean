@@ -294,6 +294,7 @@ def main (args : List String) : IO UInt32 := do
   if revision.isNone then
     IO.eprintln "Local preview. Rebuild the generator in a clean checkout for source revisions."
   PILeanVerso.Manual.declStyleRef.set PILeanVerso.Manual.defaultDeclStyle
+  PILeanManual.mathlibRevision.set revision
   let prior ← PILeanVerso.sourceOptionsRef.swap sourceOptions
   let code ← try
       PILeanVerso.withFiguresUsing (pure revision) PILeanVerso.Manual.pageBlocks

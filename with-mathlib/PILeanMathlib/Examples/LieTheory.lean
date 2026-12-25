@@ -46,8 +46,7 @@ theorem e8Figure_spec :
         7 and 8, and the vertex 2 above the vertex 4."
       unit := some 44
       elems := [e8.dynkin] } ∧
-    e8 = CartanMatrix.E 8 ∧
-    e8.IsFiniteCartan ∧
+    e8 = CartanMatrix.E 8 ∧ e8.IsFiniteCartan ∧
     (∀ (i j : Fin 8) (s : BondSign),
       (((i : ℕ), (j : ℕ)), s) ∈ (Cartan.ofMatrix e8).bonds ↔
       i < j ∧ e8 i j ≠ 0 ∧ s = BondSign.ofEntries (e8 i j) (e8 j i)) ∧

@@ -62,6 +62,22 @@ class RevisionTest(unittest.TestCase):
             with self.subTest(link=link), self.assertRaises(ValueError):
                 verify(FIGURE.replace(LINK, link))
 
+    def test_mathlib_file(self):
+        """A link to a file of `with-mathlib/` names the revision and a tracked file."""
+        verify = lambda link: gate["Identity"](
+            REV, DECLS, {"with-mathlib/examples/x.svg", "README.md"}).verify(
+                START + link + FOOT + END)
+        link = (f'<a class="manual-mathlib-file" href="{REPO}/blob/{REV}/with-mathlib/examples/'
+                'x.svg">x</a>')
+        verify(link)
+        for bad in [link.replace(REV, OTHER), link.replace(REV, "main"),
+                    link.replace("x.svg", "y.svg"), link.replace("with-mathlib/examples/x.svg",
+                    "README.md"), link.replace("x.svg", "../examples/x.svg"),
+                    link.replace(' class="manual-mathlib-file"', ""),
+                    link.replace("eric-vergo", "other"), link.replace("<a ", "<a hidden ")]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                verify(bad)
+
     @patch("subprocess.check_output")
     def test_locations(self, query):
         """Match both source roots, exact Unicode ranges, tracked paths and compiled evidence."""
