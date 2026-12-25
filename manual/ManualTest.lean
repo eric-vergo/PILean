@@ -239,7 +239,7 @@ def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
     let parts := (fromFirstImport (← IO.FS.readFile (root / file))).splitOn "/-!\n"
     let rest := "-/\n\n".intercalate (((parts.getD 1 "").splitOn "-/\n\n").drop 1)
     return if parts.length < 2 || rest.isEmpty then none
-      else some ("/-!\n".intercalate (parts.headD "" ++ rest :: parts.drop 2)).trimAscii.toString
+      else some ("/-!\n".intercalate ((parts.headD "" ++ rest) :: parts.drop 2)).trimAscii.toString
   let first ← code "FirstPicture.lean"
   check (first.any blocks.contains)
     "the first picture of the chapter on Mathlib is the module that pilean-mathlib compiles"
@@ -252,7 +252,7 @@ def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
   for (call, type) in table do
     let ends := ["example", "noncomputable", "end", "/-"]
     let parts := known.splitOn s!":{squeezed type}:={squeezed call}"
-    check (parts.tail.any fun after => ends.any after.startsWith)
+    check (parts.tail.any fun after => ends.any (after.startsWith ·))
       s!"the call `{call}` of the table of the objects of Mathlib is compiled as `{type}`"
 
 /-- Checks that the code of Getting Started and of each chapter of the guide, or of the pages
