@@ -350,7 +350,7 @@ def explorerChecks : Array (String × Bool) :=
   let tintAnim := Plane.animation #[tinted, tinted]
   let tf := (commonView #[tinted, tinted])[0]!
   let q := tf.frame.toScreen ⟨0, 0⟩
-  let figPixel := tf.toImage.getpixel q.x.toUInt64.toNat q.y.toUInt64.toNat
+  let figPixel := (tf.toImage 1).getpixel q.x.toUInt64.toNat q.y.toUInt64.toNat
   let animPixel := ((tintAnim.frame 0).toImage tintAnim.width tintAnim.height tintAnim.text
     tintAnim.background tintAnim.space).getpixel q.x.toUInt64.toNat q.y.toUInt64.toNat
   -- three steps of 0.4 s, each a different rectangle

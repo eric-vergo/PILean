@@ -80,7 +80,7 @@ structure DrawOptions where
   by default (`TextEngine.tex`); `.lettering` selects the built-in single-stroke lettering. -/
   engine : TextEngine := .tex
   /-- The pixels of a PNG image to a pixel of the canvas: 2 is an image for a dense display. -/
-  pngScale : Nat := 2
+  pngScale : Nat := Canvas.pngScale
   /-- True if the page is painted in the color of the page of the theme. -/
   background : Bool := true
   /-- The matchings of outlines that are known from other drawings (`Drawing.matchings`): a morph
@@ -106,6 +106,10 @@ structure Drawing.Item where
 structure Drawing where
   /-- The shape, in the pixels of the canvas. -/
   shape : Shape := .group #[]
+  /-- The shape that an image of the drawing is made of: `shape`, but the color of the page goes on
+  past the right and the bottom side of the page. The size of an image is a whole number of pixels,
+  so its last column and row can be partly outside the page, and the color covers them too. -/
+  imageShape : Shape := shape
   /-- The width of the canvas in pixels. -/
   width : Float := 0
   /-- The height of the canvas in pixels. -/
@@ -1444,8 +1448,8 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   let frame : Array Shape := match pic.frame with
     | some d => cx.outline (th.expand d) pageRect .nonZero false
     | none => #[]
-  let back : Array Shape :=
-    if opts.background then #[Shape.path pageRect (some (.solid th.page))] else #[]
+  let back := fun (area : Outline) =>
+    if opts.background then #[Shape.path area (some (.solid th.page))] else #[]
   -- the marks that are fixed to the page, by the places of the parts of a drawing
   let pinnedId := fun (id : String) => match pic.pinned with
     | some p => p.ids.any fun n => id == n || (n ++ ".").isPrefixOf id
@@ -1482,8 +1486,8 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
     | some _, some (_, pg) => pg.errors
     | some _, none => ["the view of the marks that are fixed to the page has no area"]
     | none, _ => []
-  let whole := fun (keep : Option (Nat → Bool)) =>
-    Shape.tagged info (Shape.group (back ++ frame ++
+  let whole := fun (page : Outline) (keep : Option (Nat → Bool)) =>
+    Shape.tagged info (Shape.group (back page ++ frame ++
       #[Shape.group (free pg keep) Affine.id 1 (viewBox.map fun _ => pageRect)] ++
       lenses.flatMap (fun (l, v) => match v with
         | some (v, pg) => lensShapes cx unit (pxPerPt / k) box pageRect l v (free pg keep)
@@ -1494,8 +1498,11 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
             (pg.select fun i => isPinned i && (keep.map (· i)).getD true) v.map] Affine.id 1
               (some pageRect)]
         | none => #[]) toCanvas)
-  let shape := whole none
-  let select := fun (keep : Nat → Bool) => whole (some keep)
+  let shape := whole pageRect none
+  -- a page as large again to the right and below: more than a pixel of an image at every scale
+  let imageShape := whole
+    (Outline.rect box.x0 (box.y0 - box.height) (2 * box.width) (2 * box.height)) none
+  let select := fun (keep : Nat → Bool) => whole pageRect (some keep)
   let baseline : Option Float :=
     if pic.baseline.isEmpty then none
     else
@@ -1536,7 +1543,7 @@ def drawWith (pic : Picture K) (m : Measure) (opts : DrawOptions := {}) : Drawin
   let clipped := views.flatMap fun (pg, pin, v) => pg.bounds.toList.filterMap fun (id, b) => do
     guard (fixed id == pin && leaves v b)
     return s!"{id}: the ink of the mark is not inside the view"
-  { shape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
+  { shape, imageShape, width, height, layout := ⟨unit⟩, toCanvas, items := pg.items, baseline,
     errors := pic.problemTexts ++ th.boxErrors ++ pg.errors ++ deep ++ finite ++ large ++
       lensErrors ++ textErrors,
     warnings := textWarnings, inkProblems := pg.ink ++ outside ++ clipped,
@@ -1587,27 +1594,26 @@ def pdfOf (d : Drawing) : ByteArray :=
   Pdf.ofSvgNodes d.width d.height (d.shape.render (.shapes TextEngine.lettering))
 
 /-- The width and the height in pixels of the image of a drawing at `scale` pixels to a pixel of
-the canvas. A size that is a whole number of pixels but for the rounding of the arithmetic is
-that whole number. -/
+the canvas (`Canvas.imageSize`). -/
 def imageSize (d : Drawing) (scale : Nat) : Nat × Nat :=
-  let s := (max 1 scale).toFloat
-  let px := fun (x : Float) =>
-    if x.isFinite && x > 0 then (x * s - 1e-6).ceil.toUInt64.toNat else 0
-  (px d.width, px d.height)
+  Canvas.imageSize d.width d.height scale
+
+/-- The nodes of the image of a drawing at `scale` pixels to a pixel of the canvas. -/
+def imageNodes (d : Drawing) (scale : Nat) : Array Svg.Node :=
+  d.imageShape.magnify scale TextEngine.lettering
 
 /-- The image of a drawing at `scale` pixels to a pixel of the canvas, on a clear ground,
 whatever its errors. -/
-def imageOf (d : Drawing) (scale : Nat := 2) : Image :=
-  let s := (max 1 scale).toFloat
+def imageOf (d : Drawing) (scale : Nat := Canvas.pngScale) : Image :=
   let (w, h) := imageSize d scale
-  (Shape.group #[d.shape] (Affine.scale s s)).toImage w h TextEngine.lettering
+  (Raster.Svg.rasterize w h (imageNodes d scale)).toImage .rgba
 
 end Impl
 
 namespace Drawing
 
 /-- The most pixels of an image of a drawing. -/
-def maxPixels : Nat := 64000000
+def maxPixels : Nat := Canvas.maxImagePixels
 
 /-- Nothing for a drawing without an error; else its errors in one text. A drawing with an error
 is not written: a picture is never written with a part left out. -/
@@ -1628,7 +1634,7 @@ def toPdf (d : Drawing) : Except String ByteArray := do
 
 /-- The drawing as an image of `scale` pixels to a pixel of the canvas, on a clear ground; its
 errors when it has one, and an error for an image of more than `maxPixels` pixels. -/
-def toImage (d : Drawing) (scale : Nat := 2) : Except String Image := do
+def toImage (d : Drawing) (scale : Nat := Canvas.pngScale) : Except String Image := do
   d.check
   let (w, h) := imageSize d scale
   if w * h > maxPixels then
@@ -1636,7 +1642,7 @@ def toImage (d : Drawing) (scale : Nat := 2) : Except String Image := do
   return imageOf d scale
 
 /-- The drawing as PNG bytes (`toImage`). -/
-def toPng (d : Drawing) (scale : Nat := 2) : Except String ByteArray := do
+def toPng (d : Drawing) (scale : Nat := Canvas.pngScale) : Except String ByteArray := do
   match (← d.toImage scale).writePng with
   | .ok bytes => return bytes
   | .error _ => throw "the image cannot be written as a PNG file"

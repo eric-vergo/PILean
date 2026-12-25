@@ -48,17 +48,19 @@ def toSvg (fig : Figure) (outlines : Option Bool := none) : String :=
   let f := fig.autoPlaced.frame
   Svg.document f.width.round f.height.round (fig.svgNodes outlines)
 
-/-- The figure as an RGB image of its size in pixels. The text engine of the style draws the
-text. The image is composited in sRGB, as browsers composite the SVG. -/
-def toImage (fig : Figure) : Image :=
+/-- The figure as an RGB image of `scale` pixels to a pixel of the page. The text engine of the
+style draws the text. The image is composited in sRGB, as browsers composite the SVG. It has no
+pixels when they would be more than `Canvas.maxImagePixels`. -/
+def toImage (fig : Figure) (scale : Nat := Canvas.pngScale) : Image :=
   let g := fig.autoPlaced
-  let (w, h) := g.pixelSize
-  (Raster.Svg.rasterize w h (g.draw.render (.shapes fig.style.text)) fig.style.background
-    (space := .srgb)).toImage .rgb
+  Canvas.imageOfNodes (fun _ => g.draw.magnify scale fig.style.text) g.frame.width.round
+    g.frame.height.round scale fig.style.background (space := .srgb)
 
-/-- The figure as PNG bytes (deterministic), or `none` for a figure of no pixels. -/
-def toPng (fig : Figure) (md : Png.Metadata := {}) : Option ByteArray :=
-  match fig.toImage.writePng md with
+/-- The figure as PNG bytes (deterministic), of `scale` pixels to a pixel of the page, or `none` for
+an image of no pixels (`toImage`). -/
+def toPng (fig : Figure) (scale : Nat := Canvas.pngScale) (md : Png.Metadata := {}) :
+    Option ByteArray :=
+  match (fig.toImage scale).writePng md with
   | .ok b => some b
   | .error _ => none
 

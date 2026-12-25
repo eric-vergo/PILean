@@ -987,16 +987,17 @@ def Figure.toSvg (fig : Figure) (outlines : Bool := false) : String :=
   Svg.document fig.width fig.height
     (fig.draw.render (.forSvg fig.style.text fig.style.fontFamily outlines))
 
-/-- The figure as an RGB image of its size in pixels, text drawn by the style's text engine. -/
-def Figure.toImage (fig : Figure) : Image :=
-  let w := fig.width.round.toUInt64.toNat
-  let h := fig.height.round.toUInt64.toNat
-  (Raster.Svg.rasterize w h (fig.draw.render (.shapes fig.style.text)) fig.style.background
-    ).toImage .rgb
+/-- The figure as an RGB image of `scale` pixels to a pixel of the canvas, text drawn by the style's
+text engine. It has no pixels when they would be more than `Canvas.maxImagePixels`. -/
+def Figure.toImage (fig : Figure) (scale : Nat := pngScale) : Image :=
+  imageOfNodes (fun _ => fig.draw.magnify scale fig.style.text) fig.width fig.height scale
+    fig.style.background
 
-/-- The figure as PNG bytes (deterministic). It is `none` for a figure of no pixels. -/
-def Figure.toPng (fig : Figure) (md : Png.Metadata := {}) : Option ByteArray :=
-  match fig.toImage.writePng md with
+/-- The figure as PNG bytes (deterministic), of `scale` pixels to a pixel of the canvas. It is
+`none` for an image of no pixels (`Figure.toImage`). -/
+def Figure.toPng (fig : Figure) (scale : Nat := pngScale) (md : Png.Metadata := {}) :
+    Option ByteArray :=
+  match (fig.toImage scale).writePng md with
   | .ok b => some b
   | .error _ => none
 

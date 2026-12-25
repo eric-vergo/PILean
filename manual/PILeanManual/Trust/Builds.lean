@@ -46,7 +46,7 @@ A type with an instance of {name}`PILean.Trust.ToOutputs` can be rendered to fil
   * {name}`PILean.Plot.Figure`
   * SVG; PNG; PDF
 *
-  * {name}`PILean.Graph` (default layered layout, light style, scale 1), or
+  * {name}`PILean.Graph` (default layered layout, light style, PNG scale 2), or
     {name}`PILean.Trust.GraphFigure` (graph, layout options, style, PNG scale)
   * SVG; PNG; PDF
 *

@@ -711,7 +711,7 @@ def styleChecks : Array (String × Bool) :=
   let pixelOk := fun (st : Style) =>
     let f := tinted st
     let q := f.frame.toScreen ⟨0, 0⟩
-    let px := f.toImage.getpixel q.x.toUInt64.toNat q.y.toUInt64.toNat
+    let px := (f.toImage 1).getpixel q.x.toUInt64.toNat q.y.toUInt64.toNat
     let c := st.plane.accent 0
     let expect := srgbOver { c with a := (st.plane.fillOpacity * 255).round.toUInt8 } st.background
     nearColour px expect 1

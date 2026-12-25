@@ -47,6 +47,8 @@ do not need it for a picture alone.
 
 {name}`PILean.Plot.Figure.draw` makes the layout of the figure as a drawing on the canvas.
 {name}`PILean.Plot.Figure.toSvg` and {name}`PILean.Plot.Figure.toPng` write the same drawing.
+A PNG image has two pixels for each pixel of the figure. Thus it is sharp on a dense display. Write
+`fig.toPng (scale := 1)` to change this number.
 
 The layout has the title first, then the legend, then the grid of panels. The legend is drawn
 when more than one series has a label. It is one row of swatches and labels, and it wraps when

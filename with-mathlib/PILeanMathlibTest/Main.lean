@@ -32,6 +32,8 @@ import PILeanMathlibTest.MutationsTopalg
   arctangent and the square root are as many as the grid's, within `1e-6` of the platform's
   function, their midpoints within the proved bound of it, and each bound under a quarter of a
   pixel at the gallery size;
+* **the PNG files**: each has two pixels to a pixel of its SVG file, and no pixel of its edge is
+  translucent;
 * **the pin**: `lakefile.lean` and `lake-manifest.json` name the same Mathlib revision;
 * **the diagrams**: each diagram passes the layout checks of plane figures in both themes;
 * **the pictures**: no picture has an error or a text outside its place, and those of categories and
@@ -136,6 +138,40 @@ def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
   out := out.push ("no two pictures have one name", names.toList.eraseDups.length == names.size)
   return out
 
+/-- The number in the attribute `name` of the root element of an SVG document. -/
+def svgNumber (svg name : String) : Option Float := do
+  let root ← ((svg.splitOn "<svg").drop 1).head?
+  let tag ← (root.splitOn ">").head?
+  let after ← ((tag.splitOn s!" {name}=\"").drop 1).head?
+  Raster.parseNumber? (← (after.splitOn "\"").head?)
+
+/-- True if no pixel of the first and the last row and column of the image is translucent. -/
+def opaqueEdge (im : Image) : Bool :=
+  im.width > 0 && im.height > 0 &&
+    (List.range im.width).all (fun x =>
+      (im.getpixel x 0).a == 255 && (im.getpixel x (im.height - 1)).a == 255) &&
+    (List.range im.height).all fun y =>
+      (im.getpixel 0 y).a == 255 && (im.getpixel (im.width - 1) y).a == 255
+
+/-- The PNG files of the gallery have two pixels to a pixel of their SVG files, and an opaque edge.
+`pilean-mathlib-show` writes the same files (`filesOf`). -/
+def pngChecks : IO (Array (String × Bool)) := do
+  let all ← allFiles
+  let table : Std.HashMap String ByteArray := all.foldl (init := {}) fun m (n, b) =>
+    match b with
+    | .ok b => m.insert n b
+    | .error _ => m
+  let one (name : String) (png : ByteArray) : Bool := (do
+    let svg ← table[(name.dropEnd 4).toString ++ ".svg"]?
+    let svg ← String.fromUTF8? svg
+    let im ← (Image.readPng png).toOption
+    let size := Canvas.imageSize (← svgNumber svg "width") (← svgNumber svg "height") 2
+    return size == (im.width, im.height) && opaqueEdge im).getD false
+  let pngs := all.filterMap fun (n, b) =>
+    if n.endsWith ".png" then b.toOption.map fun b => (n, Task.spawn fun _ => one n b) else none
+  return (pngs.map fun (n, ok) => (s!"png {n}: twice the size of the SVG, with an opaque edge",
+    ok.get)).push ("png: the gallery has PNG files", !pngs.isEmpty)
+
 /-- The Mathlib revision of `lakefile.lean` is the one of `lake-manifest.json`. -/
 def pinChecks : IO (Array (String × Bool)) := do
   let rev := "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
@@ -225,9 +261,9 @@ def changeGroups : Array Mutations.Group :=
 
 /-- All checks but the changes; with `update` the goldens are rewritten first. -/
 def otherChecks (update : Bool) : IO (Array (String × Bool)) :=
-  return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pinChecks) ++
-    (← moduleChecks) ++ (← storedChecks) ++ (← chapterChecks) ++ (← layoutChecks) ++
-    (← showChecks) ++ exactChecks ++ Mutations.moebiusRefusals
+  return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pngChecks) ++
+    (← pinChecks) ++ (← moduleChecks) ++ (← storedChecks) ++ (← chapterChecks) ++
+    (← layoutChecks) ++ (← showChecks) ++ exactChecks ++ Mutations.moebiusRefusals
 
 /-- Prints the results and gives the exit code. -/
 def report (all : Array (String × Bool)) : IO UInt32 := do

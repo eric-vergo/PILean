@@ -105,13 +105,11 @@ def svgNodes (f : ExplorerFrame) (outlines : Option Bool := none) : Array Svg.No
 def toSvg (f : ExplorerFrame) (outlines : Option Bool := none) : String :=
   Svg.document f.width f.height (f.svgNodes outlines)
 
-/-- The frame as PNG bytes, with text drawn by the style's engine. It is `none` for a frame of no
-pixels. -/
-def toPng (f : ExplorerFrame) : Option ByteArray :=
-  let w := f.width.round.toUInt64.toNat
-  let h := f.height.round.toUInt64.toNat
-  let im := (Raster.Svg.rasterize w h (f.drawing.render (.shapes f.style.text))
-    f.style.background (space := if f.srgb then .srgb else .linear)).toImage .rgb
+/-- The frame as PNG bytes, of `scale` pixels to a pixel of the canvas, with text drawn by the
+style's engine. It is `none` for a frame of no pixels or of more than `Canvas.maxImagePixels`. -/
+def toPng (f : ExplorerFrame) (scale : Nat := Canvas.pngScale) : Option ByteArray :=
+  let im := Canvas.imageOfNodes (fun _ => f.drawing.magnify scale f.style.text) f.width f.height
+    scale f.style.background (space := if f.srgb then .srgb else .linear)
   match im.writePng with
   | .ok b => some b
   | .error _ => none

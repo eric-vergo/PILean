@@ -57,7 +57,7 @@ lake exe pilean-mathlib-show pictures MyProject.Pictures e8Figure
 
 This writes the picture, light and dark, as SVG and PNG into the folder `pictures`. The last argument
 is the full name of a `Picture`, a `Diagram` or a `Plot.Figure`, with its namespace, and there can be
-more than one.
+more than one. A PNG has two pixels for each pixel of the SVG.
 The program contains the compiled code of PILean and no code of Mathlib. `#eval` draws a picture too,
 but it interprets the code of PILean, which is slow.
 

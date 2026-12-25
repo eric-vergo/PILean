@@ -44,6 +44,7 @@ import PILeanTest.Picture
 import PILeanTest.PictureKernel
 import PILeanTest.VisibilityChecks
 import PILeanTest.PictureRender
+import PILeanTest.PngFiles
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneOutput
@@ -104,7 +105,8 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
+`PILeanTest.PictureRender`, `PILeanTest.PngFiles`,
+`PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
 `PILeanTest.Morphs`, `PILeanTest.SceneFigure`, `PILeanTest.SceneWeb`,
 `PILeanTest.SceneWebCamera`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.AxesChecks`, `PILeanTest.PanelDiagrams`,
 `PILeanTest.PanelCommDiagrams`, `PILeanTest.PanelGraphs`, `PILeanTest.PanelPlane`,
@@ -143,7 +145,8 @@ the lettering specimen sheet (`lettering-specimen.svg` and `.png`); `--anim-benc
 under CPU and memory bounds, and `PILeanTest.Tools` runs the command-line tools on hostile
 folders; `--bounds` runs only these two. `--tex-checks` runs only the checks of the text set by
 LeAnTeX (`PILeanTest.TeX`), and `--readme-checks` only those of `PILeanTest.Readme`.
-`--folder-checks` runs only the checks of `PILeanTest.FolderNames`.
+`--folder-checks` runs only the checks of `PILeanTest.FolderNames`, and `--png-file-checks` only
+those of `PILeanTest.PngFiles`.
 `--topology-checks` runs only the checks of knots, surfaces and complexes with their gallery files,
 and `--topology-update` writes these files (`PILeanTest.Topology`). `--algebra-checks` and
 `--algebra-update` do so for Dynkin diagrams, root systems, string diagrams, lattices and spectral
@@ -210,6 +213,11 @@ def main (args : List String) : IO UInt32 := do
   | ["--picture-render"] =>
     let r := PictureRender.checks ++ (← PictureRender.sourceChecks) ++
       (← PictureRender.goldenChecks false)
+    for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
+    IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
+    return if r.all (·.2) then 0 else 1
+  | ["--png-file-checks"] =>
+    let r := PngFiles.checks
     for (name, ok) in r do if !ok then IO.eprintln s!"FAIL {name}"
     IO.println s!"{(r.filter (·.2)).size} of {r.size} hold"
     return if r.all (·.2) then 0 else 1
@@ -438,6 +446,7 @@ def main (args : List String) : IO UInt32 := do
   | _ => pure ()
   let checks := Color.checks ++ Units.checks ++ Png.checks ++ (← Png.ioChecks) ++
     Image.checks ++ (← Image.perfChecks) ++ Raster.checks ++ (← Raster.ioChecks) ++ Blur.checks ++
+    PngFiles.checks ++
     Anim.checks ++ (← Anim.ioChecks) ++ Video.checks () ++ VideoH264.checks ++
     TimelineChecks.checks ++ MotionChecks.checks ++
     MotionPanelsChecks.checks ++ MotionTrust.checks ++ (← MotionTrust.ioChecks) ++

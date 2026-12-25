@@ -382,7 +382,7 @@ def stillOutputs (f : MotionStill) (suffix : String) (pdf : Bool := false) : Arr
     { name := suffix, format := .png,
       bytes := fun _ => match f.png () with
         | some b => .ok b
-        | none => .error "the still has no pixels",
+        | none => .error noPixels,
       spec := outlined, textEngine := t }] ++
     if pdf then #[{ name := suffix, format := .pdf, bytes := fun _ => .ok (f.pdf ()),
                     spec := outlined, textEngine := t }]
@@ -448,7 +448,7 @@ def motionOutputs (c : CheckedMotion) (rasters : Bool := false) (fps : Nat := 30
       { name := "-keys", format := .png,
         bytes := fun _ => match sh.toPng with
           | some b => .ok b
-          | none => .error "the contact sheet has no pixels",
+          | none => .error noPixels,
         spec := (sh.toSvg (outlines := true)).toUTF8, textEngine := t },
       { name := "-keys", format := .pdf, bytes := fun _ => .ok sh.toPdf,
         spec := (sh.toSvg (outlines := true)).toUTF8, textEngine := t }]

@@ -447,12 +447,20 @@ def repoHref (o : SiteOptions) (file : String) (line : Nat) : Option String := d
   let fragment := if line > 0 then s!"#L{line}" else ""
   safeLink? s!"{repo}/blob/{commit}/{o.sourcePrefix}{file}{fragment}"
 
+/-- The size at which a page shows a file of a figure: that of the file, but for a PNG file next to
+an SVG file with the same name the size of the SVG, since the PNG has several pixels to a pixel of
+the page. -/
+def shownSize? (files : Array SiteFile) (sf : SiteFile) : Option (Nat × Nat) :=
+  match files.find? fun g => sf.format == .png && g.format == .svg && g.name == sf.name with
+  | some svg => imageSize? .svg svg.built.bytes
+  | none => imageSize? sf.format sf.built.bytes
+
 /-- The files of a figure as the pages show them. -/
 def fileInfos (f : SiteFigure) : Array FileInfo :=
   f.files.map fun sf => {
     path := sf.built.entry.path, format := sf.format.name, name := sf.name,
     bytes := sf.built.entry.bytes, sha256 := sf.built.entry.sha256,
-    fingerprint := sf.built.entry.fingerprint, size := imageSize? sf.format sf.built.bytes }
+    fingerprint := sf.built.entry.fingerprint, size := shownSize? f.files sf }
 
 /-- The data files of a figure for Verso's data directory, and the manifest. -/
 def dataFiles (r : SiteRender) (f : SiteFigure) : Array DataFile :=

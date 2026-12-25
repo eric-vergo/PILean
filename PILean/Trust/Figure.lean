@@ -858,6 +858,10 @@ def textChecked (e : TextEngine) (shapes : Unit → Array Canvas.Shape)
 def textWarningsOf (e : TextEngine) (shapes : Unit → Array Canvas.Shape) : Array String :=
   if e.set?.isNone then #[] else Canvas.textWarnings e (shapes ())
 
+/-- Why a figure has no PNG file. -/
+def noPixels : String :=
+  s!"the PNG would have no pixels, or more than {Canvas.maxImagePixels}"
+
 /-- Figures: the SVG, the PNG when the figure has pixels, and the PDF. The SVG has the problems of
 its checks (`PILean.Plot.Check`), which the figure's `checks` level reports as warnings. Under the
 level `ignore`, these are only its clamped axes (`Plot.Figure.checkMessages`). A figure whose
@@ -876,7 +880,7 @@ instance : ToOutputs Plot.Figure where
       { name := "", format := .png,
         bytes := fun _ => ok fun _ => match fig.toPng with
           | some b => .ok b
-          | none => .error "the figure has no pixels",
+          | none => .error noPixels,
         spec := (fig.toSvg (outlines := true)).toUTF8, textEngine := fig.style.text.id },
       { name := "", format := .pdf, bytes := fun _ => ok fun _ => .ok fig.toPdf,
         spec := (fig.toSvg (outlines := true)).toUTF8, textEngine := fig.style.text.id }]
@@ -909,7 +913,7 @@ def planeOutputs (fig : Plane.Figure) (suffix : String) (warn : Bool) (pdf : Boo
     { name := suffix, format := .png,
       bytes := fun _ => planeBytes fig fun _ => match fig.toPng with
         | some b => .ok b
-        | none => .error "the figure has no pixels",
+        | none => .error noPixels,
       spec := (fig.toSvg (outlines := true)).toUTF8, textEngine := fig.style.text.id }] ++
     if pdf then
       #[{ name := suffix, format := .pdf, bytes := fun _ => planeBytes fig fun _ => .ok fig.toPdf,
@@ -976,7 +980,7 @@ instance : ToOutputs Explorer where
       { name := "", format := .png,
         bytes := fun _ => ok fun _ => match p.toPng with
           | some b => .ok b
-          | none => .error "the poster has no pixels",
+          | none => .error noPixels,
         spec := (p.toSvg (outlines := true)).toUTF8, textEngine := p.style.text.id },
       { name := "", format := .pdf, bytes := fun _ => ok fun _ => .ok p.toPdf,
         spec := (p.toSvg (outlines := true)).toUTF8, textEngine := p.style.text.id }] ++
@@ -1041,7 +1045,7 @@ instance instToOutputsPicture {K : Type} [Picture.Scalar K] [Picture.Approx K] :
           some { width := d.width, height := d.height,
                  nodes := d.shape.render (.shapes TextEngine.lettering) }
           else none },
-      { name := "", format := .png, bytes := fun _ => d.toPng 2, spec, textEngine := id,
+      { name := "", format := .png, bytes := fun _ => d.toPng, spec, textEngine := id,
         floating, inkProblems, unseen },
       { name := "", format := .pdf, bytes := fun _ => d.toPdf, spec, textEngine := id,
         floating, inkProblems, unseen }]
@@ -1055,7 +1059,7 @@ structure GraphFigure where
   /-- The style. -/
   style : Style := {}
   /-- The scale of the PNG relative to the SVG. -/
-  scale : Float := 1
+  scale : Float := Graph.pngScale
   /-- The most bytes of its SVG file (`Graph.maxSvgBytes` by default). -/
   maxSvgBytes : Nat := Graph.maxSvgBytes
   /-- The most pixels of its PNG image (`Graph.maxPixels` by default). -/
@@ -1091,9 +1095,10 @@ instance : ToOutputs GraphFigure where
       let l := g.layout f.options st
       let px := (l.width * f.scale).ceil * (l.height * f.scale).ceil
       if !px.isFinite || px > f.maxPixels.toFloat then
-        (.error s!"the PNG of the graph would have {px} pixels, more than {f.maxPixels}" :
+        (.error s!"the PNG of the graph would have {px} pixels, more than {f.maxPixels}: give a \
+            smaller `scale`, which is {f.scale}, or a larger `maxPixels`" :
           Except String ByteArray)
-      else match g.toPng f.options st f.scale with
+      else match g.toPng f.options st f.scale f.maxPixels with
         | .ok b => .ok b
         | .error e => .error (toString e)
     #[{ name := "", format := .svg, bytes := fun _ => ok svgCapped,
@@ -1106,7 +1111,8 @@ instance : ToOutputs GraphFigure where
         spec := (g.toSvg f.options st (outlines := true)).toUTF8,
         textEngine := f.style.text.id }]
 
-/-- A graph is rendered with the default layered layout and light style, scale 1. -/
+/-- A graph is rendered with the default layered layout and light style, and the scale of
+the PNG files (`Graph.pngScale`). -/
 instance : ToOutputs Graph where
   outputs g := ToOutputs.outputs ({ graph := g } : GraphFigure)
 
