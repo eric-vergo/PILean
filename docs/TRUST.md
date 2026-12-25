@@ -2207,10 +2207,10 @@ own checks run it so: the example's site check (`verso/example/tests/check-site.
 * Lean, PILean and macOS themselves: the audit trusts the kernel, the compiler and the libraries of
   the Lean that you installed, the PILean that you checked out, and the macOS sandbox.
 
-**Cost, as measured on one machine (an M2 Ultra).** PILean's gallery, 85 figures of which 71 have a
+**Cost, as measured on one machine (an M2 Ultra).** PILean's gallery, 86 figures of which 72 have a
 theorem, from its own build, as PILean's tests run it from the repository's root (a self-check,
-since it uses PILean's own build). The algebra pictures (`PILeanTest.AlgebraPictures`: Dynkin
-diagrams, root systems, string diagrams, lattices and spectral sequences) are 14 of the 85, 13 of
+since it uses PILean's own build). The algebra pictures (`PILeanTest.AlgebraPictures`: Dynkin and
+Coxeter diagrams, root systems, string diagrams, lattices and spectral sequences) are 15 of the 86, 14 of
 them with a theorem, and the pictures of matrices, proofs and machines
 (`PILeanTest.LogicPictures`) are 12, all with a theorem:
 
@@ -2219,7 +2219,7 @@ lake build pilean-audit pilean-build
 .lake/build/bin/pilean-audit --lib .lake/build/lib/lean --module PILeanTest.Build --self-check
 ```
 
-About ten and a half minutes of processor time (629 seconds in one run, beside heavy other work on
+About ten and a half minutes of processor time (629 seconds in one run without the picture of Coxeter diagrams, beside heavy other work on
 the machine) and 7.0 GB of memory (the peak resident memory of the largest process). The 18
 figures with a theorem of PILean's `with-mathlib/` package, whose closures reach far into Mathlib: without
 `--trust`, 59 seconds and 5.8 GB, and every declaration they rest on, Mathlib's included, is checked
