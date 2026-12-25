@@ -76,7 +76,9 @@ def lastName (p : StoredCode.Part) : String :=
 def mathlibExampleStyle : String := r#"
 .manual-mathlib { margin-block: 1.5rem; }
 .manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib details > code.hl.lean.block { margin-block: 0.5rem 1rem; overflow-x: auto; }
+.manual-mathlib details > code.hl.lean.block {
+  margin-block: 0.5rem 1rem; overflow-x: auto; font-size: 0.8em;
+}
 .manual-mathlib summary {
   cursor: pointer; min-height: 1.5rem; font-family: var(--verso-text-font-family);
 }

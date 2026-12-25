@@ -26,11 +26,11 @@ open PILean PILean.Diagram SimpleGraph
 abbrev tesseract : SimpleGraph (Fin 4 → Fin 2) := hypercube 4
 
 /-- The directions of the four axes of the page: each is 45 degrees from the next one. -/
-def axes : Fin 4 → QPoint :=
+def axes : Fin 4 → ℚ × ℚ :=
   ![(1, 0), (71 / 100, 71 / 100), (0, 1), (-71 / 100, 71 / 100)]
 
 /-- The point with the coordinates `c` along the vectors `v`. -/
-def project (v : Fin 4 → QPoint) (c : Fin 4 → ℕ) : QPoint :=
+def project (v : Fin 4 → ℚ × ℚ) (c : Fin 4 → ℕ) : ℚ × ℚ :=
   (∑ i, c i * (v i).1, ∑ i, c i * (v i).2)
 
 /-- The four digits of a word. -/
@@ -51,7 +51,7 @@ abbrev swapGraph : SimpleGraph (Equiv.Perm (Fin 4)) :=
 
 /-- The directions on the page of the four coordinates of the space of the
 permutohedron. -/
-def corners : Fin 4 → QPoint :=
+def corners : Fin 4 → ℚ × ℚ :=
   ![(71 / 100, 46 / 100), (-71 / 100, 46 / 100), (0, -74 / 100),
     (0, -18 / 100)]
 

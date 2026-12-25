@@ -938,7 +938,8 @@ zero.
   a parse tree.
 * `Natural.value_eq_top`: a valid derivation without open hypotheses proves an equation in every
   Heyting algebra, and with RAA in every Boolean algebra (`Natural.value_eq_top_classical`).
-  `Natural.not_excludedMiddle`: no derivation without RAA ends in `A ∨ ¬A`. That each true inequality
+  `Natural.not_excludedMiddle`: no valid derivation without the rule RAA and without open
+  hypotheses ends in `A ∨ ¬A`. That each true inequality
   has a derivation is not stated.
 * `Table.entry_ofMatrix`: the entries of the table are those of the `Matrix`.
 * `Elimination.ofSystem_solutions`: each matrix of the elimination has exactly the solutions of

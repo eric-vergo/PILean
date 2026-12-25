@@ -3,10 +3,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import VersoManual
+import PILean
 import PILeanManual.Meta
 
 open Verso.Genre Manual
 open PILeanManual
+open Verso.Genre.Manual.InlineLean
 
 #doc (Manual) "Drawing Mathlib Objects" =>
 %%%
@@ -15,7 +17,15 @@ tag := "mathlib-objects"
 
 The package `pilean-mathlib` draws objects of Mathlib. You define the object, and one call draws
 it. Each picture of this chapter also has a theorem, which says in the terms of Mathlib what the
-picture shows.
+picture shows. For many objects, the theorem is about the data that the drawing reads. That the
+drawing shows this data is then tested, not proved. The table
+({ref "mathlib-objects-table"}[All Objects]) says for each object which of the two it is.
+
+The statement of a theorem repeats the whole definition of its figure, so that it determines the
+figure. The part `figure_pins%` adds the values of the other definitions that the figure uses. The
+other parts say what the figure shows. The clause `trusting Mathlib` names a library whose
+definitions the statement does not repeat. It is not an axiom ({ref "proofs-unconditional"}[Links Without a Condition] and
+{ref "proofs-trust"}[The Trust Boundary]).
 
 :::mathlibExample "lie-e8" (alt := "The Dynkin diagram of type E8: seven vertices in a row, numbered 1, 3, 4, 5, 6, 7 and 8, and the vertex 2 above the vertex 4.")
 The Dynkin diagram of `CartanMatrix.E 8`. The lines are the entries that are not zero, and the
@@ -45,8 +55,11 @@ A fundamental domain of the congruence subgroup `Gamma 3`: twelve images of Math
 tag := "mathlib-objects-start"
 %%%
 
-Add the package to the `lakefile.lean` of a project with Lean 4.36.0. Here `<commit>` is a full
-commit hash of PILean ({ref "install"}[Adding PILean to a Project]).
+The project must have Lean 4.36.0: its file `lean-toolchain` has the line
+`leanprover/lean4:v4.36.0`. Add the package to its `lakefile.lean`. Here `<commit>` is a full commit
+hash of PILean ({ref "install"}[Adding PILean to a Project] says how to make a project and how to find
+the hash, and has the form for a `lakefile.toml`, where this package also needs the line
+`subDir = "with-mathlib"`).
 
 ```leanText
 require mathlib from
@@ -101,14 +114,60 @@ lake build MyProject.Pictures
 lake exe pilean-mathlib-show pictures MyProject.Pictures e8Figure
 ```
 
-This writes the picture as SVG and PNG, light and dark, into the folder `pictures`. Open
-`pictures/e8Figure.svg` in a browser. You can also use `#eval`
-({ref "first-picture"}[A First Picture]), but here it is slow.
+The first run of each command compiles PILean and `pilean-mathlib`, but not Mathlib. This writes the
+picture as SVG and PNG, light and dark, into the folder `pictures`. Open `pictures/e8Figure.svg` in a
+browser. The last argument is the full name of a `Picture`, a `Diagram` or a `Plot.Figure`, with its
+namespace.
+
+You can also write the picture with `#eval`. Here this is slow, because Lean interprets the code of
+PILean:
+
+```leanText
+#eval do IO.FS.writeFile "e8.svg" (← IO.ofExcept e8Figure.toSvg)
+```
+
+A narrow and tall picture is large with the default width of 960 pixels. Give it a smaller one, for
+example `width := 420`.
+
+# The Code of This Chapter
+%%%
+tag := "mathlib-objects-code"
+%%%
+
+The code of this chapter is in a file that starts with these lines:
+
+```leanText
+import PILean
+import PILean.Trust.Attr
+import PILeanMathlib
+
+open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
+  PILean.Exact PILean.Topology PILean.Hyperbolic PILean.CompGeom PILeanMathlib
+open PILean.Picture.Geo PILean.Logic.Natural
+open PILean.Algebra.StringDiagram (equation)
+open CategoryTheory MonoidalCategory MonObj CongruenceSubgroup SimpleGraph
+open scoped Matrix MatrixGroups PILean.Logic.Formula
+
+universe v u
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+```
+
+They are sufficient for the objects, the figures and the calls. The module `PILean.Trust.Attr` has
+the attribute `@[figure]`, which checks a figure and marks it for the site and for the links to
+theorems. A picture does not need it. The statements of the theorems use more names. The link under
+each theorem goes to its file, which has all lines and the proof.
 
 A graph, an order, a group or an automaton is drawn from a finite type. The type needs a numbering
 (`FinEnum`) and names (`PicName`). The package has them for `Fin n`, `ZMod n`, permutations,
 dihedral groups, finite sets and products. For your own type, write
-`deriving DecidableEq, FinEnum, PILean.Diagram.PicName`.
+`deriving DecidableEq, FinEnum, PILean.Diagram.PicName`. For a `Quiver`, the type of the arrows
+between two vertices needs the two instances too.
+
+Lean must also decide the relation or the sets of the object: the edges of a `SimpleGraph` or
+`Digraph`, the accepting states of a `DFA`, the steps of an `NFA`, the faces of a complex, the elements
+of a `Subgroup`. Write such an object with `abbrev`, not with `def`. Then Lean looks into the
+definition and finds the instance. For a `def`, Lean says `failed to synthesize instance` with a name such
+as `DecidableRel` or `DecidablePred`, and you must give the instance.
 
 Lean checks the theorems of this chapter when `pilean-mathlib` is built. This manual shows their
 statements from the source files.
@@ -182,7 +241,7 @@ tag := "mathlib-objects-linear"
 `Table.ofMatrix` writes a `Matrix`. `Elimination.ofSystem A b` solves `A *ᵥ x = b` over `ℚ`
 and shows each step.
 
-:::mathlibExample "linear-system" (alt := "Six matrices in a row with arrows between them. The row operations are over the arrows, and the last matrix has the identity on the left and 1, 2, 3 on the right.")
+:::mathlibExample "linear-system" (alt := "Four matrices in a row with arrows between them. The row operations are over the arrows, and the last matrix has the identity on the left and 1, 2, 3 on the right.")
 Each matrix has the same solutions as `A *ᵥ x = b`, and the only solution is `![1, 2, 3]`.
 :::
 
@@ -197,7 +256,7 @@ the Euclidean plane of Mathlib. {ref "constructions"}[Constructions of Plane Geo
 
 :::mathlibExample "triangle-centers" (alt := "A triangle with its circumcircle, incircle and nine-point circle. A dashed line goes through the points O, G, N and H.")
 The circles are the `circumsphere`, the `insphere` and the `ninePointCircle` of an
-`Affine.Triangle`, and the dots are its centers.
+`Affine.Triangle`. The dots are its corners and its centers.
 :::
 
 :::mathlibExample "finset-voronoi" (alt := "Nine points in a box, the cells of their Voronoi diagram with one cell filled, and the triangles of a Delaunay triangulation.")
@@ -211,7 +270,7 @@ tag := "mathlib-objects-hyperbolic"
 %%%
 
 These pictures are in `ℍ` or in the disk. A matrix `m` draws the images under its Möbius map
-with `m.segment`, `m.circle` and `m.polygon`. {ref "hyperbolic-plane"}[The Hyperbolic Plane]
+with `m.segment`, `m.circle` and `m.polygon`, when the determinant is positive. {ref "hyperbolic-plane"}[The Hyperbolic Plane]
 has the segments, circles and tiles themselves.
 
 :::mathlibExample "moebius-powers" (alt := "Eleven circles in a chain along an arc from the point -1 to the point 1 of the real line, each in a tile with four curved sides. The middle circle and tile are in another color.")
@@ -262,24 +321,29 @@ vertically.
 tag := "mathlib-objects-table"
 %%%
 
-The name of an object is a link to a picture of it on GitHub. The
+The name of an object is a link to a picture of it on GitHub, except for `Digraph`, which has no
+picture there. The
 {mathlibFile "README.md"}[gallery] has all pictures of the package.
 
-The last column says what the theorem is about:
+The last part of each entry says what the theorem is about:
 
-* *lines*: the lines, regions or points of the drawing, at their exact places
+* *lines*: the lines, regions or points that are drawn. For a `Diagram`, this is which vertices a
+  line joins, and not where the vertices are.
 * *data*: the values that the drawing reads, such as the list of the subgroups or the entries of a
   matrix. That the drawing shows them correctly is tested, not proved.
 
 In both cases, no theorem is about the pixels or the places of the labels. A star marks an object
 that Mathlib does not define. There the definition is one of PILean.
 
-The calls use this line:
+The calls use the lines of {ref "mathlib-objects-code"}[The Code of This Chapter]. The type after the
+colon says how to use a call:
 
-```leanText
-open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
-  PILean.Exact PILean.Topology PILean.Hyperbolic
-```
+* A `Picture`, a `Diagram` or a `Plot.Figure` is ready to be drawn.
+* An `Elem K` goes into `elems := […]` of a `Picture K` with the same field `K` of numbers. For
+  example, `drawRoots` needs a `Picture (QSqrt 3)`. An `Elem` is the object only. You can add axes,
+  names and other elements to the picture.
+* A `Plot.Series` goes into a panel of a `Plot.Figure`, for example
+  `{ panels := #[{ series := #[chebyshevSeries 3] }] }`.
 
 :::table +header
 *
@@ -289,291 +353,320 @@ open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
   * About
 *
   * {mathlibFile "examples/lie-cartan.svg"}[`Matrix (Fin n) (Fin n) ℤ` as a Cartan matrix]
-  * `A.dynkin`
+  * `A.dynkin : Elem ℚ`
   * The bonds are the entries that are not zero. A finite Cartan matrix is determined by them.
   * data
 *
   * {mathlibFile "examples/lie-coxeter.svg"}[`CoxeterMatrix (Fin n)`]
-  * `M.diagram`
+  * `M.diagram : Elem ℚ`
   * The bonds are the entries other than 2. They determine the matrix. That the relations with
-    these numbers present the Weyl group is not proved.
+    these numbers present the Weyl group is not proved. In Mathlib's `H₃` and `H₄`, the 5 is at the
+    last bond. In the core's {name}`PILean.Algebra.Coxeter.H`, it is at the first.
   * data
 *
   * {mathlibFile "examples/lie-g2-roots.svg"}[Root system of a Cartan matrix with two rows]
-  * `A.drawRoots`
+  * `A.drawRoots : Elem (QSqrt 3)`
   * The arrows are the roots of a `RootPairing` with this matrix.
   * data
 *
   * {mathlibFile "examples/lie-g2-orbit.svg"}[Orbit of its Weyl group]
-  * `A.drawOrbit x y`
+  * `A.drawOrbit x y : Elem (QSqrt 3)`
   * The dots are the orbit of `x • ω₁ + y • ω₂`.
   * data
 *
   * {mathlibFile "examples/petersen.svg"}[`SimpleGraph V`]
-  * `(FinGraph.ofGraph G).figure`
+  * `(FinGraph.ofGraph G).figure : Diagram`
   * A line joins `a` and `b` exactly when `G.Adj a b`.
   * lines
 *
   * {mathlibFile "examples/tesseract.svg"}[`SimpleGraph.hypercube n`] \*
-  * `(FinGraph.ofGraph (.hypercube n)).figure`
+  * `(FinGraph.ofGraph (.hypercube n)).figure : Diagram`
   * A line joins two words of digits exactly when they differ in one digit.
   * lines
 *
   * `Digraph (Fin n)`
-  * `(FinGraph.ofDigraph G).figure`
+  * `(FinGraph.ofDigraph G).figure : Diagram`
   * An arrow goes from `a` to `b` exactly when `G.Adj a b`.
   * data
 *
   * {mathlibFile "examples/mckay-5.svg"}[`Quiver V`]
-  * `(FinQuiver.ofQuiver V).figure`
+  * `(FinQuiver.ofQuiver V).figure : Diagram`
   * The arrows are those of the quiver, with their names.
-  * lines
+  * data
 *
   * {mathlibFile "examples/binary-tree.svg"}[`BinaryTree α`]
-  * `(BinTree.ofBinaryTree t).figure`
+  * `(BinTree.ofBinaryTree t).figure : Diagram`
   * The lines go from each node to its children.
   * lines
 *
   * {mathlibFile "examples/collatz.svg"}[`SimpleGraph V` with `IsTree`]
-  * `(Forest.ofTree G r).figure`
+  * `(Forest.ofTree G r).figure : Diagram`
   * The lines are the edges, and they go down from the root `r`.
   * lines
 *
   * {mathlibFile "examples/subsets.svg"}[`PartialOrder α`]
-  * `(FinPoset.of α).figure`
+  * `(FinPoset.of α).figure : Diagram`
   * A line goes up from `a` to `b` exactly when `a ⋖ b`.
   * lines
 *
   * {mathlibFile "examples/subsets-4.svg"}[`PartialOrder α`, with numbers at the lines]
-  * `(IndexLattice.ofOrder α).draw`
+  * `(IndexLattice.ofOrder α).draw : Elem ℚ`
   * The covers `⋖`, and the number that you give to each.
   * data
 *
-  * {mathlibFile "examples/divisors-360.svg"}[Divisors of `n`]
-  * `(IndexLattice.divisors n).draw`
+  * {mathlibFile "examples/divisors-360.svg"}[Divisors of `n`, for example 60]
+  * `(IndexLattice.divisors 60).draw : Elem ℚ`
   * The covers of divisibility, each with its prime quotient.
   * data
 *
   * {mathlibFile "examples/young.svg"}[`YoungDiagram`, `Nat.Partition n`]
-  * `(YoungShape.ofYoungDiagram μ).figure`, `(YoungShape.ofPartition p).figure`
-  * The cells of `μ`, and the parts of `p` as the lengths of the rows.
+  * `(YoungShape.ofYoungDiagram Y).figure : Diagram`, `(YoungShape.ofPartition p).figure : Diagram`
+  * The cells of `Y`, and the parts of `p` as the lengths of the rows.
   * data
 *
-  * {mathlibFile "examples/highest-weight.svg"}[`SemistandardYoungTableau μ`]
-  * `(Tableau.ofSSYT T).figure`
+  * {mathlibFile "examples/highest-weight.svg"}[`SemistandardYoungTableau Y`]
+  * `(Tableau.ofSSYT T).figure : Diagram`
   * The entries are those of `T`.
   * data
 *
   * {mathlibFile "examples/cycles.svg"}[`Equiv.Perm (Fin n)`]
-  * `(FinPerm.ofPerm σ).figure FinPerm.cycles`, `(FinPerm.ofPerm σ).figure FinPerm.wiring`
+  * `(FinPerm.ofPerm σ).figure FinPerm.cycles : Diagram`,
+    `(FinPerm.ofPerm σ).figure FinPerm.wiring : Diagram`
   * The arrows go from `a` to `σ a`. The crossings are the inversions.
   * data
 *
   * {mathlibFile "examples/dyck.svg"}[`DyckWord`]
-  * `(LatticePath.ofDyckWord w).figure`
+  * `(LatticePath.ofDyckWord w).figure : Diagram`
   * A step goes up exactly at a letter `U`.
   * data
 *
   * {mathlibFile "examples/venn.svg"}[`Finset`s, as a Venn diagram]
-  * `(SetSystem.ofFinsets sets).vennFigure`
+  * `(SetSystem.ofFinsets sets).vennFigure : Diagram`
   * A number is written in a circle exactly when it is in that set.
   * data
 *
   * {mathlibFile "examples/dihedral-table.svg"}[`Group G`, finite]
-  * `(FinMagma.of G).tableFigure`, `(FinMagma.of G).cayleyFigure gens places`
+  * `(FinMagma.of G).tableFigure : Diagram`, `(FinMagma.of G).cayleyFigure gens places : Diagram`
   * The entries are the products. The arrows go from `g` to `g * s`.
   * data
 *
   * {mathlibFile "examples/subgroups-d6.svg"}[`Subgroup G`, all of them]
-  * `((FinMagma.of G).subgroupLattice "G").draw`
+  * `((FinMagma.of G).subgroupLattice "G").draw : Elem ℚ`
   * Each subgroup once, the covers, the indices, the normal subgroups and the conjugates.
   * data
 *
   * {mathlibFile "examples/galois-cubic.svg"}[`IntermediateField F E` of a Galois extension]
-  * `(FinMagma.fieldLattice G).draw`
+  * `(FinMagma.fieldLattice G).draw : Elem ℚ`
   * The same for the fields and the degrees. You supply the isomorphism of `G` with the Galois
     group.
   * data
 *
   * {mathlibFile "examples/nfa-third-letter-from-the-end.svg"}[`DFA`, `NFA`, `εNFA`]
-  * `(Automaton.ofDFA M).picture`, `(Automaton.ofNFA M).picture`, `(Automaton.ofεNFA M).picture`
+  * `(Automaton.ofDFA M).picture : Picture ℚ`, `(Automaton.ofNFA M).picture : Picture ℚ`,
+    `(Automaton.ofεNFA M).picture : Picture ℚ`
   * The automaton of the drawing accepts the same words.
   * data
 *
   * {mathlibFile "examples/parse-tree.svg"}[`ContextFreeGrammar`, a parse tree] \*
-  * `t.toSyntaxTree.picture`
+  * `t.toSyntaxTree.picture : Picture ℚ`
   * A word is in the language exactly when it has a parse tree. The leaves are its letters.
   * data
 *
-  * {mathlibFile "examples/natural-deduction.svg"}[`HeytingAlgebra`, `BooleanAlgebra`: a derivation] \*
-  * `derivation.picture`
-  * The open hypotheses are below the conclusion in each such algebra.
+  * {mathlibFile "examples/natural-deduction.svg"}[`HeytingAlgebra`, `BooleanAlgebra`: a `Derivation Formula`] \*
+  * `derivation.picture : Picture ℚ`
+  * For a valid derivation, the open hypotheses are below the conclusion in each such algebra. Lean
+    can decide that it is valid, but the drawing does not test it.
   * data
 *
   * {mathlibFile "examples/cartan-matrix-e8.svg"}[`Matrix m n R`]
-  * `(Table.ofMatrix A).picture`, `(Table.ofIndexed A).picture`, `(Table.ofBlocks A).picture`
+  * `(Table.ofMatrix A).picture : Picture ℚ`, `(Table.ofIndexed A).picture : Picture ℚ`,
+    `(Table.ofBlocks A).picture : Picture ℚ`
   * The entries are those of `A`.
   * data
 *
   * {mathlibFile "examples/linear-system.svg"}[`A *ᵥ x = b` over `ℚ`]
-  * `(Elimination.ofSystem A b).picture`
+  * `(Elimination.ofSystem A b).picture : Picture ℚ`
   * Each matrix has the same solutions.
   * data
 *
   * {mathlibFile "examples/matrix-rank.svg"}[`Matrix.rank` over `ℚ`]
-  * `(Elimination.ofMatrix A).picture`
+  * `(Elimination.ofMatrix A).picture : Picture ℚ`
   * The rank is the number of the leading entries in the last matrix.
   * data
 *
   * {mathlibFile "examples/sorting-network.svg"}[`Tuple.sort`]
-  * `(SortingNetwork.batcher 3).picture (List.ofFn f)`
+  * `(SortingNetwork.batcher 3).picture (List.ofFn f) : Picture ℚ`
   * The values at the right are `f ∘ Tuple.sort f`.
   * data
 *
   * {mathlibFile "examples/excircles.svg"}[`Affine.Triangle K (K × K)`]
-  * `T.draw`, `T.toTri.incircle.draw`, …
-  * The centers and circles are those of Mathlib.
+  * `T.draw : Elem ℚ`, `T.toTri.incircle.draw : Elem ℚ`
+  * The centers and circles are those of Mathlib. There are calls for the other ones too.
   * data
 *
   * {mathlibFile "examples/finset-hull.svg"}[`convexHull ℝ` of a `Finset (ℚ × ℚ)`]
-  * `s.drawHull`, `s.drawMinkowski t`
+  * `s.drawHull : Elem ℚ`, `s.drawMinkowski t : Elem ℚ`
   * The polygon is the border of the hull, or of the sum of the two hulls.
   * lines
 *
   * {mathlibFile "examples/finset-voronoi.svg"}[Voronoi diagram of a `Finset (ℚ × ℚ)`] \*
-  * `s.drawVoronoi lo hi`
+  * `s.drawVoronoi lo hi : Elem ℚ`
   * The cell of `p` has the points of the box that have `p` as a nearest point of `s`.
   * lines
 *
   * {mathlibFile "examples/finset-empty-circles.svg"}[Delaunay triangulation] \*
-  * `s.drawDelaunay`, `s.drawEmptyCircles`
+  * `s.drawDelaunay : Elem ℚ`, `s.drawEmptyCircles : Elem ℚ`
   * No point of `s` is inside the `circumsphere` of a triangle.
   * lines
 *
-  * {mathlibFile "examples/newton-polygon.svg"}[Newton polygon of `P : ℚ[X]`] \*
-  * `coeffs.drawNewtonPolygon p`
-  * The lower border of the hull of the points above the `p`-adic valuations. `coeffs :
-    CoeffList P` is the list of the coefficients.
+  * {mathlibFile "examples/newton-polygon.svg"}[Newton polygon of `P : Polynomial ℚ`] \*
+  * `coeffs.drawNewtonPolygon p : Elem ℚ`
+  * The lower border of the hull of the points above the `p`-adic valuations.
   * lines
 *
   * {mathlibFile "examples/newton-polytope.svg"}[Newton polytope of `P : MvPolynomial (Fin 2) ℚ`] \*
-  * `terms.drawNewtonPolytope`
-  * The hull of the exponents. `terms : TermList P` is the list of the terms.
+  * `terms.drawNewtonPolytope : Elem ℚ`
+  * The hull of the exponents.
   * lines
 *
   * {mathlibFile "examples/octahedron.svg"}[`PreAbstractSimplicialComplex α`]
-  * `K.draw position`
+  * `K.draw position : Elem ℚ`
   * The vertices, edges and triangles are the faces of `K`.
   * lines
 *
   * {mathlibFile "examples/geometric-complex.svg"}[`Geometry.SimplicialComplex ℝ (ℝ × ℝ)`]
-  * `K.draw`, then `K.toGeometry h`
-  * From the picture to Mathlib: the faces drawn are those of `K.toGeometry h`.
-  * lines
+  * `K.draw : Elem ℚ`, for `K : SimplicialComplex`
+  * From the picture to Mathlib: with `h : K.IsGeometric`, the faces of `K` are those of
+    `K.toGeometry h`.
+  * data
 *
   * {mathlibFile "examples/hyperbolic-triangle.svg"}[Segments and spheres of `ℍ`]
-  * `UHP.segment p q`, `UHP.circle o p`
+  * `UHP.segment p q : Elem ℚ`, `UHP.circle o p : Elem ℚ`
   * The drawn points are those that the distance of `ℍ` gives.
   * lines
 *
   * {mathlibFile "examples/moebius-powers.svg"}[Action of `GL (Fin 2) ℝ` on `ℍ`]
-  * `m.segment p q`, `m.circle o p`, `m.polygon ps`, for `m : Mob K`
-  * The drawing is the image of the drawing without `m`.
+  * `m.segment p q : Elem ℚ`, `m.circle o p : Elem ℚ`, `m.polygon ps : Elem ℚ`
+  * For a matrix `m` with a positive determinant, the drawing is the image of the drawing without
+    `m`.
   * lines
 *
   * {mathlibFile "examples/gamma0-11.svg"}[Subgroup `Γ` of `SL(2, ℤ)`]
-  * `Modular.drawDomain Γ`, `Modular.drawDomainDisk Γ`
+  * `Modular.drawDomain Γ : Elem (QSqrt 3)`, `Modular.drawDomainDisk Γ : Elem (QSqrt 3)`
   * The lines are the borders of tiles `g • 𝒟` that form a fundamental domain.
   * lines
 *
   * {mathlibFile "examples/continued-fraction.svg"}[`GenContFract.of q`]
-  * `Modular.drawConvergents q`, `Modular.drawFarey n`
+  * `Modular.drawConvergents q : Elem ℚ`, `Modular.drawFarey n : Elem ℚ`
   * The thick sides join the convergents. Each side is an image of the imaginary axis.
   * lines
 *
-  * {mathlibFile "examples/hopf-object.svg"}[Morphism of a `MonoidalCategory`]
-  * `(string_diagram% f).draw`
-  * The value of the diagram is `f`.
+  * {mathlibFile "examples/hopf-object.svg"}[Morphism of a `MonoidalCategory`, such as `MonObj.mul (X := M)`]
+  * `(string_diagram% (MonObj.mul (X := M))).draw : Elem ℚ`
+  * The value of the diagram is the morphism.
   * data
 *
   * {mathlibFile "examples/comm-square.svg"}[`CommSq`, triangles, `ShortComplex.ShortExact`]
-  * `(CommDiagram.square objects arrows).figure`, …
-  * The square commutes exactly when `CommSq f g h i`. The other two are similar.
+  * `(CommDiagram.square objects arrows).figure : Diagram`
+  * The square commutes exactly when `CommSq f g h i`. `CommDiagram.triangle` and
+    `CommDiagram.shortExact` are similar.
   * data
 *
   * {mathlibFile "examples/spectral-grading.svg"}[Page `r` of a `CohomologicalSpectralSequence`]
-  * `(SpectralPage.cohomological r places).draw`
+  * `(SpectralPage.cohomological r places).draw : Elem ℚ`
   * The arrows show where a differential can be different from zero.
   * data
 *
   * {mathlibFile "examples/group-coverings.svg"}[Action of a `FreeGroup`, as a covering of circles]
-  * `(RoseCover.ofPerms σ).draw`, `(RoseCover.ofGroup g).draw`
-  * The arrows are those of `Quiver.SchreierGraph`. That the drawing is a covering space is not
-    proved.
+  * `(RoseCover.ofPerms σ).draw : Elem ℚ`, `(RoseCover.ofGroup g).draw : Elem ℚ`
+  * An arrow goes from `x` to `σ i x`, or to `g i * x`. For `RoseCover.ofAction`, the arrows are
+    those of `Quiver.SchreierGraph`. That the drawing is a covering space is not proved.
   * data
 *
   * {mathlibFile "examples/braid-words.svg"}[`FreeGroup`, as a braid] \*
-  * `(BraidWord.ofFreeGroup w).draw`
-  * The crossings are the letters of `w`.
+  * `(BraidWord.ofFreeGroup (n := 4) w).draw : Elem ℚ`
+  * The crossings are the letters of `w`. Here `n` is the number of strands, one more than that of
+    the generators.
   * data
 *
   * {mathlibFile "examples/relators.svg"}[`FreeGroup String`, as a polygon]
-  * `(EdgeWord.ofFreeGroup r).draw`
+  * `(EdgeWord.ofFreeGroup r).draw : Elem ℚ`
   * The border is the reduced word of `r`.
   * data
 *
   * {mathlibFile "examples/knot-colorings.svg"}[`Quandle Q`: a coloring of a knot diagram]
-  * `d.drawColoring ink f`
-  * The law of the quandle holds at each crossing. That the colorings are an invariant of the
-    knot is not proved.
+  * `d.drawColoring ink f : Elem ℚ`
+  * When `d.IsColoring f`, the law of the quandle holds at each crossing. Lean can decide this, but
+    the drawing does not test it. That the colorings are an invariant of the knot is not proved.
   * data
 *
   * {mathlibFile "examples/roots-of-unity.svg"}[`z ^ n = 1` in `ℂ`]
-  * `drawRootsOfUnity n`
+  * `drawRootsOfUnity n : Elem (PolygonField n)`
   * The dots are the roots, in color when `IsPrimitiveRoot z n`.
   * lines
 *
   * {mathlibFile "examples/cantor-set.svg"}[`preCantorSet n`]
-  * `drawCantor stages`
+  * `drawCantor stages : Elem ℚ`
   * Row `n` has the points of `preCantorSet n`.
   * lines
 *
   * {mathlibFile "examples/pascal-mod-2.svg"}[`Nat.choose` modulo `m`]
-  * `(pascalMod rows m).figure`
+  * `(pascalMod rows m).figure : Diagram`
   * A cell is filled exactly when `m` does not divide the coefficient.
   * data
 *
   * {mathlibFile "examples/binomial.svg"}[Binomial distribution]
-  * `drawBinomial n p`
-  * The heights are the probabilities.
+  * `drawBinomial n p : Elem ℚ`
+  * The heights are the probabilities, for `p` from 0 to 1. The drawing does not test `p`.
   * data
 *
   * {mathlibFile "examples/chebyshev.svg"}[`Polynomial.Chebyshev.T`, `bernsteinPolynomial`]
-  * `chebyshevSeries n`, `bernsteinSeries n k`
-  * The points that a line goes through are on the graph. Nothing is said about the points
-    between them.
+  * `chebyshevSeries n : Plot.Series`, `bernsteinSeries n k : Plot.Series`
+  * The points that a line goes through are on the graph. Nothing is said about the points between
+    them.
   * data
 *
   * {mathlibFile "examples/orders.svg"}[`meromorphicOrderAt` of a rational function]
-  * `plot.figure`, for `plot : RationalPlot`
-  * The orders at the marked zeros and poles, and the order 0 elsewhere.
+  * `plot.figure : Diagram`, for `plot : RationalPlot`
+  * When `plot.Verified = true` and `plot.Complete = true`, the orders at the marked zeros and
+    poles, and the order 0 elsewhere. The drawing does not test this.
   * data
 *
   * {mathlibFile "examples/lattice.svg"}[`Submodule.span ℤ {ω₁, ω₂}`, `PeriodPair.lattice`]
-  * `lattice.figure`, for `lattice : PlaneLattice`
+  * `lattice.figure : Diagram`, for `lattice : PlaneLattice`
   * The dots are the points of the lattice in the window.
   * lines
 *
   * {mathlibFile "examples/totient.svg"}[`Nat.totient`, `Nat.primeCounting`, `legendreSym` and others]
-  * `plot.figure`, for a `SeqPlot` or a `CellPlot`
-  * Each figure has a theorem that its values are those of the function.
+  * `plot.figure : Diagram`, for a `SeqPlot` or a `CellPlot`
+  * Each figure of the gallery has a theorem that its values are those of the function.
   * data
 *
   * {mathlibFile "examples/exp-proved.svg"}[`Real.sin`, `Real.exp`, `Real.log` and others]
-  * `plot.figure`, for `plot : CertifiedPlot`
-  * The line through the exact points is near the graph, with a bound.
+  * `plot.figure : Plot.Figure`, for `plot : CertifiedPlot`
+  * With a proof of `plot.Certifies f`, the line through the exact points is near the graph of `f`,
+    with the bound that the title says. The drawing does not test the bound.
   * data
 :::
+
+Some arguments have a form that the call does not show:
+
+* In `cayleyFigure gens places`, `gens` is a list of numbers of elements, for example
+  `[⟨1, by decide⟩, ⟨3, by decide⟩]`, and `places` has a point for each element.
+  `FinMagma.circlePositions 6` puts six elements on a circle.
+* `Mob.ofSL g` makes the matrix `m : Mob K` from `g : SL(2, ℤ)`. The points `p`, `q` and `o` are pairs
+  with a positive second coordinate.
+* In `drawColoring ink f`, `f : ℕ → Q` gives the color of each arc by its number, and `ink : Q → Picture.Ink`
+  gives the ink of a color.
+* `coeffs : CoeffList P` is the list of the coefficients, constant first, with the proof
+  `by poly_list P`: `⟨[1 / 9, -3 / 4, 0, 1], by poly_list P⟩`. `terms : TermList P` is the same for the
+  pairs of exponents, such as `((2, 0), 1)`.
+* `drawBinomial` draws bars that are lower than 1. Put it over axes with a unit of its own:
+  `(axes.plot [drawBinomial 12 (1 / 3)]).picture`, for `axes : Axes ℚ`.
+* The API pages have the fields of {name}`PILean.Diagram.RationalPlot`,
+  {name}`PILean.Diagram.SeqPlot`, {name}`PILean.Diagram.CellPlot` and
+  {name}`PILean.Diagram.PlaneLattice`, whose periods are `w1` and `w2`. Those of `CertifiedPlot` are in
+  {mathlibFile "PILeanMathlib/CertifiedPlot.lean"}[its source file].
 
 Some known facts about the objects with a star are not proved: that the Delaunay triangles fill the
 convex hull, that the sides of a Newton polygon give the valuations of the roots, and that

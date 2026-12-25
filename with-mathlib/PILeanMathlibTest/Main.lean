@@ -2,6 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
+import PILeanMathlibTest.ChapterCode
 import PILeanMathlibTest.Files
 import PILeanMathlibTest.MutationsFinite
 import PILeanMathlibTest.MutationsGeometry
@@ -43,7 +44,9 @@ import PILeanMathlibTest.MutationsTopalg
   `PILeanMathlib/Axioms.lean`, whose axiom check covers the modules it imports, so a new file is
   reported even when that module's build comes from the cache;
 * **the stored code**: the files in `examples/code/`, which the manual shows, are the code of the
-  source files (`lake exe pilean-mathlib-export --check` in the folder `export/`).
+  source files (`lake exe pilean-mathlib-export --check` in the folder `export/`);
+* **the manual's chapter**: the objects and figures of its examples compile after the lines that the
+  chapter gives (`PILeanMathlibTest.chapterChecks`).
 
 None of these is a theorem.
 
@@ -175,6 +178,7 @@ def layoutChecks : IO (Array (String × Bool)) := do
       let dark := PILean.Diagram.plotProblems d.dark.toPlane
       out := out ++ #[(s!"layout checks: {n} has no problems {light}", light.isEmpty),
         (s!"layout checks: {n}-dark has no problems {dark}", dark.isEmpty)]
+    | .plot _ => pure ()
     | .picture draw =>
       let problems := (draw {}).errors ++ (draw {}).inkProblems
       out := out.push (s!"layout checks: the picture {n} has no problems {problems}",
@@ -195,7 +199,7 @@ def changeGroups : Array Mutations.Group :=
 /-- All checks but the changes; with `update` the goldens are rewritten first. -/
 def otherChecks (update : Bool) : IO (Array (String × Bool)) :=
   return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pinChecks) ++
-    (← moduleChecks) ++ (← storedChecks) ++ (← layoutChecks) ++ exactChecks ++
+    (← moduleChecks) ++ (← storedChecks) ++ (← chapterChecks) ++ (← layoutChecks) ++ exactChecks ++
     Mutations.moebiusRefusals
 
 /-- Prints the results and gives the exit code. -/

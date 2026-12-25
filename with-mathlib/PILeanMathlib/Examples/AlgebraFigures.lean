@@ -41,7 +41,10 @@ def d4Mul (a b : Fin 8) : Fin 8 :=
 def d4Names : Array String := #["1", "r", "r²", "r³", "s", "sr", "sr²", "sr³"]
 
 /-- The dihedral group of order 8 as a table. -/
-def d4Table : FinMagma := ⟨8, d4Mul, d4Names⟩
+def d4Table : FinMagma where
+  n := 8
+  mul := d4Mul
+  names := d4Names
 
 /-- The Cayley table of the dihedral group of order 8. -/
 @[figure]

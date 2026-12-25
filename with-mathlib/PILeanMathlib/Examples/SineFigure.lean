@@ -38,14 +38,14 @@ def hi : Rat := 3
 def steps : Nat := 96
 
 /-- The curve: a line through the 97 exact samples of `sineTaylor`. -/
-def sineSeries : Series :=
+def sineSeries : Plot.Series :=
   .ofExact "Taylor polynomial of degree 15" sineTaylor lo hi steps
 
 /-- The sine on `[-3, 3]`: the polyline through 97 exact samples of its
 Taylor polynomial of degree 15, vertically within `1 / 2000` of the graph of
 the sine (`sineFigure_spec`). -/
 @[figure]
-def sineFigure : Figure where
+def sineFigure : Plot.Figure where
   title := "The sine from 97 exact samples"
   panels := #[{
       x := { label := "x" }, y := { label := "y" },

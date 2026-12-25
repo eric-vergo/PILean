@@ -34,7 +34,18 @@ In a project's `lakefile.lean`:
 require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "with-mathlib"
 ```
 
-If the project also requires Mathlib itself, put that line first, at the tag of the same Lean version
+In a `lakefile.toml`:
+
+```toml
+[[require]]
+name = "pilean-mathlib"
+git = "https://github.com/eric-vergo/PILean"
+rev = "<commit>"
+subDir = "with-mathlib"
+```
+
+The `lean-toolchain` of the project must have the line `leanprover/lean4:v4.36.0`. If the project also
+requires Mathlib itself, put that requirement first, at the tag of the same Lean version
 (`v4.36.0`). Run `lake update`, and then `lake exe cache get`, which downloads Mathlib's compiled files.
 
 Put the object and its picture in a module, for example `MyProject/Pictures.lean`, and draw it:
@@ -45,14 +56,17 @@ lake exe pilean-mathlib-show pictures MyProject.Pictures e8Figure
 ```
 
 This writes the picture, light and dark, as SVG and PNG into the folder `pictures`. The last argument
-is the full name of a `Picture` or a `Diagram`, with its namespace, and there can be more than one.
+is the full name of a `Picture`, a `Diagram` or a `Plot.Figure`, with its namespace, and there can be
+more than one.
 The program contains the compiled code of PILean and no code of Mathlib. `#eval` draws a picture too,
 but it interprets the code of PILean, which is slow.
 
 An object on a finite type needs the numbers and the names of the elements.
 `PILeanMathlib/Enumeration.lean` has them for `Fin n`, `ZMod n`, products, `Finset`, permutations, the
 dihedral groups and others. For a type of your own, write
-`deriving DecidableEq, FinEnum, PILean.Diagram.PicName`.
+`deriving DecidableEq, FinEnum, PILean.Diagram.PicName`. A drawing also needs the decidable relation or
+sets of the object, for example the edges of a `SimpleGraph` or the accepting states of a `DFA`. Write
+such an object with `abbrev`, so that Lean finds the instance in its definition, or give the instance.
 
 [Drawing Mathlib Objects](https://eric-vergo.github.io/PILean/Guide/Drawing-Mathlib-Objects/), a chapter
 of the manual, shows examples of each subject with their code, and has a table of all objects with their
@@ -197,7 +211,7 @@ that accepts the words of Mathlib's, `Table.ofMatrix` writes a `Matrix`, and
 | Letters in order | the `εNFA` accepts a word iff its letters are in order | ![](examples/epsilon-nfa-letters-in-order.svg) | ![](examples/epsilon-nfa-letters-in-order-dark.svg) |
 | A parse tree of `x*(x+x)` | the tree is a parse tree for a `ContextFreeGrammar`, and the word is in its language | ![](examples/parse-tree.svg) | ![](examples/parse-tree-dark.svg) |
 | A derivation of `A → B → C` from `A ∧ B → C` | `(a ⊓ b ⇨ c) ≤ a ⇨ b ⇨ c` in every `HeytingAlgebra` | ![](examples/natural-deduction.svg) | ![](examples/natural-deduction-dark.svg) |
-| A derivation of `A ∨ ¬A` by contradiction | it proves `a ⊔ aᶜ = ⊤` in every `BooleanAlgebra`; no derivation without RAA has this conclusion | ![](examples/excluded-middle.svg) | ![](examples/excluded-middle-dark.svg) |
+| A derivation of `A ∨ ¬A` by contradiction | it proves `a ⊔ aᶜ = ⊤` in every `BooleanAlgebra`; no valid derivation without the rule RAA and without open hypotheses ends in this formula | ![](examples/excluded-middle.svg) | ![](examples/excluded-middle-dark.svg) |
 | A linear system | each matrix has exactly the solutions of `A *ᵥ x = b`; the only one is `![1, 2, 3]` | ![](examples/linear-system.svg) | ![](examples/linear-system-dark.svg) |
 | A matrix of rank two | `Matrix.rank` is the number of rows with a leading entry in the last matrix | ![](examples/matrix-rank.svg) | ![](examples/matrix-rank-dark.svg) |
 | The Cartan matrix of E₈ | the entries are those of `CartanMatrix.E 8` | ![](examples/cartan-matrix-e8.svg) | ![](examples/cartan-matrix-e8-dark.svg) |
@@ -219,7 +233,7 @@ larger face is a problem of the picture.
 
 | Figure | Theorem | Light | Dark |
 |---|---|---|---|
-| The centers of a triangle | the circles are `circumsphere`, `insphere` and `ninePointCircle` of the `Affine.Triangle`, and the dots its `circumcenter`, `centroid`, `orthocenter`, `incenter` and the center of the nine-point circle | ![](examples/triangle-centers.svg) | ![](examples/triangle-centers-dark.svg) |
+| The centers of a triangle | the circles are `circumsphere`, `insphere` and `ninePointCircle` of the `Affine.Triangle`, and the dots its vertices and its `circumcenter`, `centroid`, `orthocenter`, `incenter` and the center of the nine-point circle | ![](examples/triangle-centers.svg) | ![](examples/triangle-centers-dark.svg) |
 | The excircles of an equilateral triangle | over `ℚ(√3)`, the circles are `insphere` and the three `exsphere {i}`, and the dots their centers | ![](examples/excircles.svg) | ![](examples/excircles-dark.svg) |
 | The convex hull of 14 points | the region of the polygon is `convexHull ℝ` of the `Finset` | ![](examples/finset-hull.svg) | ![](examples/finset-hull-dark.svg) |
 | A Minkowski sum | the region of the polygon on the right is the pointwise sum of the two convex hulls | ![](examples/finset-sum.svg) | ![](examples/finset-sum-dark.svg) |
@@ -235,7 +249,10 @@ larger face is a problem of the picture.
 `PILeanMathlib/HyperbolicPlane.lean` proves that the drawn segments, circles and perpendicular
 bisectors are those of the metric of `ℍ`. `m.segment`, `m.circle`, `m.bisector` and `m.polygon` draw the
 images under the Möbius map of a matrix `m`, and are proved to be the images under Mathlib's action on
-`ℍ` (`PILeanMathlib/MoebiusMap.lean`). `Modular.drawDomain Γ` draws a fundamental domain of a
+`ℍ` when the determinant is positive (`PILeanMathlib/MoebiusMap.lean`). The points must be above the
+axis. A circle needs a point other than its center, and a bisector two different points. A bisector
+also needs ends with coordinates in the field, and a vertical bisector is cut at the
+height that you give. `Modular.drawDomain Γ` draws a fundamental domain of a
 subgroup of `SL(2, ℤ)` (`PILeanMathlib/ModularDomain.lean`), and `Modular.drawConvergents q` a
 continued fraction (`PILeanMathlib/Farey.lean`). The theorems of the domains are about the outlines
 of the tiles, not about the filled region or the index of the group.
@@ -451,7 +468,7 @@ they read the compiled module at run time (`PILeanMathlibTest/Pictures.lean`).
 
 `lake test` builds the library and then checks what the theorems do not cover: the files of
 `examples/` byte for byte, the layout of the diagrams and pictures, that each change to a figure or an
-object breaks its theorem, that the floating-point points of the plots lie where the exact ones do,
+object breaks its theorem, that the code in the manual's chapter compiles, that the floating-point points of the plots lie where the exact ones do,
 the number of pixels per unit used above, and that the lakefile and the manifest name the same
 Mathlib commit. The changes take most of the time; `PILeanMathlibTest/Main.lean` says how to run
 them in parts.

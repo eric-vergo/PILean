@@ -136,11 +136,11 @@ def rows (M : FinMagma) : List (List Nat) :=
 (`withTable_eq`). -/
 def withTable {β : Type} (M : FinMagma) (f : FinMagma → β) : β :=
   withReduced (M.n, M.rows, M.names.toList) fun (n, rows, names) =>
-    f (tableOf n (fun a b => (rows.getD a []).getD b 0) names)
+    f { tableOf n (fun a b => (rows.getD a []).getD b 0) names with tex := M.tex }
 
 /-- Looking up the products changes no value. -/
 theorem withTable_eq {β : Type} (M : FinMagma) (f : FinMagma → β) : M.withTable f = f M := by
-  obtain ⟨n, mul, names⟩ := M
+  obtain ⟨n, mul, names, tex⟩ := M
   simp only [withTable, withReduced_eq, tableOf]
   congr 2
   funext a b
@@ -224,11 +224,11 @@ def generators (M : FinMagma) (s : Nat) : List Nat :=
 
 /-- The name of the subgroup `s` by its generators: `\langle r^2, s \rangle`; the trivial subgroup
 is
-`1`. -/
+`1`. The name of a generator is a formula (`FinMagma.tex`). -/
 def subgroupTex (M : FinMagma) (s : Nat) : String :=
   match M.generators s with
   | [] => "1"
-  | gens => s!"\\langle {", ".intercalate (gens.map M.name)}\\rangle"
+  | gens => s!"\\langle {", ".intercalate (gens.map (M.tex <| M.name ·))}\\rangle"
 
 /-- The lattice of the subgroups, in the order of `subgroups`. Two subgroups are joined when one is
 in the other and no subgroup is between, with the index. The classes are the conjugacy classes, and

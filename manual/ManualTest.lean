@@ -208,24 +208,52 @@ def texLibraries (repo : System.FilePath) : Array String :=
   #["libleantex_LeAnTeX", "libleantex_LeAnTeXFonts"].map fun f =>
     s!"--load-dynlib={(lib / s!"{f}.{ext}").toString}"
 
+/-- The text without its white space. -/
+def squeezed (s : String) : String := String.ofList (s.toList.filter (!·.isWhitespace))
+
+/-- The calls in the cells of the second column of the table of the objects of Mathlib: what is in
+backquotes and has the form `call : T`, where `T` is a type that is drawn. The names after `for` have
+other types. -/
+def tableCalls (page : String) : Array (String × String) :=
+  let types := ["Diagram", "Picture ℚ", "Plot.Figure", "Plot.Series", "Elem ℚ", "Elem (QSqrt 3)",
+    "Elem (PolygonField n)"]
+  let rows := (versoTables page).filter (·[0]?.any (· == #["Object", "Call", "Theorem", "About"]))
+  rows.flatten.flatMap fun row =>
+    let code := ((row.getD 1 "").splitOn "`").toArray
+    (Array.range code.size).filterMap fun i => do
+      guard (i % 2 == 1)
+      let type ← types.find? fun t => code[i]!.endsWith s!" : {t}"
+      return ((code[i]!.dropEnd (type.length + 3)).toString, type)
+
 /-- Checks the code of the chapter on the objects of Mathlib, which the manual does not compile: the
-first picture is the module `PILeanMathlibTest.FirstPicture`, and the `open` line of the table is that
-of `PILeanMathlib.Examples.TableCalls`. The build of `pilean-mathlib` compiles both modules. -/
+first picture is the module `PILeanMathlibTest.FirstPicture`, the lines for the code of the chapter
+are the first lines of `PILeanMathlibTest.ChapterCalls`, and this module has each call of the table
+with its type. The tests of `pilean-mathlib` compile both modules. -/
 def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
   let page ← IO.FS.readFile ("PILeanManual" / "Guide" / "MathlibObjects.lean")
   let blocks := (ChapterCode.fences page).filter (·.info == "leanText")
     |>.map fun f => "\n".intercalate f.body.toList
-  let root : System.FilePath := ".." / "with-mathlib"
-  let first ← IO.FS.readFile (root / "PILeanMathlibTest" / "FirstPicture.lean")
-  -- the module without the licence header and without its docstring
-  let parts := (fromFirstImport first).splitOn "/-!"
-  let rest := "-/\n\n".intercalate (((parts.getD 1 "").splitOn "-/\n\n").drop 1)
-  let first := (parts.headD "" ++ rest).trimAscii.toString
-  check (parts.length == 2 && !rest.isEmpty && blocks.contains first)
+  let root : System.FilePath := ".." / "with-mathlib" / "PILeanMathlibTest"
+  -- a module without the licence header and without its docstring
+  let code (file : String) : IO (Option String) := do
+    let parts := (fromFirstImport (← IO.FS.readFile (root / file))).splitOn "/-!\n"
+    let rest := "-/\n\n".intercalate (((parts.getD 1 "").splitOn "-/\n\n").drop 1)
+    return if parts.length < 2 || rest.isEmpty then none
+      else some ("/-!\n".intercalate (parts.headD "" ++ rest :: parts.drop 2)).trimAscii.toString
+  let first ← code "FirstPicture.lean"
+  check (first.any blocks.contains)
     "the first picture of the chapter on Mathlib is the module that pilean-mathlib compiles"
-  let calls ← IO.FS.readFile (root / "PILeanMathlib" / "Examples" / "TableCalls.lean")
-  check (blocks.any fun b => b.startsWith "open " && has calls s!"\n{b}\n")
-    "the `open` line of the table of objects is that of the module with the calls"
+  let calls := (← code "ChapterCalls.lean").getD ""
+  check (blocks.contains ((calls.splitOn "\n\n/-!").headD "").trimAscii.toString)
+    "the lines for the code of the chapter on Mathlib are those of the module with the calls"
+  let known := squeezed calls
+  let table := tableCalls page
+  check (table.size ≥ 50) s!"the table of the objects of Mathlib has its calls ({table.size})"
+  for (call, type) in table do
+    let ends := ["example", "noncomputable", "end", "/-"]
+    let parts := known.splitOn s!":{squeezed type}:={squeezed call}"
+    check (parts.tail.any fun after => ends.any after.startsWith)
+      s!"the call `{call}` of the table of the objects of Mathlib is compiled as `{type}`"
 
 /-- Checks that the code of Getting Started and of each chapter of the guide, or of the pages
 `only`, compiles as a reader copies it (`PILeanManual.ChapterCode`). -/

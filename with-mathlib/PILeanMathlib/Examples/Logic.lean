@@ -483,8 +483,9 @@ theorem curryFigure_spec :
 figure_links curryFigure curryFigure_spec
 
 /-- The figure is a valid derivation of `A ∨ ¬A` without open hypotheses. It uses the rule RAA, so
-it proves the equation `a ⊔ aᶜ = ⊤` in every Boolean algebra. No derivation without RAA has its
-conclusion, because the equation fails in a Heyting algebra.
+it proves the equation `a ⊔ aᶜ = ⊤` in every Boolean algebra. No valid derivation without the rule
+RAA and without open hypotheses ends in this formula, because the equation fails in a Heyting
+algebra.
 The statement begins with the figure written out, with the definitions it is built from, so that it
 determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem excludedMiddleFigure_spec :

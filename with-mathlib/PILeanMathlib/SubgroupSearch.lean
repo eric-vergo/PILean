@@ -246,6 +246,7 @@ end Grow
 section Group
 
 variable {G : Type*} [Group G] {n : ℕ} (e : Fin n ≃ G) (names : Array String)
+  {tex : String → String}
 
 /-- The number `s` is the set of the elements of the subgroup `H`: digit `i` is 1 exactly when `e i`
 is in `H`, and there are no digits from `n` on. -/
@@ -293,8 +294,8 @@ theorem Codes.le_iff {s t : ℕ} {H K : Subgroup G} (hs : Codes e s H) (ht : Cod
 variable (e)
 
 /-- The identity of the table of a group is the identity of the group. -/
-theorem ofMul_identity? : (ofMul e names).identity? = some (e.symm 1) := by
-  have hid : ∀ x : Fin n, (ofMul e names).isIdentity x = true ↔ e x = 1 := by
+theorem ofMul_identity? : (ofMul e names tex).identity? = some (e.symm 1) := by
+  have hid : ∀ x : Fin n, (ofMul e names tex).isIdentity x = true ↔ e x = 1 := by
     intro x
     simp only [isIdentity, ofMul, List.all_eq_true, List.mem_finRange, true_implies,
       Bool.and_eq_true, beq_iff_eq]
@@ -302,17 +303,17 @@ theorem ofMul_identity? : (ofMul e names).identity? = some (e.symm 1) := by
     have := (h (e.symm 1)).2
     rw [Equiv.symm_apply_eq] at this
     simpa using this
-  cases hf : (ofMul e names).identity? with
+  cases hf : (ofMul e names tex).identity? with
   | none =>
     rw [identity?, List.find?_eq_none] at hf
     exact absurd ((hid (e.symm 1)).2 (by simp)) (by simpa using hf (e.symm 1))
   | some x =>
     rw [← (hid x).1 (List.find?_some hf), Equiv.symm_apply_apply]
 
-theorem ofMul_prod (a b : Fin n) : (ofMul e names).prod a b = (e.symm (e a * e b) : ℕ) := by
+theorem ofMul_prod (a b : Fin n) : (ofMul e names tex).prod a b = (e.symm (e a * e b) : ℕ) := by
   simp [prod]
 
-theorem ofMul_prod_lt (a b : ℕ) : (ofMul e names).prod a b < n := by
+theorem ofMul_prod_lt (a b : ℕ) : (ofMul e names tex).prod a b < n := by
   unfold prod
   split
   · exact Fin.isLt _
@@ -323,9 +324,9 @@ def elements (gens : List ℕ) : Set G := {x | (e.symm x : ℕ) ∈ gens}
 
 /-- **`generated` is Mathlib's `Subgroup.closure`.** -/
 theorem codes_generated {gens : List ℕ} (hg : ∀ g ∈ gens, g < n) :
-    Codes e ((ofMul e names).generated gens) (Subgroup.closure (elements e gens)) := by
+    Codes e ((ofMul e names tex).generated gens) (Subgroup.closure (elements e gens)) := by
   have : Finite G := .of_equiv _ e
-  let M := ofMul e names
+  let M := ofMul e names tex
   let o : ℕ := (e.symm 1 : Fin n)
   have hgen : M.generated gens = M.grow gens n [o] (1 <<< o) := by
     simp only [M, generated, ofMul_identity?, Option.map_some, Option.getD_some, o]
@@ -337,7 +338,7 @@ theorem codes_generated {gens : List ℕ} (hg : ∀ g ∈ gens, g < n) :
     rw [hgen]
     refine grow_induction gens _ ?_ n _ _ ?_ ?_
     · rintro a ⟨ha, hac⟩ g hgg
-      have hp := ofMul_prod e names ⟨a, ha⟩ ⟨g, hg g hgg⟩
+      have hp := ofMul_prod e names (tex := tex) ⟨a, ha⟩ ⟨g, hg g hgg⟩
       refine ⟨ofMul_prod_lt e names a g, ?_⟩
       have : e ⟨M.prod a g, ofMul_prod_lt e names a g⟩ = e ⟨a, ha⟩ * e ⟨g, hg g hgg⟩ := by
         rw [← Equiv.eq_symm_apply]
@@ -491,12 +492,12 @@ structure Closed (known : List ℕ) : Prop where
 /-- With enough rounds, the list of `joins` is closed. -/
 theorem closed_joins (fuel : ℕ) : ∀ (new : List (ℕ × List ℕ)) (known : List ℕ),
     known.Nodup → (∀ s ∈ known, ∃ H : Subgroup G, Codes e s H) →
-    (∀ p ∈ new, p.1 ∈ known ∧ (∀ g ∈ p.2, g < n) ∧ p.1 = (ofMul e names).generated p.2 ∧
-      n < fuel + ((ofMul e names).members p.1).length) →
+    (∀ p ∈ new, p.1 ∈ known ∧ (∀ g ∈ p.2, g < n) ∧ p.1 = (ofMul e names tex).generated p.2 ∧
+      n < fuel + ((ofMul e names tex).members p.1).length) →
     (∀ s ∈ known, (∃ gens, (s, gens) ∈ new) ∨ ∀ H : Subgroup G, Codes e s H → ∀ x ∉ H,
       ∃ t ∈ known, Codes e t (H ⊔ Subgroup.zpowers x)) →
-    Closed e ((ofMul e names).joins fuel new known) ∧
-      ∀ s ∈ known, s ∈ (ofMul e names).joins fuel new known := by
+    Closed e ((ofMul e names tex).joins fuel new known) ∧
+      ∀ s ∈ known, s ∈ (ofMul e names tex).joins fuel new known := by
   induction fuel with
   | zero =>
     intro new known hd hk hn hs
@@ -504,21 +505,21 @@ theorem closed_joins (fuel : ℕ) : ∀ (new : List (ℕ × List ℕ)) (known : 
     refine (hs s hsk).resolve_left ?_
     rintro ⟨gens, hg⟩
     have := (hn _ hg).2.2.2
-    have := (ofMul e names).length_members_le s
+    have := (ofMul e names tex).length_members_le s
     simp only [ofMul] at *
     omega
   | succ fuel ih =>
     intro new known hd hk hn hs
     have hgen : ∀ p ∈ new, ∀ x < n, ¬ p.1.testBit x = true →
         ∃ H : Subgroup G, Codes e p.1 H ∧ ∃ hx : x < n, e ⟨x, hx⟩ ∉ H ∧
-          Codes e ((ofMul e names).generated (p.2 ++ [x]))
+          Codes e ((ofMul e names tex).generated (p.2 ++ [x]))
             (H ⊔ Subgroup.zpowers (e ⟨x, hx⟩)) := by
       intro p hp x hx hpx
       obtain ⟨-, hg, he, -⟩ := hn p hp
-      have hH := codes_generated e names hg
+      have hH := codes_generated e names (tex := tex) hg
       rw [← he] at hH
       refine ⟨_, hH, hx, fun h => hpx ((hH.testBit ⟨x, hx⟩).2 h), ?_⟩
-      have hx' := codes_generated e names (gens := p.2 ++ [x]) (by
+      have hx' := codes_generated e names (tex := tex) (gens := p.2 ++ [x]) (by
         intro g hgg
         rcases List.mem_append.1 hgg with h | h
         exacts [hg g h, by rw [List.mem_singleton.1 h]; exact hx])
@@ -527,29 +528,29 @@ theorem closed_joins (fuel : ℕ) : ∀ (new : List (ℕ × List ℕ)) (known : 
         simp only [elements, List.mem_append, List.mem_singleton, Set.mem_ofPred_eq, Set.mem_union,
           Set.mem_singleton_iff, ← Equiv.symm_apply_eq, Fin.ext_iff]
       rwa [hset, Subgroup.closure_union, ← Subgroup.zpowers_eq_closure] at hx'
-    have hr := joinRound_inv (ofMul e names) hd
-      (fun t gens => (∀ g ∈ gens, g < n) ∧ t = (ofMul e names).generated gens ∧
-        n < fuel + ((ofMul e names).members t).length) new (by
+    have hr := joinRound_inv (ofMul e names tex) hd
+      (fun t gens => (∀ g ∈ gens, g < n) ∧ t = (ofMul e names tex).generated gens ∧
+        n < fuel + ((ofMul e names tex).members t).length) new (by
       intro p hp x hx hpx
       obtain ⟨-, hg, he, hf⟩ := hn p hp
       obtain ⟨H, hH, hx', hxH, hK⟩ := hgen p hp x hx hpx
       refine ⟨fun g hgg => ?_, rfl, ?_⟩
       · rcases List.mem_append.1 hgg with h | h
         exacts [hg g h, by rw [List.mem_singleton.1 h]; exact hx]
-      · have := (ofMul e names).length_members_lt ((hH.le_iff hK).1 le_sup_left) hx hpx
+      · have := (ofMul e names tex).length_members_lt ((hH.le_iff hK).1 le_sup_left) hx hpx
           ((hK.testBit ⟨x, hx⟩).2 (le_sup_right (a := H) (Subgroup.mem_zpowers _)))
         omega)
-    have h1 : ∀ s ∈ (joinRound (ofMul e names) new (known, [])).1,
+    have h1 : ∀ s ∈ (joinRound (ofMul e names tex) new (known, [])).1,
         ∃ H : Subgroup G, Codes e s H := by
       intro s hs'
       rcases (hr.mem s).1 hs' with h | ⟨p, hp, x, hx, hpx, rfl⟩
       · exact hk s h
       · obtain ⟨H, _, _, _, hK⟩ := hgen p hp x hx hpx
         exact ⟨_, hK⟩
-    have h2 : ∀ s ∈ (joinRound (ofMul e names) new (known, [])).1,
-        (∃ gens, (s, gens) ∈ (joinRound (ofMul e names) new (known, [])).2) ∨
+    have h2 : ∀ s ∈ (joinRound (ofMul e names tex) new (known, [])).1,
+        (∃ gens, (s, gens) ∈ (joinRound (ofMul e names tex) new (known, [])).2) ∨
           ∀ H : Subgroup G, Codes e s H → ∀ x ∉ H,
-            ∃ t ∈ (joinRound (ofMul e names) new (known, [])).1,
+            ∃ t ∈ (joinRound (ofMul e names tex) new (known, [])).1,
               Codes e t (H ⊔ Subgroup.zpowers x) := by
       intro s hs'
       refine (hr.mem_next s hs').symm.imp_right fun hsk H hH x hxH => ?_
@@ -592,18 +593,19 @@ theorem subgroups_perm (M : FinMagma) :
   refine ((Algebra.orderBy_perm _ _).map _).trans ?_
   simp [Function.comp_def]
 
-theorem closed_subgroups : Closed e (ofMul e names).subgroups ∧
-    ∃ s ∈ (ofMul e names).subgroups, Codes e s (⊥ : Subgroup G) := by
-  have hbot : Codes e ((ofMul e names).generated []) (⊥ : Subgroup G) := by
-    have := codes_generated e names (gens := []) (by simp)
+theorem closed_subgroups : Closed e (ofMul e names tex).subgroups ∧
+    ∃ s ∈ (ofMul e names tex).subgroups, Codes e s (⊥ : Subgroup G) := by
+  have hbot : Codes e ((ofMul e names tex).generated []) (⊥ : Subgroup G) := by
+    have := codes_generated e names (tex := tex) (gens := []) (by simp)
     simpa [elements] using this
-  have h0 : 0 < ((ofMul e names).members ((ofMul e names).generated [])).length :=
-    List.length_pos_of_mem (((ofMul e names).mem_members _ (e.symm 1)).2
+  have h0 : 0 < ((ofMul e names tex).members ((ofMul e names tex).generated [])).length :=
+    List.length_pos_of_mem (((ofMul e names tex).mem_members _ (e.symm 1)).2
       ⟨Fin.isLt _, (hbot.testBit _).2 (by simp)⟩)
-  obtain ⟨h, h'⟩ := closed_joins e names (n + 1) [((ofMul e names).generated [], [])]
-    [(ofMul e names).generated []] (by simp) (by simpa using ⟨_, hbot⟩)
+  obtain ⟨h, h'⟩ := closed_joins e names (tex := tex) (n + 1)
+    [((ofMul e names tex).generated [], [])] [(ofMul e names tex).generated []] (by simp)
+    (by simpa using ⟨_, hbot⟩)
     (by simpa using (by omega : n < n + 1 + _)) (by simp)
-  have hp := subgroups_perm (ofMul e names)
+  have hp := subgroups_perm (ofMul e names tex)
   exact ⟨⟨fun s hs => h.codes s (hp.mem_iff.1 hs), fun s hs H hH x hx =>
       (h.join s (hp.mem_iff.1 hs) H hH x hx).imp fun t ht => ⟨hp.mem_iff.2 ht.1, ht.2⟩,
       hp.nodup_iff.2 h.nodup⟩,
@@ -611,20 +613,20 @@ theorem closed_subgroups : Closed e (ofMul e names).subgroups ∧
 
 /-- **The core's list has exactly the subgroups of the group.** -/
 theorem mem_subgroups_iff (s : ℕ) :
-    s ∈ (ofMul e names).subgroups ↔ ∃ H : Subgroup G, Codes e s H := by
+    s ∈ (ofMul e names tex).subgroups ↔ ∃ H : Subgroup G, Codes e s H := by
   obtain ⟨h, h1⟩ := closed_subgroups e names
   refine ⟨h.codes s, fun ⟨H, hH⟩ => ?_⟩
   obtain ⟨t, ht, htH⟩ := h.exists_codes e h1 H
   rwa [hH.left_unique htH]
 
 /-- No subgroup is twice in the list. -/
-theorem nodup_subgroups : (ofMul e names).subgroups.Nodup := (closed_subgroups e names).1.nodup
+theorem nodup_subgroups : (ofMul e names tex).subgroups.Nodup := (closed_subgroups e names).1.nodup
 
 /-- The subgroups of the group, numbered as in the core's list. -/
-noncomputable def subgroupEquiv : Fin (ofMul e names).subgroups.length ≃ Subgroup G :=
+noncomputable def subgroupEquiv : Fin (ofMul e names tex).subgroups.length ≃ Subgroup G :=
   Equiv.ofBijective
     (fun i => ((mem_subgroups_iff e names _).1 (List.getElem_mem i.2)).choose) <| by
-    have h := fun i : Fin (ofMul e names).subgroups.length =>
+    have h := fun i : Fin (ofMul e names tex).subgroups.length =>
       ((mem_subgroups_iff e names _).1 (List.getElem_mem i.2)).choose_spec
     refine ⟨fun i j hij => ?_, fun H => ?_⟩
     · have := (h i).left_unique (by rw [show Exists.choose _ = Exists.choose _ from hij]; exact h j)
@@ -635,8 +637,8 @@ noncomputable def subgroupEquiv : Fin (ofMul e names).subgroups.length ≃ Subgr
       exact ⟨⟨i, hi⟩, (h ⟨i, hi⟩).right_unique htH⟩
 
 /-- Entry `i` of the list is the set of subgroup `i`. -/
-theorem codes_subgroupEquiv (i : Fin (ofMul e names).subgroups.length) :
-    Codes e (ofMul e names).subgroups[i] (subgroupEquiv e names i) :=
+theorem codes_subgroupEquiv (i : Fin (ofMul e names tex).subgroups.length) :
+    Codes e (ofMul e names tex).subgroups[i] (subgroupEquiv e names i) :=
   ((mem_subgroups_iff e names _).1 (List.getElem_mem i.2)).choose_spec
 
 end Group

@@ -50,8 +50,10 @@ structure FinMagma where
   n : Nat
   /-- The operation. -/
   mul : Fin n → Fin n → Fin n
-  /-- The elements' names. -/
+  /-- The elements' names, as a table and a Cayley graph write them. -/
   names : Array String := #[]
+  /-- The formula of a name, for the lattice of the subgroups, whose names are formulas. -/
+  tex : String → String := id
 
 namespace FinMagma
 

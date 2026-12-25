@@ -43,11 +43,12 @@ group of order 12. The theorems do not need this: they hold for each finite grou
 
 ## Main definitions
 
-* `FinMagma.of G`: the table of a numbered group, with the names as formulas.
+* `FinMagma.of G`: the table of a numbered group, with the names of its elements.
 * `FinMagma.nthSubgroup G`: the subgroup that member `i` of the picture stands for.
 
 ## Main results
 
+* `FinMagma.of_name`, `FinMagma.of_entries`: the names and the products that the table shows.
 * `FinMagma.presents_subgroupLattice`: the members are all subgroups, the lines the covers, and the
   numbers the indices.
 * `FinMagma.mem_marked_subgroupLattice`: a member is in color exactly when it is normal.
@@ -98,10 +99,11 @@ open PILean.Algebra PILean.Picture
 section Numbered
 
 variable {G : Type*} [Group G] {n : ℕ} {e : Fin n ≃ G} {names : Array String}
+  {tex : String → String}
 
 /-- A set has as many members as the subgroup has elements. -/
 theorem Codes.length_members {s : ℕ} {H : Subgroup G} (h : Codes e s H) :
-    ((ofMul e names).members s).length = Nat.card H := by
+    ((ofMul e names tex).members s).length = Nat.card H := by
   classical
   have : Fintype G := .ofEquiv _ e
   have h1 : Nat.card H = (Finset.univ.filter fun i : Fin n => s.testBit i = true).card := by
@@ -150,11 +152,12 @@ theorem conjugate_one (H : Subgroup G) : conjugate 1 H = H := by
 
 /-- The set of a conjugate subgroup is the one that `conjugates` computes. -/
 theorem codes_conjugate {s : ℕ} {H : Subgroup G} (h : Codes e s H) (g : Fin n) :
-    Codes e (setOf (((ofMul e names).members s).map fun x =>
-      (ofMul e names).prod ((ofMul e names).prod g x) (e.symm (e g)⁻¹ : Fin n)))
+    Codes e (setOf (((ofMul e names tex).members s).map fun x =>
+      (ofMul e names tex).prod ((ofMul e names tex).prod g x) (e.symm (e g)⁻¹ : Fin n)))
       (conjugate (e g) H) := by
-  have key : ∀ i : ℕ, (setOf (((ofMul e names).members s).map fun x =>
-      (ofMul e names).prod ((ofMul e names).prod g x) (e.symm (e g)⁻¹ : Fin n))).testBit i = true ↔
+  have key : ∀ i : ℕ, (setOf (((ofMul e names tex).members s).map fun x =>
+      (ofMul e names tex).prod ((ofMul e names tex).prod g x) (e.symm (e g)⁻¹ : Fin n))).testBit i =
+        true ↔
       ∃ x : Fin n, e x ∈ H ∧ i = (e.symm (e g * e x * (e g)⁻¹) : Fin n) := by
     intro i
     rw [testBit_setOf, List.mem_map]
@@ -162,7 +165,7 @@ theorem codes_conjugate {s : ℕ} {H : Subgroup G} (h : Codes e s H) (g : Fin n)
     · rintro ⟨x, hx, rfl⟩
       obtain ⟨hxn, hx⟩ := (mem_members _ _ _).1 hx
       refine ⟨⟨x, hxn⟩, (h.testBit ⟨x, hxn⟩).1 hx, ?_⟩
-      have h1 := ofMul_prod e names g ⟨x, hxn⟩
+      have h1 := ofMul_prod e names (tex := tex) g ⟨x, hxn⟩
       dsimp only at h1
       rw [h1, ofMul_prod]
       simp
@@ -186,13 +189,14 @@ theorem codes_conjugate {s : ℕ} {H : Subgroup G} (h : Codes e s H) (g : Fin n)
 
 /-- The inverse that `conjugates` looks up. -/
 theorem find_inverse (g : Fin n) :
-    ((List.range n).find? fun h => (ofMul e names).prod g h = (e.symm 1 : Fin n)).getD 0 =
+    ((List.range n).find? fun h => (ofMul e names tex).prod g h = (e.symm 1 : Fin n)).getD 0 =
       (e.symm (e g)⁻¹ : Fin n) := by
-  have hp : ∀ h : Fin n, (ofMul e names).prod g h = (e.symm 1 : Fin n) ↔ h = e.symm (e g)⁻¹ := by
+  have hp : ∀ h : Fin n,
+      (ofMul e names tex).prod g h = (e.symm 1 : Fin n) ↔ h = e.symm (e g)⁻¹ := by
     intro h
     rw [ofMul_prod, Fin.val_inj, e.symm.injective.eq_iff, mul_eq_one_iff_inv_eq, e.eq_symm_apply,
       eq_comm]
-  cases hf : (List.range n).find? fun h => (ofMul e names).prod g h = (e.symm 1 : Fin n) with
+  cases hf : (List.range n).find? fun h => (ofMul e names tex).prod g h = (e.symm 1 : Fin n) with
   | none =>
     rw [List.find?_eq_none] at hf
     exact absurd ((hp _).2 rfl) (by simpa using hf _ (List.mem_range.2 (Fin.isLt (e.symm (e g)⁻¹))))
@@ -203,17 +207,17 @@ theorem find_inverse (g : Fin n) :
 
 /-- `conjugates` lists the sets of the conjugate subgroups. -/
 theorem mem_conjugates {s : ℕ} {H : Subgroup G} (h : Codes e s H) (t : ℕ) :
-    t ∈ (ofMul e names).conjugates s ↔ ∃ g : G, Codes e t (conjugate g H) := by
+    t ∈ (ofMul e names tex).conjugates s ↔ ∃ g : G, Codes e t (conjugate g H) := by
   simp only [conjugates, ofMul_identity?, Option.map_some, Option.getD_some, List.mem_eraseDups,
     List.mem_map, List.mem_range]
   constructor
   · rintro ⟨g, hg, rfl⟩
     refine ⟨e ⟨g, hg⟩, ?_⟩
-    have := codes_conjugate (names := names) h ⟨g, hg⟩
+    have := codes_conjugate (names := names) (tex := tex) h ⟨g, hg⟩
     rwa [← find_inverse (names := names) ⟨g, hg⟩] at this
   · rintro ⟨g, hg⟩
     refine ⟨e.symm g, Fin.isLt _, ?_⟩
-    have := codes_conjugate (names := names) h (e.symm g)
+    have := codes_conjugate (names := names) (tex := tex) h (e.symm g)
     rw [← find_inverse (names := names) (e.symm g), e.apply_symm_apply] at this
     exact this.left_unique hg
 
@@ -269,18 +273,18 @@ variable (e names)
 
 /-- The core's lattice, written out. -/
 theorem subgroupLattice_eq (whole : String) (ns : List String) :
-    (ofMul e names).subgroupLattice whole ns =
-      let hs := (ofMul e names).subgroups
+    (ofMul e names tex).subgroupLattice whole ns =
+      let hs := (ofMul e names tex).subgroups
       let below := fun (s t : ℕ) => s != t && s &&& t == s
-      let classes := classList (fun s => ((ofMul e names).conjugates s).map hs.idxOf) hs
+      let classes := classList (fun s => ((ofMul e names tex).conjugates s).map hs.idxOf) hs
       { names := if ns.isEmpty then hs.zipIdx.map fun (s, i) =>
-            if i + 1 = hs.length then whole else (ofMul e names).subgroupTex s
+            if i + 1 = hs.length then whole else (ofMul e names tex).subgroupTex s
           else ns
         covers := (List.range hs.length).flatMap fun i => (List.range hs.length).filterMap fun j =>
           if below (hs.getD i 0) (hs.getD j 0) &&
               !hs.any (fun u => below (hs.getD i 0) u && below u (hs.getD j 0)) then
-            some (i, j, (hs.map fun s => ((ofMul e names).members s).length).getD j 0 /
-              max 1 ((hs.map fun s => ((ofMul e names).members s).length).getD i 0))
+            some (i, j, (hs.map fun s => ((ofMul e names tex).members s).length).getD j 0 /
+              max 1 ((hs.map fun s => ((ofMul e names tex).members s).length).getD i 0))
           else none
         classes := classes.filter (1 < ·.length)
         marked := (classes.filter (·.length = 1)).flatten } := by
@@ -289,21 +293,21 @@ theorem subgroupLattice_eq (whole : String) (ns : List String) :
   rfl
 
 /-- The number of a subgroup in the list. -/
-theorem idxOf_subgroups (i : Fin (ofMul e names).subgroups.length) :
-    (ofMul e names).subgroups.idxOf (ofMul e names).subgroups[i] = i :=
+theorem idxOf_subgroups (i : Fin (ofMul e names tex).subgroups.length) :
+    (ofMul e names tex).subgroups.idxOf (ofMul e names tex).subgroups[i] = i :=
   (nodup_subgroups e names).idxOf_getElem i i.2
 
 /-- The numbers of the conjugates of subgroup `i`. -/
-theorem mem_conjugateIndices (i j : Fin (ofMul e names).subgroups.length) :
-    (j : ℕ) ∈ ((ofMul e names).conjugates (ofMul e names).subgroups[i]).map
-        (ofMul e names).subgroups.idxOf ↔
+theorem mem_conjugateIndices (i j : Fin (ofMul e names tex).subgroups.length) :
+    (j : ℕ) ∈ ((ofMul e names tex).conjugates (ofMul e names tex).subgroups[i]).map
+        (ofMul e names tex).subgroups.idxOf ↔
       ∃ g : G, conjugate g (subgroupEquiv e names i) = subgroupEquiv e names j := by
   rw [List.mem_map]
   constructor
   · rintro ⟨t, ht, hj⟩
     obtain ⟨g, hg⟩ := (mem_conjugates (codes_subgroupEquiv e names i) t).1 ht
-    have htm := (mem_subgroups_iff e names t).2 ⟨_, hg⟩
-    have : (ofMul e names).subgroups[j] = t := by
+    have htm := (mem_subgroups_iff e names (tex := tex) t).2 ⟨_, hg⟩
+    have : (ofMul e names tex).subgroups[j] = t := by
       simp only [Fin.getElem_fin, ← hj, List.getElem_idxOf]
     exact ⟨g, hg.right_unique (this ▸ codes_subgroupEquiv e names j)⟩
   · rintro ⟨g, hg⟩
@@ -313,40 +317,40 @@ theorem mem_conjugateIndices (i j : Fin (ofMul e names).subgroups.length) :
 /-- **The picture shows `Subgroup G`**: its members are the subgroups, each once, its lines are the
 covers `⋖`, and the number of a line is the index (`Subgroup.relIndex`). -/
 theorem presents_subgroupLattice_ofMul (whole : String) (ns : List String)
-    (hns : ns = [] ∨ ns.length = (ofMul e names).subgroups.length) :
-    ((ofMul e names).subgroupLattice whole ns).Presents (subgroupEquiv e names)
+    (hns : ns = [] ∨ ns.length = (ofMul e names tex).subgroups.length) :
+    ((ofMul e names tex).subgroupLattice whole ns).Presents (subgroupEquiv e names (tex := tex))
       Subgroup.relIndex := by
   have : Finite G := .of_equiv _ e
-  have hc := codes_subgroupEquiv e names
-  have hmem : ∀ c, c ∈ ((ofMul e names).subgroupLattice whole ns).covers ↔
-      ∃ i j : Fin (ofMul e names).subgroups.length,
+  have hc := codes_subgroupEquiv e names (tex := tex)
+  have hmem : ∀ c, c ∈ ((ofMul e names tex).subgroupLattice whole ns).covers ↔
+      ∃ i j : Fin (ofMul e names tex).subgroups.length,
         subgroupEquiv e names i ⋖ subgroupEquiv e names j ∧
         c = ((i : ℕ), (j : ℕ), (subgroupEquiv e names i).relIndex (subgroupEquiv e names j)) := by
     intro c
-    have hcov : ∀ i j : Fin (ofMul e names).subgroups.length,
-        ((ofMul e names).subgroups[i] != (ofMul e names).subgroups[j] &&
-            (ofMul e names).subgroups[i] &&& (ofMul e names).subgroups[j] ==
-              (ofMul e names).subgroups[i] &&
-          !(ofMul e names).subgroups.any (fun u =>
-            ((ofMul e names).subgroups[i] != u &&
-              (ofMul e names).subgroups[i] &&& u == (ofMul e names).subgroups[i]) &&
-            (u != (ofMul e names).subgroups[j] &&
-              u &&& (ofMul e names).subgroups[j] == u))) = true ↔
+    have hcov : ∀ i j : Fin (ofMul e names tex).subgroups.length,
+        ((ofMul e names tex).subgroups[i] != (ofMul e names tex).subgroups[j] &&
+            (ofMul e names tex).subgroups[i] &&& (ofMul e names tex).subgroups[j] ==
+              (ofMul e names tex).subgroups[i] &&
+          !(ofMul e names tex).subgroups.any (fun u =>
+            ((ofMul e names tex).subgroups[i] != u &&
+              (ofMul e names tex).subgroups[i] &&& u == (ofMul e names tex).subgroups[i]) &&
+            (u != (ofMul e names tex).subgroups[j] &&
+              u &&& (ofMul e names tex).subgroups[j] == u))) = true ↔
           subgroupEquiv e names i ⋖ subgroupEquiv e names j := by
       intro i j
       rw [Bool.and_eq_true, (hc i).lt_iff (hc j), Bool.not_eq_true', List.any_eq_false]
       refine and_congr_right fun _ => ⟨fun h K h1 h2 => ?_, fun h u hu h' => ?_⟩
-      · obtain ⟨k, rfl⟩ := (subgroupEquiv e names).surjective K
+      · obtain ⟨k, rfl⟩ := (subgroupEquiv e names (tex := tex)).surjective K
         exact h _ (List.getElem_mem k.2) (by
           rw [Bool.and_eq_true]
           exact ⟨((hc i).lt_iff (hc k)).2 h1, ((hc k).lt_iff (hc j)).2 h2⟩)
       · obtain ⟨K, hK⟩ := (mem_subgroups_iff e names u).1 hu
         rw [Bool.and_eq_true, (hc i).lt_iff hK, hK.lt_iff (hc j)] at h'
         exact h h'.1 h'.2
-    have hdeg : ∀ i j : Fin (ofMul e names).subgroups.length,
+    have hdeg : ∀ i j : Fin (ofMul e names tex).subgroups.length,
         subgroupEquiv e names i ⋖ subgroupEquiv e names j →
-        ((ofMul e names).members (ofMul e names).subgroups[j]).length /
-            max 1 ((ofMul e names).members (ofMul e names).subgroups[i]).length =
+        ((ofMul e names tex).members (ofMul e names tex).subgroups[j]).length /
+            max 1 ((ofMul e names tex).members (ofMul e names tex).subgroups[i]).length =
           (subgroupEquiv e names i).relIndex (subgroupEquiv e names j) := by
       intro i j h
       have h1 := Subgroup.relIndex_mul_card (subgroupEquiv e names i) (subgroupEquiv e names j)
@@ -388,13 +392,13 @@ theorem presents_subgroupLattice_ofMul (whole : String) (ns : List String)
     · rintro ⟨h, rfl⟩
       exact ⟨i, j, h, rfl⟩
 
-theorem mem_conjugateList (i : Fin (ofMul e names).subgroups.length) (j : ℕ) :
-    j ∈ ((ofMul e names).conjugates (ofMul e names).subgroups[i]).map
-        (ofMul e names).subgroups.idxOf ↔
-      ∃ hj : j < (ofMul e names).subgroups.length, ∃ g : G,
+theorem mem_conjugateList (i : Fin (ofMul e names tex).subgroups.length) (j : ℕ) :
+    j ∈ ((ofMul e names tex).conjugates (ofMul e names tex).subgroups[i]).map
+        (ofMul e names tex).subgroups.idxOf ↔
+      ∃ hj : j < (ofMul e names tex).subgroups.length, ∃ g : G,
         conjugate g (subgroupEquiv e names i) = subgroupEquiv e names ⟨j, hj⟩ := by
   refine ⟨fun h => ?_, fun ⟨hj, h⟩ => (mem_conjugateIndices e names i ⟨j, hj⟩).2 h⟩
-  have hj : j < (ofMul e names).subgroups.length := by
+  have hj : j < (ofMul e names tex).subgroups.length := by
     obtain ⟨t, ht, rfl⟩ := List.mem_map.1 h
     obtain ⟨g, hg⟩ := (mem_conjugates (codes_subgroupEquiv e names i) t).1 ht
     exact List.idxOf_lt_length_iff.2 ((mem_subgroups_iff e names t).2 ⟨_, hg⟩)
@@ -411,9 +415,9 @@ theorem nodup_eraseDups (xs : List ℕ) : xs.eraseDups.Nodup := by
       refine ⟨by simp [List.mem_eraseDups], ih _ ?_ _ rfl⟩
       exact Nat.lt_succ_of_le (List.length_filter_le _ _)
 
-theorem nodup_conjugateList (i : Fin (ofMul e names).subgroups.length) :
-    (((ofMul e names).conjugates (ofMul e names).subgroups[i]).map
-      (ofMul e names).subgroups.idxOf).Nodup := by
+theorem nodup_conjugateList (i : Fin (ofMul e names tex).subgroups.length) :
+    (((ofMul e names tex).conjugates (ofMul e names tex).subgroups[i]).map
+      (ofMul e names tex).subgroups.idxOf).Nodup := by
   refine List.Nodup.map_on (fun s hs t ht h => ?_) (nodup_eraseDups _)
   obtain ⟨g, hg⟩ := (mem_conjugates (codes_subgroupEquiv e names i) s).1 hs
   exact (List.idxOf_inj ((mem_subgroups_iff e names s).2 ⟨_, hg⟩)).1 h
@@ -421,25 +425,25 @@ theorem nodup_conjugateList (i : Fin (ofMul e names).subgroups.length) :
 /-- The classes that the core finds are the classes of conjugate subgroups. -/
 theorem classList_subgroups :
     let cs := classList
-      (fun s => ((ofMul e names).conjugates s).map (ofMul e names).subgroups.idxOf)
-      (ofMul e names).subgroups
-    (∀ d ∈ cs, d.Nodup ∧ ∃ k : Fin (ofMul e names).subgroups.length, ∀ j, j ∈ d ↔
-      ∃ hj : j < (ofMul e names).subgroups.length, ∃ g : G,
+      (fun s => ((ofMul e names tex).conjugates s).map (ofMul e names tex).subgroups.idxOf)
+      (ofMul e names tex).subgroups
+    (∀ d ∈ cs, d.Nodup ∧ ∃ k : Fin (ofMul e names tex).subgroups.length, ∀ j, j ∈ d ↔
+      ∃ hj : j < (ofMul e names tex).subgroups.length, ∃ g : G,
         conjugate g (subgroupEquiv e names k) = subgroupEquiv e names ⟨j, hj⟩) ∧
-    ∀ i : Fin (ofMul e names).subgroups.length, ∃ d ∈ cs, d.Nodup ∧ ∀ j, j ∈ d ↔
-      ∃ hj : j < (ofMul e names).subgroups.length, ∃ g : G,
+    ∀ i : Fin (ofMul e names tex).subgroups.length, ∃ d ∈ cs, d.Nodup ∧ ∀ j, j ∈ d ↔
+      ∃ hj : j < (ofMul e names tex).subgroups.length, ∃ g : G,
         conjugate g (subgroupEquiv e names i) = subgroupEquiv e names ⟨j, hj⟩ := by
   intro cs
-  have hne : ∀ s ∈ (ofMul e names).subgroups,
-      ((ofMul e names).conjugates s).map (ofMul e names).subgroups.idxOf ≠ [] := by
+  have hne : ∀ s ∈ (ofMul e names tex).subgroups,
+      ((ofMul e names tex).conjugates s).map (ofMul e names tex).subgroups.idxOf ≠ [] := by
     intro s hs
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hs
     exact List.ne_nil_of_mem ((mem_conjugateList e names ⟨i, hi⟩ i).2 ⟨hi, 1, conjugate_one _⟩)
   obtain ⟨h1, h2⟩ := classList_spec
-    (fun s => ((ofMul e names).conjugates s).map (ofMul e names).subgroups.idxOf)
-    (ofMul e names).subgroups hne
-  have h1' : ∀ d ∈ cs, d.Nodup ∧ ∃ k : Fin (ofMul e names).subgroups.length, ∀ j, j ∈ d ↔
-      ∃ hj : j < (ofMul e names).subgroups.length, ∃ g : G,
+    (fun s => ((ofMul e names tex).conjugates s).map (ofMul e names tex).subgroups.idxOf)
+    (ofMul e names tex).subgroups hne
+  have h1' : ∀ d ∈ cs, d.Nodup ∧ ∃ k : Fin (ofMul e names tex).subgroups.length, ∀ j, j ∈ d ↔
+      ∃ hj : j < (ofMul e names tex).subgroups.length, ∃ g : G,
         conjugate g (subgroupEquiv e names k) = subgroupEquiv e names ⟨j, hj⟩ := by
     intro d hd
     obtain ⟨s, hs, rfl⟩ := h1 d hd
@@ -460,8 +464,8 @@ theorem classList_subgroups :
   · exact ⟨a * (g⁻¹ * g')⁻¹, by rw [← conjugate_mul, hik, ha]⟩
 
 /-- The class of a subgroup has one member exactly when the subgroup is normal. -/
-theorem length_class (i : Fin (ofMul e names).subgroups.length) {d : List ℕ} (hd : d.Nodup)
-    (h : ∀ j, j ∈ d ↔ ∃ hj : j < (ofMul e names).subgroups.length, ∃ g : G,
+theorem length_class (i : Fin (ofMul e names tex).subgroups.length) {d : List ℕ} (hd : d.Nodup)
+    (h : ∀ j, j ∈ d ↔ ∃ hj : j < (ofMul e names tex).subgroups.length, ∃ g : G,
       conjugate g (subgroupEquiv e names i) = subgroupEquiv e names ⟨j, hj⟩) :
     d.length = 1 ↔ (subgroupEquiv e names i).Normal := by
   have hi : (i : ℕ) ∈ d := (h i).2 ⟨i.2, 1, conjugate_one _⟩
@@ -485,8 +489,8 @@ theorem length_class (i : Fin (ofMul e names).subgroups.length) {d : List ℕ} (
 
 /-- **A subgroup is in color exactly when it is normal.** -/
 theorem mem_marked_subgroupLattice_ofMul (whole : String) (ns : List String)
-    (i : Fin (ofMul e names).subgroups.length) :
-    (i : ℕ) ∈ ((ofMul e names).subgroupLattice whole ns).marked ↔
+    (i : Fin (ofMul e names tex).subgroups.length) :
+    (i : ℕ) ∈ ((ofMul e names tex).subgroupLattice whole ns).marked ↔
       (subgroupEquiv e names i).Normal := by
   obtain ⟨h1, h2⟩ := classList_subgroups e names
   rw [subgroupLattice_eq]
@@ -505,8 +509,8 @@ theorem mem_marked_subgroupLattice_ofMul (whole : String) (ns : List String)
 /-- **A frame holds a class of conjugate subgroups**: two members are in one frame exactly when they
 are conjugate and not normal. -/
 theorem mem_classes_subgroupLattice_ofMul (whole : String) (ns : List String)
-    (i j : Fin (ofMul e names).subgroups.length) :
-    (∃ d ∈ ((ofMul e names).subgroupLattice whole ns).classes, (i : ℕ) ∈ d ∧ (j : ℕ) ∈ d) ↔
+    (i j : Fin (ofMul e names tex).subgroups.length) :
+    (∃ d ∈ ((ofMul e names tex).subgroupLattice whole ns).classes, (i : ℕ) ∈ d ∧ (j : ℕ) ∈ d) ↔
       ¬ (subgroupEquiv e names i).Normal ∧
         ∃ g : G, conjugate g (subgroupEquiv e names i) = subgroupEquiv e names j := by
   obtain ⟨h1, h2⟩ := classList_subgroups e names
@@ -533,22 +537,24 @@ theorem mem_classes_subgroupLattice_ofMul (whole : String) (ns : List String)
     omega
 
 /-- The numbers that name a subgroup are those of elements that generate it. -/
-theorem closure_generators (i : Fin (ofMul e names).subgroups.length) :
-    (∀ g ∈ (ofMul e names).generators (ofMul e names).subgroups[i], g < n) ∧
-      Subgroup.closure (elements e ((ofMul e names).generators (ofMul e names).subgroups[i])) =
+theorem closure_generators (i : Fin (ofMul e names tex).subgroups.length) :
+    (∀ g ∈ (ofMul e names tex).generators (ofMul e names tex).subgroups[i], g < n) ∧
+      Subgroup.closure
+        (elements e ((ofMul e names tex).generators (ofMul e names tex).subgroups[i])) =
         subgroupEquiv e names i := by
   have hc := codes_subgroupEquiv e names i
-  set s := (ofMul e names).subgroups[i]
-  have hm : ∀ g ∈ (ofMul e names).members s, g < n := fun g hg => ((mem_members _ _ _).1 hg).1
+  set s := (ofMul e names tex).subgroups[i]
+  have hm : ∀ g ∈ (ofMul e names tex).members s, g < n := fun g hg => ((mem_members _ _ _).1 hg).1
   unfold generators
   dsimp only
   cases hf : (List.range 5).findSome? fun k =>
-      (choices ((ofMul e names).members s).length k).findSome? fun is =>
-        if (ofMul e names).generated (is.map (((ofMul e names).members s).getD · 0)) = s then
-          some (is.map (((ofMul e names).members s).getD · 0)) else none with
+      (choices ((ofMul e names tex).members s).length k).findSome? fun is =>
+        if (ofMul e names tex).generated (is.map (((ofMul e names tex).members s).getD · 0)) = s
+        then
+          some (is.map (((ofMul e names tex).members s).getD · 0)) else none with
   | none =>
     refine ⟨hm, ?_⟩
-    have : elements e ((ofMul e names).members s) = (subgroupEquiv e names i : Set G) := by
+    have : elements e ((ofMul e names tex).members s) = (subgroupEquiv e names i : Set G) := by
       ext x
       have := hc.testBit (e.symm x)
       rw [e.apply_symm_apply] at this
@@ -560,30 +566,31 @@ theorem closure_generators (i : Fin (ofMul e names).subgroups.length) :
     obtain ⟨is, -, his⟩ := List.exists_of_findSome?_eq_some hk
     split_ifs at his with hg
     obtain rfl := Option.some.inj his
-    have hlt : ∀ g ∈ is.map (((ofMul e names).members s).getD · 0), g < n := by
+    have hlt : ∀ g ∈ is.map (((ofMul e names tex).members s).getD · 0), g < n := by
       intro g hg
       obtain ⟨j, -, rfl⟩ := List.mem_map.1 hg
       rw [List.getD_eq_getElem?_getD]
-      cases h : ((ofMul e names).members s)[j]? with
+      cases h : ((ofMul e names tex).members s)[j]? with
       | none => exact (e.symm 1).pos
       | some x => exact hm x (List.mem_of_getElem? h)
     refine ⟨hlt, ?_⟩
-    have := codes_generated e names hlt
+    have := codes_generated e names (tex := tex) hlt
     rw [hg] at this
     exact this.right_unique hc
 
 /-- The last member of the lattice, which has the name of the group, is the group. -/
-theorem subgroupEquiv_last (i : Fin (ofMul e names).subgroups.length)
-    (hi : (i : ℕ) + 1 = (ofMul e names).subgroups.length) : subgroupEquiv e names i = ⊤ := by
+theorem subgroupEquiv_last (i : Fin (ofMul e names tex).subgroups.length)
+    (hi : (i : ℕ) + 1 = (ofMul e names tex).subgroups.length) : subgroupEquiv e names i = ⊤ := by
   have : Finite G := .of_equiv _ e
-  have hs : (ofMul e names).subgroups.Pairwise fun s t =>
-      ((ofMul e names).members s).length ≤ ((ofMul e names).members t).length := by
+  have hs : (ofMul e names tex).subgroups.Pairwise fun s t =>
+      ((ofMul e names tex).members s).length ≤ ((ofMul e names tex).members t).length := by
     unfold subgroups
     dsimp only
     rw [List.pairwise_map]
     have hp := orderBy_perm (fun (x y : ℕ × ℕ) => x.1 < y.1 || (x.1 == y.1 && x.2 ≤ y.2))
-      (((ofMul e names).joins ((ofMul e names).n + 1) [((ofMul e names).generated [], [])]
-        [(ofMul e names).generated []]).map fun s => (((ofMul e names).members s).length, s))
+      (((ofMul e names tex).joins ((ofMul e names tex).n + 1)
+          [((ofMul e names tex).generated [], [])] [(ofMul e names tex).generated []]).map
+        fun s => (((ofMul e names tex).members s).length, s))
     refine List.Pairwise.imp_of_mem (R := fun (x y : ℕ × ℕ) =>
       (x.1 < y.1 || (x.1 == y.1 && x.2 ≤ y.2)) = true) (fun {x y} hx hy h => ?_)
       (orderBy_pairwise (fun x y => ?_) (fun x y z h h' => ?_) _)
@@ -606,10 +613,11 @@ theorem subgroupEquiv_last (i : Fin (ofMul e names).subgroups.length)
 
 /-- The name of member `i`: the last one has the name of the group, and each other one lists
 elements that generate it (`closure_generators`). -/
-theorem names_subgroupLattice_ofMul (whole : String) (i : Fin (ofMul e names).subgroups.length) :
-    ((ofMul e names).subgroupLattice whole).names[(i : ℕ)]? =
-      some (if (i : ℕ) + 1 = (ofMul e names).subgroups.length then whole
-        else (ofMul e names).subgroupTex (ofMul e names).subgroups[i]) := by
+theorem names_subgroupLattice_ofMul (whole : String)
+    (i : Fin (ofMul e names tex).subgroups.length) :
+    ((ofMul e names tex).subgroupLattice whole).names[(i : ℕ)]? =
+      some (if (i : ℕ) + 1 = (ofMul e names tex).subgroups.length then whole
+        else (ofMul e names tex).subgroupTex (ofMul e names tex).subgroups[i]) := by
   simp [subgroupLattice_eq]
 
 end Numbered
@@ -619,31 +627,43 @@ end Numbered
 variable (G : Type*) [FinEnum G] [PicName G] [Group G]
 
 /-- The multiplication table of a numbered group: element `a` is `nth G a`, with its name
-(`picName`) as a formula (`formulaName`). Each product is computed when it is
+(`picName`), and `formulaName` gives the formula of a name. Each product is computed when it is
 looked up; `subgroupLattice` first computes them all. -/
 def of : FinMagma :=
   let f := Vector.ofFn (nth G)
-  ⟨FinEnum.card G, fun a b => (nth G).symm (f[a] * f[b]),
-    (enumNames G).map formulaName⟩
+  ⟨FinEnum.card G, fun a b => (nth G).symm (f[a] * f[b]), enumNames G, formulaName⟩
 
 /-- `of G` is `ofMul` for the numbering `nth G`. -/
-theorem of_eq : of G = ofMul (nth G) ((enumNames G).map formulaName) := by
+theorem of_eq : of G = ofMul (nth G) (enumNames G) formulaName := by
   simp [of, ofMul]
+
+/-- A table and a Cayley graph write element `a` with its name. -/
+@[simp] theorem of_name (a : Fin (FinEnum.card G)) : (of G).name a = picName (nth G a) :=
+  getD_enumNames G a _
+
+/-- **The table shows the products**: the entry in cell `(a, b)` is the name of the product. -/
+theorem of_entries (h : FinEnum.card G ≤ maxElements) (a b : Fin (FinEnum.card G)) (s : String) :
+    (((a : ℕ), (b : ℕ)), s) ∈ (of G).tableFigure.entries ↔ s = picName (nth G a * nth G b) := by
+  rw [entries_table ((of G).tableFigure_faithful h)]
+  have key (ha : (a : ℕ) < (of G).n) (hb : (b : ℕ) < (of G).n) :
+      (of G).name ((of G).mul ⟨a, ha⟩ ⟨b, hb⟩) = picName (nth G a * nth G b) := by
+    rw [show (of G).mul ⟨a, ha⟩ ⟨b, hb⟩ = (nth G).symm (nth G a * nth G b) by simp [of]]
+    exact (of_name G _).trans (by rw [Equiv.apply_symm_apply])
+  exact ⟨fun ⟨_, _, hs⟩ => hs.trans (key _ _), fun hs => ⟨a.2, b.2, hs.trans (key _ _).symm⟩⟩
 
 /-- The subgroups of `G`, numbered as in the picture. -/
 noncomputable def nthSubgroup : Fin (of G).subgroups.length ≃ Subgroup G :=
   (finCongr (by rw [of_eq])).trans
-    (subgroupEquiv (nth G) ((enumNames G).map formulaName))
+    (subgroupEquiv (nth G) (enumNames G) (tex := formulaName))
 
 /-- What holds of the table and the numbering of `subgroupEquiv` holds of `of` and `nthSubgroup`. -/
 theorem of_rec {motive : (M : FinMagma) → (Fin M.subgroups.length ≃ Subgroup G) → Prop}
-    (h : motive _ (subgroupEquiv (nth G)
-      ((enumNames G).map formulaName))) :
+    (h : motive _ (subgroupEquiv (nth G) (enumNames G) (tex := formulaName))) :
     motive (of G) (nthSubgroup G) := by
   unfold nthSubgroup
   generalize_proofs hp
   revert hp h
-  generalize subgroupEquiv (nth G) _ = E
+  generalize subgroupEquiv (nth G) _ (tex := _) = E
   revert E
   rw [← of_eq]
   exact fun E h hp => h
@@ -709,21 +729,24 @@ def generatorsTex : List G → String
 
 theorem names_closure (names : Array String)
     (hname : ∀ g : Fin (FinEnum.card G),
-      (ofMul (nth G) names).name g = formulaName (picName (nth G g))) (whole : String)
-    (i : Fin (ofMul (nth G) names).subgroups.length)
-    (hi : (i : ℕ) + 1 ≠ (ofMul (nth G) names).subgroups.length) :
+      (ofMul (nth G) names formulaName).name g = picName (nth G g)) (whole : String)
+    (i : Fin (ofMul (nth G) names formulaName).subgroups.length)
+    (hi : (i : ℕ) + 1 ≠ (ofMul (nth G) names formulaName).subgroups.length) :
     ∃ gens : List G,
-      ((ofMul (nth G) names).subgroupLattice whole).names[(i : ℕ)]? = some (generatorsTex gens) ∧
-        Subgroup.closure {g | g ∈ gens} = subgroupEquiv (nth G) names i := by
-  obtain ⟨h1, h2⟩ := closure_generators (nth G) names i
+      ((ofMul (nth G) names formulaName).subgroupLattice whole).names[(i : ℕ)]? =
+          some (generatorsTex gens) ∧
+        Subgroup.closure {g | g ∈ gens} = subgroupEquiv (nth G) names (tex := formulaName) i := by
+  obtain ⟨h1, h2⟩ := closure_generators (nth G) names (tex := formulaName) i
   rw [names_subgroupLattice_ofMul, ite_eq_right hi, subgroupTex]
-  generalize (ofMul (nth G) names).generators (ofMul (nth G) names).subgroups[i] = gens at h1 h2
+  generalize (ofMul (nth G) names formulaName).generators
+    (ofMul (nth G) names formulaName).subgroups[i] = gens at h1 h2
   refine ⟨gens.attach.map fun g => nth G ⟨g.1, h1 g.1 g.2⟩, ?_, ?_⟩
-  · have hlist : gens.map (ofMul (nth G) names).name = (gens.attach.map fun g =>
-        nth G ⟨g.1, h1 g.1 g.2⟩).map fun g => formulaName (picName g) := by
+  · have hlist : gens.map (formulaName <| (ofMul (nth G) names formulaName).name ·) =
+        (gens.attach.map fun g => nth G ⟨g.1, h1 g.1 g.2⟩).map
+          fun g => formulaName (picName g) := by
       rw [List.map_map]
       conv_lhs => rw [← List.attach_map_subtype_val gens, List.map_map]
-      exact List.map_congr_left fun g _ => hname ⟨g.1, h1 g.1 g.2⟩
+      exact List.map_congr_left fun g _ => congrArg formulaName (hname ⟨g.1, h1 g.1 g.2⟩)
     generalize (gens.attach.map fun g => nth G ⟨g.1, h1 g.1 g.2⟩) = xs at hlist
     clear h1 h2
     cases gens with
@@ -753,7 +776,7 @@ theorem names_subgroupLattice (whole : String) (i : Fin (of G).subgroups.length)
       (M.subgroupLattice whole).names[(i : ℕ)]? = some (generatorsTex gens) ∧
         Subgroup.closure {g | g ∈ gens} = E i) (names_closure _ (fun g => ?_) whole) i hi
   have := getD_enumNames G g ""
-  simp only [name, Array.getD_eq_getD_getElem?, Array.getElem?_map] at this ⊢
+  simp only [name, Array.getD_eq_getD_getElem?] at this ⊢
   rw [Array.getElem?_eq_getElem (by rw [size_enumNames]; exact g.2)] at this ⊢
   simp only [Option.getD_some] at this
   simp [this]

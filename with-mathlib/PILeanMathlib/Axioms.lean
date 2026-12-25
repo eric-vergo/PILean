@@ -65,7 +65,6 @@ import PILeanMathlib.Examples.RealFigures
 import PILeanMathlib.Examples.Simplicial
 import PILeanMathlib.Examples.SimplicialFigures
 import PILeanMathlib.Examples.Sine
-import PILeanMathlib.Examples.TableCalls
 import PILeanMathlib.Examples.SineFigure
 import PILeanMathlib.Examples.Topology
 import PILeanMathlib.Examples.TopologyFigures

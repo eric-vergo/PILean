@@ -64,16 +64,25 @@ def drawHull (ps : List Pt) : Elem Rat :=
 /-- The Minkowski sum of the convex hulls of two sets of points. -/
 def drawMinkowski (ps qs : List Pt) : Elem Rat := drawHull (sums ps qs)
 
-/-- The Delaunay triangulation of the points: its sides as one path. -/
+/-- What a problem says when a triangulation has no triangle. -/
+def Impl.noTriangle : String := " (the points have no triangle, as when all are on one line)"
+
+/-- The Delaunay triangulation of the points: its sides as one path. Points without a triangle, such
+as points on one line, are a problem of the picture. -/
 def drawDelaunay (ps : List Pt) : Elem Rat :=
   let ts := delaunay ps
-  Impl.certified (!ts.isEmpty && decide (IsDelaunay ps ts)) "a Delaunay triangulation"
+  if ts.isEmpty then .leaf (.misused ("a Delaunay triangulation" ++ Impl.noTriangle)
+    (.path "" (.segs []) {}))
+  else Impl.certified (decide (IsDelaunay ps ts)) "a Delaunay triangulation"
     (.segs ((triangulationEdges ts).flatMap fun e => [.move (.pt e.1), .line (.pt e.2)]))
 
 /-- The circles through the vertices of the triangles of the Delaunay triangulation: no point is
-inside one. -/
+inside one. Points without a triangle, such as points on one line, are a problem of the picture. -/
 def drawEmptyCircles (ps : List Pt) : Elem Rat :=
   let ts := delaunay ps
+  if ts.isEmpty then .leaf (.misused ("the empty circles" ++ Impl.noTriangle)
+    (.path "" (.segs []) {}))
+  else
   let ok := decide (IsDelaunay ps ts)
   -- triangles of one cell have one circle, which is drawn one time
   let circles := ts.foldl (fun acc t =>

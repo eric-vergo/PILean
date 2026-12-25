@@ -34,6 +34,8 @@ that states, with Mathlib's definitions, what it draws.
 
 open CategoryTheory PILean PILean.Diagram
 
+universe v u
+
 namespace PILeanMathlib.Examples
 
 /-! ### The dihedral group of order 8 -/
@@ -81,7 +83,7 @@ determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
 theorem d4TableFigure_spec :
     d4TableFigure = ({ d4Table.tableFigure with
       title := "The Cayley table of the dihedral group of order 8" } : Diagram) ∧
-    d4Table = (⟨8, d4Mul, d4Names⟩ : FinMagma) ∧
+    d4Table = ({ n := 8, mul := d4Mul, names := d4Names } : FinMagma) ∧
     (∀ (a b : Fin 8), d4Mul a b = (
       let i := a.val % 4
       let j := b.val % 4
@@ -132,7 +134,7 @@ theorem d4CayleyFigure_spec :
       { d4Table.cayleyFigure d4Generators d4Positions with
         title := "The Cayley graph of the dihedral group of order 8 for r and s",
         width := 340 } : Diagram) ∧
-    d4Table = (⟨8, d4Mul, d4Names⟩ : FinMagma) ∧
+    d4Table = ({ n := 8, mul := d4Mul, names := d4Names } : FinMagma) ∧
     d4Generators = ([⟨1, by decide⟩, ⟨4, by decide⟩] : List (Fin d4Table.n)) ∧
     d4Positions =
       (#[(0, 1 / 2), (1 / 2, 0), (0, -1 / 2), (-1 / 2, 0), (0, 1), (-1, 0), (0, -1),
@@ -433,7 +435,7 @@ theorem shortExactFigure_spec :
     shortExactDiagram.Faithful shortExactDiagram.layout shortExactFigure ∧
     shortExactFigure.title = "A short exact sequence" ∧
     shortExactFigure.arrows = [(0, 0, 1), (1, 1, 2), (2, 2, 3), (3, 3, 4)] ∧
-    ∀ (C : Type) [Category C] [Preadditive C] [Limits.HasZeroObject C]
+    ∀ (C : Type u) [Category.{v} C] [Preadditive C] [Limits.HasZeroObject C]
       (S : ShortComplex C),
       (CommDiagram.shortExactRealisation #["A", "B", "C"] "f" "g" S).StylesHold ∧ S.Exact ↔
         S.ShortExact)) := by

@@ -333,9 +333,7 @@ def _root_.Finset.drawDelaunay (s : Finset (ℚ × ℚ)) : Elem ℚ := CompGeom.
 /-- The circumcircles of the triangles of the Delaunay triangulation, drawn: no site is inside one.
 Points on one line have no triangle, and are a problem of the picture. -/
 def _root_.Finset.drawEmptyCircles (s : Finset (ℚ × ℚ)) : Elem ℚ :=
-  if (delaunay s.toPoints).isEmpty then
-    .leaf (.misused "the empty circles (the points have no triangle)" (.path "" (.segs []) {}))
-  else CompGeom.drawEmptyCircles s.toPoints
+  CompGeom.drawEmptyCircles s.toPoints
 
 /-- What `drawDelaunay` draws: the sides of the triangles of `delaunay s.toPoints`, which have
 corners in the set and no point of the set inside the circumsphere. The other case is a problem of
@@ -350,11 +348,12 @@ theorem _root_.Finset.drawDelaunay_spec (s : Finset (ℚ × ℚ)) :
       ∃ what e, s.drawDelaunay = .leaf (.misused what e) := by
   unfold Finset.drawDelaunay CompGeom.drawDelaunay Impl.certified
   dsimp only
-  split_ifs with h
-  · simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff,
-      decide_eq_true_eq] at h
-    exact .inl ⟨rfl, h.1, fun t ht v hv => (s.mem_toPoints v).1 ((h.2.1 t ht).2.1 v hv),
-      Finset.empty_circumsphere h.2⟩
+  split_ifs with h0 h
+  · exact .inr ⟨_, _, rfl⟩
+  · simp only [List.isEmpty_iff] at h0
+    simp only [decide_eq_true_eq] at h
+    exact .inl ⟨rfl, h0, fun t ht v hv => (s.mem_toPoints v).1 ((h.1 t ht).2.1 v hv),
+      Finset.empty_circumsphere h⟩
   · exact .inr ⟨_, _, rfl⟩
 
 /-- The circles of a list of triangles, each one time, as the core collects them: a circle is given
@@ -406,13 +405,14 @@ theorem _root_.Finset.drawEmptyCircles_spec (s : Finset (ℚ × ℚ)) :
       (∃ what e, s.drawEmptyCircles = .leaf (.misused what e)) ∨
       ∃ es, s.drawEmptyCircles = .scope {} es ∧ ∃ what e, .leaf (.misused what e) ∈ es := by
   by_cases he : (delaunay s.toPoints).isEmpty
-  · exact .inr (.inl ⟨_, _, by rw [Finset.drawEmptyCircles, ite_eq_left he]⟩)
+  · exact .inr (.inl ⟨_, _, by
+      rw [Finset.drawEmptyCircles, CompGeom.drawEmptyCircles, ite_eq_left he]⟩)
   have center (t : Triangle) (h : 0 < t.area) :
       realPoint (Geo.circumcenter t.a t.b t.c) = (t.toMathlib h).circumcenter :=
     Geo.Tri.circumcenter_eq (K := ℚ) ⟨t.a, t.b, t.c⟩ _
   obtain ⟨h1, -, h3⟩ := mem_circles (delaunay s.toPoints) []
   dsimp only at h1 h3
-  rw [Finset.drawEmptyCircles, ite_eq_right he, CompGeom.drawEmptyCircles]
+  rw [Finset.drawEmptyCircles, CompGeom.drawEmptyCircles, ite_eq_right he]
   dsimp only
   generalize (delaunay s.toPoints).foldl _ [] = cs at h1 h3 ⊢
   simp only [List.not_mem_nil, false_or] at h1

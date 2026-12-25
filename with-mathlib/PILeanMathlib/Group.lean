@@ -32,8 +32,9 @@ namespace FinMagma
 variable {G : Type*} {n : ℕ}
 
 /-- The table of the multiplication of `G` enumerated by `e`: element `a` is `e a`. -/
-abbrev ofMul [Mul G] (e : Fin n ≃ G) (names : Array String := #[]) : FinMagma :=
-  ⟨n, fun a b => e.symm (e a * e b), names⟩
+abbrev ofMul [Mul G] (e : Fin n ≃ G) (names : Array String := #[])
+    (tex : String → String := id) : FinMagma :=
+  ⟨n, fun a b => e.symm (e a * e b), names, tex⟩
 
 /-- Cell `(a, b)` of the table of `ofMul e` holds the element `e a * e b`. -/
 theorem ofMul_mul [Mul G] (e : Fin n ≃ G) (names : Array String) (a b : Fin n) :
