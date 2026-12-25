@@ -115,6 +115,9 @@ inductive Side where
   | belowRight
   /-- On the side the plane figure's label placement chooses (`Placement.auto`). -/
   | auto
+  /-- On the side that the label placement chooses, as for `auto`. A picture (`PILean.Panel.Diagram`),
+  which does not choose, has the text on the side in the direction `v`. -/
+  | autoToward (v : QPoint)
   deriving DecidableEq, Repr, Inhabited
 
 /-- The plane figure's placement of a side. -/
@@ -128,7 +131,7 @@ def Side.toPlacement : Side → Placement
   | .aboveRight => .aboveRight
   | .belowLeft => .belowLeft
   | .belowRight => .belowRight
-  | .auto => .auto
+  | .auto | .autoToward _ => .auto
 
 /-- How the line of a `Shape.path` is drawn. -/
 inductive Stroke where
@@ -147,8 +150,11 @@ inductive Shape where
   /-- The segment from `p` to `q`. -/
   | segment (p q : QPoint)
   /-- The segment from `p` to `q` with an arrowhead toward `q`. The drawing stops short of `q` by
-  the `arrowGap` of the diagram, so that the head is not hidden under a marker at `q`. -/
+  the `headGap` of the diagram, so that the head is not hidden under a marker at `q`. -/
   | arrow (p q : QPoint)
+  /-- The open polyline through the points with an arrowhead toward the last point: a sampled
+  curve as an arrow. The drawing stops short of the last point by the `headGap` of the diagram. -/
+  | curvedArrow (ps : List QPoint)
   /-- The open polyline through the points. -/
   | polyline (ps : List QPoint)
   /-- The closed axis-parallel rectangle with lower-left corner `lo` and upper-right corner
@@ -208,8 +214,9 @@ structure Diagram where
   width : Float := 360
   /-- The style. It is light by default, and `Style.dark` gives the dark rendition. -/
   style : Style := {}
-  /-- The world length by which an arrow stops short of its head's point. -/
-  arrowGap : Float := 0.12
+  /-- The length in pixels by which an arrow stops short of the point of its head. With `none`, the
+  head stops at the edge of the halo of a dot there (`Diagram.headGap`). -/
+  arrowGap : Option Float := none
   /-- A second, narrower width for small screens. -/
   narrowWidth : Option Float := none
   /-- The radius in pixels of the markers of its dots, when it is not the radius of the style
@@ -379,16 +386,6 @@ def Part.title : Part → String
   | .note _ => ""
   | .guide => ""
 
-/-- The point `q` moved `gap` toward `p`, in floating point. When the two points are nearer than
-twice `gap`, the result is `q` itself. -/
-def shortened (p q : QPoint) (gap : Float) : Point :=
-  let a := Exact.PlanePoint.toPoint p
-  let b := Exact.PlanePoint.toPoint q
-  let dx := b.x - a.x
-  let dy := b.y - a.y
-  let len := Float.sqrt (dx * dx + dy * dy)
-  if len ≤ 2 * gap then b else ⟨b.x - dx * gap / len, b.y - dy * gap / len⟩
-
 /-- The polyline through `ps` moved by `off` (in floating point), for a double stroke. -/
 def offsetPolyline (ps : List QPoint) (off : Point) : Item :=
   Plane.polyline ((ps.map fun p => Exact.PlanePoint.toPoint p + off).toArray)
@@ -407,11 +404,13 @@ def Stroke.toItem (ps : List QPoint) : Stroke → Item
 
 /-- The plane item of a shape, before its ink. The builders of `PILean.Exact.Plane` are applied
 to the exact points. A rectangle is the polygon of its four corners, counterclockwise from `lo`.
--/
+An arrowhead stops `gap` pixels short of its point. -/
 def Shape.toItem (gap : Float) : Shape → Item
   | .dot p => Exact.point p
   | .segment p q => Exact.segment p q
-  | .arrow p q => Plane.arrow (Exact.PlanePoint.toPoint p) (shortened p q gap)
+  | .arrow p q =>
+    (Plane.arrow (Exact.PlanePoint.toPoint p) (Exact.PlanePoint.toPoint q)).headGap gap
+  | .curvedArrow ps => (Exact.polyline ps).withArrow.headGap gap
   | .polyline ps => Exact.polyline ps
   | .rect lo hi => Exact.polygon [lo, (hi.1, lo.2), hi, (lo.1, hi.2)]
   | .circle c r => Exact.circle c r
@@ -490,10 +489,16 @@ def sized (d : Diagram) (m : Mark) (it : Item) : Item :=
   | some r, .dot _ => it.size r
   | _, _ => it
 
+/-- The length in pixels by which the arrows stop short of the points of their heads. It is
+`arrowGap`, or the radius of a dot with its halo. The halo cuts the tail of an arrow at the same
+distance from its point. -/
+def headGap (d : Diagram) : Float :=
+  d.arrowGap.getD (d.dotRadius.getD d.style.plane.markerRadius + d.style.plane.markerRing)
+
 /-- The diagram as a plane figure: one item per mark, in order (`Mark.toItemIn`, at the
 `dotRadius`), with the diagram's width, style and title. -/
 def toPlane (d : Diagram) : Plane.Figure where
-  items := (d.marks.map fun m => d.sized m (Mark.toItemIn d.arrowGap d.marks m)).toArray
+  items := (d.marks.map fun m => d.sized m (Mark.toItemIn d.headGap d.marks m)).toArray
   width := d.width
   style := if d.marks.any (·.ink.isSeries) then withSeriesRoles d.style else d.style
   info := { title := d.title, description := d.description }
@@ -501,7 +506,7 @@ def toPlane (d : Diagram) : Plane.Figure where
 
 /-- The plane figure's items are the marks' items, in order. -/
 theorem toPlane_items (d : Diagram) :
-    d.toPlane.items = (d.marks.map fun m => d.sized m (Mark.toItemIn d.arrowGap d.marks m)).toArray :=
+    d.toPlane.items = (d.marks.map fun m => d.sized m (Mark.toItemIn d.headGap d.marks m)).toArray :=
   rfl
 
 /-- The diagram `d ()` when `ok`, or else a diagram with only the note `what`. This is how a

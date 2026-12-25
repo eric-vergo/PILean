@@ -22,8 +22,9 @@ a mark breaks the specification (`PILeanTest.SpecMutations` compiles such change
 `checks` holds what the theorems do not: each kind's `Faithful` predicate refuses diagrams with a
 planted fault (a mark dropped, added, moved or changed), the figures pass the plane figures'
 layout checks in both themes, the exact layouts have the properties they are drawn for (Hasse
-edges go up, the tidy layout keeps siblings apart, circle points are on the circle), and hostile
-data is refused within the caps.
+edges go up, the tidy layout keeps siblings apart, circle points are on the circle), the loops of
+graphs have their marks, their arrowheads and the names beside them on the page (`loopChecks`), and
+hostile data is refused within the caps.
 
 `gallery` lists the figures by file name, light and dark, for `pilean-gallery` and the goldens of
 `lake test`.
@@ -796,6 +797,104 @@ def layoutChecks : Array (String × Bool) :=
         (Exact.toFloat p.1 - θ.cos).abs < 1e-5 && (Exact.toFloat p.2 - θ.sin).abs < 1e-5),
     ("venn: each region's places are inside exactly its circles", slotsOk)]
 
+/-- Six vertices with loops, and an arrow in each direction between neighbors. -/
+def twoWayRing : FinGraph where
+  n := 6
+  adj a b := a == b || b.val == (a.val + 1) % 6 || a.val == (b.val + 1) % 6
+  directed := true
+
+/-- Graphs with loops, by name, with their layouts: at each vertex of a circle with two-way edges, at
+one vertex without another edge, at each pair of a complete graph, at two vertices, at one, on a grid
+with an inner vertex, with long names, and among many vertices. -/
+def loopGraphs : List (String × FinGraph × Layout) :=
+  let on := fun (name : String) (g : FinGraph) => (name, g, g.layout)
+  let ring := fun (n : Nat) (adj : Nat → Nat → Bool) =>
+    ({ n, adj := fun a b => adj a b, directed := true } : FinGraph)
+  [on "two-way ring" twoWayRing,
+    on "doubling" (ring 7 fun a b => b == 2 * a % 7), on "complete" (ring 5 fun _ _ => true),
+    on "pair" (ring 2 fun _ _ => true), on "one vertex" (ring 1 fun _ _ => true),
+    on "many" (ring 20 fun a b => a == b || b == a * 3 % 20),
+    on "long names" { ring 3 (fun a b => a ≤ b) with names := #["start", "middle", "$x^2$"] },
+    ("grid", ring 9 fun a b => a == b || b == a + 1 && a % 3 != 2 || b == a + 3, .grid 3),
+    ("loop toward the first side of a name", ring 1 fun _ _ => true,
+      { pos := fun _ => (0, 0), loopDir := fun _ => some (20 / 29, 21 / 29) })]
+
+/-- The point of the page where an arrowhead ends, for each arrowhead among the shapes. -/
+partial def headTips : Canvas.Shape → List Point
+  | .group ss .. => ss.toList.flatMap headTips
+  | .tagged _ s => headTips s
+  | .path p (some _) none .. => match p.cmds.toList with
+    | .move q :: _ => [q]
+    | _ => []
+  | _ => []
+
+/-- True if on the page the name of each vertex with a loop is outside the loop, more than 30 degrees
+from the direction of the loop, where the control points of the loop are. -/
+def namesBesideLoops (g : FinGraph) (L : Layout) (d : Diagram) : Bool :=
+  let placed := d.toPlane.autoPlaced
+  (List.range g.n).all fun i =>
+    let u := Exact.PlanePoint.toPoint (g.loopDir g.edgePairs L i)
+    !g.hasLoop i || placed.leaves.any fun lf => match lf.geom with
+      | .label s p side _ => s == g.label i && p == Exact.PlanePoint.toPoint (L.pos i) &&
+        side.screenDir.x * u.x - side.screenDir.y * u.y < 0.86
+      | _ => false
+
+/-- The loops of graphs: their marks, and how they are drawn. -/
+def loopChecks : Array (String × Bool) :=
+  let marks := fun (g : FinGraph) (L : Layout) (ok : Nat → Shape → Bool) =>
+    g.edgePairs.all fun (i, j) => i != j ||
+      ((g.draw L).marks.filter (·.part == .edge i i)).map (fun m => ok i m.shape) == [true]
+  let closed := fun (L : Layout) (i : Nat) (ps : List QPoint) =>
+    ps.length > 20 && ps.head? == some (L.pos i) && ps.getLast? == some (L.pos i)
+  let arrowAt := fun (L : Layout) (i : Nat) (s : Shape) => match s with
+    | .curvedArrow ps => closed L i ps
+    | _ => false
+  let lineAt := fun (L : Layout) (i : Nat) (s : Shape) => match s with
+    | .polyline ps => closed L i ps
+    | _ => false
+  let each := loopGraphs.toArray.flatMap fun (name, g, L) =>
+    let d := g.draw L
+    let env := d.toPlane.env
+    let ps := env.ps
+    #[(s!"loops, {name}: the diagram is faithful", decide (g.Faithful L d)),
+      (s!"loops, {name}: a loop of a directed graph is one arrow into its vertex",
+        marks g L (arrowAt L)),
+      (s!"loops, {name}: without arrowheads or directions, a loop is a line",
+        marks { g with arrowheads := false } L (lineAt L) &&
+          marks { g with directed := false } L (lineAt L)),
+      (s!"loops, {name}: each edge has one arrowhead, at the edge of the halo of its dot",
+        g.edgePairs.all fun e =>
+          let it := Mark.toItemIn d.headGap d.marks (g.edgeMark L e)
+          let q := env.frame.toScreen (Exact.PlanePoint.toPoint (L.pos e.2))
+          match (Plane.drawItem env it).toList.flatMap headTips with
+          | [tip] => ((tip - q).norm - (ps.markerRadius + ps.markerRing)).abs < 0.25
+          | _ => false),
+      (s!"loops, {name}: the names are beside the loops", namesBesideLoops g L d),
+      (s!"loops, {name}: no layout problem ({d.toPlane.checkMessages})",
+        d.toPlane.checkMessages.isEmpty && d.dark.toPlane.checkMessages.isEmpty)]
+  let g := twoWayRing
+  let L := g.layout
+  let d := g.draw L
+  let k := posOf d (.edge 0 0)
+  let refused := fun (s : Shape → Shape) =>
+    !decide (g.Faithful L (changeMark d k fun m => { m with shape := s m.shape }))
+  each ++ #[("loops: a loop without its arrowhead is refused", refused fun s => match s with
+      | .curvedArrow ps => .polyline ps
+      | s => s),
+    ("loops: a loop in the other direction is refused", refused fun s => match s with
+      | .curvedArrow ps => .curvedArrow ps.reverse
+      | s => s),
+    ("loops: a loop at another vertex is refused", refused fun _ =>
+      (g.edgeMark L (1, 1)).shape),
+    ("loops: on a circle, a loop is outside the circle", loopGraphs.all fun (name, g, L) =>
+      name == "grid" || g.n < 3 || (List.range g.n).all fun i =>
+        !g.hasLoop i || match (g.edgeMark L (i, i)).shape with
+          | .curvedArrow ps => ps.all fun p => p.1 * p.1 + p.2 * p.2 ≥ 1
+          | _ => false),
+    ("loops: in a picture, the name of a vertex is not on the side of its loop",
+      (List.range 6).all fun i => (g.nameSide g.edgePairs L i).drawn !=
+        sideToward (g.loopDir g.edgePairs L i))]
+
 /-- Hostile data is refused within the caps, quickly (each builder checks its cap before any
 work that grows with the data). -/
 def boundChecks : Array (String × Bool) :=
@@ -829,6 +928,6 @@ def planeChecks : Array (String × Bool) :=
     f.checkMessages.isEmpty)
 
 /-- Every check of this module. -/
-def checks : Array (String × Bool) := faultChecks ++ layoutChecks ++ boundChecks ++ planeChecks
+def checks : Array (String × Bool) := faultChecks ++ layoutChecks ++ loopChecks ++ boundChecks ++ planeChecks
 
 end PILeanTest.Diagrams

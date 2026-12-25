@@ -265,11 +265,14 @@ def toFinGraph (σ : FinPerm) : FinGraph where
   directed := true
   names := ((List.range σ.n).map σ.text).toArray
 
-/-- The cycle layout: the `k`-th vertex of `cycleOrder` at the `k`-th place of the circle. -/
+/-- The cycle layout: the `k`-th vertex of `cycleOrder` at the `k`-th place of the circle. Loops
+point out of the circle. Two fixed points are side by side. -/
 def cycleLayout (σ : FinPerm) : Layout :=
+  if σ.n = 2 && σ.apply 0 = 0 then Layout.pair else
   let order := σ.cycleOrder
   let circle := Layout.circular σ.n
-  Layout.given (((List.range σ.n).map fun i => circle.pos (order.idxOf i)).toArray)
+  { Layout.given (((List.range σ.n).map fun i => circle.pos (order.idxOf i)).toArray) with
+    loopDir := fun i => circle.loopDir (order.idxOf i) }
 
 /-- The cycle diagram: the functional graph at the cycle layout. -/
 def cycles (σ : FinPerm) : Diagram := σ.toFinGraph.draw σ.cycleLayout

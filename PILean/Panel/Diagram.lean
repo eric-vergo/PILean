@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Diagram.Basic
+import PILean.Diagram.CommDiagram
 import PILean.Panel.Basic
 import PILean.Picture.Faithful
 
@@ -26,9 +26,9 @@ def fig : Picture Rat :=
 
 A mark becomes a leaf with the coordinates of the mark (`Shape.toLeaf`): a dot is a marker, a text
 is a node, each other shape is a path. Two choices of the diagram are those of the core
-(`Shape.drawn`): the side `auto` of a text is above, and the lines of a double line are
-`Shape.doubleGap` points apart. The style of the leaf comes from the ink of the mark
-(`Ink.look`):
+(`Shape.drawn`): the side `auto` of a text is above and `autoToward v` is the side in the direction
+`v`, and the lines of a double line are `Shape.doubleGap` points apart. The style of the leaf comes
+from the ink of the mark (`Ink.look`):
 
 * The accents and the first six series colors are the roles of the theme. The other six are the
   first six mixed with the ink.
@@ -174,6 +174,7 @@ def Impl.Seen.role (s : Impl.Seen) (m : Mark) : Impl.Role :=
   else match m.shape with
     | .text .. => .label
     | .arrow p _ => if s.start = some p then .tail else .tip
+    | .curvedArrow _ => .tip
     | .polyline _ | .segment .. => if m.part.isArrow then .tail else .body
     | _ => .body
 
@@ -247,7 +248,7 @@ def Ink.look (k : Ink) (p : Part) (s : Shape) : StyleDelta :=
     | some (paint, o) =>
       { stroke := k.line?, fill := some paint, fillOpacity := o, layer := some .background }
     | none => { stroke := k.line? }
-  | .arrow .. =>
+  | .arrow .. | .curvedArrow _ =>
     match p with
     | .edge .. => { stroke := k.line?, shorten := some (0, 7 / 2) }
     | _ => { stroke := k.line? }
@@ -261,11 +262,19 @@ def Ink.outlined : Ink → Ink
 
 /-! ### Shapes as leaves -/
 
+/-- The side on which a picture has a text: `auto` is above, and `autoToward v` is the side in the
+direction `v`. -/
+def Side.drawn : Side → Side
+  | .auto => .above
+  | .autoToward v => sideToward v
+  | s => s
+
 /-- The anchor of a text that stands on the side of a point: the anchor of its box that is at the
-point. The side `auto` is above. -/
-def Side.anchor : Side → Picture.Anchor
+point, for the side `Side.drawn`. -/
+def Side.anchor (s : Side) : Picture.Anchor :=
+  match s.drawn with
   | .center => .center
-  | .above | .auto => .south
+  | .above | .auto | .autoToward _ => .south
   | .below => .north
   | .left => .east
   | .right => .west
@@ -304,6 +313,8 @@ def Shape.toLeaf (n : String) (s : Shape) (st : StyleDelta := {}) : Leaf Rat :=
   | .dot p => .node n (.pt p) "" .center { st with shape := some .dot }
   | .segment p q => .path n (.segment (.pt p) (.pt q)) st
   | .arrow p q => .path n (.segment (.pt p) (.pt q)) { st with tips := some { head := [{}] } }
+  | .curvedArrow ps =>
+    .path n (.polyline (ps.map .pt)) { st with tips := some { head := [{}] }, join := some .round }
   | .polyline ps => .path n (.polyline (ps.map .pt)) { st with join := some .round }
   | .rect lo hi =>
     .path n (.polyline [.pt lo, .pt (hi.1, lo.2), .pt hi, .pt (lo.1, hi.2), .pt lo])
@@ -313,10 +324,10 @@ def Shape.toLeaf (n : String) (s : Shape) (st : StyleDelta := {}) : Leaf Rat :=
   | .path ps k =>
     .path n (.polyline (ps.map .pt)) (k.look { st with use := ["every edge"], join := some .round })
 
-/-- The shape as a picture has it: the side `auto` of a text is above, and the gap of a double line
+/-- The shape as a picture has it: the side of a text is `Side.drawn`, and the gap of a double line
 is `Shape.doubleGap`, in points. -/
 def Shape.drawn : Shape → Shape
-  | .text s p .auto => .text s p .above
+  | .text s p side => .text s p side.drawn
   | .path ps (.double _) => .path ps (.double Shape.doubleGap)
   | s => s
 
@@ -362,7 +373,10 @@ def Shape.ofLeaf? : Leaf Rat → Option Shape
     | none => none
     | some ps =>
       if st.use = ["every edge"] then some (.path ps (Stroke.ofLook st))
-      else if st.join = some .round then some (.polyline ps)
+      else if st.join = some .round then
+        match st.tips with
+        | none => some (.polyline ps)
+        | some t => if t = { head := [{}] } then some (.curvedArrow ps) else none
       else match ps with
         | [p, q] =>
           match st.tips with
@@ -396,7 +410,7 @@ def Mark.elem (m : Mark) (n : String) : Elem Rat :=
 def Shape.points : Shape → List QPoint
   | .dot p | .text _ p _ => [p]
   | .segment p q | .arrow p q => [p, q]
-  | .polyline ps | .path ps _ => ps
+  | .polyline ps | .curvedArrow ps | .path ps _ => ps
   | .rect lo hi => [lo, (hi.1, lo.2), hi, (lo.1, hi.2), lo]
   | .circle c r => [c, (c.1 + r, c.2)]
 
@@ -447,6 +461,13 @@ structure Impl.Plain (st : StyleDelta) : Prop where
   /-- It sets no double line. -/
   double : st.double = none
 
+private theorem Impl.ofAnchor?_anchor (s : Side) : Side.ofAnchor? s.anchor = some s.drawn := by
+  have h : s.drawn ≠ .auto ∧ ∀ v, s.drawn ≠ .autoToward v := by
+    cases s <;> simp only [Side.drawn, sideToward] <;> (repeat' split) <;> simp
+  unfold Side.anchor
+  generalize s.drawn = d at h ⊢
+  cases d <;> simp_all [Side.ofAnchor?]
+
 private theorem Impl.plain_look (k : Ink) (p : Part) (s : Shape) : Impl.Plain (k.look p s) := by
   unfold Ink.look
   split <;> first | (constructor <;> rfl) | (split <;> constructor <;> rfl)
@@ -474,7 +495,10 @@ private theorem Impl.ofLeaf?_segs (n : String) (ss : List (Seg (Coord Rat))) (st
       | none => none
       | some ps =>
         if st.use = ["every edge"] then some (.path ps (Stroke.ofLook st))
-        else if st.join = some .round then some (.polyline ps)
+        else if st.join = some .round then
+          match st.tips with
+          | none => some (.polyline ps)
+          | some t => if t = { head := [{}] } then some (.curvedArrow ps) else none
         else match ps with
           | [p, q] =>
             match st.tips with
@@ -509,6 +533,11 @@ theorem Impl.ofLeaf?_toLeaf (n : String) (s : Shape) (st : StyleDelta) (h : Impl
     obtain ⟨ss, h1, h2, h3⟩ := Impl.points?_polyline ps
     simp only [Shape.toLeaf, h1]
     rw [Impl.ofLeaf?_segs _ _ _ h3, h2]
+    simp [h.use, h.tips, Shape.drawn]
+  | curvedArrow ps =>
+    obtain ⟨ss, h1, h2, h3⟩ := Impl.points?_polyline ps
+    simp only [Shape.toLeaf, h1]
+    rw [Impl.ofLeaf?_segs _ _ _ h3, h2]
     simp [h.use, Shape.drawn]
   | rect lo hi =>
     simp only [Shape.toLeaf, Picture.Path.polyline, List.map]
@@ -519,8 +548,7 @@ theorem Impl.ofLeaf?_toLeaf (n : String) (s : Shape) (st : StyleDelta) (h : Impl
     congr 2
     grind
   | text t p side =>
-    simp only [Shape.toLeaf, Shape.ofLeaf?, h.shape]
-    cases side <;> rfl
+    simp [Shape.toLeaf, Shape.ofLeaf?, h.shape, Shape.drawn, Impl.ofAnchor?_anchor]
   | path ps k =>
     obtain ⟨ss, h1, h2, h3⟩ := Impl.points?_polyline ps
     simp only [Shape.toLeaf, h1]
@@ -1030,6 +1058,7 @@ theorem look_fill (k : Ink) (p : Part) (s : Shape) :
     · rw [h]; exact .inl rfl
     · rw [h]; exact .inr ⟨i, solid, rfl⟩
   · split <;> exact .inl rfl
+  · split <;> exact .inl rfl
   · exact .inl rfl
 
 /-- The style of a mark has nothing that a picture has to define. -/
@@ -1096,7 +1125,8 @@ theorem addLeaf_toLeaf (ctx : Ctx Rat) (hw : ctx.why = none) (ha : ctx.aff = non
       rcases h3 with h | ⟨h, rfl⟩
       · obtain ⟨side, rfl⟩ := h4
         rw [h]
-        cases side <;> exact ⟨_, rfl⟩
+        unfold Side.anchor
+        split <;> exact ⟨_, rfl⟩
       · exact ⟨_, rfl⟩
     obtain ⟨o, off⟩ := off S.nboxes
     have run : (Coord.pt p).run S.names ctx id = ⟨.exact ⟨p, ctx.page⟩, .pt p, []⟩ := by
@@ -1142,6 +1172,9 @@ theorem addLeaf_toLeaf (ctx : Ctx Rat) (hw : ctx.why = none) (ha : ctx.aff = non
     obtain ⟨ss, h1, h2, h3⟩ := line [p, q]
     exact path _ ss _ h1 rfl d1 (by simp [d2]) h2 h3
   | polyline ps =>
+    obtain ⟨ss, h1, h2, h3⟩ := line ps
+    exact path _ ss _ h1 rfl d1 (by simp [d2]) h2 h3
+  | curvedArrow ps =>
     obtain ⟨ss, h1, h2, h3⟩ := line ps
     exact path _ ss _ h1 rfl d1 (by simp [d2]) h2 h3
   | rect lo hi =>

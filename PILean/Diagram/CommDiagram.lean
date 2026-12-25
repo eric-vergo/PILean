@@ -456,7 +456,7 @@ def twoCellMarks (D : CommDiagram) (L : CDLayout) : List Mark :=
 drawn to their exact ends, with no gap. -/
 def draw (D : CommDiagram) (L : CDLayout) : Diagram where
   marks := D.arrowMarks L ++ D.twoCellMarks L ++ D.objectMarks L
-  arrowGap := 0
+  arrowGap := some 0
 
 /-- The texts written for the arrows: `(k, s)` for each text `s` of arrow `k`. -/
 def arrowTexts (D : CommDiagram) (L : CDLayout) : List (Nat × String) :=

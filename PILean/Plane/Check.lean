@@ -83,6 +83,7 @@ it). Each label in turn takes the least offset, and at it the first side, that s
 conditions:
 
 * Its box stays on the page and meets no other label.
+* It is not inside a loop of its own point, a polyline that starts and ends there.
 * It clears stroke ink and unattached markers. It prefers `labelClearance` pixels from stroke
   centerlines and marker edges. A dash gap counts as clear if its caps also miss the
   preferred margin.
@@ -823,13 +824,27 @@ private def nearDash (box : Box) (paths : Array InkPath) : Bool :=
     !path.dashedLine.isEmpty && boxMeets box path.dashedLine none &&
       path.segments.any fun (a, b) => strokeMeets box a b path.radius
 
+/-- True if the page point `q` is inside a loop of the page point `p`: a polyline that starts and ends
+at `p`. -/
+private def inLoopAt (e : Env) (leaves : Array Leaf) (p q : Point) (tolerance : Float) : Bool :=
+  leaves.any fun lf => match lf.geom with
+    | .polyline vs =>
+      let vs := vs.map e.frame.toScreen
+      vs.size > 3 && (vs[0]! - p).norm ≤ tolerance && (vs[vs.size - 1]! - p).norm ≤ tolerance &&
+        (List.range (vs.size - 1)).foldl (init := false) fun inside k =>
+          let a := vs[k]!
+          let b := vs[k + 1]!
+          if (a.y > q.y) != (b.y > q.y) && q.x < a.x + (q.y - a.y) / (b.y - a.y) * (b.x - a.x)
+          then !inside else inside
+    | _ => false
+
 /-- The sides and offsets chosen for the automatic labels of `leaves` in the frame of `e`, in
 drawing order. For each label in turn, the choice is this:
 
 * the least offset (from its own, in whole pixels, up to `autoReach` more), and at that offset
   the first side (`Placement.candidates`) that clears. A side clears when the box stays on the
-  page and meets no other label, stroke ink or unattached marker. It must also keep
-  `labelClearance` pixels from stroke centerlines and unattached markers.
+  page and meets no other label, stroke ink or unattached marker, and is not in a loop of its own
+  point. It must also keep `labelClearance` pixels from stroke centerlines and unattached markers.
 * if there is no such side, the same without the extra clearance
 * if no side clears, the first side at its own offset.
 
@@ -867,6 +882,7 @@ def chooseAutoPlacements (e : Env) (leaves : Array Leaf) (o : CheckOptions := {}
           let wide : Box := ⟨b.x0 - room, b.y0 - room, b.x1 + room, b.y1 + room⟩
           b.x0 ≥ page.x0 && b.y0 ≥ page.y0 && b.x1 ≤ page.x1 && b.y1 ≤ page.y1 &&
             occupied.all (fun c => !boxesOverlap b c o.labelTolerance) &&
+            !inLoopAt e leaves at_ ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩ o.attachTolerance &&
             (List.range leaves.size).all fun j =>
               attachedTo at_ markers[j]! o.attachTolerance ||
                 (!boxMeets wide segs[j]! (if room > 0 then markers[j]! else none) &&

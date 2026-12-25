@@ -28,13 +28,17 @@ PILean uses LeAnTeX to typeset text in figures. This package also requires Mathl
 
 ## Use
 
+`lake new MyProject` makes a project with the name `MyProject`, with a `lakefile.toml`;
+`lake new MyProject .lean` makes it with a `lakefile.lean`. In a project with another name, write that
+name for `MyProject` below.
+
 In a project's `lakefile.lean`:
 
 ```lean
 require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "with-mathlib"
 ```
 
-In a `lakefile.toml`:
+In a `lakefile.toml`, at the end:
 
 ```toml
 [[require]]
@@ -48,7 +52,7 @@ The `lean-toolchain` of the project must have the line `leanprover/lean4:v4.36.0
 requires Mathlib itself, put that requirement first, at the tag of the same Lean version
 (`v4.36.0`). Run `lake update`, and then `lake exe cache get`, which downloads Mathlib's compiled files.
 
-Put the object and its picture in a module, for example `MyProject/Pictures.lean`, and draw it:
+Put the object and its picture in a module, the new file `MyProject/Pictures.lean`, and draw it:
 
 ```
 lake build MyProject.Pictures

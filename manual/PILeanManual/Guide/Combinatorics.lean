@@ -84,7 +84,7 @@ tag := "diagram-graphs"
 A {name}`PILean.Diagram.FinGraph` is an adjacency relation on `Fin n`, directed or not. The pairs
 that it draws are {name}`PILean.Diagram.FinGraph.edgePairs`:
 
-* for a directed graph, each `(i, j)` with `adj i j`. A loop is a circle through its vertex.
+* for a directed graph, each `(i, j)` with `adj i j`. An arrow goes to `j`, also for a loop.
 * for an undirected graph, each `(i, j)` with `i ≤ j`, and `adj i j` or `adj j i`.
 
 * {name}`PILean.Diagram.FinGraph.mem_edgePairs`: `(i, j)` is drawn exactly when `i < n`, `j < n`
@@ -95,6 +95,10 @@ that it draws are {name}`PILean.Diagram.FinGraph.edgePairs`:
   the layout puts it.
 * {name}`PILean.Diagram.FinGraph.toGraph_layout_edges`: the layered layout of `PILean.Graph` has
   one route for each drawn pair, in order.
+
+A loop is a narrow curve on a free side of its vertex, and the name of the vertex is on another side.
+On a circle, a loop points away from the center. The field `loopDir` of a
+{name}`PILean.Diagram.Layout` gives another direction.
 
 The exact layouts are the circle, the grid and given positions. The circle
 ({name}`PILean.Diagram.Layout.circular`) uses rational points exactly on the circle, near the

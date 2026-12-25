@@ -167,17 +167,46 @@ def marker (e : Env) (l : Look) (q : Point) : Array Shape :=
 def strokePath (e : Env) (l : Look) (p : Outline) : Shape := .path p none (some (e.stroke l))
 
 /-- The page segment from `a` to `b` with an arrowhead at `b`: the stroke stops at the base of
-the head. -/
+the head. The head stops `Look.headGap` pixels short of `b`, when the segment is longer than twice
+that. -/
 def arrowTo (e : Env) (l : Look) (a b : Point) : Array Shape :=
   let u := unitOf (b - a)
   let len := e.ps.arrowLength
+  let b := if l.headGap > 0 && (b - a).norm > 2 * l.headGap then b - l.headGap * u else b
   let shaft := max 0 ((b - a).norm - len * 0.8)
   #[e.strokePath l (Outline.polyline #[a, a + shaft * u]),
     arrowHead b u len e.ps.arrowHalfWidth (e.ink l)]
 
+/-- The polyline through `qs` without the last `d` pixels of its length. The points are in reverse
+order, the end of the polyline first, in `qs` and in the result. At least one point is left. -/
+def dropLength : List Point → Float → List Point
+  | p :: q :: qs, d =>
+    let s := (q - p).norm
+    if d < s then (p + (d / s) * (q - p)) :: q :: qs else dropLength (q :: qs) (d - s)
+  | qs, _ => qs
+
+/-- The page polyline through `qs` with an arrowhead at its last point, `Look.headGap` pixels short
+of it. The lengths are along the polyline, and the head points from the place of its base to its
+tip. Thus the head of a finely sampled curve follows the curve. When the last segment has room for
+the head, the head is that of the segment (`arrowTo`). -/
+def polylineTo (e : Env) (l : Look) (qs : Array Point) : Array Shape :=
+  let len := e.ps.arrowLength
+  match qs.toList.reverse with
+  | b :: a :: rest =>
+    if (b - a).norm ≥ len + 2 * l.headGap || rest.isEmpty then
+      #[e.strokePath l (Outline.polyline qs.pop)] ++ e.arrowTo l a b
+    else
+      let back := b :: a :: rest
+      let tip := (dropLength back l.headGap).headD b
+      let base := (dropLength back (l.headGap + len)).headD a
+      #[e.strokePath l
+          (Outline.polyline (dropLength back (l.headGap + len * 0.8)).reverse.toArray),
+        arrowHead tip (unitOf (tip - base)) len e.ps.arrowHalfWidth (e.ink l)]
+  | _ => #[]
+
 /-- An arc on the page with center `c` and radius `r` (pixels), from world angle `θ₀` to `θ₁`.
-With `head`, it has an arrowhead at `θ₁`. The arc then stops at the base of the head, and the
-head points along the direction of the arc there. An arc is at most one turn (`Outline.arc`). Thus a
+With `head`, it has an arrowhead at `θ₁`, or `Look.headGap` pixels before it. The arc then stops at
+the base of the head, and the head points along the direction of the arc there. An arc is at most one turn (`Outline.arc`). Thus a
 sweep of more than a full turn is drawn as the full turn that ends at `θ₁`. The head stays on the
 end of the arc. -/
 def arcShapes (e : Env) (l : Look) (c : Point) (r θ₀ θ₁ : Float) (head : Bool) : Array Shape :=
@@ -186,6 +215,7 @@ def arcShapes (e : Env) (l : Look) (c : Point) (r θ₀ θ₁ : Float) (head : B
   if !head || r ≤ 0 then #[e.strokePath l (screenArc c r θ₀ θ₁)]
   else
     let len := e.ps.arrowLength
+    let θ₁ := θ₁ - sign * l.headGap / r
     let back := min ((θ₁ - θ₀).abs) (len * 0.8 / r)
     let tip : Point := ⟨c.x + r * θ₁.cos, c.y - r * θ₁.sin⟩
     -- the direction of travel on the page at the end: the world tangent `sign (-sin, cos)`,
@@ -287,9 +317,7 @@ def drawGeom (e : Env) (l : Look) : Geom → Array Shape
       (if l.filled then some (e.tint l) else none) (e.outlineOf l)]
   | .polyline vs =>
     if l.arrowHead && vs.size ≥ 2 then
-      let qs := vs.map e.frame.toScreen
-      #[e.strokePath l (Outline.polyline qs.pop)] ++
-        e.arrowTo l (qs[qs.size - 2]!) (qs[qs.size - 1]!)
+      e.polylineTo l (vs.map e.frame.toScreen)
     else if vs.isEmpty then #[]
     else #[e.strokePath l (Outline.polyline (vs.map e.frame.toScreen))]
   | .angleMark c θ₀ θ₁ radius =>

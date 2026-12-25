@@ -279,8 +279,11 @@ structure Look where
   /-- True if a label is slanted. Labels drawn as shapes can slant, but SVG text in a font family is
 upright. -/
   italic : Bool := false
-  /-- True if an arc or a segment ends in an arrowhead (an arrow and an angle mark always do). -/
+  /-- True if an arc, a segment or a polyline ends in an arrowhead (an arrow and an angle mark
+  always do). -/
   arrowHead : Bool := false
+  /-- The length in pixels by which an arrowhead stops short of the end of its line. -/
+  headGap : Float := 0
   /-- The radius of a point's marker or the size of a label, in pixels. -/
   size : Option Float := none
   /-- For a point: where it is relative to the curves or regions that it is near, as the author
@@ -424,8 +427,12 @@ def dashed (pattern : Array Float := #[5, 4]) (it : Item) : Item :=
 /-- The item tinted inside (polygons and sectors), or not. -/
 def filled (b : Bool := true) (it : Item) : Item := it.mapLook ({ · with filled := b })
 
-/-- The item ending in an arrowhead (segments and arcs). -/
+/-- The item ending in an arrowhead (segments, arcs and polylines). -/
 def withArrow (it : Item) : Item := it.mapLook ({ · with arrowHead := true })
+
+/-- The item with its arrowhead `gap` pixels short of the end of its line, for example so that the
+marker of a point there does not hide the head. -/
+def headGap (gap : Float) (it : Item) : Item := it.mapLook ({ · with headGap := gap })
 
 /-- The item in a named role of the style (`PlaneStyle.roles`). -/
 def role (name : String) (it : Item) : Item := it.tone (.role name)

@@ -226,7 +226,8 @@ def tableCalls (page : String) : Array (String × String) :=
       return ((code[i]!.dropEnd (type.length + 3)).toString, type)
 
 /-- Checks the code of the chapter on the objects of Mathlib, which the manual does not compile: the
-first picture is the module `PILeanMathlibTest.FirstPicture`, the lines for the code of the chapter
+first picture is the module `PILeanMathlibTest.FirstPicture`, the project of its commands is the one
+that the page and the README of `pilean-mathlib` make, the lines for the code of the chapter
 are the first lines of `PILeanMathlibTest.ChapterCalls`, and this module has each call of the table
 with its type. The tests of `pilean-mathlib` compile both modules. -/
 def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
@@ -243,6 +244,16 @@ def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
   let first ← code "FirstPicture.lean"
   check (first.any blocks.contains)
     "the first picture of the chapter on Mathlib is the module that pilean-mathlib compiles"
+  let readme ← IO.FS.readFile (".." / "with-mathlib" / "README.md")
+  for (name, text) in [("the chapter on Mathlib", page), ("the README of pilean-mathlib", readme)] do
+    -- the names of the project in the commands that make it, and of the module of the picture
+    let after (key : String) := ((text.splitOn key).drop 1).map fun rest =>
+      (rest.takeWhile Char.isAlphanum).toString
+    let made := after "lake new "
+    let used := after "lake build " ++ after "pilean-mathlib-show pictures "
+    check (made.length == 2 && used.length == 2 && (made ++ used).eraseDups.length == 1 &&
+        made.all fun p => text.contains s!"`{p}/Pictures.lean`")
+      s!"{name} makes the project whose name its commands use ({made}, {used})"
   let calls := (← code "ChapterCalls.lean").getD ""
   check (blocks.contains ((calls.splitOn "\n\n/-!").headD "").trimAscii.toString)
     "the lines for the code of the chapter on Mathlib are those of the module with the calls"
