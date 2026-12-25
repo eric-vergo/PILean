@@ -84,8 +84,9 @@ abbrev PictureArray := Array (String × Picture Rat)
 abbrev DiagramArray := Array (String × Diagram.Diagram)
 
 /-- The pictures of the constant `const`: a `DrawingList`, a `PictureArray`, a `DiagramArray`, a
-`Diagram`, a `Plot.Figure`, or a `Picture K` for a field `K` of exact numbers. One picture has the last part of the
-constant as its name. It is unsafe, because a value is used at the type that the constant has. -/
+`Diagram`, a `Plot.Figure`, or a `Picture K` for a field `K` of exact numbers. One picture has the
+last part of the constant as its name. It is unsafe, because a value is used at the type that the
+constant has. -/
 unsafe def evalPictures (const : Name) : MetaM (Array (String × Drawable)) := do
   let type := (← getConstInfo const).type
   let value := mkConst const

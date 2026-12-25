@@ -405,6 +405,10 @@ def certificateChecks (_ : Unit) : List (String × Bool) :=
       pointSets.all fun ps => !decide (IsDelaunay ps ((delaunay ps).drop 1))),
     ("Delaunay: a triangle twice is refused",
       pointSets.all fun ps => !decide (IsDelaunay ps ((delaunay ps).take 1 ++ delaunay ps))),
+    ("Delaunay: points on one line are a problem of the picture",
+      let line : List Pt := [(0, 0), (1, 1), (3, 3)]
+      refused (drawDelaunay line) "no triangle" && refused (drawEmptyCircles line) "no triangle" &&
+        accepted (drawDelaunay kite) && accepted (drawEmptyCircles kite)),
     ("Voronoi: the certificate holds on every set", (pointSets.drop 4).all fun ps =>
       decide (IsVoronoi box.1 box.2 ps (voronoi box.1 box.2 ps))),
     ("Voronoi: the cells cover the box", pointSets.all fun ps =>

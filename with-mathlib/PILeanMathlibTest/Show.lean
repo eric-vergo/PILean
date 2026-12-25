@@ -10,8 +10,9 @@ import PILeanMathlibTest.Pictures
 `lake exe pilean-mathlib-show DIR MODULE NAME…` draws the pictures `NAME` of the compiled module
 `MODULE`, light and dark, and writes them as SVG and PNG into the folder `DIR`. A `NAME` is the full
 name of a `Picture`, of a `Diagram`, of a `Plot.Figure`, or of a list of pictures or diagrams
-(`PILeanMathlibTest.evalPictures`). It works in each project that requires this package. The program has the compiled code of PILean in it, so it
-is much faster than `#eval`, and it does not compile Mathlib.
+(`PILeanMathlibTest.evalPictures`). It works in each project that requires this package. The program
+has the compiled code of PILean in it, so it is much faster than `#eval`, and it does not compile
+Mathlib.
 -/
 
 open PILeanMathlibTest in

@@ -17,7 +17,8 @@ chapter. `lake test` compiles the examples of the chapter after the same lines
 -/
 
 open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
-  PILean.Exact PILean.Topology PILean.Hyperbolic PILean.CompGeom PILeanMathlib
+  PILean.Exact PILean.Topology PILean.Hyperbolic PILean.CompGeom
+  PILeanMathlib
 open PILean.Picture.Geo PILean.Logic.Natural
 open PILean.Algebra.StringDiagram (equation)
 open CategoryTheory MonoidalCategory MonObj CongruenceSubgroup SimpleGraph

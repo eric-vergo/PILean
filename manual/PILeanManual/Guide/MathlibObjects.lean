@@ -58,8 +58,7 @@ tag := "mathlib-objects-start"
 The project must have Lean 4.36.0: its file `lean-toolchain` has the line
 `leanprover/lean4:v4.36.0`. Add the package to its `lakefile.lean`. Here `<commit>` is a full commit
 hash of PILean ({ref "install"}[Adding PILean to a Project] says how to make a project and how to find
-the hash, and has the form for a `lakefile.toml`, where this package also needs the line
-`subDir = "with-mathlib"`).
+the hash).
 
 ```leanText
 require mathlib from
@@ -126,15 +125,15 @@ PILean:
 #eval do IO.FS.writeFile "e8.svg" (← IO.ofExcept e8Figure.toSvg)
 ```
 
-A narrow and tall picture is large with the default width of 960 pixels. Give it a smaller one, for
-example `width := 420`.
+A picture has the width of 360 points, so a picture that is much higher than wide is large. Give it a
+smaller width, for example `width := 200`.
 
 # The Code of This Chapter
 %%%
 tag := "mathlib-objects-code"
 %%%
 
-The code of this chapter is in a file that starts with these lines:
+To use the code of this chapter, start your file with these lines:
 
 ```leanText
 import PILean
@@ -142,7 +141,8 @@ import PILean.Trust.Attr
 import PILeanMathlib
 
 open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
-  PILean.Exact PILean.Topology PILean.Hyperbolic PILean.CompGeom PILeanMathlib
+  PILean.Exact PILean.Topology PILean.Hyperbolic PILean.CompGeom
+  PILeanMathlib
 open PILean.Picture.Geo PILean.Logic.Natural
 open PILean.Algebra.StringDiagram (equation)
 open CategoryTheory MonoidalCategory MonObj CongruenceSubgroup SimpleGraph

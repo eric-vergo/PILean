@@ -48,6 +48,7 @@ table.tabular p {
 table.tabular th p { overflow-wrap: normal; }
 table.tabular td code { overflow-wrap: anywhere; }
 #mathlib-objects-table ~ table.tabular td {
+  &:nth-child(1) { min-width: 11rem; }
   &:nth-child(2) { min-width: 13rem; }
   & code { font-size: 0.875em; }
 }
@@ -91,7 +92,7 @@ table.tabular td code { overflow-wrap: anywhere; }
       border-top: 1px solid var(--verso-border-color, currentColor);
       padding-block: 0.75rem;
     }
-    & td, & td:nth-child(2) { min-width: 0; padding: 0; }
+    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
     & td p { margin: 0; }
     & td:nth-child(4) p::before { content: "About: "; }
   }

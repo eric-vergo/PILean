@@ -46,7 +46,9 @@ import PILeanMathlibTest.MutationsTopalg
 * **the stored code**: the files in `examples/code/`, which the manual shows, are the code of the
   source files (`lake exe pilean-mathlib-export --check` in the folder `export/`);
 * **the manual's chapter**: the objects and figures of its examples compile after the lines that the
-  chapter gives (`PILeanMathlibTest.chapterChecks`).
+  chapter gives (`PILeanMathlibTest.chapterChecks`);
+* **`pilean-mathlib-show`**: it reads a picture, a diagram and a plot by their names, and its messages
+  for a wrong name say what to write.
 
 None of these is a theorem.
 
@@ -185,6 +187,31 @@ def layoutChecks : IO (Array (String × Bool)) := do
         problems.isEmpty)
   return out
 
+/-- `pilean-mathlib-show` reads a picture, a diagram and a plot by their names, and says what is
+wrong with a name that it does not find. -/
+def showChecks : IO (Array (String × Bool)) := do
+  let examples (module name : String) : IO (Except String (Array (String × Drawable))) :=
+    (·.mapError toString) <$> (readPictures #[s!"PILeanMathlib.Examples.{module}".toName]
+      #[name.toName]).toBaseIO
+  let picture ← examples "LieTheoryFigures" "PILeanMathlib.Examples.e8Figure"
+  let diagram ← examples "FiniteFigures" "PILeanMathlib.Examples.permutohedronFigure"
+  let plot ← examples "SineFigure" "PILeanMathlib.Examples.sineFigure"
+  let short ← examples "SineFigure" "sineFigure"
+  let module ← examples "NoFigures" "sineFigure"
+  let says (what : String) (r : Except String (Array (String × Drawable))) : Bool :=
+    match r with
+    | .ok _ => false
+    | .error e => (e.splitOn what).length > 1
+  return #[("show: a picture is read", picture matches .ok #[(_, .picture _)]),
+    ("show: a diagram is read", diagram matches .ok #[(_, .diagram _)]),
+    ("show: a plot is read, with its files", match plot with
+      | .ok #[(n, .plot f)] => (Drawable.plot f |>.files n).all fun (_, b) => (b matches .ok _)
+      | _ => false),
+    ("show: a name without its namespace gives the full name",
+      says "such as PILeanMathlib.Examples.sineFigure" short),
+    ("show: a module that is not compiled gives the command that compiles it",
+      says "run `lake build PILeanMathlib.Examples.NoFigures`" module)]
+
 /-- The pictures of categories and of topology have nothing inexact. -/
 def exactChecks : Array (String × Bool) :=
   (categoryPictures ++ topologyPictures).map fun (n, p) =>
@@ -199,8 +226,8 @@ def changeGroups : Array Mutations.Group :=
 /-- All checks but the changes; with `update` the goldens are rewritten first. -/
 def otherChecks (update : Bool) : IO (Array (String × Bool)) :=
   return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pinChecks) ++
-    (← moduleChecks) ++ (← storedChecks) ++ (← chapterChecks) ++ (← layoutChecks) ++ exactChecks ++
-    Mutations.moebiusRefusals
+    (← moduleChecks) ++ (← storedChecks) ++ (← chapterChecks) ++ (← layoutChecks) ++
+    (← showChecks) ++ exactChecks ++ Mutations.moebiusRefusals
 
 /-- Prints the results and gives the exit code. -/
 def report (all : Array (String × Bool)) : IO UInt32 := do
