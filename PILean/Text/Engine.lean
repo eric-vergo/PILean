@@ -40,7 +40,7 @@ wrong way, and a division by the width never takes place with a width that is no
 * `TextStyle`, `TextSet`, `TextPiece`: a request to a typesetter, and its results.
 * `TextEngine`: the interface. `TextEngine.width`, `TextEngine.problem?`,
   `TextEngine.warnings`: what PILean reads of an engine. `TextEngine.prepare`: the texts of a
-  figure set once.
+  figure set once. `TextEngine.magnified`: the texts of a magnified drawing.
 * `TextEngine.lettering`: the built-in lettering as an engine.
 -/
 
@@ -237,6 +237,27 @@ def prepare (e : TextEngine) (texts : Array (String × TextStyle)) : TextEngine 
       shape := fun s size weight => match g s (styleOf size weight) with
         | .ok t => t.shape.get
         | .error _ => e.shape s size weight }
+
+/-- The engine `e` for a drawing magnified `k` times: a text at the size `k * size` is the text that
+`e` sets at `size`, magnified. Thus the magnified drawing has the texts of the drawing itself, and a
+text that `e` can set at its size is set at every magnification. -/
+def magnified (e : TextEngine) (k : Nat) : TextEngine :=
+  if k ≤ 1 then e
+  else
+    let f := k.toFloat
+    let grow := fun (t : TextShape) =>
+      { fill := t.fill.transform (Affine.scale f f),
+        strokes := t.strokes.transform (Affine.scale f f),
+        strokeWidth := f * t.strokeWidth : TextShape }
+    { e with
+      measure := fun s size => f * e.measure s (size / f)
+      shape := fun s size weight => grow (e.shape s (size / f) weight)
+      set? := e.set?.map fun set s st =>
+        (set s { st with size := st.size / k, width := st.width.map (· / k) }).map fun t =>
+          { t with
+            width := k * t.width, height := k * t.height, depth := k * t.depth,
+            shape := Thunk.mk fun _ => grow t.shape.get }
+      pieces? := none }
 
 /-- A text and what is wrong with it, for a message: the text cut to 60 characters. -/
 def describe (s : String) (m : String) : String :=

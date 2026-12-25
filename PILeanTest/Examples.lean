@@ -297,24 +297,21 @@ def fixedPositions : Array Point := #[⟨0, 0⟩, ⟨0, 1⟩, ⟨1.2, 0⟩, ⟨0
 
 end GraphFigures
 
-/-- A graph figure: how to lay it out in a style, and the scale of its PNG. -/
+/-- A graph figure: how to lay it out in a style. -/
 structure GraphEntry where
   /-- The file name without extension. -/
   name : String
   /-- The layout in a style. -/
   layout : Style → PILean.Graph.Layout
-  /-- The scale of the PNG relative to the SVG. -/
-  scale : Float := 1
 
 /-- The graph figures by name. -/
 def graphEntries : Array GraphEntry :=
   #[{ name := "graph-compiler", layout := fun st => GraphFigures.compiler.layout {} st },
-    { name := "graph-modules", layout := fun st => GraphFigures.modules.layout {} st,
-      scale := 0.75 },
+    { name := "graph-modules", layout := fun st => GraphFigures.modules.layout {} st },
     { name := "graph-compiler-bundled", layout := fun st =>
         GraphFigures.compiler.layout { routing := .bundled } st },
     { name := "graph-modules-bundled", layout := fun st =>
-        GraphFigures.modules.layout { routing := .bundled } st, scale := 0.75 },
+        GraphFigures.modules.layout { routing := .bundled } st },
     { name := "graph-ring", layout := fun st => GraphFigures.ring.circularLayout {} st },
     { name := "graph-tree", layout := fun st => GraphFigures.tree.treeLayout 0 {} st },
     { name := "graph-proved", layout := fun st => ProvedExamples.provedGraph.layout {} st },
@@ -331,7 +328,7 @@ def GraphEntry.svg (e : GraphEntry) (st : Style) : String := (e.layout st).toSvg
 
 /-- The PNG of a graph figure in a style (empty when it cannot be written). -/
 def GraphEntry.png (e : GraphEntry) (st : Style) : ByteArray :=
-  ((e.layout st).toImage st e.scale).writePng.toOption.getD ByteArray.empty
+  ((e.layout st).toImage st).writePng.toOption.getD ByteArray.empty
 
 /-! ### Animations -/
 

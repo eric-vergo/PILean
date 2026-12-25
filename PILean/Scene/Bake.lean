@@ -83,7 +83,8 @@ structure BakeOptions where
   clear where nothing is drawn. -/
   background : Bool := true
   /-- Image pixels to a pixel of the canvas. A scene of the width 960 (points) is 1280 pixels
-  wide at 1. -/
+  wide at 1. The frames of a film and the stills of its slides have this size; the PNG file of a
+  picture has `Canvas.pngScale` pixels to a pixel of the canvas. -/
   scale : Nat := 1
   /-- Frames per second; `none` is `Scene.fps`. -/
   fps : Option Nat := none
@@ -175,9 +176,7 @@ def nodes (pic : Picture K) : Except String (Array Svg.Node) := do
   let (w, h) := Picture.Impl.imageSize d p.opts.scale
   if w + 1 < p.width || p.width + 1 < w || h + 1 < p.height || p.height + 1 < h then
     throw s!"a frame of {w} by {h} pixels, and the first frame is {p.width} by {p.height}"
-  let s := (max 1 p.opts.scale).toFloat
-  return (Canvas.Shape.group #[d.shape] (Affine.scale s s)).render
-    (.shapes TextEngine.lettering)
+  return Picture.Impl.imageNodes d p.opts.scale
 
 /-- The image of a picture of the scene, drawn whole. -/
 def imageOf (pic : Picture K) : Except String Image := do

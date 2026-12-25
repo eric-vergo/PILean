@@ -323,8 +323,8 @@ def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
   IO.println s!"pdf mutants: the source reader refused {read} and the check {check} of 1100"
   return r
 
-/-- Writes every gallery PDF with a PNG of the same picture composited in sRGB to `dir`
-(`<stem>.pdf`, `<stem>.png`), for `tools/pdf-compare.py`. -/
+/-- Writes every gallery PDF with a PNG of the same picture composited in sRGB, one pixel to a pixel
+of the page, to `dir` (`<stem>.pdf`, `<stem>.png`), for `tools/pdf-compare.py`. -/
 def writeCompare (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
   let stem := fun (n : String) => ((System.FilePath.mk n).fileStem.getD n)
@@ -339,7 +339,7 @@ def writeCompare (dir : System.FilePath) : IO Unit := do
       f.style.background)
   for (n, f) in Examples.planes ++ Diagrams.gallery ++ AlgebraDiagrams.gallery ++
       NumberDiagrams.gallery do
-    pngs := pngs.push (stem n, f.toPng.getD .empty)
+    pngs := pngs.push (stem n, (f.toPng (scale := 1)).getD .empty)
   for (n, e, st) in Examples.graphs do
     let l := e.layout st
     pngs := pngs.push (n, png l.width l.height ((l.draw st).render (.shapes st.text)) st.background)
@@ -347,9 +347,9 @@ def writeCompare (dir : System.FilePath) : IO Unit := do
     pngs := pngs.push (n ++ "-poster", png a.width.toFloat a.height.toFloat
       ((a.frame a.poster).render (.shapes a.text)) a.background)
   for (f, k) in Examples.PlaneFigures.windowRadius.frames.zipIdx do
-    pngs := pngs.push (s!"window-radius-frame-{k}", f.toPng.getD .empty)
+    pngs := pngs.push (s!"window-radius-frame-{k}", (f.toPng (scale := 1)).getD .empty)
   for (n, m) in MotionChecks.golden do
-    pngs := pngs.push (n ++ "-keys", m.checked.sheet.toPng.getD .empty)
+    pngs := pngs.push (n ++ "-keys", (m.checked.sheet.toPng (scale := 1)).getD .empty)
   pngs := pngs.push ("pdf-sampler", png 320 200 samplerNodes ⟨255, 255, 255, 255⟩)
   for (n, pdf, _, _) in galleryPdfs do
     IO.FS.writeBinFile (dir / s!"{n}.pdf") pdf

@@ -775,17 +775,19 @@ def keyStillSvg (k : Nat) : String :=
 def pixelSize : Nat × Nat :=
   (r.layout.width.round.toUInt64.toNat, r.layout.height.round.toUInt64.toNat)
 
-/-- Key `k` of the picture as an RGB image, its text drawn by each panel's text engine,
-composited in sRGB (as `Figure.toImage`). -/
-def keyStillImage (k : Nat) : Image :=
-  let (w, h) := r.pixelSize
-  let nodes := r.background.render (.shapes r.style.text) ++
-    r.titles.flatMap (fun (s, _) => s.render (.shapes r.style.text)) ++
-    r.panels.flatMap fun pr => (panelStill pr k).render (.shapes pr.keys.env.style.text)
-  (Raster.Svg.rasterize w h nodes r.style.background (space := .srgb)).toImage .rgb
+/-- Key `k` of the picture as an RGB image of `scale` pixels to a pixel of the page, its text drawn
+by each panel's text engine, composited in sRGB (as `Figure.toImage`). -/
+def keyStillImage (k : Nat) (scale : Nat := Canvas.pngScale) : Image :=
+  let nodes := fun (_ : Unit) => r.background.magnify scale r.style.text ++
+    r.titles.flatMap (fun (s, _) => s.magnify scale r.style.text) ++
+    r.panels.flatMap fun pr => (panelStill pr k).magnify scale pr.keys.env.style.text
+  Canvas.imageOfNodes nodes r.layout.width.round r.layout.height.round scale r.style.background
+    (space := .srgb)
 
-/-- Key `k` of the picture as PNG bytes, or `none` for a picture of no pixels. -/
-def keyStillPng (k : Nat) : Option ByteArray := (r.keyStillImage k).writePng.toOption
+/-- Key `k` of the picture as PNG bytes, of `scale` pixels to a pixel of the page, or `none` for an
+image of no pixels (`keyStillImage`). -/
+def keyStillPng (k : Nat) (scale : Nat := Canvas.pngScale) : Option ByteArray :=
+  (r.keyStillImage k scale).writePng.toOption
 
 /-- Key `k` of panel `i` as a figure on its own page (`Motion.keyFigure` of the panel as laid
 out). -/

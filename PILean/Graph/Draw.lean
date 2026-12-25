@@ -137,9 +137,11 @@ def textBudgetProblem? (g : Graph) (o : LayeredOptions) (st : Style) : Option St
 /-- The most bytes of the SVG file of a graph's output (`Trust.GraphFigure`). -/
 def maxSvgBytes : Nat := 256 * 1024 * 1024
 
-/-- The most pixels of the PNG image of a graph's output (`Trust.GraphFigure`), as for a
-picture. -/
-def maxPixels : Nat := 64000000
+/-- The most pixels of the PNG image of a graph, as for a picture. -/
+def maxPixels : Nat := Canvas.maxImagePixels
+
+/-- The scale of the PNG image of a graph, as for a picture. -/
+def pngScale : Float := Canvas.pngScale.toFloat
 
 /-- The layered layout of the graph, drawn. -/
 def draw (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Shape :=
@@ -152,11 +154,13 @@ def Layout.toSvg (l : Layout) (st : Style) (outlines : Bool := false) : String :
   Svg.document l.width l.height ((l.draw st).render (.forSvg st.text st.fontFamily outlines))
 
 /-- A layout as an RGBA image `scale` times its size (text as shapes from the style's text
-engine). -/
-def Layout.toImage (l : Layout) (st : Style) (scale : Float := 1) : Image :=
+engine). It has no pixels when they would be more than `maxPixels`. -/
+def Layout.toImage (l : Layout) (st : Style) (scale : Float := pngScale)
+    (maxPixels : Nat := Graph.maxPixels) : Image :=
   let w := (l.width * scale).ceil.toUInt64.toNat
   let h := (l.height * scale).ceil.toUInt64.toNat
-  ((Shape.group #[l.draw st] (Affine.scale scale scale)).toImage w h st.text st.background)
+  if w * h > maxPixels then { mode := .rgba, width := 0, height := 0, data := .empty }
+  else (Shape.group #[l.draw st] (Affine.scale scale scale)).toImage w h st.text st.background
 
 /-- The layered layout of the graph as an SVG document. -/
 def toSvg (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (outlines : Bool := false) :
@@ -164,15 +168,16 @@ def toSvg (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (outlines : 
   let st := g.prepared st
   (g.layout o st).toSvg st outlines
 
-/-- The layered layout of the graph as an image `scale` times its size. -/
-def toImage (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (scale : Float := 1) :
-    Image :=
+/-- The layered layout of the graph as an image `scale` times its size (`Layout.toImage`). -/
+def toImage (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (scale : Float := pngScale)
+    (maxPixels : Nat := Graph.maxPixels) : Image :=
   let st := g.prepared st #[1, scale]
-  (g.layout o st).toImage st scale
+  (g.layout o st).toImage st scale maxPixels
 
-/-- The layered layout of the graph as PNG bytes. -/
-def toPng (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (scale : Float := 1) :
-    Except Png.PngError ByteArray :=
-  (g.toImage o st scale).writePng
+/-- The layered layout of the graph as PNG bytes; an error for an image of no pixels
+(`Layout.toImage`). -/
+def toPng (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) (scale : Float := pngScale)
+    (maxPixels : Nat := Graph.maxPixels) : Except Png.PngError ByteArray :=
+  (g.toImage o st scale maxPixels).writePng
 
 end PILean.Graph

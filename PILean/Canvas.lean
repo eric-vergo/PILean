@@ -38,6 +38,8 @@ the two agree. Plots and graphs are built on it, and it can be used directly.
 
 * `Fill`, `Line`, `LinePart`, `ShapeInfo`, `Shape`, `TextMode`.
 * `Shape.render`, `Shape.toSvg`, `Shape.toImage`, `Shape.toPng`.
+* `pngScale`, `imageSize`, `maxImagePixels`, `Shape.magnify`, `imageOfNodes`: the image of a drawing
+  at a number of pixels to a pixel of the canvas.
 * `Shape.texts`, `textProblems`, `textWarnings`: the texts of a shape, and what an engine finds
   wrong with them.
 -/
@@ -345,6 +347,37 @@ def Shape.toPng (s : Shape) (w h : Nat) (engine : TextEngine) (bg : Rgba := ⟨0
     (md : Png.Metadata := {}) (space : Raster.Space := .linear) :
     Except Png.PngError ByteArray :=
   (s.toImage w h engine bg space).writePng md
+
+/-- The pixels of a PNG file to a pixel of the canvas, unless the caller gives another number: a
+file is sharp on a dense display. -/
+def pngScale : Nat := 2
+
+/-- The most pixels of the image of a drawing. -/
+def maxImagePixels : Nat := 64000000
+
+/-- The width and the height in pixels of the image of a drawing of `width × height` at `scale`
+pixels to a pixel of the canvas: whole pixels that hold the whole drawing. A size that is a whole
+number of pixels but for the rounding of the arithmetic is that whole number. -/
+def imageSize (width height : Float) (scale : Nat) : Nat × Nat :=
+  let s := (max 1 scale).toFloat
+  let px := fun (x : Float) =>
+    if x.isFinite && x > 0 then (x * s - 1e-6).ceil.toUInt64.toNat else 0
+  (px width, px height)
+
+/-- The nodes of the shape magnified `scale` times, with its text as shapes: each text is that of
+the shape itself, magnified (`TextEngine.magnified`). -/
+def Shape.magnify (s : Shape) (scale : Nat) (engine : TextEngine) : Array Node :=
+  let k := max 1 scale
+  (Shape.group #[s] (Affine.scale k.toFloat k.toFloat)).render (.shapes (engine.magnified k))
+
+/-- The image of a drawing of `width × height` at `scale` pixels to a pixel of the canvas, on `bg`,
+which covers every pixel. `nodes` are the nodes of its shapes at that scale (`Shape.magnify`). An
+image of more than `maxImagePixels` pixels is not drawn: the result has no pixels. -/
+def imageOfNodes (nodes : Unit → Array Node) (width height : Float) (scale : Nat) (bg : Rgba)
+    (space : Raster.Space := .linear) (mode : Mode := .rgb) : Image :=
+  let (w, h) := imageSize width height scale
+  if w * h > maxImagePixels then { mode, width := 0, height := 0, data := .empty }
+  else (Raster.Svg.rasterize w h (nodes ()) bg space).toImage mode
 
 /-- A rectangle path. -/
 def rect (x y w h : Float) : Outline := Outline.rect x y w h

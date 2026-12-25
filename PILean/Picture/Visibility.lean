@@ -279,7 +279,7 @@ def atWidth? (d : Drawing) (width : Float) : Option Drawing := do
   guard (k.isFinite && k > 0)
   let t := Affine.scale k k
   return { d with width, height := d.height * k, toCanvas := t.comp d.toCanvas
-                  shape := .group #[d.shape] t
+                  shape := .group #[d.shape] t, imageShape := .group #[d.imageShape] t
                   select := fun keep => .group #[d.select keep] t }
 
 /-- Check a uniformly scaled drawing at the given display width in pixels. -/

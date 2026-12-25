@@ -150,6 +150,20 @@ SVG renderer (`tools/compare-render.py`, `sips`), the gallery's PNGs differ by 0
 levels on average when PILean mixes colours as that renderer does (in sRGB); in linear light,
 PILean's default, anti-aliased edges and overlaps come out lighter or darker by design.
 
+**The size of a PNG file.** The PNG of a plot, a plane figure, a diagram, a graph or a picture, and
+the stills of an explorer, a motion or an animation, have `Canvas.pngScale` = 2 pixels to a pixel of
+the SVG, so that they are sharp on a dense display; each writer takes another scale. The frames of a
+film (an animated PNG, a GIF, a movie, a PNG sequence) and the stills of its slides have the size of
+the film instead: `Animation.width`, or `BakeOptions.scale` pixels to a pixel of the canvas. The
+texts of a figure are those of its SVG, magnified (`TextEngine.magnified`).
+
+The size of an image is a whole number of pixels that holds the whole page (`Canvas.imageSize`), so
+the last row and column can lie partly outside a page. The background covers them whole: a plot, a
+plane figure and a graph are drawn on it, and a picture is drawn with the color of its page going on
+past the right and the bottom side (`Drawing.imageShape`), which SVG and PDF do not have. A page
+without a color stays clear. An image of more than `Canvas.maxImagePixels` pixels (64 million, half
+a gigabyte while it is drawn) is not drawn.
+
 Gradients interpolate in linear light. SVG interpolates in sRGB (its `color-interpolation`
 attribute is not implemented for gradients by browsers), so PILean writes a gradient to SVG with
 sixteen stops per segment sampled from its own interpolation (`gradientNode`), and both outputs

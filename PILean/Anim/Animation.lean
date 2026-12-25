@@ -130,9 +130,12 @@ def posterSvg : String :=
   Svg.document a.width.toFloat a.height.toFloat
     ((Shape.group #[bg, a.frame a.poster]).render a.svgMode)
 
-/-- The poster frame as a PNG. -/
-def posterPng : Except Png.PngError ByteArray :=
-  (a.frame a.poster).toPng a.width a.height a.text a.background (space := a.space)
+/-- The poster frame as a PNG of `scale` pixels to a pixel of the animation: a still, with the size
+of the other stills. (The frames of the animated PNG and of the GIF have the size of the
+animation.) -/
+def posterPng (scale : Nat := Canvas.pngScale) : Except Png.PngError ByteArray :=
+  (Canvas.imageOfNodes (fun _ => (a.frame a.poster).magnify scale a.text) a.width.toFloat
+    a.height.toFloat scale a.background a.space .rgba).writePng
 
 end Animation
 

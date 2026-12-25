@@ -341,7 +341,13 @@ def checks : Array (String × Bool) := #[
   ("size: read from the SVG and the PNG, none for the PDF", match plotSite with
     | .ok s => s.files.all fun f =>
         if f.entry.format == "pdf" then imageSize? .pdf f.bytes == none
-        else imageSize? (if f.entry.format == "svg" then .svg else .png) f.bytes == some (640, 400)
+        else if f.entry.format == "svg" then imageSize? .svg f.bytes == some (640, 400)
+        else imageSize? .png f.bytes == some (1280, 800)
+    | .error _ => false),
+  ("size: a page shows the PNG at the size of the SVG", match plotSite with
+    | .ok s => s.figures.size == 1 && s.figures.toList.all fun (_, f) =>
+        (fileInfos f).any (·.format == "png") &&
+          (fileInfos f).all fun i => i.format == "pdf" || i.size == some (640, 400)
     | .error _ => false),
   ("size: zero and missing refused",
     imageSize? .svg "<svg width=\"0\" height=\"3\"/>".toUTF8 == none &&
