@@ -47,4 +47,8 @@ def equilateralFigure : Picture Rat where
     dot (.pt vertexB) |>.label "$B$" .right,
     dot (.pt vertexC) |>.label "$C$" .aboveLeft]
 
+/-- The pictures of this module with the names of their files. -/
+def hyperbolicPictures : Array (String × Picture Rat) :=
+  #[("hyperbolic-triangle", equilateralFigure)]
+
 end PILeanMathlib.Examples

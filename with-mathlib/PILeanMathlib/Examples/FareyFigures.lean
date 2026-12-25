@@ -35,4 +35,8 @@ def continuedFractionFigure : Picture Rat where
     dot (.pt (2 / 3, 0)) |>.label "$2/3$" .belowRight,
     dot (.pt (5 / 8, 0)) |>.label "$5/8$" .belowLeft]
 
+/-- The pictures of this module with the names of their files. -/
+def fareyPictures : Array (String × Picture Rat) :=
+  #[("continued-fraction", continuedFractionFigure)]
+
 end PILeanMathlib.Examples

@@ -26,8 +26,8 @@ facets of `K` are listed by a test of all sets of elements, so this is for a typ
 A picture shows vertices, edges and triangles. So `K.draw` is a problem of the picture when a face
 has more than three vertices, when two vertices have one position, or when the corners of a triangle
 are on one line. In all other cases it draws a complex whose faces are the faces of `K`, and each of
-them is a vertex, an edge or a triangle (`draw_spec`). It is a picture of the abstract complex: two triangles of it can cross or cover each
-other.
+them is a vertex, an edge or a triangle (`draw_spec`). It is a picture of the abstract complex: two
+triangles of it can cross or cover each other.
 
 `K.toComplex position` is the complex of PILean with all faces of `K`, of each dimension
 (`toComplex_faces`). Its own `draw` tests nothing: of a face with more than three vertices it shows

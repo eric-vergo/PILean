@@ -20,8 +20,7 @@ proves what the figures show.
 * `g2`, `g2RootsFigure`, `g2OrbitFigure`: a root system and the orbit of a weight.
 * `b2`, `dualRootsFigure`: a root system and its dual.
 * `h4`, `h4Figure`, `coxeterFigure`: Coxeter diagrams.
-* `rationalPictures`, `irrationalPictures`, `lieTheoryDrawings`: the pictures with the names
-  of their files.
+* `lieTheoryFigures`: the pictures with the names of their files.
 -/
 
 open Matrix
@@ -153,19 +152,11 @@ def coxeterFigure : Picture ℚ where
 
 /-! ### The gallery -/
 
-/-- The pictures over ℚ with the names of their files. -/
-def rationalPictures : List (String × Picture ℚ) :=
-  [("lie-e8", e8Figure), ("lie-cartan", cartanFigure), ("lie-h4", h4Figure),
-    ("lie-coxeter", coxeterFigure)]
-
-/-- The pictures over ℚ(√3) with the names of their files. -/
-def irrationalPictures : List (String × Picture (QSqrt 3)) :=
-  [("lie-g2-roots", g2RootsFigure), ("lie-g2-orbit", g2OrbitFigure),
-    ("lie-dual-roots", dualRootsFigure)]
-
-/-- The pictures with the names of their files, for the light and the dark theme. -/
-def lieTheoryDrawings : List (String × (Theme → Drawing)) :=
-  (rationalPictures.map fun (n, p) => (n, fun theme => p.drawing { theme })) ++
-    irrationalPictures.map fun (n, p) => (n, fun theme => p.drawing { theme })
+/-- The pictures of this module with the names of their files. -/
+def lieTheoryFigures : List (String × (DrawOptions → Drawing)) :=
+  [("lie-e8", (e8Figure.drawing ·)), ("lie-cartan", (cartanFigure.drawing ·)),
+    ("lie-h4", (h4Figure.drawing ·)), ("lie-coxeter", (coxeterFigure.drawing ·)),
+    ("lie-g2-roots", (g2RootsFigure.drawing ·)), ("lie-g2-orbit", (g2OrbitFigure.drawing ·)),
+    ("lie-dual-roots", (dualRootsFigure.drawing ·))]
 
 end PILeanMathlib.Examples

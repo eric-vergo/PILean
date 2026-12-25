@@ -44,4 +44,7 @@ def galoisFigure : Picture Rat where
   elems := [rootSubgroups.draw (name := "groups"),
     cubicFields.draw (name := "fields") |>.shift (15 / 2, 0)]
 
+/-- The pictures of this module with the names of their files. -/
+def galoisPictures : Array (String × Picture Rat) := #[("galois-cubic", galoisFigure)]
+
 end PILeanMathlib.Examples

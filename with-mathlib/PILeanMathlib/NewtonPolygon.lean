@@ -8,6 +8,7 @@ import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic.Algebra.Basic
 import PILeanMathlib.ConvexHull
+import PILeanMathlib.RationalPlot
 
 /-!
 # Newton polygons and Newton polytopes of polynomials of Mathlib
@@ -41,7 +42,8 @@ not proved here.
 
 ## Main definitions
 
-* `ofCoeffs`, `CoeffList`, `CoeffList.drawNewtonPolygon`: polynomials in one variable.
+* `CoeffList`, `CoeffList.drawNewtonPolygon`: polynomials in one variable, by the list of their
+  coefficients (`PILeanMathlib.ofCoeffs`).
 * `newtonRegion`: the set whose lower border is the Newton polygon.
 * `polyline`, `above`: the points on a chain of segments, and the points on or above it.
 * `ofTerms`, `TermList`, `TermList.drawNewtonPolytope`: polynomials in two variables.
@@ -63,6 +65,7 @@ not proved here.
 namespace PILean.CompGeom
 
 open PILean.Picture Polynomial
+open PILeanMathlib (ofCoeffs coeff_ofCoeffs)
 
 /-! ### Valuations -/
 
@@ -233,17 +236,6 @@ theorem IsLowerHull.above_eq {ps vs : List Pt} (h : IsLowerHull ps vs) :
           · simp
 
 /-! ### Polynomials in one variable -/
-
-/-- The polynomial with the coefficients `a₀, a₁, …`. -/
-noncomputable def ofCoeffs : List ℚ → ℚ[X]
-  | [] => 0
-  | a :: l => C a + X * ofCoeffs l
-
-/-- The coefficients of `ofCoeffs l` are the entries of `l`. -/
-theorem coeff_ofCoeffs (l : List ℚ) (i : ℕ) : (ofCoeffs l).coeff i = l.getD i 0 := by
-  induction l generalizing i with
-  | nil => simp [ofCoeffs]
-  | cons a l ih => cases i <;> simp [ofCoeffs, ih]
 
 /-- The coefficients of a polynomial of Mathlib, as a list that a program can read. -/
 structure CoeffList (P : ℚ[X]) where

@@ -134,4 +134,8 @@ def analyticPlots : Array (String × Plot.Figure) :=
 def analyticDiagrams : Array (String × Diagram) :=
   #[("pascal-mod-2", pascalFigure), ("orders", ordersFigure), ("period-lattice", periodFigure)]
 
+/-- The pictures over the rational numbers by file stem. -/
+def analyticPictures : Array (String × Picture Rat) :=
+  #[("cantor-set", cantorFigure), ("binomial", binomialFigure)]
+
 end PILeanMathlib.Examples

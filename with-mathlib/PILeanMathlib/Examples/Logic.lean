@@ -31,7 +31,7 @@ the object that a reader sees in the picture. It also says that the call with th
 * `batcherFigure_spec`: the values at the right end are the tuple composed with `Tuple.sort`.
 * `productFigure_spec`: the tree is a parse tree of a word of a `ContextFreeGrammar`.
 * `curryFigure_spec`: the derivation proves an inequality in each Heyting algebra.
-* `excludedMiddleProof_spec`: a derivation with RAA proves an equation in each Boolean algebra that
+* `excludedMiddleFigure_spec`: a derivation with RAA proves an equation in each Boolean algebra that
   fails in a Heyting algebra.
 -/
 
@@ -575,25 +575,33 @@ theorem curryFigure_spec :
 
 figure_links curryFigure curryFigure_spec
 
-/-- A derivation of `A ∨ ¬A` with the rule RAA. -/
-def excludedMiddleProof : Derivation Formula :=
-  let no : Formula := .neg ("A" ⋎ .neg "A")
-  raa "2" ("A" ⋎ .neg "A") (impE (hyp no "2")
-    (orR "A" (impI "1" "A" (impE (hyp no "2") (orL (hyp "A" "1") (.neg "A"))))))
-
-/-- The derivation `excludedMiddleProof` proves `a ⊔ aᶜ = ⊤` in every Boolean algebra. No derivation
-without RAA has its conclusion, because the equation fails in a Heyting algebra. -/
-theorem excludedMiddleProof_spec :
-    excludedMiddleProof.Valid Natural.check ∧ excludedMiddleProof.openHyps = [] ∧
+/-- The figure is a valid derivation of `A ∨ ¬A` without open hypotheses. It uses the rule RAA, so
+it proves the equation `a ⊔ aᶜ = ⊤` in every Boolean algebra. No derivation without RAA has its
+conclusion, because the equation fails in a Heyting algebra.
+The statement begins with the figure written out, with the definitions it is built from, so that it
+determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+theorem excludedMiddleFigure_spec :
+    excludedMiddleFigure =
+      (excludedMiddleProof.picture (title := "A or not A, by contradiction")
+      (description := "A derivation of natural deduction. Every hypothesis is in brackets, with \
+        the number of the rule that closes it. The last rule, RAA, closes the hypothesis not (A or \
+        not A), which was used two times.") : Picture Rat) ∧
+    excludedMiddleProof =
+      (raa "2" ("A" ⋎ .neg "A") (impE (hyp (.neg ("A" ⋎ .neg "A")) "2")
+        (orR "A" (impI "1" "A" (impE (hyp (.neg ("A" ⋎ .neg "A")) "2")
+          (orL (hyp "A" "1") (.neg "A")))))) : Derivation Formula) ∧
+    (excludedMiddleProof.Valid Natural.check ∧ excludedMiddleProof.openHyps = [] ∧
       excludedMiddleProof.concl = ("A" ⋎ .neg "A") ∧
       (∀ (B : Type) [BooleanAlgebra B] (a : B), a ⊔ aᶜ = ⊤) ∧
       ∀ D : Derivation Formula, D.Valid Natural.checkIntuitionistic → D.openHyps = [] →
-        D.concl ≠ ("A" ⋎ .neg "A") := by
+        D.concl ≠ ("A" ⋎ .neg "A")) := by
   have h : excludedMiddleProof.Valid Natural.check := by decide +kernel
   have ho : excludedMiddleProof.openHyps = [] := by decide +kernel
   have hc : excludedMiddleProof.concl = ("A" ⋎ .neg "A") := by decide +kernel
-  refine ⟨h, ho, hc, fun B _ a => ?_, fun D hD => Natural.not_excludedMiddle hD⟩
+  refine ⟨rfl, rfl, h, ho, hc, fun B _ a => ?_, fun D hD => Natural.not_excludedMiddle hD⟩
   have := Natural.value_eq_top_classical h ho fun _ => a
   rwa [hc, Formula.value_or, Formula.value_neg] at this
+
+figure_links excludedMiddleFigure excludedMiddleFigure_spec
 
 end PILeanMathlib.Examples

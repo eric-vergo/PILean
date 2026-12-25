@@ -38,4 +38,8 @@ def levelElevenFigure : Picture (QSqrt 3) where
   width := 420
   elems := [Modular.drawDomain levelEleven (top := ⟨3 / 2, 0⟩), UHP.axis ⟨-3 / 4, 0⟩ ⟨3 / 4, 0⟩]
 
+/-- The pictures of this module with the names of their files. -/
+def modularFigures : List (String × (DrawOptions → Drawing)) :=
+  [("gamma-3", (levelThreeFigure.drawing ·)), ("gamma0-11", (levelElevenFigure.drawing ·))]
+
 end PILeanMathlib.Examples

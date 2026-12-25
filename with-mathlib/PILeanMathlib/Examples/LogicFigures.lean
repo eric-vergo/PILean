@@ -13,13 +13,13 @@ the program that draws them does not contain it). `PILeanMathlib.Examples.Logic`
 draws a Mathlib object, and that the call with this object gives the same picture: a `DFA`, an `NFA`
 and an `εNFA`, a linear system `A *ᵥ x = b`, the rank of a `Matrix`, the Cartan matrix of `E₈`, a
 matrix over a type of three elements and a block matrix, the sort of a tuple, a word of a
-`ContextFreeGrammar`, and an inequality of Heyting algebras.
+`ContextFreeGrammar`, an inequality of Heyting algebras, and an equation of Boolean algebras.
 -/
 
 namespace PILeanMathlib.Examples
 
 open PILean PILean.Logic
-open PILean.Logic.Natural (hyp andI impI impE)
+open PILean.Logic.Natural (hyp andI impI impE orL orR raa)
 open scoped PILean.Logic.Formula
 
 /-! ### Automata -/
@@ -192,6 +192,20 @@ def curryFigure : Picture Rat :=
     (description := "A derivation of natural deduction. Its hypothesis A and B implies C is open, \
       and the hypotheses A and B are in brackets, with the number of the rule that closes them.")
 
+/-- A derivation of `A ∨ ¬A` without open hypotheses, with the rule RAA. -/
+def excludedMiddleProof : Derivation Formula :=
+  let no : Formula := .neg ("A" ⋎ .neg "A")
+  raa "2" ("A" ⋎ .neg "A") (impE (hyp no "2")
+    (orR "A" (impI "1" "A" (impE (hyp no "2") (orL (hyp "A" "1") (.neg "A"))))))
+
+/-- The derivation of the excluded middle. -/
+@[figure]
+def excludedMiddleFigure : Picture Rat :=
+  excludedMiddleProof.picture (title := "A or not A, by contradiction")
+    (description := "A derivation of natural deduction. Every hypothesis is in brackets, with the \
+      number of the rule that closes it. The last rule, RAA, closes the hypothesis not (A or not \
+      A), which was used two times.")
+
 /-- The pictures of this module with the names of their files. -/
 def logicFigures : Array (String × Picture Rat) :=
   #[("dfa-multiples-of-three", div3Figure),
@@ -204,6 +218,7 @@ def logicFigures : Array (String × Picture Rat) :=
     ("block-matrix", motionFigure),
     ("sorting-network", batcherFigure),
     ("parse-tree", productFigure),
-    ("natural-deduction", curryFigure)]
+    ("natural-deduction", curryFigure),
+    ("excluded-middle", excludedMiddleFigure)]
 
 end PILeanMathlib.Examples
