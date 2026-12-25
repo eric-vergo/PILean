@@ -247,8 +247,8 @@ def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
   let readme ← IO.FS.readFile (".." / "with-mathlib" / "README.md")
   for (name, text) in [("the chapter on Mathlib", page), ("the README of pilean-mathlib", readme)] do
     -- the names of the project in the commands that make it, and of the module of the picture
-    let after (key : String) := ((text.splitOn key).drop 1).map fun rest =>
-      (rest.takeWhile Char.isAlphanum).toString
+    let after (key : String) := (((text.splitOn key).drop 1).map fun rest =>
+      (rest.takeWhile Char.isAlphanum).toString).filter (!·.isEmpty)
     let made := after "lake new "
     let used := after "lake build " ++ after "pilean-mathlib-show pictures "
     check (made.length == 2 && used.length == 2 && (made ++ used).eraseDups.length == 1 &&
