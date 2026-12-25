@@ -842,9 +842,7 @@ The rule that the statement names the figure, exactly (`statementNamesFigure`, w
 2. The constant `fig` must occur in the result.
 
 Where `thm` is declared is not part of the rule. It is usually the figure's module. In the
-Mathlib package it is a module that imports the figure's: the figure's module imports nothing
-from Mathlib, so that the program that draws it does not contain Mathlib, and the theorem needs
-Mathlib.
+Mathlib package it is a module that imports the figure's, and the theorem needs Mathlib.
 
 What this means:
 
@@ -2219,9 +2217,10 @@ lake build pilean-audit pilean-build
 .lake/build/bin/pilean-audit --lib .lake/build/lib/lean --module PILeanTest.Build --self-check
 ```
 
-About ten and a half minutes of processor time (629 seconds in one run without the picture of Coxeter diagrams, beside heavy other work on
-the machine) and 7.0 GB of memory (the peak resident memory of the largest process). The 18
-figures with a theorem of PILean's `with-mathlib/` package, whose closures reach far into Mathlib: without
+About ten and a half minutes of processor time (629 seconds in one run without the picture of
+Coxeter diagrams, beside heavy other work on the machine) and 7.0 GB of memory (the peak resident
+memory of the largest process). For 18 figures with a theorem of PILean's `with-mathlib/` package,
+whose closures reach far into Mathlib: without
 `--trust`, 59 seconds and 5.8 GB, and every declaration they rest on, Mathlib's included, is checked
 again (the three whose links trust Mathlib are reported as differences); with `--trust` of Mathlib
 and of the eight roots that it imports, 47 seconds and 8.7 GB. So the kernel check of a
