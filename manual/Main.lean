@@ -27,8 +27,11 @@ open Verso.Genre.Manual
 #assert_typesetter_opaque PILeanManual
 
 /-- Keep the range tables in document order. When columns are too narrow, put the label
-next to each value. The native headers supply the accessible names in both layouts. -/
-private def rangeStyle : String := r#"
+next to each value. The native headers supply the accessible names in both layouts.
+The header of a table is never broken inside a word, so its column has the width of the word. On a
+narrow screen the table of the objects of Mathlib has one block for each object. -/
+private def tableStyle : String := r#"
+footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
 footer[id$="-source-revision"] code {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -38,7 +41,7 @@ footer[id$="-source-revision"] code {
   width: 100%;
   border-spacing: 0.5rem 1rem;
 }
-[id^="range-"] ~ table.tabular th p {
+table.tabular th p {
   word-break: normal;
   overflow-wrap: normal;
 }
@@ -63,6 +66,25 @@ footer[id$="-source-revision"] code {
     overflow-x: auto;
     & th, & td { min-width: 7.25rem; }
     & td code { overflow-wrap: anywhere; }
+  }
+  #mathlib-objects-table ~ table.tabular {
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      gap: 0.35rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 0.75rem;
+    }
+    & td { min-width: 0; padding: 0; }
+    & td p { margin: 0; }
+    & td:nth-child(4) p::before { content: "About: "; }
   }
 }
 
@@ -200,7 +222,7 @@ private def manualConfig (revision : Option String) : RenderConfig :=
     extraContents := base.extraContents.push footer
     extraCss := ((((base.extraCss.insert ⟨Verso.Genre.Manual.Html.Css.referenceStyle⟩).insert
       ⟨codeStyle⟩).insert ⟨PILeanManual.codeColorStyle⟩).insert ⟨picturesStyle⟩).insert
-      ⟨rangeStyle⟩ }
+      ⟨tableStyle⟩ }
 
 private def builtRevision : Option String := manual_revision%
 

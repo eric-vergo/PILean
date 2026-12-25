@@ -35,7 +35,8 @@ theorem levelThreeFigure_spec :
     levelThreeFigure = ({
       title := "A fundamental domain of Γ(3)"
       width := 420
-      elems := [Modular.drawDomainDisk levelThree, Disk.boundary] } : Picture (QSqrt 3)) ∧
+      elems := [Modular.drawDomainDisk levelThree, Disk.boundary] } :
+        Picture (QSqrt 3)) ∧
     figure_pins% levelThreeFigure trusting Mathlib, Batteries ∧
     levelThreeFigure.problems = [] ∧ levelThreeFigure.inexact = [] ∧
     ∃ L : List SL(2, ℤ), L.length = 12 ∧ Modular.IsDomain (Gamma 3) L ∧
@@ -43,7 +44,8 @@ theorem levelThreeFigure_spec :
         Modular.drawTiles true (L.map fun g =>
           Disk.polygonPath (Modular.tileDisk (Modular.ofSL g))) ∧
       ∀ g ∈ L, ∀ w : Complex.UnitDisc,
-        (w : ℂ) ∈ PathTrace.path (Disk.polygonPath (Modular.tileDisk (Modular.ofSL g))) ↔
+        (w : ℂ) ∈ PathTrace.path
+            (Disk.polygonPath (Modular.tileDisk (Modular.ofSL g))) ↔
           w ∈ Disk.cayley '' (g • (𝒟 \ 𝒟ᵒ : Set ℍ)) := by
   refine ⟨rfl, by figure_pins, by decide +kernel, by decide +kernel, ?_⟩
   obtain ⟨L, e, hL, h1, h2⟩ := Modular.drawDomainDisk_spec levelThree 12 (by decide +kernel)

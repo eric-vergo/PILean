@@ -20,8 +20,7 @@ open PILean PILean.Diagram PILean.Algebra
 
 /-! ### Orders -/
 
-/-- The divisors of 360, with the prime quotient as the number of each line.
--/
+/-- The divisors of 360. The number of a line is the prime quotient. -/
 def divisorLattice : IndexLattice := .divisors 360
 
 /-- The Hasse diagram of the divisors of 360. -/

@@ -26,7 +26,8 @@ def rootSubgroups : IndexLattice :=
 def cubicFieldNames : List String :=
   ["\\mathbb{Q}(\\sqrt[3]{2},\\omega)", "\\mathbb{Q}(\\sqrt[3]{2})",
     "\\mathbb{Q}(\\omega^2\\sqrt[3]{2})",
-    "\\mathbb{Q}(\\omega\\sqrt[3]{2})", "\\mathbb{Q}(\\omega)", "\\mathbb{Q}"]
+    "\\mathbb{Q}(\\omega\\sqrt[3]{2})",
+    "\\mathbb{Q}(\\omega)", "\\mathbb{Q}"]
 
 /-- The fields between `ℚ` and the splitting field of `X³ - 2`. -/
 def cubicFields : IndexLattice :=

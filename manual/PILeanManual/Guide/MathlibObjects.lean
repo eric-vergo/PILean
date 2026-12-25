@@ -272,7 +272,8 @@ The last column says what the theorem is about:
 * *data*: the values that the drawing reads, such as the list of the subgroups or the entries of a
   matrix. That the drawing shows them correctly is tested, not proved.
 
-In both cases, no theorem is about the pixels or the places of the labels.
+In both cases, no theorem is about the pixels or the places of the labels. A star marks an object
+that Mathlib does not define. There the definition is one of PILean.
 
 The calls use this line:
 
@@ -575,10 +576,9 @@ open PILean PILean.Picture PILean.Diagram PILean.Algebra PILean.Logic
   * data
 :::
 
-A star marks an object that Mathlib does not define. There the definition is one of PILean. For
-these objects some known facts are not proved: that the Delaunay triangles fill the convex hull,
-that the sides of a Newton polygon give the valuations of the roots, and that `BraidGroup n` is
-the group of the braids in space.
+Some known facts about the objects with a star are not proved: that the Delaunay triangles fill the
+convex hull, that the sides of a Newton polygon give the valuations of the roots, and that
+`BraidGroup n` is the group of the braids in space.
 
 # Not Supported
 %%%

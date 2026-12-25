@@ -74,7 +74,9 @@ def mathlibExampleStyle : String := r#"
 .manual-mathlib { margin-block: 1.5rem; }
 .manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
 .manual-mathlib details > code.hl.lean.block { margin-block: 0.5rem 1rem; overflow-x: auto; }
-.manual-mathlib summary { cursor: pointer; min-height: 1.5rem; }
+.manual-mathlib summary {
+  cursor: pointer; min-height: 1.5rem; font-family: var(--verso-text-font-family);
+}
 .manual-mathlib figure { margin: 1.5rem 0; }
 .manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 "#

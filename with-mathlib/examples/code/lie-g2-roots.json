@@ -5,13 +5,13 @@
  "dark": "b6fb1283f0ca17da68192c87faddb8df1db5bb719c0f9a5dc1b1834baf8b404d",
  "sources": [
   {"module": "PILeanMathlib.Examples.LieTheoryFigures", "sha256": "161664f0ccf544ed73dff911d7b7889eaa715766ae8072cfafa02596280328f4"},
-  {"module": "PILeanMathlib.Examples.LieTheory", "sha256": "bf3f7923251423844b6bd85261907035a730ba6ae14dbaa80cde75564a4a2936"}],
+  {"module": "PILeanMathlib.Examples.LieTheory", "sha256": "4e6f7df5ee4c42f1947fc1fc8a711b7e0ba4a902e2e3c70e145eac665f7f9cbf"}],
  "parts": [
   {"role": "object", "name": "PILeanMathlib.Examples.g2", "source": 0, "start": 2571, "stop": 2705,
    "code": [0, 1, 2, 3, 4, 3, 5, 3, 6, 3, 7, 8, 3, 9, 10, 3, 7, 8, 3, 9, 10, 3, 11, 3, 12, 3, 13]},
   {"role": "figure", "name": "PILeanMathlib.Examples.g2RootsFigure", "source": 0, "start": 2707, "stop": 3154,
    "code": [14, 1, 15, 16, 17, 1, 2, 3, 18, 3, 5, 3, 19, 3, 7, 20, 3, 21, 10, 3, 22, 23, 24, 3, 12, 3, 25, 23, 26, 3, 12, 3, 27, 23, 28, 3, 12, 3, 29, 3, 30, 23, 31, 3, 12, 3, 32, 4, 33, 34, 3, 35, 17]},
-  {"role": "theorem", "name": "PILeanMathlib.Examples.g2RootsFigure_spec", "source": 1, "start": 6060, "stop": 6895,
+  {"role": "theorem", "name": "PILeanMathlib.Examples.g2RootsFigure_spec", "source": 1, "start": 6066, "stop": 6901,
    "code": [36, 3, 37, 3, 5, 38, 18, 3, 39, 3, 40, 41, 24, 3, 12, 3, 25, 41, 26, 3, 12, 3, 42, 41, 28, 3, 12, 3, 29, 3, 30, 41, 43, 3, 12, 3, 32, 4, 33, 44, 3, 35, 17, 3, 45, 3, 46, 38, 4, 3, 39, 3, 13, 3, 46, 38, 4, 33, 44, 3, 35, 3, 39, 3, 47, 33, 48, 3, 35, 3, 46, 38, 7, 49, 3, 50, 3, 5, 3, 4, 33, 51, 52, 41, 53, 3, 7, 50, 33, 54, 3, 55, 10, 33, 56, 3, 39, 57, 40, 58, 3, 59, 3, 49, 3, 60, 3, 61, 3, 47, 33, 62, 52, 3, 58, 3, 39, 3, 63, 7, 60, 33, 64, 3, 5, 3, 55, 10, 52, 3, 7, 60, 33, 65, 3, 5, 3, 55, 10, 17, 45, 3, 46, 41, 47, 33, 66, 3, 67, 3, 53, 3, 7, 50, 33, 54, 3, 55, 10, 33, 56, 3, 39, 3, 47, 33, 68, 10, 3, 46, 38, 7, 47, 33, 62, 33, 69, 3, 46, 3, 47, 33, 62, 33, 70, 3, 39, 3, 71, 10, 3, 46, 38, 72, 3, 18, 3, 73, 3, 74]}],
  "words": [
   ["doc", "/-- The Cartan matrix of type G₂. Its first simple root is the long one. -/"],

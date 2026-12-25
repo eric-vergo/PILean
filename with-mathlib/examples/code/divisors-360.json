@@ -4,17 +4,17 @@
  "light": "38104a636510aa873541596cc2dd348eb1a8c2e728c99c7712029f6bd6d87fca",
  "dark": "ba1de135afe6930ae2fe0875f76bd4f4e6538554768cd6a03eef448a42291e2a",
  "sources": [
-  {"module": "PILeanMathlib.Examples.LatticeFigures", "sha256": "3e28605ea0e4684c033861280387c2efe820d1e6fb41d878b1a2f9683e24b05c"},
+  {"module": "PILeanMathlib.Examples.LatticeFigures", "sha256": "7be0904590e6a1b105cccc98f5d1b3962881d0ed35bda22fd4e7a9c38d46ec33"},
   {"module": "PILeanMathlib.Examples.Lattice", "sha256": "6a58763ec4e414b138ff8903a80d27fb831802d2256c57c4a9ddd44cf290078c"}],
  "parts": [
-  {"role": "object", "name": "PILeanMathlib.Examples.divisorLattice", "source": 0, "start": 632, "stop": 762,
+  {"role": "object", "name": "PILeanMathlib.Examples.divisorLattice", "source": 0, "start": 632, "stop": 754,
    "code": [0, 1, 2, 3, 4, 3, 5, 3, 6, 3, 7, 3, 8, 3, 9]},
-  {"role": "figure", "name": "PILeanMathlib.Examples.divisorLatticeFigure", "source": 0, "start": 764, "stop": 1208,
+  {"role": "figure", "name": "PILeanMathlib.Examples.divisorLatticeFigure", "source": 0, "start": 756, "stop": 1200,
    "code": [10, 1, 11, 12, 13, 1, 2, 3, 14, 3, 5, 3, 15, 3, 16, 3, 17, 18, 19, 3, 7, 3, 20, 18, 21, 3, 7, 3, 22, 18, 23, 3, 7, 3, 24, 18, 25, 3, 7, 3, 26, 4, 27, 28, 3, 29, 30, 3, 7, 3, 31, 3, 32, 3, 33, 34, 13]},
   {"role": "theorem", "name": "PILeanMathlib.Examples.divisorLatticeFigure_spec", "source": 1, "start": 1331, "stop": 2286,
    "code": [35, 3, 36, 3, 5, 37, 14, 3, 38, 3, 39, 40, 19, 3, 7, 3, 20, 40, 21, 3, 7, 3, 41, 40, 23, 3, 7, 3, 24, 40, 25, 3, 7, 3, 26, 4, 27, 28, 3, 29, 30, 3, 7, 3, 31, 3, 32, 3, 33, 34, 13, 3, 42, 3, 43, 37, 44, 3, 14, 3, 45, 3, 46, 3, 43, 37, 29, 47, 3, 29, 48, 3, 49, 3, 5, 3, 50, 3, 29, 51, 3, 29, 52, 3, 9, 34, 34, 34, 3, 29, 53, 3, 5, 3, 54, 34, 55, 40, 29, 29, 48, 3, 5, 3, 54, 34, 55, 3, 29, 49, 3, 5, 3, 54, 34, 55, 3, 53, 34, 3, 56, 3, 4, 27, 57, 3, 58, 59, 53, 27, 60, 3, 43, 3, 29, 61, 3, 29, 52, 3, 9, 34, 3, 49, 34, 27, 62, 3, 38, 3, 29, 61, 3, 29, 52, 3, 9, 34, 3, 48, 34, 27, 62, 3, 63, 3, 53, 34, 3, 43, 37, 29, 47, 3, 64, 3, 5, 3, 50, 3, 29, 51, 3, 29, 52, 3, 9, 34, 34, 55, 40, 4, 27, 65, 26, 29, 64, 3, 5, 3, 54, 34, 13, 66, 3, 38, 3, 67, 3, 29, 68, 3, 29, 69, 3, 29, 61, 3, 29, 52, 3, 9, 34, 3, 64, 34, 34, 34, 34, 3, 43, 37, 4, 27, 70, 3, 29, 30, 3, 7, 3, 31, 3, 32, 3, 33, 34, 3, 38, 3, 26, 13, 3, 43, 37, 4, 27, 71, 3, 38, 3, 72, 3, 43, 3, 4, 27, 73, 3, 38, 3, 26, 13]}],
  "words": [
-  ["doc", "/-- The divisors of 360, with the prime quotient as the number of each line.\n-/"],
+  ["doc", "/-- The divisors of 360. The number of a line is the prime quotient. -/"],
   ["text", "\n"],
   ["keyword", "def"],
   ["text", " "],
