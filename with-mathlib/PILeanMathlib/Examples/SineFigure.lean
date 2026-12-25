@@ -22,10 +22,11 @@ namespace PILeanMathlib.Examples
 
 open PILean PILean.Plot
 
-/-- The Taylor polynomial of the sine at `0` of degree 15, on the rational numbers. -/
+/-- The Taylor polynomial of the sine at `0` of degree 15, on the rational
+numbers. -/
 def sineTaylor (x : Rat) : Rat :=
-  x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 + x ^ 9 / 362880 - x ^ 11 / 39916800
-    + x ^ 13 / 6227020800 - x ^ 15 / 1307674368000
+  x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 + x ^ 9 / 362880
+    - x ^ 11 / 39916800 + x ^ 13 / 6227020800 - x ^ 15 / 1307674368000
 
 /-- The left end of the interval. -/
 def lo : Rat := -3
@@ -37,10 +38,12 @@ def hi : Rat := 3
 def steps : Nat := 96
 
 /-- The curve: a line through the 97 exact samples of `sineTaylor`. -/
-def sineSeries : Series := .ofExact "Taylor polynomial of degree 15" sineTaylor lo hi steps
+def sineSeries : Series :=
+  .ofExact "Taylor polynomial of degree 15" sineTaylor lo hi steps
 
-/-- The sine on `[-3, 3]`: the polyline through 97 exact samples of its Taylor polynomial of
-degree 15, vertically within `1 / 2000` of the graph of the sine (`sineFigure_spec`). -/
+/-- The sine on `[-3, 3]`: the polyline through 97 exact samples of its
+Taylor polynomial of degree 15, vertically within `1 / 2000` of the graph of
+the sine (`sineFigure_spec`). -/
 @[figure]
 def sineFigure : Figure where
   title := "The sine from 97 exact samples"

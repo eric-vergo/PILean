@@ -21,7 +21,8 @@ open scoped MatrixGroups
 /-- The matrices of `SL(2, ℤ)` that are the identity modulo 3. -/
 abbrev levelThree : Subgroup SL(2, ℤ) := Gamma 3
 
-/-- A fundamental domain of `Γ(3)` in the disk: twelve translates of the domain of `SL(2, ℤ)`. -/
+/-- A fundamental domain of `Γ(3)` in the disk: twelve translates of the
+domain of `SL(2, ℤ)`. -/
 @[figure]
 def levelThreeFigure : Picture (QSqrt 3) where
   title := "A fundamental domain of Γ(3)"

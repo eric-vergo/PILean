@@ -9,6 +9,7 @@ import PILeanMathlib.Examples.AlgebraFigures
 import PILeanMathlib.Examples.NumberTheoryFigures
 import PILeanMathlib.Examples.AnalyticFigures
 import PILeanMathlib.Examples.HyperbolicFigures
+import PILeanMathlib.Examples.MoebiusFigures
 import PILeanMathlib.Examples.LogicFigures
 import PILeanMathlib.Examples.CategoryFigures
 import PILeanMathlib.Examples.TopologyFigures
@@ -41,7 +42,8 @@ def diagrams : Array (String × PILean.Diagram.Diagram) :=
 
 /-- The pictures of the gallery over the rational numbers: file stem and picture. -/
 def pictures : Array (String × Picture Rat) :=
-  analyticPictures ++ hyperbolicPictures ++ logicFigures ++ categoryPictures ++ topologyPictures
+  analyticPictures ++ hyperbolicPictures ++ moebiusPictures ++ logicFigures ++ categoryPictures ++
+    topologyPictures
 
 /-- The diagrams and the pictures of the gallery whose modules do not import Mathlib. -/
 def drawables : Array (String × Drawable) :=

@@ -24,23 +24,6 @@ open scoped PILean.Logic.Formula
 
 /-! ### Automata -/
 
-/-- The automaton of the binary numbers that are divisible by three. A state is the remainder of the
-number that is read so far. -/
-def div3Automaton : Automaton where
-  states := ["0", "1", "2"]
-  transitions := [("0", "0", "0"), ("0", "1", "1"), ("1", "0", "2"), ("1", "1", "0"),
-    ("2", "0", "1"), ("2", "1", "2")]
-  initial := ["0"]
-  accepting := ["0"]
-
-/-- The state diagram for divisibility by three. -/
-@[figure]
-def div3Figure : Picture Rat :=
-  div3Automaton.picture (title := "The binary numbers that are divisible by three")
-    (description := "A state diagram with the states 0, 1 and 2 in a row. State 0 is the start \
-      and the only accepting state. The digit d leads from state r to the remainder of 2r + d by \
-      3.")
-
 /-- An automaton with a choice: in state 0 it guesses that the 1 that it reads is the third letter
 from the end. -/
 def thirdLastAutomaton : Automaton where
@@ -78,19 +61,6 @@ def sortedFigure : Picture Rat :=
       State 0 is the start, and state 2 accepts. The path of the word acc is orange.")
 
 /-! ### Matrices -/
-
-/-- The elimination for the system `x + y + z = 6`, `x + 2y + 3z = 14`, `x + 2y + 4z = 17`. -/
-def systemElimination : Elimination :=
-  { Elimination.gauss [[1, 1, 1, 6], [1, 2, 3, 14], [1, 2, 4, 17]] 3 with bar := some 3 }
-
-/-- The system, step by step. -/
-@[figure]
-def systemFigure : Picture Rat :=
-  systemElimination.picture (title := "A linear system, solved by elimination")
-    (description := "The augmented matrix of three equations with three unknowns, and the \
-      matrices after each step of the elimination of Gauss and Jordan, with the row operations \
-      over the arrows. The last one has the identity matrix on the left and 1, 2, 3 on the \
-      right.")
 
 /-- The elimination for a matrix whose third row is the sum of the other two. -/
 def rankElimination : Elimination :=
@@ -196,22 +166,22 @@ def curryFigure : Picture Rat :=
 def excludedMiddleProof : Derivation Formula :=
   let no : Formula := .neg ("A" ⋎ .neg "A")
   raa "2" ("A" ⋎ .neg "A") (impE (hyp no "2")
-    (orR "A" (impI "1" "A" (impE (hyp no "2") (orL (hyp "A" "1") (.neg "A"))))))
+    (orR "A" (impI "1" "A"
+      (impE (hyp no "2") (orL (hyp "A" "1") (.neg "A"))))))
 
 /-- The derivation of the excluded middle. -/
 @[figure]
 def excludedMiddleFigure : Picture Rat :=
   excludedMiddleProof.picture (title := "A or not A, by contradiction")
-    (description := "A derivation of natural deduction. Every hypothesis is in brackets, with the \
-      number of the rule that closes it. The last rule, RAA, closes the hypothesis not (A or not \
-      A), which was used two times.")
+    (description := "A derivation of natural deduction. Every hypothesis \
+      is in brackets, with the number of the rule that closes it. The \
+      last rule, RAA, closes the hypothesis not (A or not A), which was \
+      used two times.")
 
 /-- The pictures of this module with the names of their files. -/
 def logicFigures : Array (String × Picture Rat) :=
-  #[("dfa-multiples-of-three", div3Figure),
-    ("nfa-third-letter-from-the-end", thirdLastFigure),
+  #[("nfa-third-letter-from-the-end", thirdLastFigure),
     ("epsilon-nfa-letters-in-order", sortedFigure),
-    ("linear-system", systemFigure),
     ("matrix-rank", rankFigure),
     ("cartan-matrix-e8", cartanE8Figure),
     ("matrix-of-a-game", gameFigure),

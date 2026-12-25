@@ -38,8 +38,8 @@ def e8 : Matrix (Fin 8) (Fin 8) ℤ := CartanMatrix.E 8
 @[figure]
 def e8Figure : Picture ℚ where
   title := "The Dynkin diagram of type E8"
-  description := "Seven vertices in a row, numbered 1, 3, 4, 5, 6, 7 and 8, and the vertex 2 above \
-    the vertex 4."
+  description := "Seven vertices in a row, numbered 1, 3, 4, 5, 6, 7 and \
+    8, and the vertex 2 above the vertex 4."
   unit := some 44
   elems := [e8.dynkin]
 
@@ -79,9 +79,9 @@ def g2 : Matrix (Fin 2) (Fin 2) ℤ := CartanMatrix.G₂
 @[figure]
 def g2RootsFigure : Picture (QSqrt 3) where
   title := "The root system of type G2"
-  description := "Twelve arrows from a point, six short and six long ones. The two simple \
-    roots are thick, the positive roots have names, the dominant chamber is blue, and the \
-    lines of the reflections are dashed."
+  description := "Twelve arrows from a point, six short and six long ones. \
+    The two simple roots are thick, the positive roots have names, the \
+    dominant chamber is blue, and the lines of the reflections are dashed."
   unit := some 40
   elems := [g2.drawRoots .positive]
 
@@ -98,16 +98,19 @@ def g2OrbitFigure : Picture (QSqrt 3) where
 /-- The Cartan matrix of type B₂. -/
 def b2 : Matrix (Fin 2) (Fin 2) ℤ := CartanMatrix.B 2
 
-/-- The root system of type B₂, and the one of its coroots, whose Cartan matrix is the transpose. -/
+/-- The root system of type B₂, and the one of its coroots, whose Cartan
+matrix is the transpose. -/
 @[figure]
 def dualRootsFigure : Picture (QSqrt 3) where
   title := "A root system and its dual"
-  description := "Two systems of eight arrows. In the left one the simple root alpha 1 is the long \
-    one, and in the right one the simple coroot of alpha 1 is the short one."
+  description := "Two systems of eight arrows. In the left one the simple \
+    root alpha 1 is the long one, and in the right one the simple coroot \
+    of alpha 1 is the short one."
   unit := some 40
   elems :=
     [ b2.drawRoots .positive,
-      b2ᵀ.drawRoots .positive (names := ("\\alpha_1^\\vee", "\\alpha_2^\\vee")) |>.shift (7, 0) ]
+      b2ᵀ.drawRoots .positive
+        (names := ("\\alpha_1^\\vee", "\\alpha_2^\\vee")) |>.shift (7, 0) ]
 
 /-! ### Coxeter diagrams -/
 

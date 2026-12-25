@@ -15,14 +15,13 @@ import PILeanMathlib.StringDiagramRead
 Each picture of `PILeanMathlib.Examples.CategoryFigures` is linked by `figure_links` to a theorem
 that writes it out and says what it shows.
 
-The string diagrams are read from morphisms: `mulLeftHom` is a morphism of Mathlib, the command
-`string_diagram mulLeftRead := mulLeftHom` reads its diagram, and the theorem says that the drawn
-diagram `mulLeft` is this one and that its value is the morphism, in each monoidal category and for
-each monoid object. The equations between the diagrams are Mathlib's laws of the morphisms.
+The string diagrams are read from morphisms: `mulComulHom` is a morphism of Mathlib, the command
+`string_diagram mulComulRead := mulComulHom` reads its diagram, and the theorem says that the drawn
+diagram `mulComul` is this one and that its value is the morphism, in each braided category and for
+each Hopf object. The equations between the diagrams are Mathlib's laws of the morphisms.
 
 ## Main results
 
-* `monoidObject_spec`: `MonObj.mul_assoc`, `MonObj.one_mul`, `MonObj.mul_one`.
 * `hopfObject_spec`: `BimonObj.mul_comul`, `HopfObj.antipode_left`, `HopfObj.antipode_right`.
 * `dualAndBraiding_spec`: `ExactPairing.evaluation_coevaluation`, `BraidedCategory.yang_baxter`.
 * `spectralGrading_spec`: the arrows of the pages 2 and 3 are the pairs of places that the complex
@@ -38,75 +37,6 @@ open PILean PILean.Picture PILean.Algebra
 open PILean.Algebra.StringDiagram (equation cap cup box braid Legend)
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-
-/-! ### A monoid object -/
-
-section Monoid
-
-open MonObj
-
-/-- The product of three factors, the first two of them first. -/
-def mulLeftHom (M : C) [MonObj M] : (M ⊗ M) ⊗ M ⟶ M := μ[M] ▷ M ≫ μ[M]
-
-/-- The product of three factors, the last two of them first. -/
-def mulRightHom (M : C) [MonObj M] : (M ⊗ M) ⊗ M ⟶ M := (α_ M M M).hom ≫ M ◁ μ[M] ≫ μ[M]
-
-/-- The unit times `M`. -/
-def oneMulHom (M : C) [MonObj M] : 𝟙_ C ⊗ M ⟶ M := η[M] ▷ M ≫ μ[M]
-
-/-- `M` times the unit. -/
-def mulOneHom (M : C) [MonObj M] : M ⊗ 𝟙_ C ⟶ M := M ◁ η[M] ≫ μ[M]
-
-/-- `mulLeftHom`, read. -/
-string_diagram mulLeftRead := mulLeftHom
-
-/-- `mulRightHom`, read. -/
-string_diagram mulRightRead := mulRightHom
-
-/-- `oneMulHom`, read. -/
-string_diagram oneMulRead := oneMulHom
-
-/-- `mulOneHom`, read. -/
-string_diagram mulOneRead := mulOneHom
-
-end Monoid
-
-/-- The picture shows the diagrams that are read from the morphisms `mulLeftHom`, `mulRightHom`,
-`oneMulHom` and `mulOneHom`. In each monoidal category and for each monoid object `M`, the values of
-the diagrams, with the legends that the reader makes, are these morphisms. The two products of three
-factors are equal, and the products with the unit are the unitors, whose diagram is a wire. -/
-theorem monoidObject_spec :
-    monoidObject = {
-      title := "The laws of a monoid object"
-      description := "Two equations of string diagrams, read from the top down: the two products \
-        of three factors are equal, and a unit, a small circle, on either side of a wire can be \
-        removed."
-      unit := some 34
-      elems :=
-        [ equation [mulLeft, mulRight],
-          equation [oneMul, .id ["M"], mulOne] |>.shift (15 / 2, 0) ] } ∧
-      (mulLeftRead = mulLeft ∧ mulRightRead = mulRight ∧ oneMulRead = oneMul ∧
-        mulOneRead = mulOne) ∧
-      (∀ {C : Type u} [Category.{v} C] [MonoidalCategory C] (M : C) [MonObj M],
-        let m : FreeMonoidalCategory Wire := .of "M"
-        (mulLeftRead.legend M).Shows (a := .tensor (.tensor m m) m) (b := m) (mulLeftHom M)
-          mulLeft ∧
-        (mulRightRead.legend M).Shows (a := .tensor (.tensor m m) m) (b := m) (mulRightHom M)
-          mulRight ∧
-        (oneMulRead.legend M).Shows (a := .tensor .unit m) (b := m) (oneMulHom M) oneMul ∧
-        (mulOneRead.legend M).Shows (a := .tensor m .unit) (b := m) (mulOneHom M) mulOne ∧
-        (oneMulRead.legend M).Shows (a := .tensor .unit m) (b := m) (λ_ M).hom (.id ["M"]) ∧
-        (mulOneRead.legend M).Shows (a := .tensor m .unit) (b := m) (ρ_ M).hom (.id ["M"]) ∧
-        mulLeftHom M = mulRightHom M ∧ oneMulHom M = (λ_ M).hom ∧ mulOneHom M = (ρ_ M).hom) ∧
-      figure_pins% monoidObject := by
-  refine ⟨rfl, ⟨rfl, rfl, rfl, rfl⟩, ?_, by figure_pins⟩
-  intro C _ _ M _
-  exact ⟨mulLeftRead.shows M, mulRightRead.shows M, oneMulRead.shows M, mulOneRead.shows M,
-    Legend.shows_leftUnitor_hom (L := oneMulRead.legend M) (.of "M"),
-    Legend.shows_rightUnitor_hom (L := mulOneRead.legend M) (.of "M"),
-    MonObj.mul_assoc M, MonObj.one_mul M, MonObj.mul_one M⟩
-
-figure_links monoidObject monoidObject_spec
 
 /-! ### A Hopf object -/
 

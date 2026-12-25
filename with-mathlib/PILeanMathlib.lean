@@ -49,10 +49,14 @@ import PILeanMathlib.Examples.LogicCalls
 import PILeanMathlib.Examples.LogicFigures
 import PILeanMathlib.Examples.Modular
 import PILeanMathlib.Examples.ModularFigures
+import PILeanMathlib.Examples.Moebius
+import PILeanMathlib.Examples.MoebiusFigures
 import PILeanMathlib.Examples.Newton
 import PILeanMathlib.Examples.NewtonFigures
 import PILeanMathlib.Examples.NumberTheory
 import PILeanMathlib.Examples.NumberTheoryFigures
+import PILeanMathlib.Examples.Object
+import PILeanMathlib.Examples.ObjectFigures
 import PILeanMathlib.Examples.PointSet
 import PILeanMathlib.Examples.PointSetFigures
 import PILeanMathlib.Examples.Real
@@ -79,6 +83,8 @@ import PILeanMathlib.LinearSystem
 import PILeanMathlib.MatrixTable
 import PILeanMathlib.Meromorphic
 import PILeanMathlib.ModularDomain
+import PILeanMathlib.MoebiusDrawings
+import PILeanMathlib.MoebiusMap
 import PILeanMathlib.NaturalDeduction
 import PILeanMathlib.NewtonPolygon
 import PILeanMathlib.NumberTheory
@@ -223,9 +229,8 @@ The module without this ending has their theorems.
   proof that the value of the diagram is the morphism.
 * `PILeanMathlib.SpectralGrading`: where the differentials of a page of Mathlib's
   `CohomologicalSpectralSequence` can be.
-* `PILeanMathlib.Examples.CategoryFigures`, `PILeanMathlib.Examples.Category`: the laws of a monoid
-  object, two laws of a Hopf object, a dual pair, the Yang–Baxter equation and the grading of two
-  pages.
+* `PILeanMathlib.Examples.CategoryFigures`, `PILeanMathlib.Examples.Category`: two laws of a Hopf
+  object, a dual pair, the Yang–Baxter equation and the grading of two pages.
 
 ## Topology
 
@@ -235,7 +240,7 @@ The module without this ending has their theorems.
   is defined there by the presentation of Artin.
 * `PILeanMathlib.Coloring`: colorings of the arcs of a link diagram by a quandle.
 * `PILeanMathlib.Examples.TopologyFigures`, `PILeanMathlib.Examples.Topology`: two coverings,
-  braids, relators and colorings.
+  relators and colorings.
 
 ## Logic, matrices and computation
 
@@ -247,6 +252,8 @@ The module without this ending has their theorems.
 * `PILeanMathlib.SortingNetwork`: the output of a sorting network as `Tuple.sort`.
 * `PILeanMathlib.Examples.LogicFigures`, `PILeanMathlib.Examples.Logic`: a figure for each.
   `PILeanMathlib.Examples.LogicCalls` has the short calls.
+* `PILeanMathlib.Examples.ObjectFigures`, `PILeanMathlib.Examples.Object`: a `DFA`, a linear system,
+  the laws of a monoid object and the braid relation.
 
 ## Plane geometry
 
@@ -266,9 +273,12 @@ The module without this ending has their theorems.
 * `PILeanMathlib.PathTrace`: the points that a drawn path consists of.
 * `PILeanMathlib.HyperbolicSides`: the points of a drawn side of a hyperbolic polygon.
 * `PILeanMathlib.HyperbolicPlane`: distances, segments, circles and bisectors in the metric of `ℍ`.
+* `PILeanMathlib.MoebiusDrawings`, `PILeanMathlib.MoebiusMap`: the images of segments, circles,
+  bisectors, polygons and tiles under Möbius maps, against Mathlib's action on `ℍ`.
 * `PILeanMathlib.ModularDomain`: a fundamental domain of a subgroup of `SL(2, ℤ)`.
 * `PILeanMathlib.Farey`: the Farey tessellation and continued fractions.
 * `PILeanMathlib.Examples.HyperbolicFigures`, `PILeanMathlib.Examples.Hyperbolic`,
+  `PILeanMathlib.Examples.MoebiusFigures`, `PILeanMathlib.Examples.Moebius`,
   `PILeanMathlib.Examples.ModularFigures`, `PILeanMathlib.Examples.Modular`,
   `PILeanMathlib.Examples.FareyFigures`, `PILeanMathlib.Examples.Farey`: the figures.
 

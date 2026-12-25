@@ -21,8 +21,6 @@ what it shows.
 * `groupCoverings_spec`: the coverings of two permutations (`RoseCover.ofPerms`) and of the
   generators of `DihedralGroup 3` (`RoseCover.ofGroup`), with the index of the first subgroup of the
   free group and the kernel that is the second one.
-* `braidWords_spec`: the braids of three elements of free groups (`BraidWord.ofFreeGroup`). The
-  first two are the two sides of the braid relation and one element of `BraidGroup 3`.
 * `relators_spec`: the polygons of three elements of `FreeGroup String` (`EdgeWord.ofFreeGroup`).
 * `knotColorings_spec`: colorings by `Quandle.Dihedral 3` and `Quandle.Dihedral 5`
   (`LinkDiagram.IsColoring`).
@@ -84,48 +82,6 @@ theorem ofAction_dihedral :
     letI := MulAction.compHom (DihedralGroup 3) (FreeGroup.lift dihedralGens)
     RoseCover.ofAction 2 (DihedralGroup 3) = { sixSheets with points := [] } :=
   (RoseCover.ofAction_lift dihedralGens).trans (by decide +kernel)
-
-/-! ### Braids -/
-
-/-- The left side of the braid relation as an element of the free group. -/
-def artinLeft : FreeGroup (Fin 2) := .of 0 * .of 1 * .of 0
-
-/-- The right side of the braid relation as an element of the free group. -/
-def artinRight : FreeGroup (Fin 2) := .of 1 * .of 0 * .of 1
-
-/-- An element of the free group on three generators. -/
-def threeGens : FreeGroup (Fin 3) := .of 0 * (.of 1)⁻¹ * .of 2 * (.of 1)⁻¹ * .of 0
-
-/-- The braids of the picture are those of the elements `artinLeft`, `artinRight` and `threeGens` of
-free groups. The first two are the same element of the braid group on three strands, by the
-presentation of Artin, and so they have the same permutation. -/
-theorem braidWords_spec :
-    braidWords = {
-      title := "Words of a free group as braids, and the braid relation"
-      description := "Two braids on three strands in three colors with an equals sign between \
-        them: they are equal in the braid group. And a braid on four strands with five crossings."
-      elems :=
-        [ braidLHS.draw (palette := strandInks),
-          node "" "$=$" |>.pos at(3, -3 / 2),
-          braidRHS.draw (palette := strandInks) |>.shift (4, 0),
-          node "" "$\\sigma_1\\sigma_2\\sigma_1=\\sigma_2\\sigma_1\\sigma_2$"
-            |>.pos at(3, -19 / 4),
-          freeBraid.draw (palette := strandInks) |>.shift (8, 1),
-          node "" "$\\sigma_1\\sigma_2^{-1}\\sigma_3\\sigma_2^{-1}\\sigma_1$"
-            |>.pos at(19 / 2, -19 / 4) ] } ∧
-      BraidWord.ofFreeGroup artinLeft = braidLHS ∧ BraidWord.ofFreeGroup artinRight = braidRHS ∧
-      BraidWord.ofFreeGroup threeGens = freeBraid ∧
-      braidLHS.toFreeGroup = artinLeft ∧ braidRHS.toFreeGroup = artinRight ∧
-      freeBraid.toFreeGroup = threeGens ∧
-      braidLHS.toBraidGroup = braidRHS.toBraidGroup ∧
-      braidLHS.toPerm = Equiv.swap 0 2 ∧ braidRHS.toPerm = Equiv.swap 0 2 ∧
-      figure_pins% braidWords := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_, ?_, BraidWord.toBraidGroup_eq_of_rel ?_, ?_, ?_,
-    by figure_pins⟩
-  case refine_7 => exact ArtinRel.braid 0 1 rfl
-  all_goals decide +kernel
-
-figure_links braidWords braidWords_spec
 
 /-! ### Relators -/
 

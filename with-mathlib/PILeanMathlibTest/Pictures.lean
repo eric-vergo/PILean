@@ -61,7 +61,8 @@ def pictureLists : List (Name × Name) :=
     (`GaloisFigures, `galoisPictures), (`LieTheoryFigures, `lieTheoryFigures),
     (`TriangleFigures, `triangleFigures), (`PointSetFigures, `pointSetFigures),
     (`NewtonFigures, `newtonFigures), (`SimplicialFigures, `simplicialFigures),
-    (`ModularFigures, `modularFigures), (`FareyFigures, `fareyPictures)].map fun (m, c) =>
+    (`ModularFigures, `modularFigures), (`FareyFigures, `fareyPictures),
+    (`ObjectFigures, `objectPictures)].map fun (m, c) =>
       (`PILeanMathlib.Examples ++ m, `PILeanMathlib.Examples ++ c)
 
 /-- A list of pictures by the names of their files. -/

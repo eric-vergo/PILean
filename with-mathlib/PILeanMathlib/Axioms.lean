@@ -50,10 +50,14 @@ import PILeanMathlib.Examples.LogicCalls
 import PILeanMathlib.Examples.LogicFigures
 import PILeanMathlib.Examples.Modular
 import PILeanMathlib.Examples.ModularFigures
+import PILeanMathlib.Examples.Moebius
+import PILeanMathlib.Examples.MoebiusFigures
 import PILeanMathlib.Examples.Newton
 import PILeanMathlib.Examples.NewtonFigures
 import PILeanMathlib.Examples.NumberTheory
 import PILeanMathlib.Examples.NumberTheoryFigures
+import PILeanMathlib.Examples.Object
+import PILeanMathlib.Examples.ObjectFigures
 import PILeanMathlib.Examples.PointSet
 import PILeanMathlib.Examples.PointSetFigures
 import PILeanMathlib.Examples.Real
@@ -80,6 +84,8 @@ import PILeanMathlib.LinearSystem
 import PILeanMathlib.MatrixTable
 import PILeanMathlib.Meromorphic
 import PILeanMathlib.ModularDomain
+import PILeanMathlib.MoebiusDrawings
+import PILeanMathlib.MoebiusMap
 import PILeanMathlib.NaturalDeduction
 import PILeanMathlib.NewtonPolygon
 import PILeanMathlib.NumberTheory

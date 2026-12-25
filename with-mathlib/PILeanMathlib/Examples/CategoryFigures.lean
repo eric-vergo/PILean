@@ -21,37 +21,6 @@ open PILean PILean.Picture PILean.Algebra
 open scoped PILean.Algebra.StringDiagram
 open PILean.Algebra.StringDiagram (equation cap cup box braid)
 
-/-! ### A monoid object -/
-
-/-- The multiplication of a monoid object `M`. -/
-def mulPiece : StringDiagram ["M", "M"] ["M"] := .spider ["M", "M"] ["M"]
-
-/-- The unit of a monoid object `M`. -/
-def onePiece : StringDiagram [] ["M"] := .spider [] ["M"] true
-
-/-- The product of three factors, the first two of them first. -/
-def mulLeft : StringDiagram ["M", "M", "M"] ["M"] := (mulPiece ⊗ .id ["M"]) ≫ mulPiece
-
-/-- The product of three factors, the last two of them first. -/
-def mulRight : StringDiagram ["M", "M", "M"] ["M"] := (.id ["M"] ⊗ mulPiece) ≫ mulPiece
-
-/-- The unit times `M`. -/
-def oneMul : StringDiagram ["M"] ["M"] := (onePiece ⊗ .id ["M"]) ≫ mulPiece
-
-/-- `M` times the unit. -/
-def mulOne : StringDiagram ["M"] ["M"] := (.id ["M"] ⊗ onePiece) ≫ mulPiece
-
-/-- The laws of a monoid object of a monoidal category. -/
-@[figure]
-def monoidObject : Picture Rat where
-  title := "The laws of a monoid object"
-  description := "Two equations of string diagrams, read from the top down: the two products of \
-    three factors are equal, and a unit, a small circle, on either side of a wire can be removed."
-  unit := some 34
-  elems :=
-    [ equation [mulLeft, mulRight],
-      equation [oneMul, .id ["M"], mulOne] |>.shift (15 / 2, 0) ]
-
 /-! ### A Hopf object -/
 
 /-- The multiplication of `H`. -/
@@ -144,7 +113,7 @@ def spectralGrading : Picture Rat where
 
 /-- The pictures of this module with the names of their files. -/
 def categoryPictures : Array (String × Picture Rat) :=
-  #[("monoid-object", monoidObject), ("hopf-object", hopfObject),
+  #[("hopf-object", hopfObject),
     ("dual-braiding", dualAndBraiding), ("spectral-grading", spectralGrading)]
 
 end PILeanMathlib.Examples

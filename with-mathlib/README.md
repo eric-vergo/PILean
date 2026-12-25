@@ -229,7 +229,9 @@ larger face is a problem of the picture.
 ### Hyperbolic geometry
 
 `PILeanMathlib/HyperbolicPlane.lean` proves that the drawn segments, circles and perpendicular
-bisectors are those of the metric of `ℍ`. `Modular.drawDomain Γ` draws a fundamental domain of a
+bisectors are those of the metric of `ℍ`. `m.segment`, `m.circle`, `m.bisector` and `m.polygon` draw the
+images under the Möbius map of a matrix `m`, and are proved to be the images under Mathlib's action on
+`ℍ` (`PILeanMathlib/MoebiusMap.lean`). `Modular.drawDomain Γ` draws a fundamental domain of a
 subgroup of `SL(2, ℤ)` (`PILeanMathlib/ModularDomain.lean`), and `Modular.drawConvergents q` a
 continued fraction (`PILeanMathlib/Farey.lean`). The theorems of the domains are about the outlines
 of the tiles, not about the filled region or the index of the group.
@@ -239,6 +241,7 @@ of the tiles, not about the filled region or the index of the group.
 | A fundamental domain of `Γ(3)` | twelve tiles `g • 𝒟`, one for each coset up to the sign, form a fundamental domain of `CongruenceSubgroup.Gamma 3`; the drawn outlines are the borders `g • (𝒟 \ 𝒟ᵒ)` | ![](examples/gamma-3.svg) | ![](examples/gamma-3-dark.svg) |
 | A fundamental domain of `Γ₀(11)` | twelve tiles `g • 𝒟` form a fundamental domain of `CongruenceSubgroup.Gamma0 11`; the drawn outlines are their borders, cut at the height 3/2 | ![](examples/gamma0-11.svg) | ![](examples/gamma0-11-dark.svg) |
 | An equilateral triangle in the hyperbolic plane | the circles are `Metric.sphere`s of `ℍ`, the sides are the points with `dist p z + dist z q = dist p q`, the three sides are equal | ![](examples/hyperbolic-triangle.svg) | ![](examples/hyperbolic-triangle-dark.svg) |
+| The powers of a hyperbolic map | the circles, segments and outlines are the images of one circle, one segment and one outline under the powers `g ^ k` of an element of `GL(2, ℝ)` acting on `ℍ`; the centers of neighboring circles are at a distance equal to the sum of the radii | ![](examples/moebius-powers.svg) | ![](examples/moebius-powers-dark.svg) |
 | The continued fraction of 5/8 | the thick sides join each convergent of `GenContFract.of (5 / 8)` to the next; every side is the image of the imaginary axis under an element of `SL(2, ℤ)` | ![](examples/continued-fraction.svg) | ![](examples/continued-fraction-dark.svg) |
 
 ### Number theory and lattices

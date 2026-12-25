@@ -53,10 +53,11 @@ def squareCorners : Finset (ℚ × ℚ) := {(10, -1), (12, -1), (12, 1), (10, 1)
 
 /-- The sites of the Voronoi diagram. -/
 def sites : Finset (ℚ × ℚ) :=
-  {(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2), (1, 5), (4, 6),
-    (13 / 2, 11 / 2)}
+  {(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2),
+    (1, 5), (4, 6), (13 / 2, 11 / 2)}
 
-/-- A Voronoi diagram, with the cell of one site filled, and a Delaunay triangulation. -/
+/-- A Voronoi diagram, with the cell of one site filled, and a Delaunay
+triangulation. -/
 @[figure] def voronoiFigure : Picture ℚ where
   title := "A Voronoi diagram and a Delaunay triangulation"
   elems :=

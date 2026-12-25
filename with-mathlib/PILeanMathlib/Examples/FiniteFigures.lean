@@ -43,22 +43,30 @@ def tesseractFigure : Diagram :=
       (.place fun w : Fin 4 → Fin 2 => project axes (w ·)) with
     title := "The graph of the cube of dimension 4", width := 460 }
 
-/-- The Cayley graph of the permutations of four numbers for the swaps of neighbors. -/
+/-- The Cayley graph of the permutations of four numbers for the swaps of
+neighbors. -/
 abbrev swapGraph : SimpleGraph (Equiv.Perm (Fin 4)) :=
-  mulCayley ↑({.swap 0 1, .swap 1 2, .swap 2 3} : Finset (Equiv.Perm (Fin 4)))
+  mulCayley ↑({.swap 0 1, .swap 1 2, .swap 2 3} :
+    Finset (Equiv.Perm (Fin 4)))
 
-/-- The directions on the page of the four coordinates of the space of the permutohedron. -/
+/-- The directions on the page of the four coordinates of the space of the
+permutohedron. -/
 def corners : Fin 4 → QPoint :=
-  ![(71 / 100, 46 / 100), (-71 / 100, 46 / 100), (0, -74 / 100), (0, -18 / 100)]
+  ![(71 / 100, 46 / 100), (-71 / 100, 46 / 100), (0, -74 / 100),
+    (0, -18 / 100)]
 
-/-- The Cayley graph with the permutation `σ` at the point `σ⁻¹` of the space of dimension 4: the
-edges of the permutohedron. The even permutations are in color. -/
+/-- The Cayley graph with the permutation `σ` at the point `σ⁻¹` of the
+space of dimension 4: the edges of the permutohedron. The even permutations
+are in color. -/
 @[figure]
 def permutohedronFigure : Diagram :=
   { (FinGraph.ofGraph swapGraph
       (marked := fun σ : Equiv.Perm (Fin 4) => Equiv.Perm.sign σ = 1)).draw
-      (.place fun σ : Equiv.Perm (Fin 4) => project corners fun i => (σ⁻¹ i : ℕ)) with
-    title := "The permutations of four numbers, joined by the swaps of neighbors", width := 480 }
+      (.place fun σ : Equiv.Perm (Fin 4) =>
+        project corners fun i => (σ⁻¹ i : ℕ)) with
+    title := "The permutations of four numbers, joined by the swaps of \
+      neighbors"
+    width := 480 }
 
 /-- The graph on the integers modulo 13 with an edge where the difference is a square. -/
 abbrev paley : SimpleGraph (ZMod 13) :=

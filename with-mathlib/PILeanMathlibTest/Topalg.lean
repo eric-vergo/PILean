@@ -5,6 +5,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import Mathlib.CategoryTheory.Monoidal.Functor
 import Mathlib.CategoryTheory.Monoidal.Types.Basic
 import PILeanMathlib.Examples.Category
+import PILeanMathlib.Examples.ObjectFigures
 import PILeanMathlib.Examples.Topology
 
 /-!

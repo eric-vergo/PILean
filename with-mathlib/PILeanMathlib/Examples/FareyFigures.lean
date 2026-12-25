@@ -19,8 +19,9 @@ open PILean PILean.Hyperbolic PILean.Picture
 /-- The number whose continued fraction is drawn. -/
 def ratio : Rat := 5 / 8
 
-/-- The convergents of `5 / 8`, from 0 to `5 / 8`, as a path in the Farey tessellation. Each side
-of the tessellation joins two fractions `p / q` and `r / s` with `q r - p s = 1`. -/
+/-- The convergents of `5 / 8`, from 0 to `5 / 8`, as a path in the Farey
+tessellation. Each side of the tessellation joins two fractions `p / q` and
+`r / s` with `q r - p s = 1`. -/
 @[figure]
 def continuedFractionFigure : Picture Rat where
   title := "The continued fraction of 5/8 in the Farey tessellation"

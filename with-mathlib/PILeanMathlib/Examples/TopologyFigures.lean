@@ -55,33 +55,6 @@ def groupCoverings : Picture Rat where
       sixSheets.draw (bend := 1 / 10) |>.shift (6, 0),
       (Elem.scope {} sheetNames).shift (6, 0) ]
 
-/-! ### Braids -/
-
-/-- The left side of the braid relation. -/
-def braidLHS : BraidWord 3 := braid 3 [1, 2, 1]
-
-/-- The right side of the braid relation. -/
-def braidRHS : BraidWord 3 := braid 3 [2, 1, 2]
-
-/-- A braid on four strands. -/
-def freeBraid : BraidWord 4 := braid 4 [1, -2, 3, -2, 1]
-
-/-- The two sides of the braid relation, which are equal in the braid group, and the braid of a
-word. -/
-@[figure]
-def braidWords : Picture Rat where
-  title := "Words of a free group as braids, and the braid relation"
-  description := "Two braids on three strands in three colors with an equals sign between them: \
-    they are equal in the braid group. And a braid on four strands with five crossings."
-  elems :=
-    [ braidLHS.draw (palette := strandInks),
-      node "" "$=$" |>.pos at(3, -3 / 2),
-      braidRHS.draw (palette := strandInks) |>.shift (4, 0),
-      node "" "$\\sigma_1\\sigma_2\\sigma_1=\\sigma_2\\sigma_1\\sigma_2$" |>.pos at(3, -19 / 4),
-      freeBraid.draw (palette := strandInks) |>.shift (8, 1),
-      node "" "$\\sigma_1\\sigma_2^{-1}\\sigma_3\\sigma_2^{-1}\\sigma_1$"
-        |>.pos at(19 / 2, -19 / 4) ]
-
 /-! ### Relators -/
 
 /-- The relator `a b a⁻¹ b`. -/
@@ -140,7 +113,7 @@ def knotColorings : Picture Rat where
 
 /-- The pictures of this module with the names of their files. -/
 def topologyPictures : Array (String × Picture Rat) :=
-  #[("group-coverings", groupCoverings), ("braid-words", braidWords), ("relators", relators),
+  #[("group-coverings", groupCoverings), ("relators", relators),
     ("knot-colorings", knotColorings)]
 
 end PILeanMathlib.Examples

@@ -30,9 +30,9 @@ open scoped PILean.Picture.ExactField
 /-- The triangle with the sides 13, 20 and 21. -/
 def scalene : Affine.Triangle ℚ (ℚ × ℚ) := .ofPoints (0, 0) (21, 0) (5, 12)
 
-/-- The circumcircle, the incircle and the nine-point circle of a triangle. The circumcenter `O`,
-the centroid `G`, the center `N` of the nine-point circle and the orthocenter `H` are on the Euler
-line. -/
+/-- The circumcircle, the incircle and the nine-point circle of a triangle.
+The circumcenter `O`, the centroid `G`, the center `N` of the nine-point
+circle and the orthocenter `H` are on the Euler line. -/
 @[figure] def centersFigure : Picture ℚ where
   title := "The centers and the circles of a triangle"
   elems :=

@@ -7,6 +7,8 @@ import PILeanMathlibTest.MutationsFinite
 import PILeanMathlibTest.MutationsGeometry
 import PILeanMathlibTest.MutationsHyper
 import PILeanMathlibTest.MutationsLogic
+import PILeanMathlibTest.MutationsMoebius
+import PILeanMathlibTest.MutationsObject
 import PILeanMathlibTest.MutationsRoots
 import PILeanMathlibTest.MutationsTopalg
 
@@ -33,6 +35,8 @@ import PILeanMathlibTest.MutationsTopalg
 * **the diagrams**: each diagram passes the layout checks of plane figures in both themes;
 * **the pictures**: no picture has an error or a text outside its place, and those of categories and
   of topology have nothing inexact;
+* **the refused data**: the calls for the images under a Möbius map have a problem when the determinant
+  is not positive or a point is not above the axis;
 * **the changes**: changes to the figures and to the objects that they draw each break their theorem
   (`PILeanMathlibTest.changeGroups`);
 * **the modules**: every file below `PILeanMathlib/` on disk is imported by
@@ -186,12 +190,13 @@ def exactChecks : Array (String × Bool) :=
 def changeGroups : Array Mutations.Group :=
   Mutations.groups ++ Mutations.finiteGroups ++ Mutations.lieTheoryGroups ++
     Mutations.logicGroups ++ Mutations.geometryGroups ++ Mutations.hyperGroups ++
-    Mutations.topalgGroups
+    Mutations.moebiusGroups ++ Mutations.objectGroups ++ Mutations.topalgGroups
 
 /-- All checks but the changes; with `update` the goldens are rewritten first. -/
 def otherChecks (update : Bool) : IO (Array (String × Bool)) :=
   return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pinChecks) ++
-    (← moduleChecks) ++ (← storedChecks) ++ (← layoutChecks) ++ exactChecks
+    (← moduleChecks) ++ (← storedChecks) ++ (← layoutChecks) ++ exactChecks ++
+    Mutations.moebiusRefusals
 
 /-- Prints the results and gives the exit code. -/
 def report (all : Array (String × Bool)) : IO UInt32 := do

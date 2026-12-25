@@ -17,14 +17,12 @@ import PILeanMathlib.SortingNetwork
 Each figure of `PILeanMathlib.Examples.LogicFigures` is linked by `figure_links` to a theorem about
 an object of Mathlib that is defined here. The theorem writes the figure out and states a fact about
 the object that a reader sees in the picture. It also says that the call with the object, such as
-`(Automaton.ofDFA div3).picture`, gives this figure.
+`(Automaton.ofNFA thirdLast).picture`, gives this figure.
 
 ## Main results
 
-* `div3Figure_spec`, `thirdLastFigure_spec`, `sortedFigure_spec`: the state diagrams of a `DFA`, an
-  `NFA` and an `εNFA` accept the words of the language that the title names.
-* `systemFigure_spec`: each matrix of the picture has the solutions of `A *ᵥ x = b`, and there is
-  one solution.
+* `thirdLastFigure_spec`, `sortedFigure_spec`: the state diagrams of an `NFA` and an `εNFA` accept
+  the words of the language that the title names.
 * `rankFigure_spec`: the last matrix has two rows with a leading entry, and `Matrix.rank` is 2.
 * `cartanE8Figure_spec`, `gameFigure_spec`, `motionFigure_spec`: the tables of `CartanMatrix.E 8`,
   of a matrix over a type with three elements, and of `Matrix.fromBlocks`.
@@ -43,56 +41,6 @@ open scoped PILean.Logic.Formula Matrix
 namespace PILeanMathlib.Examples
 
 /-! ### Automata -/
-
-/-- The automaton that computes the remainder by three of a binary number, digit by digit. -/
-abbrev div3 : DFA (Fin 2) (Fin 3) where
-  step r d := Fin.ofNat 3 (2 * r + d)
-  start := 0
-  accept := {0}
-
-/-- The number with the binary digits `w`, the highest one first. -/
-def binaryValue (w : List (Fin 2)) : ℕ := Nat.ofDigits 2 (w.reverse.map Fin.val)
-
-/-- The state of `div3` after the digits `w` is the remainder of their number by three. -/
-theorem div3_eval (w : List (Fin 2)) : (div3.eval w : ℕ) = binaryValue w % 3 := by
-  induction w using List.reverseRecOn with
-  | nil => rfl
-  | append_singleton w d ih =>
-    rw [DFA.eval_append_singleton]
-    have hw : binaryValue (w ++ [d]) = d + 2 * binaryValue w := by
-      simp [binaryValue, Nat.ofDigits_cons]
-    change (2 * (div3.eval w : ℕ) + d) % 3 = _
-    omega
-
-/-- The figure is the state diagram of the `DFA` `div3`. It accepts a word of digits exactly when
-three divides the binary number with these digits.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
-theorem div3Figure_spec :
-    div3Figure =
-      (div3Automaton.picture (title := "The binary numbers that are divisible by three")
-      (description := "A state diagram with the states 0, 1 and 2 in a row. State 0 is the \
-        start and the only accepting state. The digit d leads from state r to the remainder of 2r \
-        + d by 3.") : Picture Rat) ∧
-    div3Automaton =
-      ({ states := ["0", "1", "2"]
-         transitions := [("0", "0", "0"), ("0", "1", "1"), ("1", "0", "2"), ("1", "1", "0"),
-         ("2", "0", "1"), ("2", "1", "2")]
-         initial := ["0"]
-         accepting := ["0"] } : Automaton) ∧
-    (div3Figure = (Automaton.ofDFA div3).picture (title := div3Figure.title)
-        (description := div3Figure.description) ∧
-      (∀ w : List (Fin 2), div3Automaton.accepts (w.map picName) = true ↔ w ∈ div3.accepts) ∧
-      ∀ w : List (Fin 2), w ∈ div3.accepts ↔ 3 ∣ binaryValue w) := by
-  have h : div3Automaton = .ofDFA div3 := by decide +kernel
-  refine ⟨rfl, rfl, by rw [← h]; rfl, fun w => ?_, fun w => ?_⟩
-  · have := Automaton.accepts_ofDFA div3 picName picName w
-    rwa [letterNames_eq (by decide +kernel) (by decide +kernel)
-      (by decide +kernel), ← h] at this
-  · rw [Nat.dvd_iff_mod_eq_zero, ← div3_eval]
-    exact (Fin.ext_iff (a := div3.eval w) (b := 0))
-
-figure_links div3Figure div3Figure_spec
 
 /-- The automaton that guesses in state 0 that the 1 that it reads is the third letter from the
 end. -/
@@ -232,48 +180,7 @@ theorem sortedFigure_spec :
 
 figure_links sortedFigure sortedFigure_spec
 
-/-! ### Linear systems and matrices -/
-
-/-- The coefficients of three equations. -/
-def systemMatrix : Matrix (Fin 3) (Fin 3) ℚ := !![1, 1, 1; 1, 2, 3; 1, 2, 4]
-
-/-- The right side of the three equations. -/
-def systemRight : Fin 3 → ℚ := ![6, 14, 17]
-
-/-- The figure is the elimination for the system `systemMatrix *ᵥ x = systemRight`. Each matrix of
-the picture has exactly the solutions of the system, and the last one shows that the only solution
-is `(1, 2, 3)`. The statement begins with the figure written out, with the definitions it is built
-from, so that it determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
-theorem systemFigure_spec :
-    systemFigure =
-      (systemElimination.picture (title := "A linear system, solved by elimination")
-      (description := "The augmented matrix of three equations with three unknowns, and the \
-        matrices after each step of the elimination of Gauss and Jordan, with the row operations \
-        over the arrows. The last one has the identity matrix on the left and 1, 2, 3 on the \
-        right.") : Picture Rat) ∧
-    systemElimination =
-      ({ Elimination.gauss [[1, 1, 1, 6], [1, 2, 3, 14], [1, 2, 4, 17]] 3 with bar := some 3 } :
-        Elimination) ∧
-    (systemFigure = (Elimination.ofSystem systemMatrix systemRight).picture
-        (title := systemFigure.title) (description := systemFigure.description) ∧
-      (∀ M ∈ systemElimination.matrices, ∀ x : Fin 3 → ℚ,
-        SolvesSystem (List.ofFn x) M ↔ systemMatrix *ᵥ x = systemRight) ∧
-      systemElimination.last = [[1, 0, 0, 1], [0, 1, 0, 2], [0, 0, 1, 3]] ∧
-      ∀ x : Fin 3 → ℚ, systemMatrix *ᵥ x = systemRight ↔ x = ![1, 2, 3]) := by
-  have h : systemElimination = .ofSystem systemMatrix systemRight := by decide +kernel
-  have hs : ∀ M ∈ systemElimination.matrices, ∀ x : Fin 3 → ℚ,
-      SolvesSystem (List.ofFn x) M ↔ systemMatrix *ᵥ x = systemRight := by
-    rw [h]
-    exact fun M hM x => Elimination.ofSystem_solutions _ _ hM x
-  have hl : systemElimination.last = [[1, 0, 0, 1], [0, 1, 0, 2], [0, 0, 1, 3]] := by
-    decide +kernel
-  refine ⟨rfl, rfl, by rw [← h]; rfl, hs, hl, fun x => ?_⟩
-  rw [← hs _ (List.mem_of_getLast? (Elimination.getLast?_matrices _)), hl,
-    show ([[1, 0, 0, 1], [0, 1, 0, 2], [0, 0, 1, 3]] : RatRows) =
-      rowsOf !![1, 0, 0, 1; 0, 1, 0, 2; 0, 0, 1, 3] by decide +kernel, solvesSystem_rowsOf]
-  simp [funext_iff, Fin.forall_fin_succ, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
-
-figure_links systemFigure systemFigure_spec
+/-! ### Matrices -/
 
 /-- A matrix whose third row is the sum of the other two. -/
 def rankMatrix : Matrix (Fin 3) (Fin 4) ℚ := !![1, 2, 0, 3; 2, 4, 1, 5; 3, 6, 1, 8]
