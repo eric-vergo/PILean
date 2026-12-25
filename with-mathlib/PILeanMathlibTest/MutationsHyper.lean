@@ -13,7 +13,6 @@ The changes to the figures of `PILeanMathlib.Examples.ModularFigures`, `Hyperbol
 ## Main definitions
 
 * `hyperGroups`: the groups of figures and their changes.
-* `hyperChecks`: the checks of these groups.
 -/
 
 namespace PILeanMathlibTest.Mutations
@@ -204,16 +203,5 @@ def hyperGroups : Array Group :=
       figuresModule := "PILeanMathlib.Examples.AnalyticFigures",
       theoremsFile := "PILeanMathlib" / "Examples" / "Analytic.lean",
       mutations := analyticMutations }]
-
-/-- The checks of these groups; without `LEAN` in the environment the check fails. -/
-def hyperChecks : IO (Array (String × Bool)) := do
-  let some lean ← IO.getEnv "LEAN"
-    | return #[("the changes to the figures are checked (LEAN is not set)", false)]
-  let scratch ← IO.FS.createTempDir
-  let mut out := #[]
-  for g in hyperGroups do
-    out := out ++ (← groupChecks lean scratch g)
-  IO.FS.removeDirAll scratch
-  return out
 
 end PILeanMathlibTest.Mutations

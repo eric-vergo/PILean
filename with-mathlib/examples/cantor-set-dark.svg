@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="746.667" height="164" viewBox="0 0 746.667 164">
+  <g>
+    <title>The first six stages of the Cantor set</title>
+    <path d="M0 164 L746.67 164 L746.67 0 L0 0 Z" fill="#18181b"/>
+    <path d="M5.33 5.33 L741.33 5.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M5.33 36 L250.67 36" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M496 36 L741.33 36" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M5.33 66.67 L87.11 66.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M168.89 66.67 L250.67 66.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M496 66.67 L577.78 66.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M659.56 66.67 L741.33 66.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M5.33 97.33 L32.59 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M59.85 97.33 L87.11 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M168.89 97.33 L196.15 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M223.41 97.33 L250.67 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M496 97.33 L523.26 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M550.52 97.33 L577.78 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M659.56 97.33 L686.81 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M714.07 97.33 L741.33 97.33" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M5.33 128 L14.42 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M23.51 128 L32.59 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M59.85 128 L68.94 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M78.02 128 L87.11 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M168.89 128 L177.98 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M187.06 128 L196.15 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M223.41 128 L232.49 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M241.58 128 L250.67 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M496 128 L505.09 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M514.17 128 L523.26 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M550.52 128 L559.6 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M568.69 128 L577.78 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M659.56 128 L668.64 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M677.73 128 L686.81 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M714.07 128 L723.16 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M732.25 128 L741.33 128" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M5.33 158.67 L8.36 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M11.39 158.67 L14.42 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M23.51 158.67 L26.53 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M29.56 158.67 L32.59 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M59.85 158.67 L62.88 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M65.91 158.67 L68.94 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M78.02 158.67 L81.05 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M84.08 158.67 L87.11 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M168.89 158.67 L171.92 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M174.95 158.67 L177.98 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M187.06 158.67 L190.09 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M193.12 158.67 L196.15 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M223.41 158.67 L226.44 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M229.47 158.67 L232.49 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M241.58 158.67 L244.61 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M247.64 158.67 L250.67 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M496 158.67 L499.03 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M502.06 158.67 L505.09 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M514.17 158.67 L517.2 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M520.23 158.67 L523.26 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M550.52 158.67 L553.55 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M556.58 158.67 L559.6 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M568.69 158.67 L571.72 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M574.75 158.67 L577.78 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M659.56 158.67 L662.58 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M665.61 158.67 L668.64 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M677.73 158.67 L680.76 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M683.79 158.67 L686.81 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M714.07 158.67 L717.1 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M720.13 158.67 L723.16 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M732.25 158.67 L735.28 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+    <path d="M738.3 158.67 L741.33 158.67" fill="none" stroke="#5ab4f0" stroke-width="5.333" stroke-miterlimit="10"/>
+  </g>
+</svg>

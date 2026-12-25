@@ -12,12 +12,12 @@ The figures are in `PILeanMathlib/Examples/LieTheoryFigures.lean` and their theo
 
 ## Main definitions
 
-* `lieTheoryMutations`, `groups`, `ioChecks`.
+* `lieTheoryMutations`, `lieTheoryGroups`.
 -/
 
-namespace PILeanMathlibTest.MutationsRoots
+namespace PILeanMathlibTest.Mutations
 
-open PILeanTest.SpecMutations PILeanMathlibTest.Mutations
+open PILeanTest.SpecMutations
 
 /-- The changes to the figures of Lie theory that their theorems must catch: another matrix, a
 missing or a wrong diagram, a wrong name, another weight, and other labels. -/
@@ -58,23 +58,11 @@ def lieTheoryMutations : Array SpecMutation :=
       spec := "coxeterFigure_spec" }]
 
 /-- The group of the figures of Lie theory and their changes. -/
-def groups : Array Group :=
+def lieTheoryGroups : Array Group :=
   #[{ what := "Lie theory",
       figuresFile := "PILeanMathlib" / "Examples" / "LieTheoryFigures.lean",
       figuresModule := "PILeanMathlib.Examples.LieTheoryFigures",
       theoremsFile := "PILeanMathlib" / "Examples" / "LieTheory.lean",
       mutations := lieTheoryMutations }]
 
-/-- The checks of `groups`; without `LEAN` in the environment the check fails instead of running a
-`lean` of unknown origin. -/
-def ioChecks : IO (Array (String × Bool)) := do
-  let some lean ← IO.getEnv "LEAN"
-    | return #[("the changes to the figures of Lie theory are checked (LEAN is not set)", false)]
-  let scratch ← IO.FS.createTempDir
-  let mut out := #[]
-  for g in groups do
-    out := out ++ (← groupChecks lean scratch g)
-  IO.FS.removeDirAll scratch
-  return out
-
-end PILeanMathlibTest.MutationsRoots
+end PILeanMathlibTest.Mutations

@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILeanTest.SpecMutations
+import PILeanMathlibTest.Mutations
 
 /-!
 # Changes to the figures of automata, matrices, networks and proofs that must break their theorems
@@ -15,6 +15,7 @@ figure as it is, and breaks the statement that the picture shows this object.
 ## Main definitions
 
 * `logicMutations`: the changes.
+* `logicGroups`: the group of these figures and their changes.
 -/
 
 namespace PILeanMathlibTest.Mutations
@@ -98,6 +99,20 @@ def logicMutations : Array SpecMutation :=
       edits := [("(hyp \"B\" \"1\")", "(hyp \"B\" \"2\")")], spec := "curryFigure_spec" },
     { file := f, what := "the open hypothesis is A ∧ B → A",
       anchor := "def curryProof : Derivation Formula",
-      edits := [("\"B\" ➝ \"C\"", "\"B\" ➝ \"A\"")], spec := "curryFigure_spec" }]
+      edits := [("\"B\" ➝ \"C\"", "\"B\" ➝ \"A\"")], spec := "curryFigure_spec" },
+    { file := f, what := "a hypothesis of the excluded middle is open",
+      anchor := "def excludedMiddleProof : Derivation Formula",
+      edits := [("(hyp \"A\" \"1\")", "(hyp \"A\")")], spec := "excludedMiddleFigure_spec" },
+    { file := f, what := "the last rule has another number",
+      anchor := "def excludedMiddleProof : Derivation Formula",
+      edits := [("raa \"2\"", "raa \"3\"")], spec := "excludedMiddleFigure_spec" }]
+
+/-- The group of the figures of automata, matrices, networks, grammars and proofs. -/
+def logicGroups : Array Group :=
+  #[{ what := "logic",
+      figuresFile := "PILeanMathlib" / "Examples" / "LogicFigures.lean",
+      figuresModule := "PILeanMathlib.Examples.LogicFigures",
+      theoremsFile := "PILeanMathlib" / "Examples" / "Logic.lean",
+      mutations := logicMutations }]
 
 end PILeanMathlibTest.Mutations

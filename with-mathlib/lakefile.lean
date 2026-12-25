@@ -5,13 +5,13 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (O
 import Lake
 
 /-!
-# PILean's plots against the real numbers
+# Objects of Mathlib as pictures of PILean
 
-The library `PILeanMathlib`: what it means, over the real numbers, for the polyline that PILean
-draws through the exact samples of a function to be near the graph of a real function, and
-theorems that bound the distance. `PILeanMathlib.Examples.SineFigure` is a figure (it needs
-PILean only); `PILeanMathlib.Examples.Sine` is the theorem about it. The gallery generator
-`pilean-mathlib-gallery` writes `examples/`; `lake test` runs the checks.
+The library `PILeanMathlib`: pictures of objects of Mathlib, with theorems that say what they show,
+and theorems on how near a plot is to the graph of a real function. The figures of a subject are in
+`PILeanMathlib.Examples`, and their theorems beside them. The gallery generator
+`pilean-mathlib-gallery` writes `examples/`; `pilean-mathlib-show` draws your own pictures;
+`lake test` runs the checks.
 
 PILean in the parent directory requires LeAnTeX. This package adds Mathlib at a fixed commit.
 -/
@@ -34,6 +34,11 @@ lean_lib PILeanMathlib
 
 lean_lib PILeanMathlibTest
 
+/-- The modules of the tests that no program imports: the calls for the objects of Mathlib, checked
+by their build. -/
+lean_lib PILeanMathlibCalls where
+  globs := #[.one `PILeanMathlibTest.Topalg]
+
 /-- Writes the gallery `examples/*.svg` and `*.png`. It imports no module that imports Mathlib; it
 reads the compiled modules of the pictures of objects of Mathlib when it runs. -/
 lean_exe «pilean-mathlib-gallery» where
@@ -46,9 +51,10 @@ lean_exe «pilean-mathlib-gallery» where
 lean_exe «pilean-mathlib-test» where
   root := `PILeanMathlibTest.Main
   supportInterpreter := true
-  needs := #[PILeanMathlib]
+  needs := #[PILeanMathlib, PILeanMathlibCalls]
 
-/-- Draws the figures of modules that import Mathlib, without linking Mathlib. -/
+/-- Draws pictures of compiled modules that import Mathlib, without linking Mathlib:
+`lake exe pilean-mathlib-show DIR MODULE NAME…`. -/
 lean_exe «pilean-mathlib-show» where
   root := `PILeanMathlibTest.Show
   supportInterpreter := true

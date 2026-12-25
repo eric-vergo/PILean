@@ -15,12 +15,12 @@ graph with other edges, another group) must fail too, because the theorem states
 
 ## Main definitions
 
-* `finiteMutations`, `latticeMutations`, `galoisMutations`, `groups`, `ioChecks`.
+* `finiteMutations`, `latticeMutations`, `galoisMutations`, `finiteGroups`.
 -/
 
-namespace PILeanMathlibTest.MutationsFinite
+namespace PILeanMathlibTest.Mutations
 
-open PILeanTest.SpecMutations PILeanMathlibTest.Mutations
+open PILeanTest.SpecMutations
 
 /-- The changes to the figures of graphs, a quiver and trees: an object, a mark, a name, a place. -/
 def finiteMutations : Array SpecMutation :=
@@ -107,7 +107,7 @@ def galoisMutations : Array SpecMutation :=
       spec := "galoisFigure_spec" }]
 
 /-- The groups of figures and their changes. -/
-def groups : Array Group :=
+def finiteGroups : Array Group :=
   #[{ what := "finite structures",
       figuresFile := "PILeanMathlib" / "Examples" / "FiniteFigures.lean",
       figuresModule := "PILeanMathlib.Examples.FiniteFigures",
@@ -124,16 +124,4 @@ def groups : Array Group :=
       theoremsFile := "PILeanMathlib" / "Examples" / "Galois.lean",
       mutations := galoisMutations }]
 
-/-- The checks of every group; without `LEAN` in the environment the check fails instead of
-running a `lean` of unknown origin. -/
-def ioChecks : IO (Array (String × Bool)) := do
-  let some lean ← IO.getEnv "LEAN"
-    | return #[("the changes to the figures are checked (LEAN is not set)", false)]
-  let scratch ← IO.FS.createTempDir
-  let mut out := #[]
-  for g in groups do
-    out := out ++ (← groupChecks lean scratch g)
-  IO.FS.removeDirAll scratch
-  return out
-
-end PILeanMathlibTest.MutationsFinite
+end PILeanMathlibTest.Mutations

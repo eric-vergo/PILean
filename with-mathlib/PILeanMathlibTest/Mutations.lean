@@ -2,15 +2,14 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILeanMathlibTest.MutationsLogic
 import PILeanTest.SpecMutations
 
 /-!
 # Changes to the figures that must break their theorems
 
-The figures live in a module without Mathlib (`PILeanMathlib/Examples/NumberTheoryFigures.lean`,
-`PILeanMathlib/Examples/RealFigures.lean`) and their theorems in one that imports it
-(`PILeanMathlib/Examples/NumberTheory.lean`, `PILeanMathlib/Examples/Real.lean`). A change
+The figures of a subject are in one module (such as
+`PILeanMathlib/Examples/NumberTheoryFigures.lean`) and their theorems in another one
+(`PILeanMathlib/Examples/NumberTheory.lean`). A change
 to a figure is checked on one file that joins the two: the imports of both (but the figures'
 module), then the figures, then the theorems. The change is made in the figures' part by the core's
 `SpecMutation.apply`, and the joined file is compiled with the `lean` of the build (`LEAN`, which
@@ -360,12 +359,7 @@ def groups : Array Group :=
       figuresModule := "PILeanTest.Explorers",
       theoremsFile := "PILeanMathlib" / "Examples" / "Explorers.lean",
       mutations := explorerMutations,
-      allowed := ["cayleyExplorer_spec", "latticeExplorer_spec"] },
-    { what := "logic",
-      figuresFile := "PILeanMathlib" / "Examples" / "LogicFigures.lean",
-      figuresModule := "PILeanMathlib.Examples.LogicFigures",
-      theoremsFile := "PILeanMathlib" / "Examples" / "Logic.lean",
-      mutations := logicMutations }]
+      allowed := ["cayleyExplorer_spec", "latticeExplorer_spec"] }]
 
 /-- The most compilations run at once (each loads Mathlib). -/
 def parallel : Nat := 5
@@ -400,14 +394,14 @@ def groupChecks (lean : String) (scratch : System.FilePath) (g : Group) :
       | .error e => IO.eprintln s!"{name}: {e}"; out := out.push (name, false)
   return out
 
-/-- The checks of every group; without `LEAN` in the environment the check fails instead of
+/-- The checks of the groups `gs`; without `LEAN` in the environment the check fails instead of
 running a `lean` of unknown origin. -/
-def ioChecks (more : Array Group := #[]) : IO (Array (String × Bool)) := do
+def ioChecks (gs : Array Group) : IO (Array (String × Bool)) := do
   let some lean ← IO.getEnv "LEAN"
     | return #[("the changes to the figures are checked (LEAN is not set)", false)]
   let scratch ← IO.FS.createTempDir
   let mut out := #[]
-  for g in groups ++ more do
+  for g in gs do
     out := out ++ (← groupChecks lean scratch g)
   IO.FS.removeDirAll scratch
   return out

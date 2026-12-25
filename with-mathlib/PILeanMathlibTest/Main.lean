@@ -3,18 +3,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanMathlibTest.Files
-import PILeanMathlibTest.Mutations
+import PILeanMathlibTest.MutationsFinite
+import PILeanMathlibTest.MutationsGeometry
+import PILeanMathlibTest.MutationsHyper
+import PILeanMathlibTest.MutationsLogic
 import PILeanMathlibTest.MutationsRoots
+import PILeanMathlibTest.MutationsTopalg
 
 /-!
 # The test driver
 
-`lake test` (from this folder) builds the library, and with it the theorems, and then checks what
-the theorems do not cover:
+`lake test` (from this folder) builds the library, and with it the theorems, and the calls of
+`PILeanMathlibTest.Topalg`, and then checks what the theorems do not cover:
 
-* **goldens**: every file of `PILeanMathlibTest.files` is byte for byte its file in `examples/`,
-  and drawing it twice gives the same bytes; `lake exe pilean-mathlib-test --update` rewrites
-  the goldens;
+* **goldens**: every file of `PILeanMathlibTest.allFiles` is byte for byte its file in `examples/`,
+  drawing it twice gives the same bytes, and `examples/` has no other picture;
+  `lake exe pilean-mathlib-test --update` rewrites the goldens;
 * **floating point**: the 97 points of the figure's series, which are floating-point numbers,
   have the abscissae `-3 + k / 16`, lie within `1e-6` of the platform's `Float.sin`, the
   midpoints of consecutive points lie within `1 / 2000` of it, and every point has a position
@@ -26,15 +30,22 @@ the theorems do not cover:
   function, their midpoints within the proved bound of it, and each bound under a quarter of a
   pixel at the gallery size;
 * **the pin**: `lakefile.lean` and `lake-manifest.json` name the same Mathlib revision;
-* **the diagrams**: the combinatorial figures, those of algebra and those of number theory pass
-  the layout checks of plane figures in both themes;
-* **the changes**: changes to the figures of number theory each break their theorem
-  (`PILeanMathlibTest.Mutations`);
+* **the diagrams**: each diagram passes the layout checks of plane figures in both themes;
+* **the pictures**: no picture has an error or a text outside its place, and those of categories and
+  of topology have nothing inexact;
+* **the changes**: changes to the figures and to the objects that they draw each break their theorem
+  (`PILeanMathlibTest.changeGroups`);
 * **the modules**: every file below `PILeanMathlib/` on disk is imported by
   `PILeanMathlib/Axioms.lean`, whose axiom check covers the modules it imports, so a new file is
-  reported even when that module's build comes from the cache.
+  reported even when that module's build comes from the cache;
+* **the stored code**: the files in `examples/code/`, which the manual shows, are the code of the
+  source files (`lake exe pilean-mathlib-export --check` in the folder `export/`).
 
 None of these is a theorem.
+
+The changes take most of the time. `lake exe pilean-mathlib-test --no-changes` runs all other checks,
+and `lake exe pilean-mathlib-test --changes NAME…` runs the changes of the named groups, so that
+several programs can share the work.
 -/
 
 open PILean PILean.Plot PILeanMathlib PILeanMathlib.Examples
@@ -90,13 +101,14 @@ def certifiedChecks : IO (Array (String × Bool)) := do
         ppu > 0 && d * ppu < 0.1 && c.figure.width == 640 && c.figure.height == 400)]
   return out
 
-/-- The golden checks: each file is its file in `examples/` and is drawn the same twice; with
-`update`, the files are rewritten. -/
+/-- The golden checks: each file is its file in `examples/` and is drawn the same twice, and
+`examples/` has no picture that is not drawn; with `update`, the files are rewritten. -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
   let mut out := #[]
-  let again := files
-  for h : i in [0:files.size] do
-    let (name, bytes) := files[i]
+  let first ← allFiles
+  let again ← allFiles
+  for h : i in [0:first.size] do
+    let (name, bytes) := first[i]
     match bytes with
     | .error m => out := out.push (s!"golden {name}: {m}", false)
     | .ok b =>
@@ -107,6 +119,12 @@ def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do
       out := out.push (s!"deterministic {name}", match again[i]? with
         | some (_, .ok b') => b' == b
         | _ => false)
+  let names := first.map (·.1)
+  let other := (← System.FilePath.readDir "examples").filterMap fun e =>
+    if (e.fileName.endsWith ".svg" || e.fileName.endsWith ".png") && !names.contains e.fileName
+    then some e.fileName else none
+  out := out.push (s!"examples/ has no other picture {other}", other.isEmpty)
+  out := out.push ("no two pictures have one name", names.toList.eraseDups.length == names.size)
   return out
 
 /-- The Mathlib revision of `lakefile.lean` is the one of `lake-manifest.json`. -/
@@ -131,24 +149,52 @@ def moduleChecks : IO (Array (String × Bool)) := do
   return #[("modules: every file below PILeanMathlib/ is imported by the axiom check",
     !mods.isEmpty && missing.isEmpty)]
 
-/-- The diagrams (combinatorics, algebra, number theory) pass the layout checks of plane figures
-in both themes (the points of a plot as `PILean.Diagram.plotProblems` checks them). -/
-def diagramChecks : Array (String × Bool) :=
-  diagrams.flatMap fun (n, d) =>
-    let light := PILean.Diagram.plotProblems d.toPlane
-    let dark := PILean.Diagram.plotProblems d.dark.toPlane
-    #[(s!"layout checks: {n} has no problems {light}", light.isEmpty),
-      (s!"layout checks: {n}-dark has no problems {dark}", dark.isEmpty)]
+/-- The program in the folder `export/` finds that the files in `examples/code/` are current. It is
+a package of its own, so its `lake` runs in that folder. -/
+def storedChecks : IO (Array (String × Bool)) := do
+  let lake := (← IO.getEnv "LAKE").getD "lake"
+  let run ← IO.Process.output
+    { cmd := lake, cwd := "export", args := #["exe", "pilean-mathlib-export", "--check"] }
+  unless run.exitCode == 0 do IO.eprintln s!"{run.stdout}{run.stderr}"
+  return #[("stored code: the files in examples/code/ are the code of the source files",
+    run.exitCode == 0)]
 
-end PILeanMathlibTest
+/-- The diagrams pass the layout checks of plane figures in both themes (the points of a plot as
+`PILean.Diagram.plotProblems` checks them), and the pictures have no error and no text outside its
+place. -/
+def layoutChecks : IO (Array (String × Bool)) := do
+  let mut out := #[]
+  for (n, d) in drawables ++ (← mathlibPictures) do
+    match d with
+    | .diagram d =>
+      let light := PILean.Diagram.plotProblems d.toPlane
+      let dark := PILean.Diagram.plotProblems d.dark.toPlane
+      out := out ++ #[(s!"layout checks: {n} has no problems {light}", light.isEmpty),
+        (s!"layout checks: {n}-dark has no problems {dark}", dark.isEmpty)]
+    | .picture draw =>
+      let problems := (draw {}).errors ++ (draw {}).inkProblems
+      out := out.push (s!"layout checks: the picture {n} has no problems {problems}",
+        problems.isEmpty)
+  return out
 
-open PILeanMathlibTest in
-/-- Runs the checks; `--update` rewrites the goldens. -/
-def main (args : List String) : IO UInt32 := do
-  let all := floatChecks ++ (← certifiedChecks) ++ (← goldenChecks (args == ["--update"])) ++
-    (← pinChecks) ++
-    (← moduleChecks) ++ diagramChecks ++ (← Mutations.ioChecks) ++
-      (← MutationsRoots.ioChecks)
+/-- The pictures of categories and of topology have nothing inexact. -/
+def exactChecks : Array (String × Bool) :=
+  (categoryPictures ++ topologyPictures).map fun (n, p) =>
+    (s!"exact: the picture {n}", p.inexact.isEmpty)
+
+/-- The groups of figures and the changes that their theorems must catch. -/
+def changeGroups : Array Mutations.Group :=
+  Mutations.groups ++ Mutations.finiteGroups ++ Mutations.lieTheoryGroups ++
+    Mutations.logicGroups ++ Mutations.geometryGroups ++ Mutations.hyperGroups ++
+    Mutations.topalgGroups
+
+/-- All checks but the changes; with `update` the goldens are rewritten first. -/
+def otherChecks (update : Bool) : IO (Array (String × Bool)) :=
+  return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pinChecks) ++
+    (← moduleChecks) ++ (← storedChecks) ++ (← layoutChecks) ++ exactChecks
+
+/-- Prints the results and gives the exit code. -/
+def report (all : Array (String × Bool)) : IO UInt32 := do
   let mut failed := 0
   for (name, ok) in all do
     if ok then IO.println s!"ok {name}" else
@@ -156,3 +202,24 @@ def main (args : List String) : IO UInt32 := do
       failed := failed + 1
   IO.println s!"{all.size - failed} of {all.size} checks pass"
   return if failed == 0 then 0 else 1
+
+end PILeanMathlibTest
+
+open PILeanMathlibTest in
+/-- Runs the checks. `--update` rewrites the goldens, `--no-changes` leaves the changes out, and
+`--changes NAME…` runs the changes of the named groups only. -/
+def main (args : List String) : IO UInt32 := do
+  match args with
+  | [] | ["--update"] =>
+    report ((← otherChecks (args == ["--update"])) ++ (← Mutations.ioChecks changeGroups))
+  | ["--no-changes"] => report (← otherChecks false)
+  | "--changes" :: name :: names =>
+    let names := name :: names
+    let unknown := names.filter fun n => !changeGroups.any (·.what == n)
+    unless unknown.isEmpty do
+      IO.eprintln s!"no group {unknown}; the groups are {changeGroups.map (·.what)}"
+      return 1
+    report (← Mutations.ioChecks (changeGroups.filter fun g => names.contains g.what))
+  | _ =>
+    IO.eprintln "usage: pilean-mathlib-test [--update | --no-changes | --changes NAME…]"
+    return 1
