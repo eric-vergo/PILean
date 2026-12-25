@@ -11,6 +11,7 @@ import PILeanManual.Pictures
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 open PILeanVerso.Manual
+open PILeanManual
 
 #doc (Manual) "Constructions of Plane Geometry" =>
 %%%
@@ -27,7 +28,7 @@ circle or a triangle draws itself with `draw`, and all modifiers of a picture ap
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```

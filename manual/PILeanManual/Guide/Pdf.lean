@@ -32,7 +32,7 @@ PILean can write each picture that it draws as a one-page vector PDF, for a pape
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```

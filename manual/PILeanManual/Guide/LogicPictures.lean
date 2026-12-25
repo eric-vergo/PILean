@@ -27,7 +27,7 @@ finite automata, sorting networks, the Hasse diagram of an order and Venn diagra
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```

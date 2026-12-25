@@ -11,6 +11,7 @@ import PILeanManual.Pictures
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 open PILeanVerso.Manual
+open PILeanManual
 
 #doc (Manual) "Computational Geometry" =>
 %%%
@@ -26,7 +27,7 @@ Voronoi cells and Newton polygons. All points are rational, and all calculations
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```

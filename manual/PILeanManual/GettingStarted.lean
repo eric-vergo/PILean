@@ -26,7 +26,7 @@ namespace PILeanManual.Start
 This page adds PILean to a project and makes a picture, a plot and an animation. The code of this
 page is in one file, which starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```
@@ -45,7 +45,7 @@ tag := "install"
 
 If you have no project yet, this command makes one in the new folder `pictures`:
 
-```
+```shellText
 lake new pictures
 ```
 
@@ -61,13 +61,13 @@ Then add the repository at a commit. Here `<commit>` is a full commit hash. The 
 `git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest commit. In a
 `lakefile.lean`, add this line:
 
-```
+```leanText
 require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
 ```
 
 In a `lakefile.toml`, add these lines at the end:
 
-```
+```tomlText
 [[require]]
 name = "pilean"
 git = "https://github.com/eric-vergo/PILean"
@@ -79,7 +79,7 @@ Run `lake update` in the folder of the project. Then make a file in this folder,
 animation below go into this file, one after another. To run the file, open it in the editor, or use
 this command:
 
-```
+```shellText
 lake lean First.lean
 ```
 
@@ -95,7 +95,7 @@ the text and the formulas of the pictures. You do not need Mathlib or a LaTeX pr
 To use Mathlib in the same project, put its line first, and then the line for PILean. The tag of
 Mathlib is the Lean version. For example, for Lean 4.36.0, in a `lakefile.lean`:
 
-```
+```leanText
 require mathlib from
   git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
 require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
@@ -103,7 +103,7 @@ require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
 
 In a `lakefile.toml`:
 
-```
+```tomlText
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
@@ -168,7 +168,7 @@ A triangle with its circumcircle, the circumcenter `O`, and the altitude from `C
 
 To write the file `triangle.svg`, add this line, and run the file again:
 
-```
+```leanText
 #eval writeTriangle
 ```
 
@@ -222,7 +222,7 @@ def writeTrig : IO Unit := do
 
 To write the files, add this line after the code above in the same file, and run the file again:
 
-```
+```leanText
 #eval writeTrig
 ```
 
@@ -280,7 +280,7 @@ def writePythagoras : IO Unit := do
 
 To write the file `pythagoras.svg`, add this line, and run the file again:
 
-```
+```leanText
 #eval writePythagoras
 ```
 
@@ -301,14 +301,14 @@ three examples and writes their files:
 In a `lakefile.lean`, add these lines after the `package` declaration, for example at the end of the
 file:
 
-```
+```leanText
 lean_exe «first-pictures» where
   root := `FirstPictures
 ```
 
 In a `lakefile.toml`, add these lines at the end:
 
-```
+```tomlText
 [[lean_exe]]
 name = "first-pictures"
 root = "FirstPictures"

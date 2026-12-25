@@ -37,7 +37,7 @@ of {ref "combinatorics"}[Combinatorics and Order]. They have these parts:
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```

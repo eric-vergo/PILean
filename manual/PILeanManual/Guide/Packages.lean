@@ -19,7 +19,7 @@ The core library uses LeAnTeX to set the text in figures. Each optional package 
 folder of the repository. It uses the core library from the same repository. To add an optional
 package to a project, write its folder after the commit.
 
-```
+```leanText
 require «pilean-verso-manual» from
   git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
 ```
@@ -29,7 +29,7 @@ a disk that ignores capitals (the usual disk of a Mac), an editor does not find 
 module `Verso` and of the modules below it. Use the version of Verso for the same Lean version. For
 `pilean-verso-manual` and Lean 4.36.0, this is the tag `v4.36.0`:
 
-```
+```leanText
 require verso from git "https://github.com/leanprover/verso" @ "v4.36.0"
 ```
 
@@ -97,7 +97,7 @@ The options are:
 An empty body uses the docstring of the declaration as the caption. The generator wraps
 `manualMain`, and renders the document that it gets, with the pages of the figures added:
 
-```
+```leanText
 def main (args : List String) : IO UInt32 :=
   PILeanVerso.Manual.withFigures (%doc MyManual) site_figures% args
     fun doc args => manualMain doc (options := args)

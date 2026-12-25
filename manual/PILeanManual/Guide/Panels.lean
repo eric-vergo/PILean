@@ -11,6 +11,7 @@ import PILeanManual.Meta
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 open PILeanVerso.Manual
+open PILeanManual
 
 #doc (Manual) "Several Figures in One Picture" =>
 %%%
@@ -28,7 +29,7 @@ point of a curve. The result is a {name}`PILean.Picture`. Thus all that
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```
@@ -138,7 +139,7 @@ def main : IO UInt32 := do
 Add an executable to the `lakefile.lean` of the project. Then `lake exe panels` compiles the program
 and runs it. {ref "scenes-compiled"}[A Compiled Program] tells more.
 
-```
+```leanText
 lean_exe panels where
   root := `Main
 ```

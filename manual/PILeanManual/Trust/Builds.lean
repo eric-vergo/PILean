@@ -92,7 +92,7 @@ Where you use the term `figures%`, it becomes an array of {name}`PILean.Trust.Fi
 array has one entry for each registered declaration of the environment, sorted by module and then
 by name. The build driver of a project is three lines:
 
-```
+```leanText
 import MyFigures
 import PILean.Trust.Build
 def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% args
@@ -160,7 +160,7 @@ have the same specification. The manifest has the SHA-256 of each file.
 tag := "trust-pilean-build"
 %%%
 
-```
+```shellText
 pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
              [--require-checked] [--allow-unchecked]
 ```
@@ -262,7 +262,7 @@ the key, is of an older format, read in the same way. `pilean-info` says so afte
 tag := "trust-verify"
 %%%
 
-```
+```shellText
 lake exe pilean-verify DIR
 ```
 
@@ -368,7 +368,7 @@ There are two possible configurations:
   committed files were built without them. The check fails when a committed file is not what the
   build makes: edited by hand, out of date, missing, or left over.
 
-```
+```shellText
 lake build
 lake exe my-figures --out site/figures --repo "$REPO_URL" --commit "$(git rev-parse HEAD)"
 lake exe pilean-verify site/figures        # the folder agrees with its manifest

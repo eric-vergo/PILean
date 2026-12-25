@@ -10,6 +10,7 @@ import PILeanManual.Meta
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 open PILeanVerso.Manual
+open PILeanManual
 
 #doc (Manual) "Drawing a Picture" =>
 %%%
@@ -26,7 +27,7 @@ is found, and which parts of a drawing a theorem can state.
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 ```
 

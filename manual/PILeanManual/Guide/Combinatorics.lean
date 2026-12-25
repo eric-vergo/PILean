@@ -24,7 +24,7 @@ namespace PILeanManual.CombinatoricsGuide
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```
@@ -156,8 +156,8 @@ that is drawn has a backslash before it, which is two backslashes in a string of
 def subsets : FinPoset where
   n := 8
   le i j := i.val &&& j.val == i.val
-  names := #["∅", "\\{1\\}", "\\{2\\}", "\\{1,2\\}", "\\{3\\}", "\\{1,3\\}", "\\{2,3\\}",
-    "\\{1,2,3\\}"]
+  names := #["∅", "\\{1\\}", "\\{2\\}", "\\{1,2\\}",
+    "\\{3\\}", "\\{1,3\\}", "\\{2,3\\}", "\\{1,2,3\\}"]
 
 @[figure]
 def subsetsFigure : Diagram :=

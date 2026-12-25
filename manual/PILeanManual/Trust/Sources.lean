@@ -130,7 +130,7 @@ Two functions help to show what was read:
 tag := "trust-info"
 %%%
 
-```
+```shellText
 lake exe pilean-info FILE
 ```
 

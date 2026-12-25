@@ -28,7 +28,7 @@ the pages of a spectral sequence.
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```

@@ -29,7 +29,7 @@ some times.
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 import PILeanVersoManual
@@ -509,7 +509,7 @@ def main : IO UInt32 := do
 
 Add an executable to the `lakefile.lean` of the project, next to the `require` line of PILean:
 
-```
+```leanText
 lean_exe film where
   root := `Main
 ```

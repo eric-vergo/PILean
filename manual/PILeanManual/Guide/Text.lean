@@ -27,7 +27,7 @@ namespace PILeanManual.TextGuide
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 ```
 

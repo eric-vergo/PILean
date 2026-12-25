@@ -9,6 +9,7 @@ import PILeanManual.Api.PILean
 import PILeanManual.Api.PILean.Algebra
 import PILeanManual.Api.PILean.Algebra.Basic
 import PILeanManual.Api.PILean.Algebra.Cartan
+import PILeanManual.Api.PILean.Algebra.Coxeter
 import PILeanManual.Api.PILean.Algebra.Dynkin
 import PILeanManual.Api.PILean.Algebra.IndexLattice
 import PILeanManual.Api.PILean.Algebra.RootSystem
@@ -328,6 +329,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Algebra"}[`PILean.Algebra`],
   {ref "api-PILean.Algebra.Basic"}[`PILean.Algebra.Basic`],
   {ref "api-PILean.Algebra.Cartan"}[`PILean.Algebra.Cartan`],
+  {ref "api-PILean.Algebra.Coxeter"}[`PILean.Algebra.Coxeter`],
   {ref "api-PILean.Algebra.Dynkin"}[`PILean.Algebra.Dynkin`],
   {ref "api-PILean.Algebra.IndexLattice"}[`PILean.Algebra.IndexLattice`],
   {ref "api-PILean.Algebra.RootSystem"}[`PILean.Algebra.RootSystem`],
@@ -640,6 +642,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Algebra.Basic}
 
 {include 1 PILeanManual.Api.PILean.Algebra.Cartan}
+
+{include 1 PILeanManual.Api.PILean.Algebra.Coxeter}
 
 {include 1 PILeanManual.Api.PILean.Algebra.Dynkin}
 

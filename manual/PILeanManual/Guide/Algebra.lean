@@ -30,7 +30,7 @@ that the builder satisfies the predicate.
 
 The code of this chapter is in a file that starts with these lines:
 
-```
+```leanText
 import PILean
 import PILean.Trust.Attr
 ```
