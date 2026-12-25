@@ -311,13 +311,13 @@ def explorerMutations : Array SpecMutation :=
 legend's text, an axis's name, the title, the number of steps. -/
 def sineMutations : Array SpecMutation :=
   let f : System.FilePath := "joined"
-  #[{ file := f, what := "the sine's legend says degree 17", anchor := "def sineSeries : Series",
+  #[{ file := f, what := "the sine's legend says degree 17", anchor := "def sineSeries : Plot.Series",
       edits := [("degree 15\"", "degree 17\"")], spec := "sineFigure_spec" },
-    { file := f, what := "the sine's x axis is named t", anchor := "def sineFigure : Figure where",
+    { file := f, what := "the sine's x axis is named t", anchor := "def sineFigure : Plot.Figure where",
       edits := [("x := { label := \"x\" }", "x := { label := \"t\" }")],
       spec := "sineFigure_spec" },
     { file := f, what := "the sine's title says 98 samples",
-      anchor := "def sineFigure : Figure where",
+      anchor := "def sineFigure : Plot.Figure where",
       edits := [("from 97 exact", "from 98 exact")], spec := "sineFigure_spec" }]
 
 /-- The groups of figures and their changes. -/
