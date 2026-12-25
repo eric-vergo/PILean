@@ -50,7 +50,7 @@ The second import is for `@[figure]` and `figure_links`, which record a figure a
 about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
 
 The package `pilean-mathlib` connects the figures of the gallery to the functions and the
-predicates of Mathlib.
+predicates of Mathlib. {ref "mathlib-objects"}[Drawing Mathlib Objects] has the calls.
 
 # Plots of Sequences
 %%%

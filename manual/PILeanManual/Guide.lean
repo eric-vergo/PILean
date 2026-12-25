@@ -8,6 +8,7 @@ import PILeanManual.Guide.PictureDrawing
 import PILeanManual.Guide.Plots
 import PILeanManual.Guide.Panels
 import PILeanManual.Guide.Scenes
+import PILeanManual.Guide.MathlibObjects
 import PILeanManual.Guide.Constructions
 import PILeanManual.Guide.ComputationalGeometry
 import PILeanManual.Guide.Hyperbolic
@@ -47,6 +48,11 @@ your field.
 * {ref "panels"}[Several Figures in One Picture]
 * {ref "scenes"}[Scenes]: animations
 
+*Objects of Mathlib*
+
+* {ref "mathlib-objects"}[Drawing Mathlib Objects]: one call for a Cartan matrix, a graph, a group, a
+  triangle and many others, with a theorem about each picture
+
 *Fields of mathematics*
 
 * Geometry: {ref "constructions"}[Constructions of Plane Geometry],
@@ -80,6 +86,8 @@ your field.
 {include 1 PILeanManual.Guide.Panels}
 
 {include 1 PILeanManual.Guide.Scenes}
+
+{include 1 PILeanManual.Guide.MathlibObjects}
 
 {include 1 PILeanManual.Guide.Constructions}
 

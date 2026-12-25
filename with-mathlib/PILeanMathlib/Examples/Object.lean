@@ -165,6 +165,9 @@ theorem monoidObject_spec :
 
 figure_links monoidObject monoidObject_spec trusting Mathlib, Batteries
 
+/-- Each place in the picture is exact. -/
+theorem monoidObject_inexact : monoidObject.inexact = [] := by decide +kernel
+
 end Monoid
 
 /-! ### Braids -/
@@ -210,5 +213,8 @@ theorem braidWords_spec :
     by decide +kernel, by decide +kernel, by figure_pins⟩
 
 figure_links braidWords braidWords_spec trusting Mathlib, Batteries
+
+/-- Each place in the picture is exact. -/
+theorem braidWords_inexact : braidWords.inexact = [] := by decide +kernel
 
 end PILeanMathlib.Examples

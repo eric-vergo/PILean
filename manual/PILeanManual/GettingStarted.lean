@@ -115,7 +115,9 @@ git = "https://github.com/eric-vergo/PILean"
 rev = "<commit>"
 ```
 
-After `lake update`, the command `lake exe cache get` downloads the compiled files of Mathlib.
+After `lake update`, the command `lake exe cache get` downloads the compiled files of Mathlib. To draw
+the objects of Mathlib, use the package `pilean-mathlib` in place of `pilean`
+({ref "mathlib-objects-start"}[Drawing Mathlib Objects]).
 
 Each optional package of the repository is in its own folder. To add an optional package, write
 its folder after the commit (`/ "verso/manual"`, `/ "with-mathlib"`, …). Refer to
@@ -325,6 +327,7 @@ tag := "next"
 
 * The {ref "guide"}[guide] starts with the drawing tools and then goes through the fields of
   mathematics. {ref "what-can-i-draw"}[What Can I Draw?] is the short list.
+* {ref "mathlib-objects"}[Drawing Mathlib Objects] is for a project that uses Mathlib.
 * {ref "trust"}[Trust and Proofs] tells what a theorem about a picture says, and where floating
   point starts.
 * The {ref "api"}[API reference] lists each public declaration of the library with its

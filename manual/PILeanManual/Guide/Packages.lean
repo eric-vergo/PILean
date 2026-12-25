@@ -59,10 +59,10 @@ Lean version. After `lake update`, `lake exe cache get` downloads the compiled f
   * `pilean-mathlib`
   * {sourceFile}`with-mathlib`
   * Mathlib
-  * A specification over the real numbers of what it means for a plotted polyline to be near the
-    graph of a function. It also has a general theorem about exact plots, and certified plots with
-    their bounds ({ref "proofs-real"}[Plots Against the Real Numbers]). It also states the diagrams of
-    the gallery against the objects of Mathlib.
+  * Pictures of objects of Mathlib, each with a theorem
+    ({ref "mathlib-objects"}[Drawing Mathlib Objects]). It also has a general theorem about exact plots
+    of real functions, and certified plots with their bounds
+    ({ref "proofs-real"}[Plots Against the Real Numbers]).
 :::
 
 The `README.md` of each folder tells how to use the package and what its tests check.

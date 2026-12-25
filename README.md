@@ -189,6 +189,16 @@ drawn as outlines). Three-dimensional pictures are not planned. The
 [range checklist](docs/TIKZ-RANGE.md) compares PILean with TikZ, pgfplots, tikz-cd, tkz-euclide and
 Manim, row by row.
 
+## Objects of Mathlib
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="with-mathlib/examples/lie-e8-dark.svg"><img src="with-mathlib/examples/lie-e8.svg" width="300" alt="The Dynkin diagram of E₈"></picture>
+
+The optional package [`with-mathlib/`](with-mathlib/README.md) draws objects of Mathlib in one call:
+`(CartanMatrix.E 8).dynkin` is this diagram. It also draws graphs, orders, the subgroups of a finite group,
+automata, matrices, triangles, fundamental domains and others, and each picture of its gallery has a theorem
+in the terms of Mathlib.
+[Drawing Mathlib Objects](https://eric-vergo.github.io/PILean/Guide/Drawing-Mathlib-Objects/) shows how.
+
 ## What a picture proves
 
 A picture can have a theorem about the Lean value that it is drawn from, for example that the drawn
@@ -197,8 +207,7 @@ point: it is tested, not proved. A build can write each file with a record of it
 audit program can check the claims of someone else's build.
 [What a Picture Proves](https://eric-vergo.github.io/PILean/Trust-and-Proofs/What-a-Picture-Proves/)
 and [`docs/TRUST.md`](docs/TRUST.md) say exactly what is established and what is not. The optional
-package [`with-mathlib/`](with-mathlib/README.md) states pictures against Mathlib, and
-[`verso/`](verso/README.md) puts them into Verso documents.
+package [`verso/`](verso/README.md) puts pictures into Verso documents.
 
 ## Contributing and license
 

@@ -44,6 +44,10 @@ result is correct. The kernel of Lean decides the certificate for your data. Thu
 the algorithm. The elements that draw a result also decide its certificate: if the certificate is
 false, the picture has a problem.
 
+With the package `pilean-mathlib`, you can draw the convex hull of a `Finset` of points, and the
+Newton polygon of a polynomial of Mathlib
+({ref "mathlib-objects-plane"}[Drawing Mathlib Objects]).
+
 # Convex Hulls and Minkowski Sums
 %%%
 tag := "compgeom-hulls"

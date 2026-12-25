@@ -54,6 +54,10 @@ An object on a finite type needs the numbers and the names of the elements.
 dihedral groups and others. For a type of your own, write
 `deriving DecidableEq, FinEnum, PILean.Diagram.PicName`.
 
+[Drawing Mathlib Objects](https://eric-vergo.github.io/PILean/Guide/Drawing-Mathlib-Objects/), a chapter
+of the manual, shows examples of each subject with their code, and has a table of all objects with their
+calls.
+
 ## The gallery
 
 The figures of a subject are in a module of `PILeanMathlib/Examples/` whose name ends in `Figures`,

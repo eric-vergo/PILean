@@ -10,10 +10,10 @@ import PILean.Trust.Attr
 
 The figures, built from plain data with PILean only (this module imports nothing from Mathlib, so
 the program that draws them does not contain it). `PILeanMathlib.Examples.Logic` proves that each
-draws a Mathlib object, and that the call with this object gives the same picture: a `DFA`, an `NFA`
-and an `εNFA`, a linear system `A *ᵥ x = b`, the rank of a `Matrix`, the Cartan matrix of `E₈`, a
-matrix over a type of three elements and a block matrix, the sort of a tuple, a word of a
-`ContextFreeGrammar`, an inequality of Heyting algebras, and an equation of Boolean algebras.
+draws a Mathlib object, and that the call with this object gives the same picture: an `NFA` and
+an `εNFA`, the rank of a `Matrix`, the Cartan matrix of `E₈`, a matrix over a type of three elements
+and a block matrix, the sort of a tuple, a word of a `ContextFreeGrammar`, an inequality of Heyting
+algebras, and an equation of Boolean algebras.
 -/
 
 namespace PILeanMathlib.Examples

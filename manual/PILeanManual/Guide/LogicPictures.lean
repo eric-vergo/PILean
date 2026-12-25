@@ -50,6 +50,9 @@ part.
 
 Data that does not fit together is a problem of the picture, and the object is not drawn.
 
+With the package `pilean-mathlib`, you can draw a `Matrix`, a linear system or a `DFA` of
+Mathlib ({ref "mathlib-objects-logic"}[Drawing Mathlib Objects]).
+
 # Matrices and Tables
 %%%
 tag := "logic-matrices"

@@ -971,7 +971,9 @@ A point of these pictures is a pair of exact numbers, and `RealScalar.val`
 circles and perpendicular bisectors are those of the metric of `ℍ`. `Modular.isDomain_spec`: a list of
 matrices that passes a finite check gives a fundamental domain of a subgroup of `SL(2, ℤ)`, and
 `Modular.drawDomain_spec` says that the drawn outlines are those of its tiles. `Modular.mem_farey_iff`:
-a side of the Farey tessellation is an image of the imaginary axis. `Modular.mem_convergentSteps` and
+a side of the Farey tessellation is an image of the imaginary axis. `Mob.elem_segment`,
+`Mob.elem_circle` and `Mob.elem_polygon`: the drawn image under a matrix of positive determinant is the
+image of the drawn set under Mathlib's action of `GL(2, ℝ)` on `ℍ`. `Modular.mem_convergentSteps` and
 `Modular.exists_convs_eq`: the drawn path goes through the convergents of `GenContFract.of q` up to
 `q`.
 

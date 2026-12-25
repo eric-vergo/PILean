@@ -37,6 +37,9 @@ open PILean PILean.Trust
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
 do not need it for a picture alone.
 
+With the package `pilean-mathlib`, you can draw a `SimpleGraph` or a `Quiver` of Mathlib
+({ref "mathlib-objects-graphs"}[Drawing Mathlib Objects]).
+
 # Graphs as Values
 %%%
 tag := "graph-model"

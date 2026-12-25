@@ -48,6 +48,10 @@ about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alo
 The data is exact, and the kernel decides statements about it. The curves are drawn for the
 reader. Each section tells you which part is which.
 
+With the package `pilean-mathlib`, you can draw a braid or a relation from an element of a
+`FreeGroup`, and a covering from permutations
+({ref "mathlib-objects-categories"}[Drawing Mathlib Objects]).
+
 # Knots and Links
 %%%
 tag := "topology-knots"

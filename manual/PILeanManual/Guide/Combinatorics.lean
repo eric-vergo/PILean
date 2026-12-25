@@ -388,8 +388,8 @@ theorem stated in the definitions of Mathlib:
 * The rising steps of a Dyck word are its `U`s.
 * The members of a finset are written inside its circle.
 
-The gallery of the package has a figure of each kind. One of them is the Hasse diagram of the
-divisors of 60. Its theorem says that an edge joins `a` to `b` exactly when `b / a` is prime.
+The gallery of the package has a figure of each kind.
+{ref "mathlib-objects-graphs"}[Drawing Mathlib Objects] shows how to draw your own object.
 
 ```lean -show
 end PILeanManual.CombinatoricsGuide

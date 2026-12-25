@@ -64,6 +64,7 @@ import PILeanMathlib.Examples.RealFigures
 import PILeanMathlib.Examples.Simplicial
 import PILeanMathlib.Examples.SimplicialFigures
 import PILeanMathlib.Examples.Sine
+import PILeanMathlib.Examples.TableCalls
 import PILeanMathlib.Examples.SineFigure
 import PILeanMathlib.Examples.Topology
 import PILeanMathlib.Examples.TopologyFigures
@@ -254,6 +255,7 @@ The module without this ending has their theorems.
   `PILeanMathlib.Examples.LogicCalls` has the short calls.
 * `PILeanMathlib.Examples.ObjectFigures`, `PILeanMathlib.Examples.Object`: a `DFA`, a linear system,
   the laws of a monoid object and the braid relation.
+* `PILeanMathlib.Examples.TableCalls`: the calls in the table of the manual.
 
 ## Plane geometry
 

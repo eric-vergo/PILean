@@ -282,10 +282,13 @@ def declares (role : Role) (name text : String) : Bool :=
       keywords.contains keyword && !word.isEmpty && (word == name || name.endsWith ("." ++ word))
     | _ => false
 
-/-- True if the source `text` has a line `figure_links FIGURE THEOREM` for the two names. -/
+/-- True if the source `text` has a line `figure_links FIGURE THEOREM` for the two names. The line can
+end with a clause `trusting` that names Mathlib and Batteries. -/
 def links (figure theorem' text : String) : Bool :=
   let last (s : String) : String := (s.splitOn ".").getLast?.getD ""
-  (text.splitOn "\n").contains s!"figure_links {last figure} {last theorem'}"
+  let line := s!"figure_links {last figure} {last theorem'}"
+  let clauses := ["", " trusting Mathlib", " trusting Mathlib, Batteries"]
+  (text.splitOn "\n").any fun l => clauses.any fun c => l == line ++ c
 
 /-- Checks the parts of `e` against the texts `sources` of its source files, and that `e` has an
 object, one figure and one theorem, in this order. -/

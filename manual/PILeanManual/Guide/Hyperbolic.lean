@@ -41,6 +41,10 @@ open PILean.Exact (QSqrt)
 The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
 do not need it for a picture alone.
 
+With the package `pilean-mathlib`, you can draw a fundamental domain of a subgroup of `SL(2, ℤ)`,
+and the theorems are about the plane `ℍ` of Mathlib
+({ref "mathlib-objects-hyperbolic"}[Drawing Mathlib Objects]).
+
 # The Upper Half-Plane
 %%%
 tag := "hyperbolic-half-plane"

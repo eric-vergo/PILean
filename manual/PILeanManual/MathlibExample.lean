@@ -13,15 +13,15 @@ The directive `mathlibExample` shows an example whose theorem needs Mathlib, whi
 not build:
 
 ```
-:::mathlibExample "dihedral-subgroups" (alt := "The ten subgroups of …")
+:::mathlibExample "subgroups-d6" (alt := "The sixteen subgroups of …")
 The caption.
 :::
 ```
 
 The name is that of an entry of `with-mathlib/export/PILeanMathlibExport/Examples.lean`. The block
 shows the objects, the figure's code, the picture in the light and the dark theme with the caption,
-the statement of the theorem, and a sentence that says where the theorem is checked. A statement of
-more than `foldAbove` lines is in a closed `details` element.
+the statement of the theorem, and a link to the source file of the theorem. A statement of more than
+`foldAbove` lines is in a closed `details` element.
 
 The code comes from the file `with-mathlib/examples/code/NAME.json`, which is untrusted input
 (`PILeanManual.StoredCode.load`). It is read when Lean elaborates the page, so a wrong file is an
@@ -59,11 +59,15 @@ def mathlibExample? (name : String) : IO (Except String Loaded) := do
   return result
 
 /-- The most lines of a statement that a page shows open. -/
-def foldAbove : Nat := 40
+def foldAbove : Nat := 14
 
 /-- The file of a picture in the data folder of the site. -/
 def mathlibPicture (name : String) (dark : Bool) : String :=
   s!"pilean-mathlib/{name}{if dark then "-dark" else ""}.svg"
+
+/-- The last component of the name of a part. -/
+def lastName (p : StoredCode.Part) : String :=
+  (p.name.splitOn ".").getLast?.getD ""
 
 /-- The style of the block. -/
 def mathlibExampleStyle : String := r#"
@@ -88,16 +92,18 @@ def mathlibPictures (name alt : String) (e : Loaded) : Html :=
   .element "div" #[("class", "pilean-figure-frame pilean-figure-has-dark")] <|
     .seq #[picture false e.light, picture true e.dark]
 
-/-- The sentences under the statement of a theorem. -/
+/-- The folder of `pilean-mathlib` on GitHub. -/
+def mathlibUrl : String := "https://github.com/eric-vergo/PILean/blob/main/with-mathlib/"
+
+/-- The line under the statement of a theorem: its name and its source file. -/
 def mathlibNote (e : StoredCode.Example) : Html :=
   let code (s : String) : Html := .element "code" #[] (.text s)
-  let file := (e.parts.find? (·.role == .theorem)).bind fun p =>
-    e.sources[p.source]?.bind fun s => StoredCode.sourcePath? s.module
+  let part := e.parts.find? (·.role == .theorem)
+  let file := (part.bind fun p =>
+    e.sources[p.source]?.bind fun s => StoredCode.sourcePath? s.module).getD ""
   .element "p" #[("class", "manual-mathlib-note")] <| .seq #[
-    .text "Lean checks this theorem when the package ", code "pilean-mathlib",
-    .text " is built, not when this manual is built. The source is ",
-    code s!"with-mathlib/{file.getD ""}", .text ", with Mathlib at the commit ",
-    code (e.mathlib.take 12).toString, .text "."]
+    .text "Theorem ", code (part.map lastName |>.getD ""), .text " in ",
+    .element "a" #[("href", mathlibUrl ++ file)] (code file)]
 
 block_extension Block.mathlibExample (name : String) (alt : String) via withHighlighting where
   data := ToJson.toJson (name, alt)

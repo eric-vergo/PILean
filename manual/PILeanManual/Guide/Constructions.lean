@@ -47,6 +47,9 @@ In this chapter, the objects of a picture come first, and then the picture that 
 pictures use the same names, such as `A`. Thus the objects of each picture are in a namespace, and
 the line `open … in` opens it for one declaration.
 
+With the package `pilean-mathlib`, you can draw an `Affine.Triangle` of Mathlib with its centers
+and circles ({ref "mathlib-objects-plane"}[Drawing Mathlib Objects]).
+
 # Lines and Circles
 %%%
 tag := "constructions-lines"

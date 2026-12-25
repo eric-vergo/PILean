@@ -63,7 +63,8 @@ A theorem as an animation ({ref "getting-started"}[Getting Started])
 ::::
 
 Coordinates can be exact. Thus Lean can check what a picture says. For example, a theorem can say
-that a point is on a circle, or that a drawing has exactly the edges of a graph.
+that a point is on a circle, or that a drawing has exactly the edges of a graph. An optional package
+draws the objects of Mathlib ({ref "mathlib-objects"}[Drawing Mathlib Objects]).
 
 # What Can I Draw?
 %%%
@@ -90,6 +91,8 @@ tag := "what-can-i-draw"
 * *Logic and computer science*: matrices, proof trees, syntax trees, automata and sorting networks
   ({ref "logic-pictures"}[Matrices, Proofs and Machines]).
 * *Animations*: {ref "scenes"}[scenes] for all these pictures.
+* *Objects of Mathlib*: a Cartan matrix, a `SimpleGraph`, the subgroups of a group, a `DFA`, a triangle
+  and many others, in one call and with a theorem ({ref "mathlib-objects"}[Drawing Mathlib Objects]).
 
 # What Is Not There
 %%%

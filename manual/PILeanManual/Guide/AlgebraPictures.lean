@@ -47,6 +47,10 @@ it or change its style.
 The data is exact, and the kernel decides statements about it. Each section tells you which part of
 the picture is the data and which part is an illustration.
 
+With the package `pilean-mathlib`, you can draw a `CartanMatrix`, a `CoxeterMatrix`, the
+subgroups of a finite group or a morphism of a monoidal category of Mathlib
+({ref "mathlib-objects"}[Drawing Mathlib Objects]).
+
 # Dynkin Diagrams
 %%%
 tag := "algebra-dynkin"
@@ -469,7 +473,8 @@ members. Thus the fields of a Galois extension come from the subgroups of its gr
   degrees multiply along the towers ({name}`PILean.Algebra.IndexLattice.problems`). Then two towers
   with the same ends have one product ({name}`PILean.Algebra.IndexLattice.TowerLaw.prod_eq`).
 * Not checked: the names. PILean does not know that a formula names a field, or that a field is the
-  fixed field of a subgroup. A theorem in Mathlib can state it.
+  fixed field of a subgroup. The package `pilean-mathlib` proves it for an extension
+  ({ref "mathlib-objects-groups"}[Groups and Fields]).
 * Illustration: the places of the members.
 
 # Spectral Sequences

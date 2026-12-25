@@ -248,6 +248,8 @@ of the dihedral group of order 8. Its theorem says these things:
 * The edges are the covers `⋖`.
 * A dot has the accent color exactly when its subgroup is normal.
 
+{ref "mathlib-objects-groups"}[Drawing Mathlib Objects] shows how to draw your own group.
+
 # What Is Proved and What Is Tested
 %%%
 tag := "algebra-proved"
