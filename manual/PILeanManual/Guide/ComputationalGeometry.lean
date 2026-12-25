@@ -118,7 +118,8 @@ def hullSum : Picture Rat where
 
 ```lean
 theorem hullSum_certified :
-    IsHull (sums P Q) [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] := by
+    IsHull (sums P Q)
+      [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] := by
   decide +kernel
 ```
 

@@ -28,8 +28,8 @@ open Verso.Genre.Manual
 
 /-- Keep the range tables in document order. When columns are too narrow, put the label
 next to each value. The native headers supply the accessible names in both layouts.
-The header of a table is never broken inside a word, so its column has the width of the word. On a
-narrow screen the table of the objects of Mathlib has one block for each object. -/
+A column is at least as wide as its longest word. Only code can break inside a word. On a narrow
+screen the table of the objects of Mathlib has one block for each object. -/
 private def tableStyle : String := r#"
 footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
 footer[id$="-source-revision"] code {
@@ -41,9 +41,15 @@ footer[id$="-source-revision"] code {
   width: 100%;
   border-spacing: 0.5rem 1rem;
 }
-table.tabular th p {
+table.tabular p {
   word-break: normal;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
+}
+table.tabular th p { overflow-wrap: normal; }
+table.tabular td code { overflow-wrap: anywhere; }
+#mathlib-objects-table ~ table.tabular td {
+  &:nth-child(2) { min-width: 13rem; }
+  & code { font-size: 0.875em; }
 }
 [id^="range-"] ~ table.tabular td code {
   display: inline-block;
@@ -56,10 +62,13 @@ table.tabular th p {
   [id^="range-"] ~ table.tabular td:has(code) {
     min-width: 6.25rem;
   }
+  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
+    min-width: 7.5rem;
+  }
 }
 
 /* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
-@media screen and (max-width: 40rem) {
+@media screen and (max-width: 48rem) {
   table.tabular:not([id^="range-"] ~ table.tabular) {
     display: block;
     max-width: 100%;
@@ -82,7 +91,7 @@ table.tabular th p {
       border-top: 1px solid var(--verso-border-color, currentColor);
       padding-block: 0.75rem;
     }
-    & td { min-width: 0; padding: 0; }
+    & td, & td:nth-child(2) { min-width: 0; padding: 0; }
     & td p { margin: 0; }
     & td:nth-child(4) p::before { content: "About: "; }
   }

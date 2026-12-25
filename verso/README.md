@@ -509,7 +509,8 @@ stylesheet fails the check meant for it. DIR is that of `motion_browser.py`.
 
 `code_browser.py SITE [--engine chromium|firefox|webkit]` checks the code blocks of PILean's own
 manual: each example fits its column on a desktop, no page scrolls sideways, and a block that is
-wider than its column shows at its edge that it scrolls.
+wider than its column shows at its edge that it scrolls. No short word in a table is broken over two
+lines.
 
 `motion_browser.py` checks every page with a motion as a reader has it when the player's script does
 not run; DIR holds, for each motion the site shows,
