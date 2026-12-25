@@ -55,21 +55,22 @@ A fundamental domain of the congruence subgroup `Gamma 3`: twelve images of Math
 tag := "mathlib-objects-start"
 %%%
 
-If you have no project yet, this command makes one with the name `MyProject`, in a new folder of that
-name:
+If you have no project yet, this command makes one with the name `MyProject`, in a new folder of
+that name:
 
 ```shellText
 lake new MyProject
 ```
 
 The settings of the project are in its `lakefile.toml`. (`lake new MyProject .lean` makes a
-`lakefile.lean` instead.) The modules of the project are in its folder `MyProject`. In a project with
-another name, write that name for `MyProject` below.
+`lakefile.lean` instead.) The modules of the project are in its folder `MyProject`. In a project
+with another name, write that name for `MyProject` below.
 
 The project must have Lean 4.36.0: its file `lean-toolchain` has the line
 `leanprover/lean4:v4.36.0`. A new project can have a newer version, so change the line. Then add the
-package. Here `<commit>` is a full commit hash of PILean ({ref "install"}[Adding PILean to a Project]
-says how to find it). In a `lakefile.lean`, add these lines:
+package. Here `<commit>` is a full commit hash of PILean
+({ref "install"}[Adding PILean to a Project] says how to find it). In a `lakefile.lean`, add these
+lines:
 
 ```leanText
 require mathlib from

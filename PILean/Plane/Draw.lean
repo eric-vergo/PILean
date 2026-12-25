@@ -204,11 +204,11 @@ def polylineTo (e : Env) (l : Look) (qs : Array Point) : Array Shape :=
         arrowHead tip (unitOf (tip - base)) len e.ps.arrowHalfWidth (e.ink l)]
   | _ => #[]
 
-/-- An arc on the page with center `c` and radius `r` (pixels), from world angle `θ₀` to `θ₁`.
-With `head`, it has an arrowhead at `θ₁`, or `Look.headGap` pixels before it. The arc then stops at
-the base of the head, and the head points along the direction of the arc there. An arc is at most one turn (`Outline.arc`). Thus a
-sweep of more than a full turn is drawn as the full turn that ends at `θ₁`. The head stays on the
-end of the arc. -/
+/-- An arc on the page with center `c` and radius `r` (pixels), from world angle `θ₀` to `θ₁`. With
+`head`, it has an arrowhead at `θ₁`, or `Look.headGap` pixels before it. The arc then stops at the
+base of the head, and the head points along the direction of the arc there. An arc is at most one
+turn (`Outline.arc`). Thus a sweep of more than a full turn is drawn as the full turn that ends at
+`θ₁`. The head stays on the end of the arc. -/
 def arcShapes (e : Env) (l : Look) (c : Point) (r θ₀ θ₁ : Float) (head : Bool) : Array Shape :=
   let sign : Float := if θ₁ ≥ θ₀ then 1 else -1
   let θ₀ := if (θ₁ - θ₀).abs > 2 * pi then θ₁ - sign * 2 * pi else θ₀

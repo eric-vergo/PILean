@@ -245,7 +245,8 @@ def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
   check (first.any blocks.contains)
     "the first picture of the chapter on Mathlib is the module that pilean-mathlib compiles"
   let readme ← IO.FS.readFile (".." / "with-mathlib" / "README.md")
-  for (name, text) in [("the chapter on Mathlib", page), ("the README of pilean-mathlib", readme)] do
+  for (name, text) in [("the chapter on Mathlib", page),
+      ("the README of pilean-mathlib", readme)] do
     -- the names of the project in the commands that make it, and of the module of the picture
     let after (key : String) := (((text.splitOn key).drop 1).map fun rest =>
       (rest.takeWhile Char.isAlphanum).toString).filter (!·.isEmpty)

@@ -22,8 +22,8 @@ The drawn edges are `edgePairs`:
 A loop is drawn as a narrow curve from its vertex back to it (`loopPoints`), with an arrowhead when
 the graph is directed and has arrowheads. It is on the free side of the vertex: away from the center
 of a circular layout, or else where the edges and the vertices near it leave the most room
-(`FinGraph.loopDir`). The name of a vertex with a loop is on a side that the loop and the edges leave
-free (`FinGraph.nameSide`).
+(`FinGraph.loopDir`). The name of a vertex with a loop is on a side that the loop and the edges
+leave free (`FinGraph.nameSide`).
 
 ## Main definitions
 
@@ -79,16 +79,16 @@ structure Layout where
   side that the edges and the vertices near `i` leave free (`FinGraph.loopDir`). -/
   loopDir : Nat → Option QPoint := fun _ => none
 
-/-- The vectors from a vertex to the two control points of its loop, in the direction `u` (a vector of
-length 1), of length `2 r`. The first is on the left of `u`. -/
+/-- The vectors from a vertex to the two control points of its loop, in the direction `u` (a vector
+of length 1), of length `2 r`. The first is on the left of `u`. -/
 def loopControls (u : QPoint) (r : Rat) : QPoint × QPoint :=
   let along := qscale (8 / 3 * r) u
   let across := qscale (3 / 2 * r) (qperp u)
   (qadd along across, qsub along across)
 
-/-- The points of a loop at `p` in the direction `u` (a vector of length 1), of length `2 r`: a cubic
-Bézier curve from `p` to `p`, sampled at `curvePieces + 1` points. For a loop above its vertex, it
-is clockwise. -/
+/-- The points of a loop at `p` in the direction `u` (a vector of length 1), of length `2 r`: a
+cubic Bézier curve from `p` to `p`, sampled at `curvePieces + 1` points. For a loop above its
+vertex, it is clockwise. -/
 def loopPoints (p u : QPoint) (r : Rat) : List QPoint :=
   let c := loopControls u r
   (List.range (curvePieces + 1)).map fun (k : Nat) =>
@@ -126,8 +126,8 @@ def freest (taken : List QPoint) (first : QPoint) (more : List QPoint) : QPoint 
     let w := worst c
     if w < best.1 then (w, c) else best) (worst first, first)).2
 
-/-- The directions of a loop that are tried, vectors of length 1 near the multiples of a sixteenth
-of a turn: up, then in turn to its two sides. -/
+/-- The directions of a loop that are tried after up, vectors of length 1 near the multiples of a
+sixteenth of a turn, in turn to the two sides of up. -/
 def loopCompass : List QPoint :=
   [(5 / 13, 12 / 13), (-5 / 13, 12 / 13), (20 / 29, 21 / 29), (-20 / 29, 21 / 29),
     (12 / 13, 5 / 13), (-12 / 13, 5 / 13), (1, 0), (-1, 0), (12 / 13, -5 / 13),
@@ -234,21 +234,27 @@ def hasLoop (g : FinGraph) (i : Nat) : Bool :=
 /-- The directions from vertex `i` that the edges `pairs` and the vertices take. These are the
 directions of the edges at `i`. They are also those of the nearest points of the other edges and of
 the other vertices, when these are not farther than two lengths of a loop. An edge through the place
-of `i` takes its two directions. -/
+of `i` takes its two directions. When the layout gives the direction of the loop, the other edges
+are left out, so that the work for a graph with many edges on a circle stays small. -/
 def taken (g : FinGraph) (pairs : List (Nat × Nat)) (L : Layout) (i : Nat) : List QPoint :=
+  let pos := (Array.range g.n).map L.pos
+  let at_ := fun (j : Nat) => pos.getD j (0, 0)
   let p := L.pos i
-  let near := fun (v : QPoint) =>
-    decide (v.1 * v.1 + v.2 * v.2 ≤ (4 * L.loop) * (4 * L.loop))
+  let reach := 4 * L.loop
+  let near := fun (v : QPoint) => decide (v.1 * v.1 + v.2 * v.2 ≤ reach * reach)
+  let others := (L.loopDir i).isNone
+  let apart := fun (x a b : Rat) => max a b < x - reach || x + reach < min a b
   pairs.flatMap (fun (a, b) =>
     if a = b then []
-    else if a = i then [qsub (L.pos b) p]
-    else if b = i then [qsub (L.pos a) p]
+    else if a = i then [qsub (at_ b) p]
+    else if b = i then [qsub (at_ a) p]
+    else if !others || apart p.1 (at_ a).1 (at_ b).1 || apart p.2 (at_ a).2 (at_ b).2 then []
     else
-      let v := toSegment p (L.pos a) (L.pos b)
-      if v = (0, 0) then [qsub (L.pos a) p, qsub (L.pos b) p]
+      let v := toSegment p (at_ a) (at_ b)
+      if v = (0, 0) then [qsub (at_ a) p, qsub (at_ b) p]
       else if near v then [v] else []) ++
     (List.range g.n).filterMap fun j =>
-      let v := qsub (L.pos j) p
+      let v := qsub (at_ j) p
       if j ≠ i && near v then some v else none
 
 /-- The direction of the loop at vertex `i` among the edges `pairs`. It is that of the layout, or
@@ -256,9 +262,9 @@ the first direction of up and `loopCompass` that is farthest from those that are
 def loopDir (g : FinGraph) (pairs : List (Nat × Nat)) (L : Layout) (i : Nat) : QPoint :=
   (L.loopDir i).getD (freest (g.taken pairs L i) (0, 1) loopCompass)
 
-/-- The side of the name of vertex `i`. The label placement of plane figures chooses it. A picture has
-the name above a vertex without a loop. At a vertex with a loop, it has the name on the side that is
-farthest from the loop and from the directions that are `taken`. -/
+/-- The side of the name of vertex `i`. The label placement of plane figures chooses it. A picture
+has the name above a vertex without a loop. At a vertex with a loop, it has the name on the side
+that is farthest from the loop and from the directions that are `taken`. -/
 def nameSide (g : FinGraph) (pairs : List (Nat × Nat)) (L : Layout) (i : Nat) : Side :=
   if g.hasLoop i then
     let u := g.loopDir pairs L i
@@ -266,9 +272,9 @@ def nameSide (g : FinGraph) (pairs : List (Nat × Nat)) (L : Layout) (i : Nat) :
     .autoToward (freest (u :: c.1 :: c.2 :: g.taken pairs L i) (1, 1) nameCompass)
   else .auto
 
-/-- The mark of an edge among the edges `pairs`. For a loop, it is the curve `loopPoints`, as an arrow
-in a directed graph with arrowheads. For another edge, it is an arrow in such a graph, and a segment
-otherwise. -/
+/-- The mark of an edge among the edges `pairs`. For a loop, it is the curve `loopPoints`, as an
+arrow in a directed graph with arrowheads. For another edge, it is an arrow in such a graph, and a
+segment otherwise. -/
 def edgeMarkAmong (g : FinGraph) (pairs : List (Nat × Nat)) (L : Layout) (e : Nat × Nat) : Mark :=
   { part := .edge e.1 e.2, ink := .faint,
     shape :=
@@ -282,8 +288,8 @@ def edgeMarkAmong (g : FinGraph) (pairs : List (Nat × Nat)) (L : Layout) (e : N
 def edgeMark (g : FinGraph) (L : Layout) (e : Nat × Nat) : Mark :=
   g.edgeMarkAmong g.edgePairs L e
 
-/-- The loop of a directed graph with arrowheads is an arrow, along the curve of the loop, which ends
-at the vertex (`loopPoints_getLast?`). -/
+/-- The loop of a directed graph with arrowheads is an arrow, along the curve of the loop, which
+ends at the vertex (`loopPoints_getLast?`). -/
 theorem edgeMark_loop (g : FinGraph) (L : Layout) (i : Nat)
     (h : (g.directed && g.arrowheads) = true) :
     (g.edgeMark L (i, i)).shape =
@@ -355,7 +361,8 @@ theorem draw_faithful (g : FinGraph) (L : Layout) : g.Faithful L (g.draw L) := b
       Function.comp_def]
   · simp only [draw, List.all_append, List.all_map, Bool.and_eq_true, List.all_eq_true,
       Function.comp_apply]
-    refine ⟨⟨fun e _ => ?_, fun i _ => ?_⟩, fun i _ => ?_⟩ <;> simp [placed, edgeMark, edgeMarkAmong]
+    refine ⟨⟨fun e _ => ?_, fun i _ => ?_⟩, fun i _ => ?_⟩ <;>
+      simp [placed, edgeMark, edgeMarkAmong]
   · have h : ∀ e, (match (g.edgeMarkAmong g.edgePairs L e).shape with
         | .text s p _ => some ((g.edgeMarkAmong g.edgePairs L e).part, s, p)
         | _ => none) = none := fun e => by

@@ -115,8 +115,8 @@ inductive Side where
   | belowRight
   /-- On the side the plane figure's label placement chooses (`Placement.auto`). -/
   | auto
-  /-- On the side that the label placement chooses, as for `auto`. A picture (`PILean.Panel.Diagram`),
-  which does not choose, has the text on the side in the direction `v`. -/
+  /-- On the side that the label placement chooses, as for `auto`. A picture
+  (`PILean.Panel.Diagram`), which does not choose, has the text on the side in the direction `v`. -/
   | autoToward (v : QPoint)
   deriving DecidableEq, Repr, Inhabited
 
@@ -506,7 +506,8 @@ def toPlane (d : Diagram) : Plane.Figure where
 
 /-- The plane figure's items are the marks' items, in order. -/
 theorem toPlane_items (d : Diagram) :
-    d.toPlane.items = (d.marks.map fun m => d.sized m (Mark.toItemIn d.headGap d.marks m)).toArray :=
+    d.toPlane.items =
+      (d.marks.map fun m => d.sized m (Mark.toItemIn d.headGap d.marks m)).toArray :=
   rfl
 
 /-- The diagram `d ()` when `ok`, or else a diagram with only the note `what`. This is how a

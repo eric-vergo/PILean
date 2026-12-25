@@ -803,9 +803,9 @@ def twoWayRing : FinGraph where
   adj a b := a == b || b.val == (a.val + 1) % 6 || a.val == (b.val + 1) % 6
   directed := true
 
-/-- Graphs with loops, by name, with their layouts: at each vertex of a circle with two-way edges, at
-one vertex without another edge, at each pair of a complete graph, at two vertices, at one, on a grid
-with an inner vertex, with long names, and among many vertices. -/
+/-- Graphs with loops, by name, with their layouts: at each vertex of a circle with two-way edges,
+at one vertex without another edge, at each pair of a complete graph, at two vertices, at one, on a
+grid with an inner vertex, with long names, and among many vertices. -/
 def loopGraphs : List (String × FinGraph × Layout) :=
   let on := fun (name : String) (g : FinGraph) => (name, g, g.layout)
   let ring := fun (n : Nat) (adj : Nat → Nat → Bool) =>
@@ -828,8 +828,8 @@ partial def headTips : Canvas.Shape → List Point
     | _ => []
   | _ => []
 
-/-- True if on the page the name of each vertex with a loop is outside the loop, more than 30 degrees
-from the direction of the loop, where the control points of the loop are. -/
+/-- True if on the page the name of each vertex with a loop is outside the loop, more than 30
+degrees from the direction of the loop, where the control points of the loop are. -/
 def namesBesideLoops (g : FinGraph) (L : Layout) (d : Diagram) : Bool :=
   let placed := d.toPlane.autoPlaced
   (List.range g.n).all fun i =>
@@ -928,6 +928,7 @@ def planeChecks : Array (String × Bool) :=
     f.checkMessages.isEmpty)
 
 /-- Every check of this module. -/
-def checks : Array (String × Bool) := faultChecks ++ layoutChecks ++ loopChecks ++ boundChecks ++ planeChecks
+def checks : Array (String × Bool) :=
+  faultChecks ++ layoutChecks ++ loopChecks ++ boundChecks ++ planeChecks
 
 end PILeanTest.Diagrams

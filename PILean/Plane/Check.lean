@@ -824,8 +824,8 @@ private def nearDash (box : Box) (paths : Array InkPath) : Bool :=
     !path.dashedLine.isEmpty && boxMeets box path.dashedLine none &&
       path.segments.any fun (a, b) => strokeMeets box a b path.radius
 
-/-- True if the page point `q` is inside a loop of the page point `p`: a polyline that starts and ends
-at `p`. -/
+/-- True if the page point `q` is inside a loop of the page point `p`: a polyline that starts and
+ends at `p`. -/
 private def inLoopAt (e : Env) (leaves : Array Leaf) (p q : Point) (tolerance : Float) : Bool :=
   leaves.any fun lf => match lf.geom with
     | .polyline vs =>

@@ -96,8 +96,8 @@ that it draws are {name}`PILean.Diagram.FinGraph.edgePairs`:
 * {name}`PILean.Diagram.FinGraph.toGraph_layout_edges`: the layered layout of `PILean.Graph` has
   one route for each drawn pair, in order.
 
-A loop is a narrow curve on a free side of its vertex, and the name of the vertex is on another side.
-On a circle, a loop points away from the center. The field `loopDir` of a
+A loop is a narrow curve on a free side of its vertex, and the name of the vertex is on another
+side. On a circle, a loop points away from the center. The field `loopDir` of a
 {name}`PILean.Diagram.Layout` gives another direction.
 
 The exact layouts are the circle, the grid and given positions. The circle
