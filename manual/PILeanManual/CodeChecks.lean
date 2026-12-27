@@ -74,31 +74,23 @@ def changes : List Change := [
     make := fun root e => write root { e with mathlib := "".pushn '0' 40 }
     message := "another commit of Mathlib" },
   { what := "another word in the code"
-    make := edit "[\"keyword\", \"theorem\"]" "[\"keyword\", \"axiom\"]"
+    make := edit "[\"keyword\", \"def\"]" "[\"keyword\", \"axiom\"]"
     message := "is not the text in its source file" },
   { what := "a moved range"
     make := editPart .figure fun p => { p with start := p.start + 1, stop := p.stop + 1 }
     message := "is not the text in its source file" },
-  { what := "a statement without its last word"
-    make := editPart .theorem fun p =>
-      let cut := { p with code := p.code.pop }
-      { cut with stop := p.start + cut.text.utf8ByteSize }
-    message := "does not end at its proof" },
   { what := "a part with the name of another declaration"
     make := editPart .object fun p => { p with name := p.name ++ "X" }
     message := "does not declare it" },
-  { what := "an object in the place of the theorem"
-    make := fun root e =>
-      let wrong := { e.parts[0]! with role := .theorem }
-      write root { e with parts := e.parts.pop.push wrong }
-    message := "does not declare it" },
-  { what := "an example without its theorem"
+  { what := "an object in the place of the figure"
+    make := editPart .figure fun p => { p with role := .object }
+    message := "then one figure" },
+  { what := "an example without its figure"
     make := fun root e => write root { e with parts := e.parts.pop }
-    message := "then one figure and then one theorem" },
-  { what := "a theorem that is not linked to the figure"
-    make := fun root e =>
-      editSource (e.parts.back!.source) (·.replace "\nfigure_links " "\nfigure_lines ") root e
-    message := "does not link" },
+    message := "then one figure" },
+  { what := "a part that is not an object and not a figure"
+    make := edit "\"role\": \"figure\"" "\"role\": \"theorem\""
+    message := "an unknown role" },
   { what := "a path outside the package"
     make := fun root e => write root { e with
       sources := e.sources.modify 0 fun s =>

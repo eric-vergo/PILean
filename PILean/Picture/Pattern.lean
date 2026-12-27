@@ -21,9 +21,9 @@ picture.
 
 A shading is a gradient of the canvas (`Raster.Paint`) over the box of its region.
 
-What a theorem can state about a filled region is the data: the path of the mark and the `Paint`
-of its style. How a pattern or a shading looks is the renderer's; a shading has no exact
-content at all (a color between two stops is a floating computation of the writer).
+The data of a filled region is the path of the mark and the `Paint` of its style. How a pattern or
+a shading looks is the renderer's; a color between two stops of a shading is a floating computation
+of the writer.
 
 ## Main definitions
 

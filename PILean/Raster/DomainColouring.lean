@@ -22,11 +22,11 @@ Zeros are where every hue meets and the bands crowd in. Poles are where every hu
 bands crowd out.
 
 **Standing: an illustration.** The function is a `Float` function, evaluated at the pixels' centers
-in floating point. Nothing about the picture is proved: no theorem ties a color to a value. A figure
-of this kind is marked `@[figure illustration]`, so that its files, the manifest, `pilean-info` and
-the Verso pages say so. The proved picture of the same function's zeros and poles is
-`Diagram.RationalPlot`. The picture is a raster image only. Its outputs are a PNG and a PDF that
-embeds it. There is no SVG, because an SVG must embed a raster image or a rectangle per pixel.
+in floating point. A figure of this kind is marked `@[figure illustration]`, so that its files, the
+manifest, `pilean-info` and the Verso pages say so. The exact zeros and poles of a rational function
+are drawn by `Diagram.RationalPlot`. The picture is a raster image only. Its outputs are a PNG and a
+PDF that embeds it. There is no SVG, because an SVG must embed a raster image or a rectangle per
+pixel.
 
 ## Main definitions
 

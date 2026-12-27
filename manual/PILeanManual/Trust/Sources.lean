@@ -147,7 +147,7 @@ characters escaped. The exit status is:
 tag := "trust-record-means"
 %%%
 
-The writer of a file writes its source record. Nothing is signed, so the record alone proves
-nothing. It tells where to look. A build that renders the declarations again and compares is
+The writer of a file writes its source record. Nothing is signed, so the record alone is not
+evidence. It tells where to look. A build that renders the declarations again and compares is
 what connects a file to the Lean source. Even this is true only if the build was made from that
 source by a toolchain that you trust ({ref "trust-check"}[What the Answers Establish]).

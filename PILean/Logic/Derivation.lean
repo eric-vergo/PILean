@@ -20,21 +20,22 @@ def identity : Derivation String :=
 ```
 
 A hypothesis with a mark is written `[A]^1`, and the rule that closes it shows the mark. A
-hypothesis without a mark stays open. `Derivation.openHyps` lists the open ones.
+hypothesis without a mark stays open: no rule closes it, also not one with the empty string in its
+list. The brackets show the mark only. A hypothesis whose mark no rule below closes has brackets and
+is open. `Derivation.openHyps` lists the open ones.
 
 ## Checked derivations
 
 A picture of a derivation says nothing about whether the rules are right. A `Checker J` is a
 function of yours that decides whether a rule is applied correctly; `D.Valid check` says that this
-is so at each bar, and the kernel decides it. `Derivation.sound` turns this into a statement about
-the conclusion: a relation between hypotheses and judgements that is kept by the rules holds of the
-open hypotheses and the conclusion. `PILean.Logic.Natural` has a checker for propositional logic
-with the proof that it is sound.
+is so at each bar, and it is decidable. `PILean.Logic.Natural` has a checker for propositional
+logic.
 
 ## The picture
 
 The bar is as wide as the conclusions above it and the conclusion below it. Subtrees are packed by
-their contours. A place in the tree is a list of numbers: `v` is the conclusion of the whole
+their contours, and they are farther apart when a bar would otherwise reach over a judgement of a
+neighboring premise. A place in the tree is a list of numbers: `v` is the conclusion of the whole
 derivation, `v-0` that of its first premise, `v-0-1` that of the second premise of the first
 premise.
 
@@ -52,10 +53,6 @@ convention.
 * `Judgement`, `Derivation`, `Derivation.concl`, `Derivation.openHyps`.
 * `Premise`, `Checker`, `Derivation.Valid`.
 * `Derivation.elems`, `Derivation.draw`, `Derivation.picture`.
-
-## Main results
-
-* `Derivation.sound`: what the rules keep holds of the conclusion.
 -/
 
 namespace PILean.Logic
@@ -104,13 +101,17 @@ variable {J : Type}
 def concl : Derivation J → J
   | .assume j _ | .omitted _ j | .infer _ _ j _ => j
 
+/-- True if a rule that closes the marks `cs` closes the hypotheses with the mark `mark`. The empty
+string is no mark, and no rule closes it. -/
+def closes (cs : List String) (mark : String) : Bool := !mark.isEmpty && cs.contains mark
+
 mutual
 
 /-- The hypotheses that no rule closes, with their marks, from left to right. -/
 def marked : Derivation J → List (String × J)
   | .assume j m => [(m, j)]
   | .omitted _ _ => []
-  | .infer _ ps _ cs => (markedList ps).filter fun h => !cs.contains h.1
+  | .infer _ ps _ cs => (markedList ps).filter fun h => !closes cs h.1
 
 /-- The open hypotheses of derivations beside each other. -/
 def markedList : List (Derivation J) → List (String × J)
@@ -124,7 +125,7 @@ def openHyps (D : Derivation J) : List J := D.marked.map (·.2)
 
 /-- The premise of a rule that closes the marks `cs`. -/
 def premise (cs : List String) (D : Derivation J) : Premise J :=
-  { concl := D.concl, closed := (D.marked.filter fun h => cs.contains h.1).map (·.2) }
+  { concl := D.concl, closed := (D.marked.filter fun h => closes cs h.1).map (·.2) }
 
 mutual
 
@@ -146,52 +147,6 @@ def Valid (check : Checker J) (D : Derivation J) : Prop := D.accepted check = tr
 
 instance (check : Checker J) (D : Derivation J) : Decidable (D.Valid check) :=
   inferInstanceAs (Decidable (_ = true))
-
-/-- The property that the relation `R` between hypotheses and a judgement is kept by the rules that
-`check` accepts: when `R` holds for each premise, with the hypotheses that the rule closes added,
-then it holds for the conclusion. -/
-def Keeps (check : Checker J) (R : List J → J → Prop) : Prop :=
-  ∀ (r : String) (ps : List (Premise J)) (c : J) (Γ : List J), check r ps c = true →
-    (∀ p ∈ ps, R (p.closed ++ Γ) p.concl) → R Γ c
-
-mutual
-
-private theorem sound_aux {check : Checker J} {R : List J → J → Prop}
-    (hyp : ∀ Γ j, j ∈ Γ → R Γ j) (rule : Keeps check R) :
-    (D : Derivation J) → D.accepted check = true → (Γ : List J) →
-      (∀ h ∈ D.marked, h.2 ∈ Γ) → R Γ D.concl
-  | .assume j m, _, Γ, h => hyp Γ j (h (m, j) (by simp [marked]))
-  | .omitted _ _, h, _, _ => by simp [accepted] at h
-  | .infer r ps c cs, h, Γ, hΓ => by
-    simp only [accepted, Bool.and_eq_true] at h
-    refine rule r _ c Γ h.1 fun p hp => ?_
-    obtain ⟨D, hD, rfl⟩ := List.mem_map.1 hp
-    exact sound_list hyp rule ps h.2 cs Γ (fun x hx hc => hΓ x (by simp [marked, hx, hc])) D hD
-
-private theorem sound_list {check : Checker J} {R : List J → J → Prop}
-    (hyp : ∀ Γ j, j ∈ Γ → R Γ j) (rule : Keeps check R) :
-    (ps : List (Derivation J)) → acceptedList check ps = true → (cs : List String) → (Γ : List J) →
-      (∀ h ∈ markedList ps, ¬ h.1 ∈ cs → h.2 ∈ Γ) →
-      ∀ D ∈ ps, R ((premise cs D).closed ++ Γ) D.concl
-  | [], _, _, _, _, _, hD => by simp at hD
-  | p :: ps, h, cs, Γ, hΓ, D, hD => by
-    simp only [acceptedList, Bool.and_eq_true] at h
-    simp only [markedList, List.mem_append] at hΓ
-    rcases List.mem_cons.1 hD with e | hD
-    · rw [e]
-      refine sound_aux hyp rule p h.1 _ fun x hx => ?_
-      by_cases hc : x.1 ∈ cs
-      · exact List.mem_append_left _ (List.mem_map.2 ⟨x, by simp [hx, hc], rfl⟩)
-      · exact List.mem_append_right _ (hΓ x (Or.inl hx) hc)
-    · exact sound_list hyp rule ps h.2 cs Γ (fun x hx hc => hΓ x (Or.inr hx) hc) D hD
-
-end
-
-/-- A valid derivation proves its conclusion from its open hypotheses, for each relation `R` that
-holds of a judgement among the hypotheses and that the rules keep. -/
-theorem sound {check : Checker J} {R : List J → J → Prop} (hyp : ∀ Γ j, j ∈ Γ → R Γ j)
-    (rule : Keeps check R) {D : Derivation J} (h : D.Valid check) : R D.openHyps D.concl :=
-  sound_aux hyp rule D h _ fun x hx => List.mem_map.2 ⟨x, hx, rfl⟩
 
 /-! ### The drawing -/
 
@@ -263,10 +218,23 @@ def textLayout (name s : String) : Layout :=
   let half := roomOf s / 2
   withReduced half fun half => ⟨[⟨name, 0, 0, s⟩], [], [(-half, half)], half⟩
 
-/-- The rule under the layouts `Ls` of its premises. -/
-def under (place rule s : String) (Ls : List Layout) : Layout :=
+/-- The contour with each judgement at least as wide as the bar over it and the name of its rule.
+The judgements are on the levels 0, 2, 4, …, and the bars between them. -/
+def barred : Contour → Contour
+  | p :: q :: c => (min p.1 q.1, max p.2 q.2) :: q :: barred c
+  | c => c
+
+/-- True if no bar reaches over a judgement on the level below it, other than its conclusion. The
+names of the rules beside the bars are not tested, and a judgement can be near the end of a bar. -/
+def Layout.clear (L : Layout) : Bool :=
+  L.bars.all fun b => L.texts.all fun t =>
+    decide (t.level + 1 ≠ b.level) || t.name == "v" ++ b.place ||
+      decide (t.x + roomOf t.text / 2 < b.x0) || decide (b.x1 < t.x - roomOf t.text / 2)
+
+/-- The rule under the layouts `Ls` of its premises, which are packed by the contours `cs`. -/
+def underBy (place rule s : String) (Ls : List Layout) (cs : List Contour) : Layout :=
   let half := roomOf s / 2
-  let (xs, all) := packed gap [] (Ls.map (·.contour))
+  let (xs, all) := packed gap [] cs
   -- the ends of the conclusions of the premises
   let (a, b) := match xs, Ls with
     | x :: _, L :: _ =>
@@ -282,10 +250,21 @@ def under (place rule s : String) (Ls : List Layout) : Layout :=
       bars := ⟨place, 1, -w, w, rule⟩ :: moved.flatMap (·.bars)
       contour, half }
 
+/-- The rule under the layouts `Ls` of its premises, which are packed as close as their contours
+allow. With `apart`, when a bar reaches over a judgement of another premise there, the premises are
+packed with room for each bar and the name of its rule beside the judgements on the level below it.
+A single premise has no neighbor. -/
+def under (apart : Bool) (place rule s : String) (Ls : List Layout) : Layout :=
+  let L := underBy place rule s Ls (Ls.map (·.contour))
+  if apart && (1 < Ls.length && !L.clear) then
+    underBy place rule s Ls (Ls.map fun L => barred L.contour)
+  else L
+
 mutual
 
-/-- The layout of a derivation at the place `place` of a tree. -/
-def layout [Judgement J] (place : String) : Derivation J → Layout
+/-- The layout of a derivation at the place `place` of a tree. With `apart` no bar reaches over a
+judgement of a neighboring premise; without it the premises are as close as their contours allow. -/
+def layoutBy [Judgement J] (apart : Bool) (place : String) : Derivation J → Layout
   | .assume j m => textLayout s!"v{place}" (hypText j m)
   | .omitted name j =>
     let s := Diagram.cdText (Judgement.tex j)
@@ -297,14 +276,19 @@ def layout [Judgement J] (place : String) : Derivation J → Layout
         Diagram.cdText name⟩]
       contour := L.contour ++ List.replicate 3 (-top, top) }
   | .infer r ps c cs =>
-    under place (ruleText r cs) (Diagram.cdText (Judgement.tex c)) (layoutList place 0 ps)
+    under apart place (ruleText r cs) (Diagram.cdText (Judgement.tex c))
+      (layoutList apart place 0 ps)
 
 /-- The layouts of the premises from the number `i` on. -/
-def layoutList [Judgement J] (place : String) (i : Nat) : List (Derivation J) → List Layout
+def layoutList [Judgement J] (apart : Bool) (place : String) (i : Nat) :
+    List (Derivation J) → List Layout
   | [] => []
-  | p :: ps => layout s!"{place}-{i}" p :: layoutList place (i + 1) ps
+  | p :: ps => layoutBy apart s!"{place}-{i}" p :: layoutList apart place (i + 1) ps
 
 end
+
+/-- The layout of a derivation at the place `place` of a tree. -/
+def layout [Judgement J] (place : String) (D : Derivation J) : Layout := D.layoutBy true place
 
 /-- The distance of a judgement from the one below its bar. -/
 def rise (L : Layout) : Rat := greatest (points 7) (L.texts.map fun t => tallOf t.text) + points 10

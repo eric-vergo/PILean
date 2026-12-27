@@ -24,109 +24,89 @@ structure Entry where
   objects : List Name
   /-- The figure that draws the object. -/
   figure : Name
-  /-- The theorem that `figure_links` links to the figure. The manual shows its statement. -/
-  «theorem» : Name
 
 /-- The examples. -/
 def entries : List Entry := [
   { name := "lie-e8"
-    modules := [`PILeanMathlib.Examples.LieTheoryFigures, `PILeanMathlib.Examples.LieTheory]
+    modules := [`PILeanMathlib.Examples.LieTheoryFigures]
     objects := [`PILeanMathlib.Examples.e8]
-    figure := `PILeanMathlib.Examples.e8Figure
-    «theorem» := `PILeanMathlib.Examples.e8Figure_spec },
+    figure := `PILeanMathlib.Examples.e8Figure },
   { name := "lie-g2-roots"
-    modules := [`PILeanMathlib.Examples.LieTheoryFigures, `PILeanMathlib.Examples.LieTheory]
+    modules := [`PILeanMathlib.Examples.LieTheoryFigures]
     objects := [`PILeanMathlib.Examples.g2]
-    figure := `PILeanMathlib.Examples.g2RootsFigure
-    «theorem» := `PILeanMathlib.Examples.g2RootsFigure_spec },
+    figure := `PILeanMathlib.Examples.g2RootsFigure },
   { name := "permutohedron"
-    modules := [`PILeanMathlib.Examples.FiniteFigures, `PILeanMathlib.Examples.Finite]
+    modules := [`PILeanMathlib.Examples.FiniteFigures]
     objects := [`PILeanMathlib.Examples.swapGraph, `PILeanMathlib.Examples.corners,
       `PILeanMathlib.Examples.project]
-    figure := `PILeanMathlib.Examples.permutohedronFigure
-    «theorem» := `PILeanMathlib.Examples.permutohedronFigure_spec },
+    figure := `PILeanMathlib.Examples.permutohedronFigure },
   { name := "subgroups-d6"
-    modules := [`PILeanMathlib.Examples.LatticeFigures, `PILeanMathlib.Examples.Lattice]
+    modules := [`PILeanMathlib.Examples.LatticeFigures]
     objects := [`PILeanMathlib.Examples.hexagonSubgroups]
-    figure := `PILeanMathlib.Examples.hexagonSubgroupsFigure
-    «theorem» := `PILeanMathlib.Examples.hexagonSubgroupsFigure_spec },
+    figure := `PILeanMathlib.Examples.hexagonSubgroupsFigure },
   { name := "gamma-3"
-    modules := [`PILeanMathlib.Examples.ModularFigures, `PILeanMathlib.Examples.Modular]
+    modules := [`PILeanMathlib.Examples.ModularFigures]
     objects := [`PILeanMathlib.Examples.levelThree]
-    figure := `PILeanMathlib.Examples.levelThreeFigure
-    «theorem» := `PILeanMathlib.Examples.levelThreeFigure_spec },
+    figure := `PILeanMathlib.Examples.levelThreeFigure },
   { name := "lie-dual-roots"
-    modules := [`PILeanMathlib.Examples.LieTheoryFigures, `PILeanMathlib.Examples.LieTheory]
+    modules := [`PILeanMathlib.Examples.LieTheoryFigures]
     objects := [`PILeanMathlib.Examples.b2]
-    figure := `PILeanMathlib.Examples.dualRootsFigure
-    «theorem» := `PILeanMathlib.Examples.dualRootsFigure_spec },
+    figure := `PILeanMathlib.Examples.dualRootsFigure },
   { name := "divisors-360"
-    modules := [`PILeanMathlib.Examples.LatticeFigures, `PILeanMathlib.Examples.Lattice]
+    modules := [`PILeanMathlib.Examples.LatticeFigures]
     objects := [`PILeanMathlib.Examples.divisorLattice]
-    figure := `PILeanMathlib.Examples.divisorLatticeFigure
-    «theorem» := `PILeanMathlib.Examples.divisorLatticeFigure_spec },
+    figure := `PILeanMathlib.Examples.divisorLatticeFigure },
   { name := "galois-cubic"
-    modules := [`PILeanMathlib.Examples.GaloisFigures, `PILeanMathlib.Examples.Galois]
+    modules := [`PILeanMathlib.Examples.GaloisFigures]
     objects := [`PILeanMathlib.Examples.rootSubgroups, `PILeanMathlib.Examples.cubicFieldNames,
       `PILeanMathlib.Examples.cubicFields]
-    figure := `PILeanMathlib.Examples.galoisFigure
-    «theorem» := `PILeanMathlib.Examples.galoisFigure_spec },
+    figure := `PILeanMathlib.Examples.galoisFigure },
   { name := "dfa-multiples-of-three"
-    modules := [`PILeanMathlib.Examples.ObjectFigures, `PILeanMathlib.Examples.Object]
+    modules := [`PILeanMathlib.Examples.ObjectFigures]
     objects := [`PILeanMathlib.Examples.div3]
-    figure := `PILeanMathlib.Examples.div3Figure
-    «theorem» := `PILeanMathlib.Examples.div3Figure_spec },
+    figure := `PILeanMathlib.Examples.div3Figure },
   { name := "excluded-middle"
-    modules := [`PILeanMathlib.Examples.LogicFigures, `PILeanMathlib.Examples.Logic]
+    modules := [`PILeanMathlib.Examples.LogicFigures]
     objects := [`PILeanMathlib.Examples.excludedMiddleProof]
-    figure := `PILeanMathlib.Examples.excludedMiddleFigure
-    «theorem» := `PILeanMathlib.Examples.excludedMiddleFigure_spec },
+    figure := `PILeanMathlib.Examples.excludedMiddleFigure },
   { name := "linear-system"
-    modules := [`PILeanMathlib.Examples.ObjectFigures, `PILeanMathlib.Examples.Object]
+    modules := [`PILeanMathlib.Examples.ObjectFigures]
     objects := [`PILeanMathlib.Examples.systemMatrix, `PILeanMathlib.Examples.systemRight]
-    figure := `PILeanMathlib.Examples.systemFigure
-    «theorem» := `PILeanMathlib.Examples.systemFigure_spec },
+    figure := `PILeanMathlib.Examples.systemFigure },
   { name := "triangle-centers"
-    modules := [`PILeanMathlib.Examples.TriangleFigures, `PILeanMathlib.Examples.Triangle]
+    modules := [`PILeanMathlib.Examples.TriangleFigures]
     objects := [`PILeanMathlib.Examples.scalene]
-    figure := `PILeanMathlib.Examples.centersFigure
-    «theorem» := `PILeanMathlib.Examples.centersFigure_spec },
+    figure := `PILeanMathlib.Examples.centersFigure },
   { name := "finset-voronoi"
-    modules := [`PILeanMathlib.Examples.PointSetFigures, `PILeanMathlib.Examples.PointSet]
+    modules := [`PILeanMathlib.Examples.PointSetFigures]
     objects := [`PILeanMathlib.Examples.sites]
-    figure := `PILeanMathlib.Examples.voronoiFigure
-    «theorem» := `PILeanMathlib.Examples.voronoiFigure_spec },
+    figure := `PILeanMathlib.Examples.voronoiFigure },
   { name := "moebius-powers"
-    modules := [`PILeanMathlib.Examples.MoebiusFigures, `PILeanMathlib.Examples.Moebius]
+    modules := [`PILeanMathlib.Examples.MoebiusFigures]
     objects := [`PILeanMathlib.Examples.slide, `PILeanMathlib.Examples.slideCenter,
       `PILeanMathlib.Examples.slideRim, `PILeanMathlib.Examples.slideStart,
       `PILeanMathlib.Examples.slideEnd, `PILeanMathlib.Examples.slideTile,
       `PILeanMathlib.Examples.slidePowers]
-    figure := `PILeanMathlib.Examples.slideFigure
-    «theorem» := `PILeanMathlib.Examples.slideFigure_spec },
+    figure := `PILeanMathlib.Examples.slideFigure },
   { name := "continued-fraction"
-    modules := [`PILeanMathlib.Examples.FareyFigures, `PILeanMathlib.Examples.Farey]
+    modules := [`PILeanMathlib.Examples.FareyFigures]
     objects := [`PILeanMathlib.Examples.ratio]
-    figure := `PILeanMathlib.Examples.continuedFractionFigure
-    «theorem» := `PILeanMathlib.Examples.continuedFractionFigure_spec },
+    figure := `PILeanMathlib.Examples.continuedFractionFigure },
   { name := "monoid-object"
-    modules := [`PILeanMathlib.Examples.ObjectFigures, `PILeanMathlib.Examples.Object]
+    modules := [`PILeanMathlib.Examples.ObjectFigures]
     objects := [`PILeanMathlib.Examples.mulLeftHom, `PILeanMathlib.Examples.mulRightHom,
       `PILeanMathlib.Examples.oneMulHom, `PILeanMathlib.Examples.mulOneHom]
-    figure := `PILeanMathlib.Examples.monoidObject
-    «theorem» := `PILeanMathlib.Examples.monoidObject_spec },
+    figure := `PILeanMathlib.Examples.monoidObject },
   { name := "braid-words"
-    modules := [`PILeanMathlib.Examples.ObjectFigures, `PILeanMathlib.Examples.Object]
+    modules := [`PILeanMathlib.Examples.ObjectFigures]
     objects := [`PILeanMathlib.Examples.artinLeft, `PILeanMathlib.Examples.artinRight,
       `PILeanMathlib.Examples.threeGens]
-    figure := `PILeanMathlib.Examples.braidWords
-    «theorem» := `PILeanMathlib.Examples.braidWords_spec },
-  { name := "sine-proved"
-    modules := [`PILeanMathlib.Examples.SineFigure, `PILeanMathlib.Examples.Sine]
+    figure := `PILeanMathlib.Examples.braidWords },
+  { name := "sine-plot"
+    modules := [`PILeanMathlib.Examples.SineFigure]
     objects := [`PILeanMathlib.Examples.sineTaylor, `PILeanMathlib.Examples.lo,
       `PILeanMathlib.Examples.hi, `PILeanMathlib.Examples.steps,
       `PILeanMathlib.Examples.sineSeries]
-    figure := `PILeanMathlib.Examples.sineFigure
-    «theorem» := `PILeanMathlib.Examples.sineFigure_spec }]
+    figure := `PILeanMathlib.Examples.sineFigure }]
 
 end PILeanMathlibExport

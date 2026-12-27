@@ -10,8 +10,7 @@ import PILeanMathlib.Triangle
 # Figures of triangles of Mathlib
 
 Each figure defines a triangle of Mathlib, an `Affine.Triangle` with exact coordinates, and then the
-picture of it. `PILeanMathlib.Examples.Triangle` proves that the points and the circles drawn are
-those of Mathlib.
+picture of it.
 
 ## Main definitions
 

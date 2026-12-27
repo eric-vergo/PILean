@@ -23,7 +23,7 @@ open PILean PILean.Trust
 
 A build renders the figures of a project. Nobody commits them by hand. This chapter tells how a
 build finds the figures, what it writes, how the files are identified, and what the two checkers
-answer. The full specification is in `docs/TRUST.md`, from "Renderable figures" to the end.
+answer. The full specification is in `docs/TRUST.md`.
 
 # Renderable Figures
 %%%
@@ -90,12 +90,13 @@ The attribute is an error on a type without an instance, and on a private declar
 
 Where you use the term `figures%`, it becomes an array of {name}`PILean.Trust.FigureEntry`. The
 array has one entry for each registered declaration of the environment, sorted by module and then
-by name. The build driver of a project is three lines:
+by name. The build driver of a project is four lines:
 
 ```leanText
 import MyFigures
 import PILean.Trust.Build
-def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% args
+def main (args : List String) : IO UInt32 :=
+  PILean.Trust.buildMain figures% args
 ```
 
 ```lean (name := attrEx)
@@ -210,20 +211,19 @@ REASON`, not a partial listing. The exit status is:
 tag := "trust-manifest"
 %%%
 
-`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-9","files":[…]}`, with one
-line for each output, sorted by path. Each line has the path, the format, the size and the SHA-256
-of the bytes of the file. It also has the fingerprint recorded in the file, and the fields of the
-source record. It
-also has the repository and the commit when the build got them. The standing is `linked`,
-`linked-floating`, `partial`, `conditional` or `illustration`. A reader compares the full word:
-`linked-floating` is not `linked`. The theorems of the standing are a JSON array of
-strings. Thus a name written with `«` and `»` that holds a space or a quote is
-read back without change. `trusted` is the array of the roots of the libraries that PILean trusted
-for those theorems, each with its Lake package, when the links named some. `refused` is `true` for
-an illustration whose linked theorems PILean did not accept. `checker` is the identity of the
-checker that gave the standing. `warnings` is the array of the warnings that the build wrote for
-the figure, when there are some. The files of one declaration must all record the same standing,
-theorems, libraries, mark and checker.
+`DIR/manifest.json` is one JSON object, `{"format":"pilean-manifest-9","files":[…]}`, with one line
+for each output, sorted by path. Each line has the path, the format, the size and the SHA-256 of the
+bytes of the file. It also has the fingerprint recorded in the file, and the fields of the source
+record. It also has the repository and the commit when the build got them. The standing (`standing`)
+tells if the author attached a theorem to the figure ({ref "trust"}[Attach a Theorem to a Figure]).
+A figure without a theorem has the word `illustration`. The names of the theorems are a JSON array
+of strings. Thus a name written with `«` and `»` that holds a space or a quote is read back without
+change. `trusted` is the array of the roots of the libraries that PILean trusted for those theorems,
+each with its Lake package, when the links named some. `refused` is `true` for an illustration whose
+linked theorems PILean did not accept. `checker` is the identity of the checker that gave the
+standing. `warnings` is the array of the warnings that the build wrote for the figure, when there
+are some. The files of one declaration must all record the same standing, theorems, libraries, mark
+and checker.
 
 Each file of a motion records the motion, in its source record and here, with these keys:
 
@@ -251,11 +251,11 @@ The readers also read the earlier formats:
 The writers of the earlier formats knew no standing `linked-floating`, and some knew no standing
 `partial`. They checked other things than PILean checks now. Thus a reader reads their standings
 `linked` and `conditional` (and `partial` in `pilean-manifest-8`) as `unchecked`, and marks the
-entry as of an older format. A reader refuses `linked-floating` in an earlier format. A page shows
-`unchecked` as "Theorem linked by the author, unchecked under the present rules". `pilean-verify`
-says "(an older format)" for such an entry. A source record of this writer has the key `record`
-with the value `pilean-record-6`. A record with `pilean-record-5` or `pilean-record-2`, or without
-the key, is of an older format, read in the same way. `pilean-info` says so after its fields.
+entry as of an older format. A reader refuses `linked-floating` in an earlier format.
+`pilean-verify` says "(an older format)" for such an entry. A source record of this writer has the
+key `record` with the value `pilean-record-6`. A record with `pilean-record-5` or `pilean-record-2`,
+or without the key, is of an older format, read in the same way. `pilean-info` says so after its
+fields.
 
 # `pilean-verify`
 %%%
@@ -338,19 +338,18 @@ This list is quoted from `docs/TRUST.md`, without change:
   wrote the file; nothing is signed, so the record alone establishes nothing.
 * `pilean-verify` exiting 0 establishes that the directory and its manifest agree: every listed file
   is there under exactly its listed name, with the listed size, SHA-256 and format, is inert if it
-  is an SVG, and carries the listed source record, and there is no other file (a folder too deep or too large to list
-  completely is an error, not a pass; directories that hold no file are not compared). It does not
-  establish where either came from. Someone who can write both the files and the manifest can make a
-  directory that passes, with any source record; the fingerprint is compared with the manifest's,
-  not recomputed.
-* `pilean-build --check` exiting 0 establishes that the directory holds, byte for byte, what the
-  driver that was run renders now from the declarations compiled into it, and nothing else. That
-  ties the files to the Lean source to the extent that the driver was built from that source by a
-  toolchain you trust, on the checkout you mean. It is the only one of the three that looks at
-  the Lean declarations.
+  is an SVG, and carries the listed source record, and there is no other file (a folder too deep or
+  too large to list completely is an error, not a pass; directories that hold no file are not
+  compared). It does not establish where either came from. Someone who can write both the files and
+  the manifest can make a directory that passes, with any source record; the fingerprint is compared
+  with the manifest's, not recomputed.
+* `pilean-build --check` exiting 0 establishes that the directory holds, byte for byte, what
+  the driver that was run renders now from the declarations compiled into it, and nothing else.
+  That ties the files to the Lean source to the extent that the driver was built from that
+  source by a toolchain you trust, on the checkout you mean. It is the only one of the three
+  that looks at the Lean declarations.
 * None of them says that a picture is correct: the fingerprint identifies a drawing and its
-  declaration, and the theorems ({ref "proofs"}[What a Picture Proves]) are about the Lean object,
-  not the pixels.
+  declaration, and not what the picture shows.
 * The file checks are made with `lstat` before each open; a folder that another process changes
   during the check is outside what they defend against (`PILean/Trust/Files.lean`).
 

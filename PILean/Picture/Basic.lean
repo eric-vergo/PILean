@@ -8,8 +8,7 @@ import PILean.Picture.Style
 # The authored picture
 
 A picture is a value of `Picture K`, where `K` is the type of its numbers (`Rat`, `QSqrt d`,
-`Float`). It has no function inside, so two pictures are compared with `=` (`DecidableEq`), and a
-theorem can state one.
+`Float`). It has no function inside, so two pictures are compared with `=` (`DecidableEq`).
 
 World coordinates have `y` up. Lengths on the page are rationals in points, with `y` up too. An
 angle is a `Turn`. A reference to an element is a string, its name (`PILean.Picture.Name`).
@@ -25,11 +24,6 @@ angle is a `Turn`. A reference to an element is a string, its name (`PILean.Pict
 * `Label`, `Annot`, `Pixels`, `Leaf`, `Scope`, `Elem`: the elements.
 * `ShapeDef`, `PicDef`, `Picture`: the picture with its named styles, shapes and small pictures.
 * `Lens`: a second view of a picture, a region drawn again in a box of the page.
-
-## Main results
-
-* `Seg.map_map`, `Path.map_map`, `Path.map_id`: `map` is a functor.
-* `Xform.comp_assoc`: transformations compose in one way.
 
 ## Implementation notes
 
@@ -254,17 +248,6 @@ def curved : Seg C → Bool
   | .move _ | .line _ | .hv _ | .vh _ | .close => false
   | _ => true
 
-/-- Mapping twice is mapping the composition. -/
-theorem map_map (f : C → D) (g : D → E) (s : Seg C) : (s.map f).map g = s.map (g ∘ f) := by
-  cases s <;> rfl
-
-/-- Mapping the identity changes nothing. -/
-@[simp] theorem map_id (s : Seg C) : s.map id = s := by cases s <;> rfl
-
-/-- The coordinates of a mapped segment are the mapped coordinates. -/
-theorem coords_map (f : C → D) (s : Seg C) : (s.map f).coords = s.coords.map f := by
-  cases s <;> rfl
-
 end Seg
 
 /-- A Boolean operation on the regions of two paths. -/
@@ -336,33 +319,6 @@ def evenOdd : Path C → Path C
 
 /-- The region of exactly one of two paths. -/
 def xor (p q : Path C) : Path C := .op .xor p q
-
-/-- Mapping twice is mapping the composition. -/
-theorem map_map (f : C → D) (g : D → E) : (p : Path C) → (p.map f).map g = p.map (g ∘ f)
-  | .segs ss r => by
-    simp only [map, List.map_map, segs.injEq, and_true]
-    exact List.map_congr_left fun s _ => Seg.map_map f g s
-  | .ofName _ => rfl
-  | .op o p q => by simp only [map, map_map f g p, map_map f g q]
-
-/-- Mapping the identity changes nothing. -/
-@[simp] theorem map_id : (p : Path C) → p.map id = p
-  | .segs ss r => by
-    simp only [map, segs.injEq, and_true]
-    exact (List.map_congr_left fun s _ => Seg.map_id s).trans (List.map_id ss)
-  | .ofName _ => rfl
-  | .op o p q => by simp only [map, map_id p, map_id q]
-
-/-- The coordinates of a mapped path are the mapped coordinates. -/
-theorem coords_map (f : C → D) : (p : Path C) → (p.map f).coords = p.coords.map f
-  | .segs ss r => by
-    induction ss with
-    | nil => rfl
-    | cons s ss ih =>
-      simp only [map, coords, List.map_cons, List.flatMap_cons, List.map_append] at ih ⊢
-      rw [ih, Seg.coords_map]
-  | .ofName _ => rfl
-  | .op o p q => by simp only [map, coords, coords_map f p, coords_map f q, List.map_append]
 
 end Path
 
@@ -479,15 +435,6 @@ instance {K : Type} : Inhabited (Xform K) := ⟨{}⟩
 /-- `x.comp y` applies `y`, then `x`. -/
 def Xform.comp {K : Type} (x y : Xform K) : Xform K := ⟨y.steps ++ x.steps⟩
 
-/-- Transformations compose in one way. -/
-theorem Xform.comp_assoc {K : Type} (x y z : Xform K) :
-    (x.comp y).comp z = x.comp (y.comp z) := by
-  simp [Xform.comp, List.append_assoc]
-
-/-- The empty transformation changes nothing in a composition. -/
-@[simp] theorem Xform.comp_empty {K : Type} (x : Xform K) : x.comp {} = x := by
-  simp [Xform.comp]
-
 /-! ### Elements -/
 
 /-- A text attached to an element: on a path at a fraction of its length, or beside a node. -/
@@ -542,10 +489,6 @@ def Annot.coords {C : Type} : Annot C → List C
   | .rightAngle a v b | .angle a v b _ => [a, v, b]
   | .corner p q => [p, q]
 
-/-- The coordinates of a mapped mark are the mapped coordinates. -/
-theorem Annot.coords_map {C D : Type} (f : C → D) (a : Annot C) :
-    (a.map f).coords = a.coords.map f := by cases a <;> rfl
-
 /-- The mark in a mirror image: the rays of an angle change places, because an angle goes
 counterclockwise from its first ray to its second one. -/
 def Annot.mirrored {C : Type} : Annot C → Annot C
@@ -569,7 +512,7 @@ inductive Leaf (K : Type) where
   | fit (name : String) (around : List String) (sep : Rat := 4) (style : StyleDelta := {})
   /-- A mark of geometry. -/
   | annot (name : String) (a : Annot (Coord K)) (style : StyleDelta := {})
-  /-- A raster image between two corners. No theorem speaks about what it shows. -/
+  /-- A raster image between two corners. -/
   | raster (name : String) (lo hi : Coord K) (image : Pixels)
   /-- An element to which a modifier was applied that does not apply to it, or an element with a
   fault (`Leaf.fault`). `Picture.resolve` reports it. -/
@@ -662,8 +605,7 @@ structure Scope (K : Type) where
   /-- Named styles as the scope's elements see them: each change is on top of the style of that
   name outside the scope. -/
   styles : List (String × StyleDelta) := []
-  /-- Why the scope's elements are an illustration, when the author declares them one: no theorem
-  speaks about what they show. -/
+  /-- Why the scope's elements are an illustration, when the author declares them one. -/
   illustration : Option String := none
   /-- The change that the scope's elements are in: they are then an illustration. -/
   change : Option (Change K) := none

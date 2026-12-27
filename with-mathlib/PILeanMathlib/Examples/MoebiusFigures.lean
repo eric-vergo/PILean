@@ -11,7 +11,6 @@ import PILeanMathlib.MoebiusDrawings
 The map `z ↦ (13 z + 5) / (5 z + 13)` moves the points of the upper half-plane from `-1` to `1`. The
 figure draws a circle, a segment and a quadrilateral, and their images under the powers of the map.
 This module imports nothing from Mathlib, so the program that draws the figure does not contain it.
-`PILeanMathlib.Examples.Moebius` proves what the figure shows.
 -/
 
 namespace PILeanMathlib.Examples

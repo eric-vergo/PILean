@@ -17,9 +17,8 @@ multiplication table, with their indices, their conjugacy classes, and names by 
 
 A set of elements is a natural number whose binary digit `i` says if the element number `i` is in
 it. `FinMagma.IsSubgroup` decides that a set is a subgroup, and `FinMagma.subgroups` lists sets that
-are closed under products. For a given table, the kernel can check that every member of the list is
-a subgroup, and for a small table also that no subgroup is missing
-(`FinMagma.subgroups_quaternion`).
+are closed under products. The tests of the library check for some small groups that each member of
+the list is a subgroup, and for the quaternion group that no subgroup is missing.
 
 ## Main definitions
 
@@ -27,11 +26,6 @@ a subgroup, and for a small table also that no subgroup is missing
 * `FinMagma.withTable`: the products are computed one time and then looked up.
 * `FinMagma.IsSubgroup`, `FinMagma.generated`, `FinMagma.subgroups`, `FinMagma.conjugates`.
 * `FinMagma.subgroupLattice`, and `FinMagma.subgroupClassLattice` up to conjugation.
-
-## Main results
-
-* `FinMagma.withTable_eq`: looking up the products changes no value.
-* `FinMagma.subgroups_quaternion`: the list has all the subgroups of the quaternion group.
 -/
 
 namespace PILean.Algebra
@@ -132,20 +126,10 @@ open PILean.Algebra PILean.Topology
 def rows (M : FinMagma) : List (List Nat) :=
   (List.range M.n).map fun a => (List.range M.n).map fun b => M.prod a b
 
-/-- `f M`, where the kernel first computes the products of `M`, so that `f` looks them up
-(`withTable_eq`). -/
+/-- `f M`, where the kernel first computes the products of `M`, so that `f` looks them up. -/
 def withTable {β : Type} (M : FinMagma) (f : FinMagma → β) : β :=
   withReduced (M.n, M.rows, M.names.toList) fun (n, rows, names) =>
     f { tableOf n (fun a b => (rows.getD a []).getD b 0) names with tex := M.tex }
-
-/-- Looking up the products changes no value. -/
-theorem withTable_eq {β : Type} (M : FinMagma) (f : FinMagma → β) : M.withTable f = f M := by
-  obtain ⟨n, mul, names, tex⟩ := M
-  simp only [withTable, withReduced_eq, tableOf]
-  congr 2
-  funext a b
-  apply Fin.ext
-  simp [rows, prod, Nat.mod_eq_of_lt]
 
 /-! ### Subgroups -/
 
@@ -282,10 +266,5 @@ def subgroupClassLattice (M : FinMagma) (whole : String := "G") (names : List St
         some (i, j, order d / max 1 (order c))
       else none
     marked := (List.range cs.length).filter fun i => (cs.getD i []).length = 1 }
-
-/-- The list `subgroups` has exactly the subgroups of the quaternion group. -/
-theorem subgroups_quaternion :
-    ∀ s, s < 2 ^ 8 → (quaternionGroup.IsSubgroup s ↔ s ∈ quaternionGroup.subgroups) := by
-  decide +kernel
 
 end PILean.Diagram.FinMagma

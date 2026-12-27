@@ -16,10 +16,6 @@ A reference to an element of a picture is a string: `"P"`, `"q0"`, `"w.outline"`
 * A **reference** is an id, or the last segments of one: it is looked up in the scope of the
   element that refers, then in the scopes around it, the innermost first.
 
-`joinBytes_inj` proves that the bytes of the segments joined with the separator are injective on
-lists of segments without a separator. It is a statement about `joinBytes`, a model of the ids:
-that `joinId` on strings has the bytes that `joinBytes` gives is tested, not proved.
-
 The kernel of Lean compares strings slowly, so the picture core turns each name into a `Key` (the
 bits of its UTF-8 bytes) once, and keeps what the names stand for in a `Trie`: a lookup takes a
 time in proportion to the length of the name, whatever the number of elements, in compiled code
@@ -27,16 +23,10 @@ and in the kernel.
 
 ## Main definitions
 
-* `validSegment`, `nameKey?`, `positional`, `joinId`, `joinBytes`: the grammar of names.
+* `validSegment`, `nameKey?`, `positional`, `joinId`: the grammar of names.
 * `Key`, `keyOf`, `Key.join`: keys.
 * `partSplits`: the ways to read an id as a node and a part of its text.
 * `Trie`, `Trie.find?`, `Trie.insert`: the table of names.
-
-## Main results
-
-* `Trie.find?_insert_self`, `Trie.find?_insert_of_ne`: the laws of the table.
-* `joinBytes_inj`, `sepFree_of_validSegment`: the joined bytes of segments without a separator
-  are injective; a valid name has no separator.
 -/
 
 namespace PILean.Picture
@@ -127,101 +117,6 @@ def Key.join (scope seg : Key) : Key :=
   | [] => seg
   | _ => scope ++ Key.dot ++ seg
 
-/-- The bytes of the segments, joined with the separator: the bytes of an id. -/
-def joinBytes : List (List Nat) → List Nat
-  | [] => []
-  | [s] => s
-  | s :: t :: ss => s ++ sepByte :: joinBytes (t :: ss)
-
-/-- True if the bytes of a segment have no separator among them. -/
-def sepFree (s : List Nat) : Bool := !s.contains sepByte
-
-/-- Bytes without a separator: the first is not one, and the rest have none. -/
-theorem sepFree_cons {c : Nat} {s : List Nat} (h : sepFree (c :: s) = true) :
-    c ≠ sepByte ∧ sepFree s = true := by
-  simp only [sepFree, List.contains_cons, Bool.not_or, Bool.and_eq_true, Bool.not_eq_true',
-    beq_eq_false_iff_ne, ne_eq] at h ⊢
-  exact ⟨fun e => h.1 e.symm, h.2⟩
-
-/-- A segment without a separator, followed by a separator, is read back in one way. -/
-theorem append_sep_inj : ∀ {s t : List Nat} {u v : List Nat}, sepFree s = true →
-    sepFree t = true → s ++ sepByte :: u = t ++ sepByte :: v → s = t ∧ u = v
-  | [], [], _, _, _, _, h => by simpa using h
-  | [], c :: t, _, _, _, ht, h => by
-    have := (sepFree_cons ht).1
-    simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
-    exact absurd h.1.symm this
-  | c :: s, [], _, _, hs, _, h => by
-    have := (sepFree_cons hs).1
-    simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
-    exact absurd h.1 this
-  | c :: s, d :: t, u, v, hs, ht, h => by
-    simp only [List.cons_append, List.cons.injEq] at h
-    have := append_sep_inj (sepFree_cons hs).2 (sepFree_cons ht).2 h.2
-    exact ⟨by rw [h.1, this.1], this.2⟩
-
-/-- A segment without a separator is not a segment, a separator and more. -/
-theorem ne_append_sep : ∀ {s t u : List Nat}, sepFree s = true → s ≠ t ++ sepByte :: u
-  | [], [], _, _, h => by simp at h
-  | [], _ :: _, _, _, h => by simp at h
-  | c :: s, [], u, hs, h => by
-    simp only [List.nil_append, List.cons.injEq] at h
-    exact (sepFree_cons hs).1 h.1
-  | c :: s, d :: t, u, hs, h => by
-    simp only [List.cons_append, List.cons.injEq] at h
-    exact ne_append_sep (sepFree_cons hs).2 h.2
-
-/-- The text of an id is injective on lists of segments without a separator: two elements with
-different lists of names have different ids. -/
-theorem joinBytes_inj : ∀ {xs ys : List (List Nat)}, (∀ s ∈ xs, sepFree s = true) →
-    (∀ s ∈ ys, sepFree s = true) → xs ≠ [] → ys ≠ [] → joinBytes xs = joinBytes ys → xs = ys
-  | [], _, _, _, h, _, _ => absurd rfl h
-  | _, [], _, _, _, h, _ => absurd rfl h
-  | [s], [t], _, _, _, _, h => by simpa [joinBytes] using h
-  | [s], t :: t' :: ys, hx, _, _, _, h => by
-    simp only [joinBytes] at h
-    exact absurd h (ne_append_sep (hx s (by simp)))
-  | s :: s' :: xs, [t], _, hy, _, _, h => by
-    simp only [joinBytes] at h
-    exact absurd h.symm (ne_append_sep (hy t (by simp)))
-  | s :: s' :: xs, t :: t' :: ys, hx, hy, _, _, h => by
-    simp only [joinBytes] at h
-    have hst := append_sep_inj (hx s (by simp)) (hy t (by simp)) h
-    have := joinBytes_inj (xs := s' :: xs) (ys := t' :: ys)
-      (fun a ha => hx a (List.mem_cons_of_mem _ ha)) (fun a ha => hy a (List.mem_cons_of_mem _ ha))
-      (by simp) (by simp) hst.2
-    rw [hst.1, this]
-
-/-- The bytes of a name that an author can give have no separator among them. -/
-theorem sepFree_of_segKey? : ∀ {bs : List Nat} {k : Key}, segKey? bs = some k → sepFree bs = true
-  | [], _, _ => rfl
-  | b :: bs, k, h => by
-    unfold segKey? at h
-    split at h
-    · cases h
-    · next hb =>
-      cases hk : segKey? bs with
-      | none => rw [hk] at h; cases h
-      | some k' =>
-        have := sepFree_of_segKey? hk
-        simp only [sepFree, List.contains_cons, Bool.not_or, Bool.and_eq_true, Bool.not_eq_true',
-          beq_eq_false_iff_ne, ne_eq] at this ⊢
-        exact ⟨fun e => hb e.symm, this⟩
-
-/-- A name that an author can give has no separator in its bytes. -/
-theorem sepFree_of_validSegment {s : String} (h : validSegment s = true) :
-    sepFree (nameBytes s) = true := by
-  unfold validSegment nameKey? at h
-  split at h
-  · cases h
-  · next b bs hb =>
-    split at h
-    · cases h
-    · rw [hb]
-      cases hk : segKey? (b :: bs) with
-      | none => rw [hk] at h; cases h
-      | some k => exact sepFree_of_segKey? hk
-
 /-! ### The table of names -/
 
 /-- A table from keys to values: a binary trie. -/
@@ -255,58 +150,10 @@ def insert : Trie α → Key → α → Trie α
   | .node w z o, false :: k, v => .node w (z.insert k v) o
   | .node w z o, true :: k, v => .node w z (o.insert k v)
 
-/-- The empty table has no value. -/
-@[simp] theorem find?_nil (k : Key) : (nil : Trie α).find? k = none := by
-  cases k <;> rfl
-
-/-- The table gives the value that was put at a key. -/
-@[simp] theorem find?_insert_self : ∀ (t : Trie α) (k : Key) (v : α),
-    (t.insert k v).find? k = some v
-  | .nil, [], _ => rfl
-  | .nil, false :: k, v => find?_insert_self .nil k v
-  | .nil, true :: k, v => find?_insert_self .nil k v
-  | .node .., [], _ => rfl
-  | .node _ z _, false :: k, v => find?_insert_self z k v
-  | .node _ _ o, true :: k, v => find?_insert_self o k v
-
-/-- A value put at a key does not change the value of another key. -/
-theorem find?_insert_of_ne : ∀ (t : Trie α) {k k' : Key} (v : α), k ≠ k' →
-    (t.insert k v).find? k' = t.find? k'
-  | .nil, [], [], _, h => absurd rfl h
-  | .nil, [], false :: _, _, _ => by simp [insert, find?]
-  | .nil, [], true :: _, _, _ => by simp [insert, find?]
-  | .nil, false :: k, [], _, _ => rfl
-  | .nil, false :: k, false :: k', v, h => by
-    simpa [insert, find?] using find?_insert_of_ne .nil v (fun e => h (by rw [e]))
-  | .nil, false :: k, true :: k', _, _ => by simp [insert, find?]
-  | .nil, true :: k, [], _, _ => rfl
-  | .nil, true :: k, false :: k', _, _ => by simp [insert, find?]
-  | .nil, true :: k, true :: k', v, h => by
-    simpa [insert, find?] using find?_insert_of_ne .nil v (fun e => h (by rw [e]))
-  | .node .., [], [], _, h => absurd rfl h
-  | .node .., [], false :: _, _, _ => rfl
-  | .node .., [], true :: _, _, _ => rfl
-  | .node .., false :: k, [], _, _ => rfl
-  | .node _ z _, false :: k, false :: k', v, h =>
-    find?_insert_of_ne z v (fun e => h (by rw [e]))
-  | .node .., false :: k, true :: k', _, _ => rfl
-  | .node .., true :: k, [], _, _ => rfl
-  | .node .., true :: k, false :: k', _, _ => rfl
-  | .node _ _ o, true :: k, true :: k', v, h =>
-    find?_insert_of_ne o v (fun e => h (by rw [e]))
-
 /-- The table with each value mapped. -/
 def map {β : Type} (f : α → β) : Trie α → Trie β
   | .nil => .nil
   | .node v z o => .node (v.map f) (z.map f) (o.map f)
-
-/-- A lookup in a mapped table is the mapped lookup. -/
-@[simp] theorem find?_map {β : Type} (f : α → β) : ∀ (t : Trie α) (k : Key),
-    (t.map f).find? k = (t.find? k).map f
-  | .nil, k => by simp [map]
-  | .node .., [] => rfl
-  | .node _ z _, false :: k => find?_map f z k
-  | .node _ _ o, true :: k => find?_map f o k
 
 /-- The table with the value `v` at the key `k`, when the key has no value yet: the first value
 of a key stays. -/
@@ -314,22 +161,6 @@ def insertNew (t : Trie α) (k : Key) (v : α) : Trie α :=
   match t.find? k with
   | some _ => t
   | none => t.insert k v
-
-/-- A key that has a value keeps it when another value is put in the table. -/
-theorem find?_insertNew_of_some {t : Trie α} {k : Key} {v : α} (k' : Key) (w : α)
-    (h : t.find? k = some v) : (t.insertNew k' w).find? k = some v := by
-  unfold insertNew
-  split
-  · exact h
-  · next hn =>
-    by_cases e : k' = k
-    · subst e; rw [hn] at h; cases h
-    · rw [find?_insert_of_ne t w e]; exact h
-
-/-- A key without a value has the value that is put at it. -/
-theorem find?_insertNew_self {t : Trie α} {k : Key} (v : α) (h : t.find? k = none) :
-    (t.insertNew k v).find? k = some v := by
-  simp [insertNew, h]
 
 end Trie
 

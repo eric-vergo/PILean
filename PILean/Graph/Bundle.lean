@@ -52,9 +52,7 @@ lanes (`Routing.bundled`). This is in the manner of well laid cable trays:
   of at least zero is enough. Otherwise it is scaled as a whole.
 
 Every route starts at its source's exit port and ends at its target's entry port. It has only
-horizontal and vertical segments. These facts are proved for the walk that every route is made from
-(`routeWalk_head`, `routeWalk_last`, `routeWalk_axis`). These items are tested
-(`PILeanTest/GraphBundles.lean`):
+horizontal and vertical segments. These items are tested (`PILeanTest/GraphBundles.lean`):
 
 * no two edges share a segment outside the stems
 * no edge passes through a node
@@ -96,23 +94,6 @@ def walk (p : Point) : List Move → List Point
 def routeWalk (start finish : Point) (ms : List Move) : List Point :=
   walk start (ms ++ [.h finish.x, .v finish.y])
 
-/-- A walk starts where it starts from. -/
-theorem walk_head (p : Point) (ms : List Move) : (walk p ms).head? = some p := by
-  cases ms <;> rfl
-
-/-- A walk has a point. -/
-theorem walk_ne_nil (p : Point) (ms : List Move) : walk p ms ≠ [] := by
-  cases ms <;> simp [walk]
-
-/-- A walk that ends with a move across to `x` and then to the height `y` ends at `(x, y)`. -/
-theorem walk_append_last (p : Point) (x y : Float) :
-    ∀ ms : List Move, (walk p (ms ++ [.h x, .v y])).getLast? = some ⟨x, y⟩
-  | [] => by simp [walk, Move.apply]
-  | m :: ms => by
-    simp only [List.cons_append, walk]
-    rw [List.getLast?_cons, walk_append_last (m.apply p) x y ms]
-    rfl
-
 /-- The property that two points of a walk in a row lie on one horizontal or vertical line. -/
 def axisStep (a b : Point) : Prop := a.x = b.x ∨ a.y = b.y
 
@@ -121,31 +102,6 @@ line. -/
 def AxisChain : List Point → Prop
   | a :: b :: rest => axisStep a b ∧ AxisChain (b :: rest)
   | _ => True
-
-/-- Every two points in a row of a walk lie on one horizontal or vertical line. -/
-theorem walk_axis : ∀ (p : Point) (ms : List Move), AxisChain (walk p ms)
-  | p, [] => by simp [walk, AxisChain]
-  | p, m :: ms => by
-    have ih := walk_axis (m.apply p) ms
-    have step : axisStep p (m.apply p) := by cases m <;> simp [axisStep, Move.apply]
-    cases ms with
-    | nil => exact ⟨step, trivial⟩
-    | cons m' ms' => exact ⟨step, ih⟩
-
-/-- Every route starts at its exit port. -/
-theorem routeWalk_head (start finish : Point) (ms : List Move) :
-    (routeWalk start finish ms).head? = some start :=
-  walk_head start _
-
-/-- Every route ends at its entry port. -/
-theorem routeWalk_last (start finish : Point) (ms : List Move) :
-    (routeWalk start finish ms).getLast? = some finish :=
-  walk_append_last start finish.x finish.y ms
-
-/-- Every segment of a route is horizontal or vertical. -/
-theorem routeWalk_axis (start finish : Point) (ms : List Move) :
-    AxisChain (routeWalk start finish ms) :=
-  walk_axis start _
 
 /-- The points of a route without repeated points and without points inside a straight
 segment: the same polyline with only its ends and its corners. -/

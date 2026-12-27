@@ -1,9 +1,9 @@
-# Text in figures: LeAnTeX, measured boxes and what a theorem can say
+# Text in figures: LeAnTeX and measured boxes
 
 Every text of a figure (the text of a node, a label, a title, an axis label, a tick label, a
 legend entry, a caption) is a short text of LaTeX with formulas in `$…$`. PILean sets it with
 LeAnTeX by default and draws the outlines of its glyphs. This note gives the design, the rules for
-widths and errors, and the limits of the theorems about text.
+widths and errors, and what the kernel can read of a text.
 
 ## The engine
 
@@ -131,44 +131,30 @@ the formula changes; a symbol that a macro builds (`\neq`) has a source text, th
 have positions only. The animation of formulas uses the pieces (part id to box and outline); this
 package does not animate them.
 
-## What a theorem can and cannot say about text
+## Text and the kernel
 
-Resolution takes the measure as a parameter (`Picture.Measure`). The theorems of the picture core
-and of the figure kinds hold for every measure: they say where a node is, what its text is, which
-anchors its edges use, for any box that a typesetter gives.
+Resolution takes the measure as a parameter (`Picture.Measure`), so the plan of a picture is the
+same for any box that a typesetter gives: it has the place of a node, its text and the anchors that
+its edges use.
 
 The measure of LeAnTeX is opaque to the kernel. `Text.TeX.set` and `Text.TeX.pieces` are opaque
 constants (`implemented_by` LeAnTeX in compiled code), so:
 
-* a proof cannot unfold them: no `rfl`, `decide` or `simp` can compute a box of LeAnTeX, and no
-  proof makes the kernel run the typesetter;
-* a theorem can mention them (a theorem for every measure, applied to the measure of a theme with
-  `TextEngine.tex`), but it learns nothing about the boxes from them;
+* no `rfl`, `decide` or `simp` can compute a box of LeAnTeX, and the kernel never runs the
+  typesetter;
 * `#assert_typesetter_opaque PILean PILeanTest` (in `PILeanTest.Axioms`, from
   `PILean.Trust.Opacity`) fails the build if one of them is not opaque, if a default engine
   reaches LeAnTeX other than through them and the reading of its fonts, or if a statement of the
   modules named depends on any constant of LeAnTeX other than its types and the identity data of
   its fonts (`leantexAllowed`), in its type or its proof, through definitions to any depth. A
   statement is a theorem (a private one too) or a definition whose type is a proposition (an
-  instance of a class of propositions too). The search follows every module that imports LeAnTeX,
-  so a theorem of another package is found; it stops at the opaque constants and the default
-  engines. The Mathlib package runs it on its own modules, and so must every package that wants
-  the guard for its theorems.
+  instance of a class of propositions too). The search follows every module that imports LeAnTeX;
+  it stops at the opaque constants and the default engines. The Mathlib package runs it on its own
+  modules.
 
-So a theorem can state:
-
-* the text of a node or a label, as written (`Picture.textOf?_resolve`);
-* positions that hold for every measure (a node placed at a point is there);
-* positions as functions of the measured boxes (a node right of another is at the other's border
-  plus the boxes' half widths), with the box left as a variable.
-
-A theorem cannot state:
-
-* the size of a box of LeAnTeX, or a position that depends on one with its value;
-* that a text is set without error, or without warning;
-* anything about the glyphs, their outlines, the fonts, or the pixels.
-
-The standing of a figure is about its data and its positions; its glyphs are an illustration.
+A theorem that an author attaches to a figure can name the text of a node or a label as it is
+written, and positions that hold for every measure. It cannot say anything about the size of a box
+of LeAnTeX, the glyphs, their outlines, the fonts or the pixels.
 
 ## Costs
 
@@ -213,7 +199,7 @@ workspaces would avoid it; Lake gives each workspace its own folder of packages.
    sets `text := .lettering` in its styles and `engine := .lettering` in the options of its
    pictures.
 3. The reader's audit reads the project's own copy of LeAnTeX as `not used`, as its copy of PILean.
-4. `#assert_typesetter_opaque` on its own modules, for the guard of its theorems.
+4. `#assert_typesetter_opaque` on its own modules, when it attaches theorems to figures.
 5. A program that it gives to other people holds 15 to 19 font files and must show their notice
    (`Text.TeX.fontNotice`, `writeFonts`; `THIRD-PARTY.md`).
 6. A `lean` process that it starts itself (`lean --run`) loads LeAnTeX's precompiled libraries

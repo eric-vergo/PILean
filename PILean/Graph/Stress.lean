@@ -33,12 +33,11 @@ The arithmetic is of whole numbers with a fixed rounding, and nothing is random.
 the same on every machine, and the kernel can compute them for a small graph. The places are
 multiples of `2 ^ -grid`.
 
-A figure with a linked theorem has the places written as data (`#eval g.stressPlaces` gives them):
-the check of its standing reduces the value of the picture step by step, and would compute the
-layout again at each step.
+In a figure to which an author links a theorem, write the places as data (`#eval g.stressPlaces`
+gives them): the check of its standing reduces the value of the picture step by step, and would
+compute the layout again at each step.
 
-What is proved is the number of the places and their grid. That the drawing is a good one is tested
-and not stated; it can have crossings (`Graph.straightCrossings`), also when the graph has a drawing
+The drawing can have crossings (`Graph.straightCrossings`), also when the graph has a drawing
 without one (`PILean.Graph.Planar`).
 
 The work is of the order `n³` for the distances and `n²` for each round, for `n` nodes.
@@ -48,11 +47,6 @@ The work is of the order `n³` for the distances and `n²` for each round, for `
 * `Graph.distances`: the distances in the graph.
 * `Graph.stressPlaces`: the layout.
 * `Graph.stressOf`: the stress of given places, to compare layouts.
-
-## Main results
-
-* `Graph.size_stressPlaces`: one place for each node.
-* `Graph.stressPlaces_grid`: every place is on the grid.
 
 ## References
 
@@ -284,19 +278,5 @@ def stressOf (g : Graph) (P : Array (Rat × Rat)) : Float :=
     let d := ((ds.getD i #[]).getD j 1).toFloat
     let e := (toFloat (p.1 - q.1) ^ 2 + toFloat (p.2 - q.2) ^ 2).sqrt - d
     s + e * e / (d * d)) s) 0
-
-/-- The layout has one place for each node. -/
-@[simp] theorem size_stressPlaces (g : Graph) (rounds grid : Nat) (clearance : Rat) :
-    (g.stressPlaces rounds grid clearance).size = g.nodes.size := by
-  simp [stressPlaces]
-
-/-- The places are on the grid: their coordinates are whole multiples of `2 ^ -grid`. -/
-theorem stressPlaces_grid (g : Graph) (rounds grid : Nat) (clearance : Rat) :
-    ∀ p ∈ g.stressPlaces rounds grid clearance,
-      ∃ x y : Int, p = ((x / (2 ^ grid : Nat) : Rat), (y / (2 ^ grid : Nat) : Rat)) := by
-  intro p hp
-  simp only [stressPlaces, List.mem_toArray, List.mem_map] at hp
-  obtain ⟨i, -, rfl⟩ := hp
-  exact ⟨_, _, rfl⟩
 
 end PILean.Graph

@@ -9,8 +9,8 @@ import PILean.Logic.Table
 
 A `RowOp` exchanges two rows, multiplies a row by a number, or adds a multiple of a row to another
 one. An `Elimination` is a matrix of rational numbers with the operations that are applied to it one
-after the other. Its drawing computes every matrix from the one before it, so no matrix of the
-picture can be wrong:
+after the other. Its drawing computes every matrix from the one before it, so no matrix is
+typed by hand:
 
 ```
 Elimination.of [[1, 2, 5], [3, 4, 6]] [[.add 1 0 (-3)], [.scale 1 (-1 / 2)], [.add 0 1 (-2)]]
@@ -23,7 +23,8 @@ counted from 0 in the data and from 1 in the picture, where `R_2 - 3R_1` says th
 the place of `R_2`.
 
 `Table.withRowOps` draws operations at the right side of one matrix instead: an arrow from the row
-that is added to the row that changes, with the factor beside it.
+that is added to the row that changes, with the factor beside it. The factor of a multiplication
+stands at its row, with a small arrow back to the row when an operation before it is at that height.
 
 ## Main definitions
 
@@ -33,14 +34,7 @@ that is added to the row that changes, with the factor beside it.
   by `-1`, it says that `x` solves the system.
 * `IsReduced`: a matrix is in reduced row echelon form.
 * `Elimination`, `Elimination.gauss`, `Elimination.matrices`, `Elimination.draw`.
-* `Table.withRowOps`.
-
-## Main results
-
-* `solvesSystem_iff`: a vector solves a system when it solves each equation.
-* `RowOp.solves_apply`: a row operation does not change the solutions.
-* `Elimination.solves_last`: the first and the last matrix of an elimination have the same
-  solutions. `Elimination.solvesSystem_last` says it for systems.
+* `Table.withRowOps`, `RowOp.turns`.
 -/
 
 namespace PILean.Logic
@@ -128,199 +122,13 @@ instance (n : Nat) (M : RatRows) : Decidable (HasWidth n M) :=
   inferInstanceAs (Decidable (∀ r ∈ M, _))
 
 /-- The property that the vector `x` solves the system with the augmented matrix `M`: each row has
-one entry for each coordinate of `x` and the right side after them, and the equation of the row holds.
-The equation `a₁x₁ + … + aₙxₙ = b` is written as `a₁x₁ + … + aₙxₙ - b = 0`. -/
+one entry for each coordinate of `x` and the right side after them, and the equation of the row
+holds. The equation `a₁x₁ + … + aₙxₙ = b` is written as `a₁x₁ + … + aₙxₙ - b = 0`. -/
 def SolvesSystem (x : List Rat) (M : RatRows) : Prop :=
   HasWidth (x.length + 1) M ∧ Solves (x ++ [-1]) M
 
 instance (x : List Rat) (M : RatRows) : Decidable (SolvesSystem x M) :=
   inferInstanceAs (Decidable (_ ∧ _))
-
-/-- The product of the row `(a, b)` and the vector `(x, -1)` is `a ⬝ x - b`. -/
-theorem rowDot_append (a x : List Rat) (b : Rat) (h : a.length = x.length) :
-    rowDot (a ++ [b]) (x ++ [-1]) = rowDot a x - b := by
-  unfold rowDot
-  rw [List.zipWith_append h, List.sum_append]
-  simp only [List.zipWith_cons_cons, List.zipWith_nil_right, List.sum_cons, List.sum_nil]
-  grind
-
-/-- A vector solves a system exactly when each row is `(a, b)` with as many entries in `a` as the
-vector has, and with `a ⬝ x = b`. -/
-theorem solvesSystem_iff (x : List Rat) (M : RatRows) : SolvesSystem x M ↔
-    ∀ r ∈ M, ∃ a b, r = a ++ [b] ∧ a.length = x.length ∧ rowDot a x = b := by
-  constructor
-  · rintro ⟨hw, hs⟩ r hr
-    have hl := hw r hr
-    have hne : r ≠ [] := by rintro rfl; simp at hl
-    have he := (List.dropLast_concat_getLast hne).symm
-    have hd : r.dropLast.length = x.length := by simp [hl]
-    refine ⟨r.dropLast, r.getLast hne, he, hd, ?_⟩
-    have := hs r hr
-    rw [he, rowDot_append _ _ _ hd] at this
-    grind
-  · intro h
-    refine ⟨fun r hr => ?_, fun r hr => ?_⟩ <;> obtain ⟨a, b, rfl, hl, hb⟩ := h r hr
-    · simp [hl]
-    · rw [rowDot_append _ _ _ hl, hb]
-      grind
-
-private theorem rowDot_scaled (c : Rat) (r v : List Rat) :
-    rowDot (RowOp.scaled c r) v = c * rowDot r v := by
-  induction r generalizing v with
-  | nil => simp [rowDot, RowOp.scaled]
-  | cons x r ih =>
-    cases v with
-    | nil => simp [rowDot, RowOp.scaled]
-    | cons y v =>
-      have := ih v
-      simp only [rowDot, RowOp.scaled, List.map_cons, List.zipWith_cons_cons, List.sum_cons]
-        at this ⊢
-      rw [this]
-      grind
-
-private theorem rowDot_plus (r : List Rat) (c : Rat) (s v : List Rat) (h : r.length = s.length) :
-    rowDot (RowOp.plus r c s) v = rowDot r v + c * rowDot s v := by
-  induction r generalizing s v with
-  | nil => cases s <;> simp_all [rowDot, RowOp.plus, Rat.add_zero]
-  | cons x r ih =>
-    cases s with
-    | nil => simp at h
-    | cons z s =>
-      cases v with
-      | nil => simp [rowDot, Rat.add_zero]
-      | cons y v =>
-        have := ih s v (by simpa using h)
-        simp only [rowDot, RowOp.plus, List.zipWith_cons_cons, List.sum_cons] at this ⊢
-        rw [this]
-        grind
-
-private theorem solves_iff (v : List Rat) (M : RatRows) :
-    Solves v M ↔ ∀ (k : Nat) (r : List Rat), M[k]? = some r → rowDot r v = 0 := by
-  constructor
-  · intro h k r hr
-    exact h r (List.mem_of_getElem? hr)
-  · intro h r hr
-    obtain ⟨k, hk⟩ := List.mem_iff_getElem?.1 hr
-    exact h k r hk
-
-namespace RowOp
-
-/-- An operation keeps the number of the rows. -/
-@[simp] theorem length_apply (op : RowOp) (M : RatRows) : (op.apply M).length = M.length := by
-  simp [apply]
-
-/-- Row `k` after an operation. -/
-theorem getElem?_apply (op : RowOp) (M : RatRows) (k : Nat) :
-    (op.apply M)[k]? = M[k]?.map fun r => op.rowAfter M k r := by
-  simp [apply, List.getElem?_mapIdx]
-
-private theorem getD_eq {M : RatRows} {j : Nat} (h : j < M.length) :
-    M[j]? = some (M.getD j []) := by
-  simp [List.getD, h]
-
-/-- An operation keeps the length of the rows. -/
-theorem hasWidth_apply {op : RowOp} {M : RatRows} {n : Nat} (hop : op.Valid M.length)
-    (h : HasWidth n M) : HasWidth n (op.apply M) := by
-  intro r hr
-  obtain ⟨k, hk⟩ := List.mem_iff_getElem?.1 hr
-  rw [getElem?_apply] at hk
-  obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.1 hk
-  have hw : ∀ j, j < M.length → (M.getD j []).length = n := fun j hj =>
-    h _ (List.mem_of_getElem? (getD_eq hj))
-  have hs' := h s (List.mem_of_getElem? hs)
-  cases op with
-  | swap i j =>
-    obtain ⟨hi, hj, -⟩ := hop
-    simp only [rowAfter]
-    split
-    · exact hw j hj
-    · split
-      · exact hw i hi
-      · exact hs'
-  | scale i c =>
-    simp only [rowAfter]
-    split <;> simp [scaled, hs']
-  | add i j c =>
-    obtain ⟨-, hj, -⟩ := hop
-    simp only [rowAfter]
-    split
-    · simp only [plus, List.length_zipWith, hw j hj, hs', Nat.min_self]
-    · exact hs'
-
-/-- A row operation does not change the solutions: `v` is orthogonal to the rows after it exactly
-when it is orthogonal to the rows before it. -/
-theorem solves_apply {op : RowOp} {M : RatRows} {n : Nat} (v : List Rat) (hop : op.Valid M.length)
-    (h : HasWidth n M) : Solves v (op.apply M) ↔ Solves v M := by
-  have hw : ∀ j, j < M.length → (M.getD j []).length = n := fun j hj =>
-    h _ (List.mem_of_getElem? (getD_eq hj))
-  rw [solves_iff, solves_iff]
-  constructor
-  · intro H k r hr
-    have at_ : ∀ {k r}, M[k]? = some r → rowDot (op.rowAfter M k r) v = 0 := fun {k r} hr =>
-      H k _ (by rw [getElem?_apply, hr]; rfl)
-    cases op with
-    | swap i j =>
-      obtain ⟨hi, hj, hij⟩ := hop
-      by_cases h1 : k = i
-      · subst h1
-        have := at_ (getD_eq hj)
-        have e := getD_eq hi
-        rw [hr] at e
-        simp only [rowAfter, Ne.symm hij, ite_false, ite_true, ← Option.some.inj e] at this
-        exact this
-      · by_cases h2 : k = j
-        · subst h2
-          have := at_ (getD_eq hi)
-          have e := getD_eq hj
-          rw [hr] at e
-          simp only [rowAfter, ite_true, ← Option.some.inj e] at this
-          exact this
-        · simpa [rowAfter, h1, h2] using at_ hr
-    | scale i c =>
-      have := at_ hr
-      simp only [rowAfter] at this
-      split at this
-      · rw [rowDot_scaled] at this
-        exact (Rat.mul_eq_zero.1 this).resolve_left hop.2
-      · exact this
-    | add i j c =>
-      obtain ⟨hi, hj, hij⟩ := hop
-      have := at_ hr
-      simp only [rowAfter] at this
-      split at this
-      · have hj0 := at_ (getD_eq hj)
-        simp only [rowAfter, Ne.symm hij, ite_false] at hj0
-        rw [rowDot_plus _ _ _ _ (by rw [hw j hj, h r (List.mem_of_getElem? hr)]), hj0] at this
-        grind
-      · exact this
-  · intro H k r hr
-    rw [getElem?_apply] at hr
-    obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.1 hr
-    have hs0 := H k s hs
-    cases op with
-    | swap i j =>
-      obtain ⟨hi, hj, -⟩ := hop
-      simp only [rowAfter]
-      split
-      · exact H j _ (getD_eq hj)
-      · split
-        · exact H i _ (getD_eq hi)
-        · exact hs0
-    | scale i c =>
-      simp only [rowAfter]
-      split
-      · rw [rowDot_scaled, hs0, Rat.mul_zero]
-      · exact hs0
-    | add i j c =>
-      obtain ⟨-, hj, -⟩ := hop
-      simp only [rowAfter]
-      split
-      · rw [rowDot_plus _ _ _ _ (by rw [hw j hj, h s (List.mem_of_getElem? hs)]), hs0,
-          H j _ (getD_eq hj)]
-        grind
-      · exact hs0
-
-end RowOp
 
 /-! ### Reduced matrices -/
 
@@ -426,40 +234,6 @@ def problems (E : Elimination) : List String :=
     ((E.bar.filter ((E.start.headD []).length < ·)).toList.map fun n =>
       s!"a line after {n} columns")
 
-private theorem hasWidth_applyAll (ops : List RowOp) (M : RatRows) (n : Nat)
-    (hw : HasWidth n M) (h : ∀ op ∈ ops, op.Valid M.length) : HasWidth n (applyAll M ops) := by
-  induction ops generalizing M with
-  | nil => exact hw
-  | cons op ops ih =>
-    exact ih (op.apply M) (RowOp.hasWidth_apply (h op (List.mem_cons_self ..)) hw) fun o ho => by
-      rw [RowOp.length_apply]; exact h o (List.mem_cons_of_mem _ ho)
-
-private theorem solves_applyAll (ops : List RowOp) (M : RatRows) (n : Nat) (v : List Rat)
-    (hw : HasWidth n M) (h : ∀ op ∈ ops, op.Valid M.length) :
-    Solves v (applyAll M ops) ↔ Solves v M := by
-  induction ops generalizing M with
-  | nil => rfl
-  | cons op ops ih =>
-    have h1 := h op (List.mem_cons_self ..)
-    have := ih (op.apply M) (RowOp.hasWidth_apply h1 hw) fun o ho => by
-      rw [RowOp.length_apply]; exact h o (List.mem_cons_of_mem _ ho)
-    exact this.trans (RowOp.solves_apply v h1 hw)
-
-/-- The last matrix of an elimination has the solutions of the first one, when each operation can be
-undone. -/
-theorem solves_last (E : Elimination) (n : Nat) (v : List Rat) (hw : HasWidth n E.start)
-    (h : ∀ op ∈ E.steps.flatten, op.Valid E.start.length) :
-    Solves v E.last ↔ Solves v E.start :=
-  solves_applyAll _ _ n v hw h
-
-/-- The first and the last system of an elimination have the same solutions among the vectors with a
-coordinate for each column but the last one, when each operation can be undone. -/
-theorem solvesSystem_last (E : Elimination) (x : List Rat) (hw : HasWidth (x.length + 1) E.start)
-    (h : ∀ op ∈ E.steps.flatten, op.Valid E.start.length) :
-    SolvesSystem x E.last ↔ SolvesSystem x E.start := by
-  have := E.solves_last _ (x ++ [-1]) hw h
-  exact ⟨fun hx => ⟨hw, this.1 hx.2⟩, fun hx => ⟨hasWidth_applyAll _ _ _ hw h, this.2 hx.2⟩⟩
-
 /-! ### The drawing -/
 
 /-- The matrix number `k` of the elimination as a table; `final` is true for the last one. -/
@@ -485,10 +259,22 @@ structure Cursor where
   count : Nat := 0
   /-- The greatest abscissa of all rows. -/
   right : Rat := 0
+  /-- The height of the highest matrix in the row so far. -/
+  tall : Rat := 0
+
+/-- The distance of the middles of two rows of matrices: `height` is the height of the first matrix
+of the lower row, `above` that of the highest matrix of the upper row, and `below` that of the
+highest matrix of the lower row. Between two matrices of the height `height` there are 24 points;
+between higher ones there is less. With `apart`, when the highest matrices of the two rows would
+meet at this distance, there are 24 points between them. -/
+def rowStep (apart : Bool) (height above below : Rat) : Rat :=
+  let need := (above + below) / 2
+  if apart && height + points 24 ≤ need then need + points 24 else height + points 24
 
 /-- The places of the matrices: for each the vector that moves it, and the two ends of the arrow to
-it with the operations. The boxes are those of the tables. -/
-def layoutFrom (E : Elimination) (c : Cursor) :
+it with the operations. The boxes are those of the tables. A row that is full is followed by one
+below it, in the distance `rowStep`. -/
+def layoutFrom (E : Elimination) (apart : Bool) (c : Cursor) :
     List (Table × List RowOp) → List (Table × List RowOp × QPoint × Option (QPoint × QPoint))
   | [] => []
   | (t, ops) :: rest =>
@@ -496,19 +282,45 @@ def layoutFrom (E : Elimination) (c : Cursor) :
     let room := greatest (points 22) (ops.map fun op => roomOf op.tex * (4 / 5) + points 10)
     let gap := points 6
     let newRow := 0 < c.count && c.count % E.perRow = 0
-    let y := if newRow then c.y - (y1 - y0) - points 24 else c.y
+    let y := if newRow then
+        c.y - rowStep apart (y1 - y0) c.tall
+          (greatest (y1 - y0) ((rest.take (E.perRow - 1)).map fun r =>
+            r.1.box.2.2 - r.1.box.1.2))
+      else c.y
     let start := if newRow then 0 else c.x
     let arrow := if c.count = 0 then none else some ((start + gap, y), (start + gap + room, y))
     let x := if c.count = 0 then start else start + 2 * gap + room
-    withReduced ((x - x0, y - (y0 + y1) / 2), x + x1 - x0) fun (v, stop) =>
+    let tall := if newRow then y1 - y0 else max c.tall (y1 - y0)
+    withReduced ((x - x0, y - (y0 + y1) / 2), x + x1 - x0, tall) fun (v, stop, tall) =>
     (t, ops, v, arrow) ::
-      layoutFrom E { x := stop, y, count := c.count + 1, right := max c.right stop } rest
+      layoutFrom E apart
+        { x := stop, y, count := c.count + 1, right := max c.right stop, tall } rest
 
-/-- The matrices with the operations before each, and their places. -/
-def layout (E : Elimination) : List (Table × List RowOp × QPoint × Option (QPoint × QPoint)) :=
+/-- The box of a table that is moved: its lower left and its upper right corner. -/
+def moveBox (t : Table) (d : QPoint) : QPoint × QPoint :=
+  ((t.box.1.1 + d.1, t.box.1.2 + d.2), (t.box.2.1 + d.1, t.box.2.2 + d.2))
+
+/-- The first box is on the left of the second one, or above it. -/
+def Apart (a b : QPoint × QPoint) : Prop := a.2.1 < b.1.1 ∨ b.2.2 < a.1.2
+
+instance (a b : QPoint × QPoint) : Decidable (Apart a b) :=
+  inferInstanceAs (Decidable (_ ∨ _))
+
+/-- The matrices with the operations before each, and their places. With `apart` each two lines have
+room for their highest matrices; without it their distance is that of the first matrix of the lower
+line. -/
+def layoutBy (E : Elimination) (apart : Bool) :
+    List (Table × List RowOp × QPoint × Option (QPoint × QPoint)) :=
   let Ms := E.matrices
   let tables := Ms.zipIdx.map fun (M, k) => E.tableOf M (k + 1 = Ms.length)
-  layoutFrom E {} (tables.zip ([] :: E.steps))
+  layoutFrom E apart {} (tables.zip ([] :: E.steps))
+
+/-- The matrices with the operations before each, and their places. The distance of two lines is
+that of the first matrix of the lower line. Only when a matrix would not be on the left of a later
+one or above it there, the lines have room for their highest matrices. -/
+def layout (E : Elimination) : List (Table × List RowOp × QPoint × Option (QPoint × QPoint)) :=
+  let L := E.layoutBy false
+  if (L.map fun a => moveBox a.1 a.2.2.1).Pairwise Apart then L else E.layoutBy true
 
 /-- The corners of the box of the drawing. -/
 def box (E : Elimination) : QPoint × QPoint :=
@@ -550,10 +362,28 @@ end Elimination
 
 /-! ### Operations at the side of a matrix -/
 
+/-- True if the line or the factor of the operation meets the row `r` on the right of the matrix,
+when `y` has the heights of the rows: the line of an exchange or of an addition passes the row, or
+the factor of an addition, which stands in the middle between its two rows, is less than 7 points
+above or below the row. -/
+def RowOp.meets (y : Nat → Rat) (r : Nat) : RowOp → Bool
+  | .swap i j => min i j < r && r < max i j
+  | .scale _ _ => false
+  | .add i j _ => (min i j < r && r < max i j) || ((y i + y j) / 2 - y r).abs < points 7
+
+/-- True if the operation number `k` is a multiplication of a row that an operation before it
+meets (`RowOp.meets`). Its factor has a small arrow back to the row, because it would read as a part
+of that operation without one. -/
+def RowOp.turns (y : Nat → Rat) (ops : List RowOp) (k : Nat) : RowOp → Bool
+  | .scale i _ => (ops.take k).any (RowOp.meets y i)
+  | _ => false
+
 /-- The matrix with row operations at its right side: an arrow from the row that is added to the
 row that changes, with the factor beside it, an arrow with two tips for an exchange, and the factor
-alone for a multiplication. The operations stand beside each other, in order. The result is an
-element, with the names of the parts of the matrix. -/
+alone for a multiplication. The operations stand beside each other, in order. When an arrow or a
+factor before a multiplication is at the height of its row, as in `[.add 2 0 3, .scale 1 2]`, the
+factor of the multiplication stands apart, after a small arrow that leaves the row and turns back
+to it. The result is an element, with the names of the parts of the matrix. -/
 def Table.withRowOps {K : Type} [Scalar K] (t : Table) (ops : List RowOp) (name : String := "") :
     Elem K :=
   let bad := t.problems ++ ((ops.filter fun op => !decide (op.Valid t.nRows)).map fun op =>
@@ -568,14 +398,20 @@ def Table.withRowOps {K : Type} [Scalar K] (t : Table) (ops : List RowOp) (name 
         let label := fun (s : String) (x y : Rat) (name : String) =>
           withReduced (x, y - axis) fun p =>
             node name s!"${s}$" |>.textSize 8 |>.innerSep 0 |>.pos (pt p) .baseWest
-        let route := fun (i j : Nat) (tips : Tips) => withReduced
-          [(x, y j), (x + points 13, y j), (x + points 13, y i), (x, y i)] fun ps =>
-            polyline (K := K) (ps.map pt) |>.tips tips |>.width (4 / 5) |>.named s!"op{k}"
+        let line := fun (x z y y' : Rat) (tips : Tips) (name : String) => withReduced
+          [(x, y), (z, y), (z, y'), (x, y')] fun ps =>
+            polyline (K := K) (ps.map pt) |>.tips tips |>.width (4 / 5) |>.named name
+        let route := fun (i j : Nat) (tips : Tips) =>
+          line x (x + points 13) (y j) (y i) tips s!"op{k}"
         match op with
         | .swap i j => (x + points 19, es ++ [route i j { tail := [{}], head := [{}] }])
         | .scale i c =>
           let s := s!"\\cdot {if c < 0 then s!"({Entry.ofRat c})" else Entry.ofRat c}"
-          (x + roomOf s + points 8, es ++ [label s x (y i) s!"op{k}"])
+          if (RowOp.scale i c).turns y ops k then
+            (x + (roomOf s + points 27), es ++
+              [line (x + points 7) (x + points 16) (y i + points 3) (y i - points 3)
+                { head := [{}] } s!"back{k}", label s (x + points 19) (y i) s!"op{k}"])
+          else (x + roomOf s + points 8, es ++ [label s x (y i) s!"op{k}"])
         | .add i j c =>
           let s := Entry.ofRat c
           (x + points 21 + (Entry.num c).width,

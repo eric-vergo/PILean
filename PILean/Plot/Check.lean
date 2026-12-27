@@ -30,10 +30,17 @@ plane figures (`PILean.Plane.Check`):
   `maxAxisMagnitude`. The axis is clamped there, so that its ticks are finite, and such data is not
   drawn where it lies.
 
+* `baseOffAxis`: an axis is logarithmic, and a part of a series starts at or below zero, which has
+  no place on the axis, so this part is not drawn. On the vertical axis these are bars (in a stacked
+  chart, the lowest bar of each stack), the bars of a histogram, the region of an area whose base is
+  not positive, a band where one of its two edges is not positive, and a point whose error bar ends
+  at or below zero. On the horizontal axis it is the bar of a bin that starts at or below zero.
+
 A panel that is bare on purpose (`Panel.bare`) is not checked for labels. A figure's `checks` level
 (`CheckLevel`) says what occurs to the problems, as for plane figures. They are reported (`warn`,
 the default), stop its rendering (`fail`) or are not looked for (`ignore`). A clamped axis is never
-silent: the level `ignore` reports `beyondAxis` too (`Figure.checkMessages`).
+silent, and neither is a part that has no place on a logarithmic axis: the level `ignore` reports
+`beyondAxis` and `baseOffAxis` too (`Figure.checkMessages`).
 
 ## Main definitions
 
@@ -56,6 +63,8 @@ inductive ProblemKind where
   | darkThemeClash
   /-- Finite data or a fixed domain lies beyond `maxAxisMagnitude`, where the axis is clamped. -/
   | beyondAxis
+  /-- A part of a series that starts at or below zero on a logarithmic axis. -/
+  | baseOffAxis
   deriving BEq, Inhabited, Repr
 
 /-- A problem: its kind, the panel's position in `Figure.panels` and a message. -/
@@ -121,8 +130,57 @@ def Figure.clampProblems (fig : Figure) : Array Problem := Id.run do
         data is not drawn where it lies"⟩
   return out
 
+/-- What a series has below a logarithmic vertical axis, so that a part of the series is not drawn:
+the base of its bars (0) or of its region, one of the two curves of a band where the other one is
+positive, or an end of the error bar of a positive value. In a stacked bar chart, only the lowest
+bar of a stack stands on 0. -/
+def Series.belowLogAxis? : Series → Option String
+  | .bars cats groups stacked _ =>
+    if groups.any fun g => (g.2.extract 0 cats.size).any fun v => v.isFinite && v != 0 then
+      some (if stacked then "the lowest bar of a stack starts at 0" else "bars start at 0")
+    else none
+  | .histogram _ vs .. =>
+    if vs.any Float.isFinite then some "the bars of a histogram start at 0" else none
+  | .area _ ps base _ =>
+    if !ps.isEmpty && base ≤ 0 then some "an area has a base that is not positive" else none
+  | .band _ xs lo hi .. =>
+    if (xs.zip (lo.zip hi)).any fun (x, a, b) =>
+        x.isFinite && a.isFinite && b.isFinite && decide (a > 0) != decide (b > 0) then
+      some "a band has an edge that is not positive" else none
+  | .errorBars _ ps err _ =>
+    if (ps.zip err).any fun (p, dl, dh) => p.isFinite && dl.isFinite && dh.isFinite &&
+        p.y > 0 && (p.y - dl ≤ 0 || p.y + dh ≤ 0) then
+      some "an error bar has an end that is not positive" else none
+  | _ => none
+
+/-- True if a bar of a histogram is not drawn on a logarithmic horizontal axis, because its bin
+starts at or below zero and ends above it. -/
+def Series.binBelowLogAxis : Series → Bool
+  | .histogram _ vs bins .. => (histogramBins vs bins).any fun (a, b, k) => k != 0 && a ≤ 0 && b > 0
+  | _ => false
+
+/-- The problems `baseOffAxis` of a figure: one for each series of a panel with a logarithmic
+vertical axis and a part below it (`Series.belowLogAxis?`), and one for each histogram with such a
+bin on a logarithmic horizontal axis (`Series.binBelowLogAxis`). -/
+def Figure.baseProblems (fig : Figure) : Array Problem := Id.run do
+  let mut out : Array Problem := #[]
+  for h : i in [0:fig.panels.size] do
+    let p := fig.panels[i]
+    for s in p.series do
+      if p.y.scale == .log then
+        if let some what := s.belowLogAxis? then
+          out := out.push ⟨.baseOffAxis, i, s!"{p.name i}: {what}, which has no place on the \
+            logarithmic vertical axis, so this part is not drawn; use a linear axis, or data and a \
+            base that are positive"⟩
+      if p.x.scale == .log && s.binBelowLogAxis then
+        out := out.push ⟨.baseOffAxis, i, s!"{p.name i}: a bin of a histogram starts at or below \
+          0, which has no place on the logarithmic horizontal axis, so its bar is not drawn; use a \
+          linear axis, or more bins"⟩
+  return out
+
 /-- The labeling problems of a figure (see the module docstring), then its clamped axes
-(`Figure.clampProblems`). -/
+(`Figure.clampProblems`) and the parts that have no place on a logarithmic axis
+(`Figure.baseProblems`). -/
 def Figure.problems (fig : Figure) : Array Problem := Id.run do
   let mut out : Array Problem := #[]
   let legend := fig.showsLegend
@@ -150,12 +208,13 @@ def Figure.problems (fig : Figure) : Array Problem := Id.run do
           out := out.push ⟨.darkThemeClash, i, s!"{fig.panels[i].name i}: the fixed color \
             {c.rgbHex} equals a color of the style and comes out {shown} in the dark theme of \
             an inline picture; choose a color the style does not have"⟩
-  return out ++ fig.clampProblems
+  return out ++ fig.clampProblems ++ fig.baseProblems
 
 /-- The messages of the figure's problems. Under the `checks` level `ignore`, only those of its
-clamped axes (`Figure.clampProblems`), so that a clamped axis is never silent. -/
+clamped axes (`Figure.clampProblems`) and of the parts that have no place on a logarithmic axis
+(`Figure.baseProblems`), so that these are never silent. -/
 def Figure.checkMessages (fig : Figure) : Array String :=
-  if fig.checks == .ignore then fig.clampProblems.map (·.message)
+  if fig.checks == .ignore then (fig.clampProblems ++ fig.baseProblems).map (·.message)
   else fig.problems.map (·.message)
 
 end PILean.Plot

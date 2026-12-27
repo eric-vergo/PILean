@@ -14,9 +14,8 @@ import Mathlib.Topology.Algebra.Order.Polynomial
 # The signs of the numbers of `RealCyc`
 
 `RealCyc.sign` halves an interval that holds `gen m` and no other root of its polynomial. This
-module proves that the sign that it gives is the sign of the real number, for each number in normal
-form.
-In particular the number of halvings (`RealCyc.halvings`) is enough.
+module has the lemmas that relate this sign to the sign of the real number, for each number in
+normal form. In particular the number of halvings (`RealCyc.halvings`) is enough.
 
 ## Main results
 

@@ -16,9 +16,8 @@ between the two outlines, and the `d` attributes of the two (`Svg.pathData`) can
 a browser. The matching is a pure function, so the baked frames and an animated file have the same
 shapes between the ends.
 
-Everything here is floating point, and no theorem speaks about it: the shapes between two
-outlines are an illustration. As in `PILean.Picture.Curve`, no function of the mathematics library
-of the platform is called.
+Everything here is floating point, and the shapes between two outlines are an illustration. As in
+`PILean.Picture.Curve`, no function of the mathematics library of the platform is called.
 
 ## The matching
 

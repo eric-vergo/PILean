@@ -4,7 +4,6 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.Rat
-import Mathlib.Data.Rat.Cast.CharZero
 import PILeanMathlib.RealValue
 
 /-!
@@ -12,30 +11,19 @@ import PILeanMathlib.RealValue
 
 A picture is written over a field of exact numbers. An object of Mathlib over such a field, for
 example `Affine.Triangle K (K × K)`, needs the field structure of Mathlib. `ℚ` has it. This module
-gives it to `QSqrt d`, the field `ℚ(√d)`, and `FieldScalar K` states that the field of Mathlib and
-the numbers of the picture have one real value.
+gives it to `QSqrt d`, the field `ℚ(√d)`.
 
 The structure on `QSqrt d` is a scoped instance: write `open scoped PILean.Picture.ExactField` to
 use it.
 
 ## Main definitions
 
-* `RealScalar.FieldScalar`: the real value is a ring homomorphism.
 * `ExactField.instFieldQSqrt`: the field `ℚ(√d)`.
 -/
 
 namespace PILean.Picture
 
 open PILean.Exact RealScalar
-
-/-- The property that the real value of a number of a picture is a ring homomorphism from the field
-of Mathlib to `ℝ`. So the field operations of Mathlib and those of the picture are the same on the
-values. -/
-class RealScalar.FieldScalar (K : Type) [Field K] [Scalar K] [RealScalar K] : Prop where
-  /-- A ring homomorphism is the real value. -/
-  exists_ringHom : ∃ φ : K →+* ℝ, ∀ x, φ x = val x
-
-instance : FieldScalar ℚ := ⟨Rat.castHom ℝ, fun _ => rfl⟩
 
 namespace ExactField
 
@@ -114,14 +102,6 @@ scoped instance instFieldQSqrt : Field (QSqrt d) where
   inv_zero := val_injective <| by
     change val (⟨1, 0⟩ / (⟨0, 0⟩ : QSqrt d)) = val (⟨0, 0⟩ : QSqrt d)
     simp [val_zero']
-
-instance : FieldScalar (QSqrt d) where
-  exists_ringHom := ⟨{
-    toFun := val
-    map_one' := val_one'
-    map_mul' := val_mul
-    map_zero' := val_zero'
-    map_add' := val_add }, fun _ => rfl⟩
 
 end ExactField
 

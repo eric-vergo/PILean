@@ -4,18 +4,16 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.NumberTheory.Real.Irrational
-import PILean.Euclid.Field
 import PILean.Picture.Geometry
 import PILeanMathlib.RealCyc
 
 /-!
-# The real value of a number of a picture
+# The real value of an exact number
 
-A picture is written over a field of exact numbers `K` (`PILean.Picture.Scalar`). To say that its
-points and circles are those of Mathlib, a theorem needs the real number that an element of `K`
-stands for. `RealScalar K` is that map, `val : K → ℝ`, with the proof that the operations and the
-tests of `Scalar K` are those of the real numbers. There are instances for `ℚ`, `QSqrt d` (`d` not
-a square) and `RealCyc m`.
+`PILean.Picture.Scalar K` has the operations and the tests of a type `K` of exact numbers.
+`RealScalar K` is the map `val : K → ℝ` to the real number that an element of `K` stands for, with
+the laws for the operations and the tests. The module is about arithmetic, not about drawings. There
+are instances for `ℚ`, `QSqrt d` (`d` not a square) and `RealCyc m`.
 
 ## Numbers in normal form
 
@@ -27,19 +25,19 @@ same laws have no hypothesis (`val_mul`, `isZero_iff`).
 
 ## How to use it
 
-* For a theorem about pictures over `ℚ` and `QSqrt d`, write
+* For a lemma on the numbers of `ℚ` and `QSqrt d`, write
   `variable {K : Type} [Scalar K] [RealScalar K] [AllNormal K]` after `open RealScalar`. The laws
   are `simp` lemmas, which turn a statement about `K` into one about `ℝ`.
 * For a number of `QSqrt d` that is written out, use `simp [val_qsqrt]`: `val_qsqrt` is not a `simp`
   lemma by itself, because the laws should meet a sum or a product first.
-* For a theorem that holds over `RealCyc m` too, leave out `AllNormal K`, assume `Normal` of the
+* For a lemma that holds over `RealCyc m` too, leave out `AllNormal K`, assume `Normal` of the
   numbers given (or `NormalPoint` of the points) and use the lemmas `…_of_normal`.
 * A map from the points `K × K` to a plane of Mathlib is made from `val` of the two coordinates,
   for example `!₂[val p.1, val p.2]`, `⟨val p.1, val p.2⟩ : ℂ` or `![val p.1, val p.2]`.
 
 ## Main definitions
 
-* `RealScalar`: the real value of the numbers of a field of pictures.
+* `RealScalar`: the real value of the exact numbers of a type.
 * `RealScalar.AllNormal`: every number of the field is in normal form.
 * `RealScalar.NormalPoint`: both coordinates of a point are in normal form.
 
@@ -58,7 +56,7 @@ namespace PILean.Picture
 
 open PILean.Exact Vec Geo
 
-/-- The numbers of a picture as real numbers: `val x` is the real number that `x` stands for, and
+/-- Exact numbers as real numbers: `val x` is the real number that `x` stands for, and
 the operations and the tests of `Scalar K` are those of `ℝ` on the values. -/
 class RealScalar (K : Type) [Scalar K] where
   /-- The real number that `x` stands for. -/
@@ -302,6 +300,57 @@ section QSqrt
 
 variable {d : ℕ}
 
+/-- Two numbers of `ℚ(√d)` with equal parts are equal. -/
+private theorem ext_parts {x y : QSqrt d} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+  cases x; cases y; simp only at ha hb; rw [ha, hb]
+
+/-- An alternative that gives a value has it from one of its two sides. -/
+private theorem orElse_some {α : Type} {o p : Option α} {r : α}
+    (h : (o.orElse fun _ => p) = some r) : o = some r ∨ p = some r := by
+  cases o with
+  | none => exact .inr h
+  | some _ => exact .inl h
+
+/-- A square root that `QSqrtField.sqrt?` gives is one. -/
+private theorem sqrt?_sq [QSqrt.NonSquare d] {v r : QSqrt d}
+    (h : QSqrtField.sqrt? v = some r) : r * r = v := by
+  have check : ∀ (s : QSqrt d) (r : QSqrt d),
+      (let s := if QSqrt.nonneg s then s else s.neg; if s.mul s = v then some s else none) =
+          some r →
+      r * r = v := by
+    intro s r h
+    simp only at h
+    generalize (if QSqrt.nonneg s then s else s.neg) = t at h
+    by_cases e : t.mul t = v
+    · rw [ite_eq_left e] at h; cases h; exact e
+    · rw [ite_eq_right e] at h; cases h
+  unfold QSqrtField.sqrt? at h
+  simp only at h
+  split at h
+  · next hb =>
+    split at h
+    · next q hq =>
+      cases h
+      have := ratSqrt?_sq hq
+      apply ext_parts
+      · change q * q + d * 0 * 0 = v.a; grind
+      · change q * 0 + 0 * q = v.b; grind
+    · obtain ⟨q, -, hq⟩ := Option.bind_eq_some_iff.mp h
+      exact check _ _ hq
+  · obtain ⟨n, -, hn⟩ := Option.bind_eq_some_iff.mp h
+    have try_ : ∀ x2, (ratSqrt? x2).bind (fun x => if x = 0 then none else
+        (let s := if QSqrt.nonneg (⟨x, v.b / (2 * x)⟩ : QSqrt d) then ⟨x, v.b / (2 * x)⟩
+          else QSqrt.neg ⟨x, v.b / (2 * x)⟩; if s.mul s = v then some s else none)) = some r →
+        r * r = v := by
+      intro x2 h
+      obtain ⟨x, -, hx⟩ := Option.bind_eq_some_iff.mp h
+      split at hx
+      · cases hx
+      · exact check _ _ hx
+    rcases orElse_some hn with h | h
+    · exact try_ _ h
+    · exact try_ _ h
+
 /-- The real number `a + b √d`. -/
 noncomputable def qsqrtVal (x : QSqrt d) : ℝ := x.a + x.b * √(d : ℝ)
 
@@ -466,9 +515,9 @@ noncomputable instance : RealScalar (QSqrt d) where
       push_cast
       linear_combination h
     obtain ⟨ha, hb⟩ := (qsqrtVal_eq_zero _).1 h0
-    exact QSqrtField.ext (sub_eq_zero.1 ha) (sub_eq_zero.1 hb)
+    exact ext_parts (sub_eq_zero.1 ha) (sub_eq_zero.1 hb)
   val_sqrt? {x r} h := by
-    have h1 : r.mul r = x := QSqrtField.sqrt?_sq h
+    have h1 : r.mul r = x := sqrt?_sq h
     rw [← h1, qsqrtVal_mul, Real.sqrt_mul_self (sqrt?_nonneg h)]
 
 instance : AllNormal (QSqrt d) := ⟨fun _ => trivial⟩

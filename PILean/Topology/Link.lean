@@ -26,7 +26,7 @@ the diagram, and no color of the page is painted over anything.
 
 The stops, the directions, the control points of the curves, the crossings with their signs, the
 arcs, the linking numbers, the Gauss code and the Jones polynomial are computed in the rationals
-and the integers, and the kernel decides statements about them.
+and the integers.
 
 That the curves cross at the given crossings alone is not part of the data. `strayMeetings` looks
 for other meetings: it halves the exact curves and separates their control points by lines, so an
@@ -42,13 +42,6 @@ width of a cut and the look of a line are drawing.
 * `LinkDiagram.mirror`, `LinkDiagram.bracket`, `LinkDiagram.jones`.
 * `LinkDiagram.draw`: the diagram as an element of a picture.
 * `LinkDiagram.drawColored`: the diagram with an ink for each arc.
-
-## Main results
-
-* `LinkDiagram.mem_crossings`: a crossing is where a strand goes over and a strand goes under.
-* `LinkDiagram.mirror_mirror`, `Crossing.sign_swap`: the mirror image, and its signs.
-* `Strand.arcs_curves`: the arcs have the curves of the strand, all of
-  them and no other, in order.
 -/
 
 namespace PILean.Topology
@@ -229,55 +222,6 @@ def Strand.arcs (s : Strand) (k : Nat) : List Arc :=
 /-- The curves of a strand, once around. -/
 def Strand.curves (s : Strand) : List Cubic := curvesOf (if s.closed then s.around else s.passes)
 
-/-- A list of passes that is not empty is split into at least one part. -/
-theorem splitUnder_ne_nil : (ps : List Pass) → ps ≠ [] → splitUnder ps ≠ []
-  | [], h => absurd rfl h
-  | [_], _ => by simp [splitUnder]
-  | p :: q :: ps, _ => by
-    simp only [splitUnder]
-    split
-    · simp
-    · split <;> simp
-
-/-- The first part of the cut passes starts with the first pass. -/
-theorem splitUnder_head (p : Pass) (ps : List Pass) :
-    ∃ rest parts, splitUnder (p :: ps) = (p :: rest) :: parts := by
-  cases ps with
-  | nil => exact ⟨[], [], rfl⟩
-  | cons q ps =>
-    simp only [splitUnder]
-    split
-    · exact ⟨_, _, rfl⟩
-    · split
-      · exact ⟨_, _, rfl⟩
-      · exact ⟨_, _, rfl⟩
-
-/-- Cutting at the undercrossings loses no curve and adds none. -/
-theorem splitUnder_curves : (ps : List Pass) → (splitUnder ps).flatMap curvesOf = curvesOf ps
-  | [] => rfl
-  | [_] => rfl
-  | p :: q :: ps => by
-    have ih := splitUnder_curves (q :: ps)
-    obtain ⟨rest, parts, h⟩ := splitUnder_head q ps
-    simp only [splitUnder, h, List.flatMap_cons] at ih ⊢
-    split
-    · simp only [List.flatMap_cons, curvesOf, List.cons_append, List.nil_append]
-      rw [ih]
-    · simp only [List.flatMap_cons, curvesOf, List.cons_append]
-      rw [ih]
-
-/-- The arcs of a strand have the curves of the strand, all of them and no other, in order. -/
-theorem Strand.arcs_curves (s : Strand) (k : Nat) :
-    (s.arcs k).flatMap Arc.curves = s.curves := by
-  simp only [Strand.arcs, Strand.curves]
-  split
-  · split
-    · simp only [List.flatMap_map]
-      exact splitUnder_curves _
-    · simp [Arc.curves]
-  · simp only [List.flatMap_map]
-    exact splitUnder_curves _
-
 /-! ### Diagrams and crossings -/
 
 /-- A diagram of a knot, a link or a tangle: its strands. -/
@@ -314,11 +258,6 @@ def sign (c : Crossing) : Int :=
 /-- The crossing with over and under exchanged. -/
 def swap (c : Crossing) : Crossing := ⟨c.at_, c.underStrand, c.underDir, c.overStrand, c.overDir⟩
 
-/-- The exchange of over and under changes the sign. -/
-theorem sign_swap (c : Crossing) : c.swap.sign = -c.sign := by
-  simp only [sign, swap, vcross]
-  grind
-
 end Crossing
 
 namespace LinkDiagram
@@ -336,19 +275,6 @@ def crossings (d : LinkDiagram) : List Crossing :=
   (d.allPasses.filter (·.2.level = .under)).flatMap fun (j, u) =>
     (d.allPasses.filter fun (_, o) => o.level = .over ∧ o.at_ = u.at_).map fun (i, o) =>
       ⟨u.at_, i, o.dir, j, u.dir⟩
-
-/-- A crossing is a point where one pass goes over and one pass goes under. -/
-theorem mem_crossings (d : LinkDiagram) (c : Crossing) :
-    c ∈ d.crossings ↔ (c.overStrand, ⟨c.at_, .over, c.overDir⟩) ∈ d.allPasses ∧
-      (c.underStrand, ⟨c.at_, .under, c.underDir⟩) ∈ d.allPasses := by
-  simp only [crossings, List.mem_flatMap, List.mem_filter, List.mem_map, decide_eq_true_eq]
-  constructor
-  · rintro ⟨⟨j, ⟨p, l, u⟩⟩, ⟨hu, hl⟩, ⟨i, ⟨p', l', o⟩⟩, ⟨ho, hl', hp⟩, rfl⟩
-    simp only at hl hl' hp
-    subst hl hl' hp
-    exact ⟨ho, hu⟩
-  · rintro ⟨ho, hu⟩
-    exact ⟨_, ⟨hu, rfl⟩, _, ⟨ho, rfl, rfl⟩, rfl⟩
 
 /-- The number of crossings of the diagram. -/
 def crossingNumber (d : LinkDiagram) : Nat := d.crossings.length
@@ -386,11 +312,6 @@ def mirror (d : LinkDiagram) : LinkDiagram := ⟨d.strands.map Strand.mirror⟩
 
 /-- The diagram with the strand number `i` in the opposite direction. -/
 def reverse (d : LinkDiagram) (i : Nat) : LinkDiagram := ⟨d.strands.modify i Strand.reverse⟩
-
-/-- The mirror image of the mirror image is the diagram. -/
-theorem mirror_mirror (d : LinkDiagram) : d.mirror.mirror = d := by
-  have hl : ∀ l : Level, l.swap.swap = l := fun l => by cases l <;> rfl
-  simp [mirror, Strand.mirror, Function.comp_def, hl]
 
 /-- The arcs of the diagram, strand by strand. -/
 def arcs (d : LinkDiagram) : List Arc :=

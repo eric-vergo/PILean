@@ -9,8 +9,8 @@ import PILeanManual.Meta
 # The TikZ and Manim range
 
 The checklist of the capabilities that a user of TikZ, pgfplots, tikz-cd, tkz-euclide and Manim
-looks for: what PILean has, which package of the planned work gives each one, and what a theorem
-can state about a picture that uses it. The page mirrors the tables of `docs/TIKZ-RANGE.md`.
+looks for: what PILean has, which package of the planned work gives each one, and which
+data of the picture are exact. The page mirrors the tables of `docs/TIKZ-RANGE.md`.
 -/
 
 open Verso.Genre Manual
@@ -28,7 +28,7 @@ things:
 * if PILean has the capability now
 * which package of the planned work gives it
 * which picture or animation will show it
-* what a theorem can state about a picture that uses it.
+* which data of the picture are exact.
 
 PILean gives these capabilities as Lean functions and Lean values. PILean does not read the
 syntax of TikZ, and it has no importer.
@@ -70,11 +70,11 @@ Each row is one capability. The tables have these columns:
   shape, an arrow style or a rate. The package that supplies the variants makes the chart, and
   the style sheet of package S1 shows the page in each theme. The words "S1 style sheet" refer
   to the style-sheet page. After the words "built (C1)", the cell gives what package C1 built: a
-  picture of the gallery, a function, a theorem or a test. The letters and the digit in the
+  picture of the gallery, a function or a test. The letters and the digit in the
   parentheses are the name of the package. The words "none needed" tell you that the capability
   is the Lean language itself, or that it has nothing of its own to show.
-* *What a link can state* tells what a theorem that is linked to a picture can state about the
-  part of the picture that uses the capability.
+* *What is exact* tells which data are exact in the part of the picture that uses the capability,
+  and which parts the renderer calculates in floating point.
 
 These are the packages of the work:
 
@@ -94,7 +94,7 @@ These are the packages of the work:
     text along a path.
 *
   * T1, S1
-  * Trust, with the fifth standing. Themes and the style sheet.
+  * The record of a figure and its audit. Themes and the style sheet.
 *
   * R1 to R5
   * The move of plane figures, diagrams, graphs, plots and the kinds of diagrams to the core.
@@ -123,11 +123,6 @@ These are the packages of the work:
   * The shape libraries of TikZ, matrices of nodes, chains, the options that make trees grow,
     and nodes with more than one part.
 *
-  * B1
-  * Regions of two disks: the proof that a point is in the outline of the result of an operation
-    only when the operation is true for the two disks. The package adds an order to the lawful
-    field.
-*
   * G1
   * The gallery.
 *
@@ -149,7 +144,7 @@ These are the packages of the work:
     gallery.
 :::
 
-The last column is strict. It must not say more than the proof shows. It uses these words:
+The last column uses these words:
 
 :::table +header
 *
@@ -157,67 +152,58 @@ The last column is strict. It must not say more than the proof shows. It uses th
   * Meaning
 *
   * exact
-  * The theorem can state the data exactly. The data are coordinates in the field of numbers of
-    the picture (a picture is `Picture Rat`, or a picture over an exact field such as
-    `QSqrt d`), lists of marks, and incidences.
+  * The data are exact. They are coordinates in the field of numbers of the picture (a picture is
+    `Picture Rat`, or a picture over an exact field such as `QSqrt d`), lists of marks, and
+    incidences.
 *
   * decidable
-  * The kernel decides the property on the exact data. Examples are a count, the cells that are
-    marked, the strands that cross, and a point that is on a circle.
+  * Lean decides the property on the exact data. Examples are a count, the cells that are marked,
+    the strands that cross, and a point that is on a circle.
 *
   * position only
-  * This word applies to text. The theorem can state where the box of the text is attached, and
-    facts that are true for all measures of the text. The theorem states nothing about the
-    glyphs or about the size of the box, because no proof looks into the measure of the text.
+  * This word applies to text. The position where the box of the text is attached is exact. The
+    size of the box and the glyphs come from the measure of the text.
 *
   * choice only
-  * The theorem can state which style, arrow tip, pattern or color role the picture uses, as
-    data. The theorem states nothing about the appearance of that choice in the drawing.
+  * The style, the arrow tip, the pattern or the color role is data. The renderer makes the
+    appearance.
 *
   * enclosure
-  * Certified rational balls give the point at each precision (`Exact.Enclosed`). The theorem can
-    state the balls. It cannot state an exact value. A picture that uses such a point gets the
-    fifth standing. It does not get the standing `linked`.
+  * Rational balls give the point at each precision (`Exact.Enclosed`). The point has no exact
+    value.
 *
   * floating
   * The renderer finds the location. Examples are a direction or a root that the field does not
     contain, a position that the length of a curve gives, and an intersection that PILean does
-    not calculate exactly. No theorem states the location. A picture that has such a part and
-    an exact part gets the fifth standing.
+    not calculate exactly.
 *
   * tested only
   * The step comes after the exact data. Examples are the conversion to floating point, the
     layout of a floating-point kind, the rasterizer and the file writers. Tests compare the
-    result with reference files and with other programs. No theorem is about this step.
+    result with reference files and with other programs.
 *
   * illustration
-  * No theorem can be about this part. A picture that has such a part and an exact part gets the
-    fifth standing. A picture that has only such parts is an illustration.
+  * The part shows an idea and has no exact data.
 *
   * none
-  * PILean does not support the capability, so there is nothing to state.
+  * PILean does not support the capability, so there is nothing to say.
 :::
 
 One cell can contain two of these words, each for a different part.
 
 These rules apply to each row:
 
-* No theorem is about the drawing. The drawing includes the point where the border of a node
-  cuts a line, the outline of an arrow tip, of a decoration or of a pattern, the shapes of the
-  glyphs, a sampled curve between its samples, and colors.
-* The border of a node can cut the end of an arrow. This cut is a convention of drawing. No
-  theorem states the point of the cut, and the cut does not make the part floating.
-* A position can depend on the size of a label. A theorem states such a position only if it is
-  true for each measure of the text.
-* A construction can give a point that is not rational. The construction is stated for all
-  fields. The author uses a field that contains the necessary root (`QSqrt d`, the fifth
-  cyclotomic integers), or uses an approximate point in an enclosure. With a point in an
-  enclosure, the picture gets the fifth standing.
-* For the union, the intersection and the difference of paths, a link states the two paths and
-  the operation. For two disks, the picture core calculates the outline of the result, and
-  tests make sure that it is correct. A proof that a point is in the result only when the
-  operation is true for the two disks is planned in the package B1. That package adds an order
-  to the lawful field.
+* The drawing is not exact. The drawing includes the point where the border of a node cuts a line,
+  the outline of an arrow tip, of a decoration or of a pattern, the shapes of the glyphs, a sampled
+  curve between its samples, and colors.
+* The border of a node can cut the end of an arrow. This cut is a convention of drawing. The cut
+  does not make the part floating.
+* A construction can give a point that is not rational. The construction works over all fields.
+  The author uses a field that contains the necessary root (`QSqrt d`, the fifth cyclotomic
+  integers), or uses an approximate point in an enclosure.
+* For the union, the intersection and the difference of paths, the two paths and the operation are
+  exact. The picture core calculates the outline of the result. For two disks, tests make sure
+  that the outline is correct.
 * An angle is an exact fraction of a turn. A rotation and a bend are exact fractions also. The
   question if an exact picture can also use degrees is open. The rows that
   this decision changes contain "angle unit: open question 1". Their content is correct for
@@ -226,10 +212,6 @@ These rules apply to each row:
 A reference to a node or to a path is a string, for example `"P"`. The type of a path in the
 picture core is `Path`. The floating-point path of the canvas has the name `PILean.Outline`. In the
 column "PILean today", `Path` is that type of the canvas.
-
-A figure has one of the standings `linked`, `linked-floating`, `partial`, `conditional` and
-`illustration`. The standing `linked-floating` is for a picture that mixes exact parts and
-floating-point parts and has a linked theorem. This page calls it "the fifth standing".
 
 # Rows Marked Not Supported This Round
 %%%
@@ -242,9 +224,9 @@ These capabilities are not supported:
    surfaces and the 3D axes of pgfplots, and the 3D scenes, objects and five 3D gallery examples
    of Manim.
 2. The layout of a knot from an arbitrary code.
-3. Hyperbolic tilings that are exact and can be the subject of a proof. PILean draws hyperbolic
+3. Hyperbolic tilings that are exact. PILean draws hyperbolic
    tilings as illustrations.
-4. Contours that ball arithmetic certifies. Contours have exact signs at the points of the grid.
+4. Contours that ball arithmetic encloses. Contours have exact signs at the points of the grid.
 5. TikZ syntax, and an importer of TikZ.
 6. Readers of other text formats: SVG path data, SVG files, and table files for plots.
 7. Blend modes, fadings (opacity masks), blurred shadows and glows.
@@ -299,7 +281,7 @@ tag := "range-table-1-1-1-path-construction"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Move-to and line-to
   * Path Specifications, The Move-To and Line-To Operations
@@ -403,7 +385,7 @@ tag := "range-table-1-1-1-path-construction"
   * present: `curve` and `samples` in the body of `Axes.plot`; `Plot.Series.function`
   * F2a
   * G-08 Tangent and secant
-  * exact: the values on a stated rational grid; nothing between two samples
+  * exact: the values on a rational grid; nothing between two samples
 *
   * Curved `to` path with out and in angles, bend, looseness
   * Path Specifications, The To Path Operation; To Path Library
@@ -482,7 +464,7 @@ tag := "range-table-1-1-2-actions-on-paths"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Stroke with color, width, cap and join
   * Actions on Paths, Drawing a Path
@@ -615,7 +597,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Cartesian coordinates
   * Specifying Coordinates, Canvas, XYZ, and Polar Coordinate Systems
@@ -663,7 +645,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * present: built in C1
   * C1 (`Coord` anchor)
   * C1 sample picture 3; built (C1): `picture-range-nodes` (row 1, cell 2)
-  * position only (a cut at the node's border is not stated, and it does not make the part floating)
+  * position only (a cut at the node's border is not exact, and it does not make the part floating)
 *
   * Point on a node's border at an angle
   * Specifying Coordinates, Node Coordinate System
@@ -677,7 +659,7 @@ tag := "range-table-1-1-3-coordinates-and-coordinate-systems"
   * absent
   * F1
   * G-06 Steiner chain
-  * exact in a field that holds the needed square root; else an enclosure, and the fifth standing
+  * exact in a field that holds the needed square root; else an enclosure
 *
   * Perpendicular combination of two coordinates
   * Specifying Coordinates, Coordinates at Intersections: Intersections of Perpendicular Lines
@@ -737,7 +719,7 @@ tag := "range-table-1-1-4-the-calc-library"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Sums, differences and scalar multiples of coordinates
   * Calc Library, Coordinate Calculations
@@ -765,7 +747,7 @@ tag := "range-table-1-1-4-the-calc-library"
   * absent
   * F1
   * G-07 Pentagon construction
-  * exact in a field that holds the length; else an enclosure, and the fifth standing
+  * exact in a field that holds the length; else an enclosure
 *
   * Projection of a point on a line
   * Calc Library, The Syntax of Projection Modifiers
@@ -795,7 +777,7 @@ tag := "range-table-1-1-5-nodes"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Text node at a point
   * Nodes and Edges, Nodes and Their Shapes
@@ -953,7 +935,7 @@ tag := "range-table-1-1-6-positioning-fit-matrix-chains"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Place a node above, below, left or right of another by a distance
   * Nodes and Edges, Advanced Placement Options (`positioning` library)
@@ -1032,7 +1014,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Tip at the start, the end, or both
   * Arrows, Where and When Arrow Tips Are Placed
@@ -1040,7 +1022,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * C1 (`Picture.Tips`)
   * G-31 Pullback square; built (C1): `picture-range-nodes` (row 3, cell 3)
   * exact: which end has which tip, and the authored end point (a cut at a node's border is not
-    stated); choice only for the look
+    exact); choice only for the look
 *
   * Barbed tips: Straight Barb, Arc Barb, Tee Barb, Bar, Bracket, Parenthesis, Hooks
   * Arrows, Reference: Arrow Tips, Barbed Arrow Tips
@@ -1115,7 +1097,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * C1 (tips at fractions of the length of a path)
   * G-26 Torus as a square; built (C1): `picture-range-nodes` (row 3, cell 4)
   * exact: the position on a line at a rational fraction; on a curve by its length: floating; the
-    outline of the tip: not stated
+    outline of the tip: not exact
 *
   * Tips that bend with a curved path (`bend`, `flex`)
   * Arrows, Arrow Keys: Bending and Flexing
@@ -1129,7 +1111,7 @@ tag := "range-table-1-1-7-arrow-tips-arrows-meta"
   * present: built in C1; before it, arrows cut at label boxes in `CommDiagram`
   * C1 (stroke trim)
   * G-31 Pullback square; built (C1): `picture-range-nodes` (row 3, cell 3)
-  * exact: the trim length as data; a cut at a node's border: not stated, and the part stays exact
+  * exact: the trim length as data; a cut at a node's border: not exact, and the part stays exact
 :::
 
 ## Styles, Keys, Scopes
@@ -1144,14 +1126,14 @@ tag := "range-table-1-1-8-styles-keys-scopes"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Named styles
   * Hierarchical Structures, Using Styles to Manage How Pictures Look
   * partial: `Style`, `PlaneStyle` roles (`Item.role`)
   * S1 (`PILean.Theme` named styles)
   * S1 style sheet
-  * choice only: the style's name is data; its values are not stated
+  * choice only: the style's name is data; its values are not exact
 *
   * Styles with parameters
   * Hierarchical Structures, Using Styles to Manage How Pictures Look
@@ -1188,7 +1170,7 @@ tag := "range-table-1-1-8-styles-keys-scopes"
   * present: `Style.light`, `Style.dark`, roles, `darkColourPairs`
   * S1 (four themes, each with light and dark)
   * S1 style sheet
-  * choice only: roles are data; color values are not stated
+  * choice only: roles are data; color values are not exact
 *
   * Colors by name, mixtures, and color models
   * Actions on Paths, Specifying a Color; xcolor
@@ -1217,7 +1199,7 @@ tag := "range-table-1-1-9-transformations"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Shift
   * Transformations, Coordinate Transformations
@@ -1293,7 +1275,7 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Clip a scope to a path
   * Actions on Paths, Clipping and Fading (Soft Clipping)
@@ -1317,7 +1299,7 @@ tag := "range-table-1-1-10-clipping-layers-opacity-blend"
   * C1 (`Path.op`)
   * G-42 Venn regions; built (C1): `picture-range-fills` (top row); `picture-lens`
   * exact: the operands and the operation; the outline of the result: computed and tested for two
-    disks, its proof in B1, else illustration
+    disks, else illustration
 *
   * Stroke and fill opacity
   * Transparency, Specifying a Uniform Opacity
@@ -1376,7 +1358,7 @@ tag := "range-table-1-1-11-decorations"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Zigzag, straight zigzag and saw
   * Decoration Library, Path Morphing Decorations
@@ -1518,7 +1500,7 @@ tag := "range-table-1-1-12-patterns-shadings-shadows"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Line patterns: horizontal, vertical, north east, north west, grid, crosshatch
   * Pattern Library, Form-Only Patterns
@@ -1602,7 +1584,7 @@ tag := "range-table-1-1-13-intersections-through-angles"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Intersection of two lines
   * Specifying Coordinates, Coordinates at Intersections
@@ -1617,8 +1599,8 @@ tag := "range-table-1-1-13-intersections-through-angles"
     degenerate); the points are enclosures
   * F1
   * G-07 Pentagon construction
-  * exact in a field that holds the square root; else an enclosure, and the fifth standing; a
-    tangency is decided only on exact data
+  * exact in a field that holds the square root; else an enclosure; a tangency is decided only on
+    exact data
 *
   * Intersections of arbitrary paths (curves)
   * Specifying Coordinates, Intersections of Arbitrary Paths (`intersections` library)
@@ -1626,7 +1608,7 @@ tag := "range-table-1-1-13-intersections-through-angles"
   * C1 (`Picture.Intersect`, floating)
   * G-12 Contours with gradient; built (C1): the check "intersect: a line and a cubic curve, which
     the exact operation does not give" of `PILeanTest.PictureRender`
-  * floating: no theorem states the points
+  * floating
 *
   * Choose and name the first, second, or all intersections
   * Specifying Coordinates, Intersections of Arbitrary Paths (`name intersections`, `sort by`)
@@ -1671,7 +1653,7 @@ tag := "range-table-1-1-14-shape-libraries"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Diamond, trapezium, semicircle, isosceles triangle, kite, dart
   * Shape Library, Geometric Shapes
@@ -1773,7 +1755,7 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Tree from parent and child data
   * Making Trees Grow
@@ -1837,7 +1819,7 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * present: `PILean.Graph.Layered` (splines, orthogonal, bundled)
   * R3
   * G-38 Markov chain; built (R3): `Graph.layered` in `PILeanTest/PanelGraphs.lean`
-  * decidable: one route for each edge, layering proved; coordinates: tested only
+  * decidable: one route for each edge; coordinates: tested only
 *
   * Tree layout
   * Graph Drawing, Layouts: Trees
@@ -1852,7 +1834,7 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
   * F4
   * G-20 Fano plane (variant); built (F4): `PILeanTest/PanelGraphs.lean`
   * exact: the positions, written into the figure as rational data; decidable for a small graph:
-    that the layout gives them; that they are a good layout: not stated
+    that the layout gives them; that they are a good layout: not exact
 *
   * Planar layout
   * Graph Drawing, the library `planar` in the sources of PGF (section of the manual: name not
@@ -1861,8 +1843,8 @@ tag := "range-table-1-1-15-trees-graphs-graph-drawing"
     outer polygon
   * F4
   * X-01 Graph families; built (F4): `PILeanTest/PanelGraphs.lean`
-  * decidable: the straight edges do not cross (`Graph.NoCrossing`), and proved of every drawing
-    that `planarPlaces?` gives; that a graph without one is not planar: not stated
+  * decidable: the straight edges do not cross (`Graph.straightCrossings`); that a graph without
+    such a drawing is not planar: not decided
 *
   * Circular layout
   * Graph Drawing, Circular Layouts
@@ -1913,7 +1895,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Plot handlers: sharp, smooth, constant, jump, comb, bar, gapped, marks only
   * Plots of Functions; Plot Handler Library
@@ -2004,7 +1986,7 @@ tag := "range-table-1-1-16-plots-data-visualization-spy-animations-outputs"
   * kept (T1)
   * every recorded example
   * tested only: the record names the declaration and the fingerprint identifies the drawing; the
-    audit checks both again; no theorem states them
+    audit checks both again
 *
   * Semantic annotations in the output
   * Resource Description Framework Library
@@ -2074,7 +2056,7 @@ tag := "range-table-2-2-1-axes"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Linear axis in a box
   * Axis Descriptions; The Axis Environments
@@ -2208,7 +2190,7 @@ tag := "range-table-2-2-2-plot-kinds"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Line plot of data
   * Two Dimensional Plot Types, Linear Plots
@@ -2223,22 +2205,21 @@ tag := "range-table-2-2-2-plot-kinds"
   * present: `Series.function` (adaptive, floating), `Plot.Exact.ofExact` (rational)
   * R4
   * G-08 Tangent and secant
-  * exact on a stated rational grid for a rational function; illustration for a floating function
+  * exact on a rational grid for a rational function; illustration for a floating function
 *
-  * Function plot with a bound over the real numbers
+  * Plot of a real function through an exact approximant
   * not in pgfplots (PILean's own)
-  * present: `CertifiedPlot` in `pilean-mathlib` (exp, cos, log, arctan, square root, sine)
+  * present: `ApproximantPlot` in `pilean-mathlib` (exp, cos, log, arctan, square root, sine)
   * X1 (kept, re-based)
   * X-09 Bernstein approximation
-  * exact: the vertices; proved: the polyline is vertically within a stated bound of the real
-    function over the whole interval
+  * exact: the vertices; between two vertices the line is a straight line, not the function
 *
   * Smooth curve through data points
   * Two Dimensional Plot Types, Smooth Plots
   * absent
   * F2b (cubic segments with rational control points)
   * G-36 Normal density
-  * exact: the data points and the control points; that the curve is the function: not stated
+  * exact: the data points and the control points; that the curve is the function: not exact
 *
   * Constant (step) plots
   * Two Dimensional Plot Types, Constant Plots
@@ -2353,10 +2334,10 @@ tag := "range-table-2-2-2-plot-kinds"
   * F2b (marching squares, exact signs)
   * G-12 Contours with gradient
   * decidable: the signs at the corners of each cell, and so which edges of the cell the drawn
-    contour crosses; that the level set of the real function is there: not stated; the curve inside
-    a cell: illustration
+    contour crosses; that the level set of the real function is there: not exact; the curve inside a
+    cell: illustration
 *
-  * Contour lines certified by ball arithmetic
+  * Contour lines enclosed by ball arithmetic
   * not in pgfplots
   * absent
   * not supported this round
@@ -2484,15 +2465,14 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Automatic ticks and minor ticks
   * Tick Options
   * present: `niceTicks`, `minorValues`, `logTicks`
   * R4
   * every plot
-  * decidable: the integer multipliers of the step (proved ascending, each once, inside the range);
-    the tick values as floating numbers: tested only
+  * decidable: the integer multipliers of the step; the tick values as floating numbers: tested only
 *
   * Ticks at given positions with given labels
   * Tick Options, Tick Coordinates and Label Texts (`xtick`, `xticklabels`)
@@ -2613,8 +2593,7 @@ tag := "range-table-2-2-3-ticks-grids-legends-annotations-layout"
   * The `\addplot` Command: Reading Coordinates From Tables, Computing Coordinates with External
     Programs (shell); PGFplotsTable
   * absent
-  * not supported this round: data are Lean values; a file reader adds an untrusted input path with
-    no gain for proofs
+  * not supported this round: data are Lean values; a file reader adds an untrusted input path
   * none
   * none
 *
@@ -2654,7 +2633,7 @@ tag := "range-table-3-3-1-grid-and-cells"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Objects in a matrix of rows and columns
   * Getting started, Creating a diagram
@@ -2706,14 +2685,14 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Arrow by direction letters or by target cell
   * Getting started, Inserting arrows (direction letters); Absolute placement of arrows (`from`,
     `to`)
   * present: `CDArrow` source and target by index
   * R5, F4
-  * G-31 Pullback square; built (F4): `pullback`, `CDGrid.drawnArrows_panel`
+  * G-31 Pullback square; built (F4): `pullback`
   * exact: source and target of every arrow, in order
 *
   * Plain arrow (`rightarrow`, `leftarrow`, `to head`)
@@ -2834,7 +2813,7 @@ tag := "range-table-3-3-2-arrows-and-their-styles"
   * Getting started, Inserting arrows (a label such as `\simeq`; not an arrow style of the package)
   * present: `ArrowStyle.iso`
   * R5
-  * G-17 Galois correspondence; built (F4): `claims`: a label `\cong`, or the style of the data
+  * G-17 Galois correspondence; built (F4): a label `\cong`, or the style of the data
   * exact: the style
 *
   * Phantom arrow that carries only a label
@@ -2881,7 +2860,7 @@ tag := "range-table-3-3-3-labels"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Label on the left of an arrow
   * Getting started, Inserting arrows (the quotes syntax)
@@ -2953,7 +2932,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Bent arrows (`bend left`, `bend right`, with an angle)
   * Controlling the appearance of diagrams (TikZ keys `bend left`, `bend right`); Advanced usage,
@@ -2992,7 +2971,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * Fine-tuning the placement of arrows (the shift idiom)
   * present: side by side by default
   * R5
-  * G-32 Zig-zag identities (adjunction pair); built (F4): `loops`, `parallel_shifts`
+  * G-32 Zig-zag identities (adjunction pair); built (F4): `loops`
   * exact
 *
   * Anchors of an arrow's ends (`start anchor`, `end anchor`)
@@ -3014,7 +2993,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
     `column sep` (Matrices and Alignment)
   * present: positions are centers
   * R5
-  * G-30 Commutative cube; built (F4): `pullback_layout`: `CDGrid.origins`
+  * G-30 Commutative cube; built (F4): `CDGrid.origins`
   * exact
 *
   * 2-cells between arrows
@@ -3037,7 +3016,7 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * Three-dimensional diagrams (`crossing over`, `crossing over clearance`)
   * present: true gaps where one arrow goes over another (`CommDiagram.crossings`)
   * F4 (cross-over gaps)
-  * G-30 Commutative cube; built (F4): `cube`, `cube_crossings`, `cube_gap`, `snake`
+  * G-30 Commutative cube; built (F4): `cube`, `snake`
   * exact: which arrow is over which, as data; the gap's width: choice only
 *
   * Pullback and pushout corners
@@ -3064,13 +3043,12 @@ tag := "range-table-3-3-4-curved-shifted-parallel-arrows-and-2-cells"
   * G-17 Galois correspondence; built (R2): the picture `sample`; built (F4): `beside`
   * exact: the elements, as in Table 1
 *
-  * Commutation claims of a diagram
+  * Commuting paths of a diagram
   * not in tikz-cd (PILean's own)
-  * present: `CommDiagram.paths`, decided for finite maps; `Realisation` in `pilean-mathlib`
+  * present: `CommDiagram.paths`, decided for finite maps
   * R5, X0
-  * X-11 Snake lemma; built (F4): `claims`
-  * exact: which pairs of paths are claimed equal; that they are equal: a theorem about the
-    realisation
+  * X-11 Snake lemma
+  * exact: which pairs of paths the author names as equal; decidable for maps between finite sets
 :::
 
 ## Diagram-Wide Options
@@ -3085,7 +3063,7 @@ tag := "range-table-3-3-5-diagram-wide-options"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Row and column separation, named sizes from tiny to huge
   * General options (`row sep`, `column sep`, `sep`; the sizes `tiny`, `small`, `scriptsize`,
@@ -3130,7 +3108,7 @@ tag := "range-table-3-3-5-diagram-wide-options"
   * present: a gap is a true cut of the path, so no background color is needed
   * C1 (the gap is a true cut of the path, so no background color is needed)
   * G-30 Commutative cube; built (F4): `cube`: a gap is a true cut
-  * exact: which arrow is cut and by which arrow, as data; the ends of the cut: not stated
+  * exact: which arrow is cut and by which arrow, as data; the ends of the cut: not exact
 *
   * Scaling a diagram
   * not in the tikz-cd documentation (TikZ `scale` with `transform shape`)
@@ -3164,7 +3142,7 @@ The references are the names of chapters of the tkz-euclide documentation, versi
 macros and their options. The names were compared with the sources of that documentation. In this
 table, "any field" is any ordered field that the point type of the picture uses; the rational
 numbers are the usual field. The words "with a root" refer to a field that contains the necessary
-square root, for example `QSqrt d`. An enclosure is a point that certified rational balls give
+square root, for example `QSqrt d`. An enclosure is a point that rational balls give
 (`Exact.Enclosed`). Package F1 supplies each row, unless the row names a different package.
 
 ## Points
@@ -3179,7 +3157,7 @@ tag := "range-table-4-4-1-points"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Point by Cartesian coordinates
   * Definition of a point (`\tkzDefPoint`)
@@ -3343,7 +3321,7 @@ tag := "range-table-4-4-2-lines-and-segments"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Line, ray and segment through two points, with extensions
   * Drawing, Draw a straight line (`\tkzDrawLine` with `add`); Draw a segment (`\tkzDrawSegment`)
@@ -3394,7 +3372,7 @@ tag := "range-table-4-4-2-lines-and-segments"
   * Straight lines (`tangent at`)
   * present: built in F1
   * F1
-  * G-08 Tangent and secant (circle variant); built (F1): `tangentAt_perpendicular`
+  * G-08 Tangent and secant (circle variant); built (F1): `tangentAt`
   * exact in any field
 *
   * Tangents to a circle from a point
@@ -3446,7 +3424,7 @@ tag := "range-table-4-4-3-triangles-and-polygons"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Triangle from a base: equilateral, isosceles right, half-equilateral
   * Triangles (`\tkzDefTriangle` with `equilateral`, `isosceles right`, `half`)
@@ -3527,7 +3505,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Circle by center and point, or center and radius
   * Circles (`\tkzDefCircle` with `R`); Drawing (`\tkzDrawCircle`, `\tkzDrawCircles`)
@@ -3548,7 +3526,7 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Circles (`circum`)
   * present: built in F1
   * F1
-  * G-02 Nine-point circle; built (F1): `circumcircle_contains`
+  * G-02 Nine-point circle; built (F1): `circumcircle`
   * exact: center in any field; radius squared in the field
 *
   * Incircle and excircles
@@ -3576,14 +3554,14 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * Circles (`apollonius`)
   * present: built in F1
   * F1
-  * G-04 Conics (locus variant); built (F1): `apollonius_contains`
+  * G-04 Conics (locus variant); built (F1): `apollonius`
   * exact: center and squared radius in any field, for a rational ratio
 *
   * Circle orthogonal to a circle, through one or two points
   * Circles (`orthogonal from`, `orthogonal through`)
   * present: built in F1
   * F1
-  * G-29 Hyperbolic tiling (one geodesic); built (F1): `half-plane`, `orthogonalCircle_orthogonal`
+  * G-29 Hyperbolic tiling (one geodesic); built (F1): `half-plane`, `orthogonalCircle`
   * exact: center and squared radius in any field
 *
   * Circle by transformation: translation, homothety, reflection, symmetry, projection, rotation,
@@ -3631,8 +3609,8 @@ tag := "range-table-4-4-4-circles-arcs-sectors"
   * R1; C1 (`Picture.Boolean`) for general paths
   * G-42 Venn regions; built (R1): `lens`, `diskUnion`, `diskDifference` in
     `PILeanTest/PanelPlane.lean`
-  * exact: the two disks and the operation; the outline of the result: computed and tested, its
-    proof in B1; the meeting points: exact with a root, else an enclosure
+  * exact: the two disks and the operation; the outline of the result: computed and tested; the
+    meeting points: exact with a root, else an enclosure
 *
   * Ellipse by center and axes
   * Drawing (`\tkzDrawEllipse`)
@@ -3676,7 +3654,7 @@ tag := "range-table-4-4-5-intersections"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Intersection of two lines
   * Intersections (`\tkzInterLL`)
@@ -3704,7 +3682,7 @@ tag := "range-table-4-4-5-intersections"
     (`\tkzIsLinear`, `\tkzIsOrtho`)
   * present: built in F1; before it, `Meeting`, `diskIncidence?`
   * F1
-  * G-05 Desargues; built (F1): `desargues_spec`, `steiner_spec`
+  * G-05 Desargues; built (F1): `desargues`, `steiner`
   * decidable in any field
 *
   * Which of the two intersection points (order by side)
@@ -3727,7 +3705,7 @@ tag := "range-table-4-4-6-angles-and-marks"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Angle mark: arc, double and triple arcs, with ticks
   * Marking (`\tkzMarkAngle` with `arc`, `size`, `mark`, `mksize`, `mkcolor`, `mkpos`;
@@ -3782,7 +3760,7 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Compass trace (a short arc through a point)
   * Using the compass (`\tkzCompass`, `\tkzCompasss` with `delta`, `length`)
@@ -3848,7 +3826,7 @@ tag := "range-table-4-4-7-compass-labels-clipping-measurement"
   * Miscellaneous tools (`\tkzDotProduct`, `\tkzIsLinear`)
   * present: built in F1
   * F1
-  * G-05 Desargues; built (F1): `desargues_spec`
+  * G-05 Desargues; built (F1): `desargues`
   * exact and decidable in any field
 *
   * Styles for points, lines, arcs, compass traces and labels
@@ -3904,7 +3882,7 @@ the syntax of these packages.
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Dynkin diagrams of finite and affine types
   * dynkin-diagrams
@@ -3922,8 +3900,7 @@ the syntax of these packages.
   * F3
   * G-16 Root systems; built (F3): `picture-algebra-root-systems`,
     `picture-algebra-more-root-systems`
-  * exact: every root, in the rationals with root 3 where needed; proved: the axioms of a root
-    system with its base
+  * exact: every root, in the rationals with root 3 where needed
 *
   * Weight diagrams of rank 2
   * rank-2-roots
@@ -4017,7 +3994,7 @@ the syntax of these packages.
   * F3, X4
   * X-12 Modular fundamental domain
   * exact: the boundary lines and the arc of the unit circle (its corners need root 3); the tiling
-    beyond the domain: illustration; so the picture takes the fifth standing
+    beyond the domain: illustration
 *
   * Fractals by iterated function systems and L-systems
   * lindenmayersystems; fractal decorations
@@ -4038,8 +4015,7 @@ the syntax of these packages.
   * present: `Logic.Automaton`
   * F3
   * G-39 DFA; built (F3): `picture-logic-machines`, `picture-logic-silent-moves`
-  * exact: the letters at the arrows are the transitions (`Automaton.mem_edges`); decidable: accepts
-    or rejects a given word (`Automaton.accepts_iff`)
+  * exact: the transitions; decidable: accepts or rejects a given word
 *
   * Simplicial complexes
   * no special package
@@ -4078,8 +4054,7 @@ the syntax of these packages.
   * present: `SetSystem.venn`; `Logic.venn` shades the set of an expression
   * R5; C1 (`Picture.Boolean`) for shaded regions
   * G-42 Venn regions; built (F5): `picture-logic-venn-three`, `picture-logic-venn-two`
-  * exact: each element is inside exactly the circles of its sets; a shaded region: its arcs, over
-    ℚ(√3); proved: two expressions with the same regions are the same set (`SetExpr.regions_eq_iff`)
+  * exact: the elements and the sets that hold them; a shaded region: its arcs, over ℚ(√3)
 *
   * Permutations: one-line, two-line, matrix, cycles, wiring
   * no special package
@@ -4144,7 +4119,7 @@ the syntax of these packages.
   * present: `RationalPlot`
   * R5
   * G-13 Phase portrait
-  * exact: each marked point is a root of its multiplicity; all roots are marked
+  * exact: the roots that the data give, with their multiplicities
 *
   * Phase and domain coloring
   * no TikZ package (rendered outside)
@@ -4165,7 +4140,7 @@ the syntax of these packages.
   * present: `FinMagma.table`, `cayley`
   * R5
   * X-04 Quaternion and alternating groups
-  * exact: cell `(a, b)` holds `a * b`; every arrow joins `g` to `g * s`
+  * exact: the products and the generators
 *
   * Surfaces as polygons with identified edges
   * no special package
@@ -4232,9 +4207,9 @@ tag := "range-table-6-manim-community"
 The references are names from the Manim Community documentation (docs.manim.community): the page
 "Example Gallery" and the reference pages of the animation modules. For an animation, the word
 "exact" has this meaning: the picture of the scene at each rational time is an exact value
-(`Scene.at`), so a theorem can state the pose at a given time. Between two key times, a browser
-shows its own interpolation. Tests examine that interpolation, and no proof is about it. A video
-frame is the picture at the time that you get when you divide the frame number by the frame rate.
+(`Scene.at`). Between two key times, a browser shows its own interpolation. Tests examine that
+interpolation. A video frame is the picture at the time that you get when you divide the frame
+number by the frame rate.
 
 ## The Example Gallery
 %%%
@@ -4248,7 +4223,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * ManimCELogo: shapes and a formula letter composed into a mark (a still)
   * Example Gallery, Basic Concepts
@@ -4276,8 +4251,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * partial: `Image` values; not inside a vector picture in SVG
   * C1 (`Elem.raster`)
   * R-04 RasterGradient
-  * exact: the pixel array as data (integers) and its frame; the drawn raster: illustration, so the
-    picture takes the fifth standing
+  * exact: the pixel array as data (integers) and its frame; the drawn raster: illustration
 *
   * BooleanOperations: union, intersection, difference and exclusion of two ellipses
   * Example Gallery, Basic Concepts
@@ -4285,7 +4259,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * C1 (`Picture.Boolean`)
   * R-05 PathBooleans
   * exact: the operands and the operation; the outline of the result is computed for two disks only,
-    so for the ellipses of this scene it is an illustration and the scene takes the fifth standing
+    so for the ellipses of this scene it is an illustration
 *
   * PointMovingOnShapes: a circle grows, a dot moves along it and turns about a point
   * Example Gallery, Animations
@@ -4298,8 +4272,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * present: built in A0; before it, slides, turns, fades; no color change, no scale step
   * A0, A2 (color between named theme colors)
-  * R-07 SquareTour; built (A0): `movingAround`, `movingAround_pose`, `movingAround_turn`; the
-    colors cross-fade in the SVG writer (A2)
+  * R-07 SquareTour; built (A0): `movingAround`; the colors cross-fade in the SVG writer (A2)
   * exact: the poses; choice only for the colors
 *
   * MovingAngle: a line turns, an angle mark and its label follow a tracked value
@@ -4320,7 +4293,7 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Animations
   * present: built in A0; before it, an actor can be a group
   * A0
-  * R-10 GroupToTarget; built (A0): `groupToTarget`, `groupToTarget_arrives`
+  * R-10 GroupToTarget; built (A0): `groupToTarget`
   * exact: the shift vector is the difference of the two points
 *
   * MovingFrameBox: a box moves from one part of a formula to another
@@ -4330,20 +4303,20 @@ tag := "range-table-6-6-1-the-example-gallery"
   * R-11 FormulaFrameBox; built (A5, A6): the scene "a box from part to part" of
     `PILeanTest/Morphs.lean`
   * position only: the box is the fit of the box of the named part, whatever the measure gives for
-    it; the glyphs: not stated
+    it; the glyphs: not exact
 *
   * RotationUpdater: a line turns one way, then the other, by an updater
   * Example Gallery, Animations
   * present: built in A0; before it, turns by exact fractions
   * A0, A7a
-  * R-12 SpinningLine; built (A0): `spinningLine`, `spinningLine_closes`
+  * R-12 SpinningLine; built (A0): `spinningLine`
   * exact: the turn at every rational time
 *
   * PointWithTrace: a moving dot leaves its path behind it
   * Example Gallery, Animations
   * present: built in A7a
   * A7a (trail of a tracked point), C1 (stroke trim)
-  * R-13 DotWithTrail; built (A7a): `dotWithTrail`, `fadingTrail`, `fifths_trail`
+  * R-13 DotWithTrail; built (A7a): `dotWithTrail`, `fadingTrail`
   * exact: the trail is the path of the point up to the time, for piecewise-linear and circular
     moves; illustration: a trail with a part that is sampled, where moves overlap, or a tracked
     value or another element moves the point
@@ -4353,13 +4326,13 @@ tag := "range-table-6-6-1-the-example-gallery"
   * present: `Plot.Figure` with annotations
   * R4, F2a (ticks in multiples of pi)
   * R-14 SineCosinePlot
-  * illustration: the curves; a bound over the reals with `CertifiedPlot`
+  * illustration: the curves
 *
   * ArgMinExample: a dot slides on a curve to its minimum
   * Example Gallery, Plotting with Manim
   * present: built in A0
   * A7a, F2a
-  * R-15 MinimumSeeker; built (A0): `minimumSeeker`, `minimumSeeker_on_graph`
+  * R-15 MinimumSeeker; built (A0): `minimumSeeker`
   * exact: the dot is on the graph at rational times for a rational function
 *
   * GraphAreaPlot: two curves, an area between them, Riemann rectangles (a still)
@@ -4367,14 +4340,13 @@ tag := "range-table-6-6-1-the-example-gallery"
   * partial: `Series.area`, `band`, bars
   * F2b (fill between)
   * R-16 AreaAndRectangles
-  * exact: the rectangles for rational data; the curves: illustration or certified
+  * exact: the rectangles for rational data; the curves: illustration
 *
   * PolygonOnAxes: a rectangle under a hyperbola changes with a tracked value
   * Example Gallery, Plotting with Manim
   * present: built in A0
   * A7a, F2a
-  * R-17 RectangleUnderHyperbola; built (A0): `rectangleUnderHyperbola`,
-    `rectangleUnderHyperbola_area`
+  * R-17 RectangleUnderHyperbola; built (A0): `rectangleUnderHyperbola`
   * exact: the corner is on the hyperbola and the area is constant, at every rational time
 *
   * HeatDiagramPlot: a line graph through data points with axis labels (a still)
@@ -4388,8 +4360,8 @@ tag := "range-table-6-6-1-the-example-gallery"
   * Example Gallery, Special Camera Settings
   * present: built in A7b
   * A7b (camera)
-  * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `slidingTangent_follow`;
-    `Scene.cameraAt_follow`; polar points and meeting points too (`placeChecks`)
+  * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`; polar points and meeting points too
+    (`placeChecks`)
   * exact: the center of the view is that of the object at every rational time when the field holds
     it; else floating (the row of the clip has the reason `follow`)
 *
@@ -4467,7 +4439,7 @@ tag := "range-table-6-6-2-animation-classes"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Create and Uncreate: a path is drawn progressively
   * `animation.creation`
@@ -4499,7 +4471,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.creation`
   * present: built in A0; before it, actors appear and vanish at keys
   * A0 (lag starts)
-  * R-16 AreaAndRectangles; built (A0): `row` (`lagged` entrances), `row_starts`
+  * R-16 AreaAndRectangles; built (A0): `row` (`lagged` entrances)
   * exact: which elements are shown at each rational time
 *
   * AddTextLetterByLetter, RemoveTextLetterByLetter, AddTextWordByWord, TypeWithCursor,
@@ -4571,8 +4543,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.transform`
   * present: built in A0
   * A0 (a linear act, exact)
-  * X-07 Matrix on the grid; built (A0): `applyMatrix` in `tour` (`tour_exact`)
-  * exact: at time t the map is the stated combination of the identity and the matrix
+  * X-07 Matrix on the grid; built (A0): `applyMatrix` in `tour`
+  * exact: at time t the map is the combination of the identity and the matrix
 *
   * ApplyFunction: the object changes to the result of a function on the whole object
   * `animation.transform`
@@ -4649,8 +4621,7 @@ tag := "range-table-6-6-2-animation-classes"
   * present: built in A5 and A6
   * A6 (matching equal glyph outlines)
   * R-21 Opening (variant); built (A5, A6): the scene "fraction" of `PILeanTest/Morphs.lean`
-  * choice only: the build computes the matching from the glyph outlines, and no theorem states it;
-    illustration between
+  * choice only: the build computes the matching from the glyph outlines; illustration between
 *
   * MoveAlongPath
   * `animation.movement`
@@ -4675,8 +4646,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.rotation`
   * present: turns by exact fractions about a center (`Plane.Motion`)
   * A0, A1
-  * P-01 ExactClock; built (A0): `exactClock`, `exactClock_minute`, `exactClock_hour`,
-    `exactClock_minute_exact`, `spinningLine_exact`; not built in A0: motions as clips (A1)
+  * P-01 ExactClock; built (A0): `exactClock`; not built in A0: motions as clips (A1)
   * exact: the turn at every rational time, as a fraction of a full turn
 *
   * Indicate, Flash, FocusOn, Circumscribe, ShowPassingFlash, ApplyWave, Wiggle, Blink
@@ -4706,8 +4676,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `animation.numbers`
   * present: built in A7a
   * A7a, C2 (the number is typeset again at each shown value)
-  * R-17 RectangleUnderHyperbola; built (A7a): `readout` and `number` in `slidingTangent`,
-    `slope_shown`; `abs_sub_roundTo_le`
+  * R-17 RectangleUnderHyperbola; built (A7a): `readout` and `number` in `slidingTangent`
   * exact: the displayed value at each stated time is the tracked value rounded by a stated rule; in
     video and GIF each frame shows the value of its time; on the web the display changes in steps
 *
@@ -4729,7 +4698,7 @@ tag := "range-table-6-6-2-animation-classes"
   * `mobject.value_tracker`
   * present: built in A0
   * A7a
-  * R-08 OpeningAngle; built (A0): `tangent`, `tangent_value`
+  * R-08 OpeningAngle; built (A0): `tangent`
   * exact: the value at rational times (a rational function of time for exact rates)
 *
   * Updaters, `always_redraw`, `always_rotate`, `always_shift`
@@ -4739,7 +4708,7 @@ tag := "range-table-6-6-2-animation-classes"
     `Animation.frame`
   * A7a (dependent elements: a pure function of the tracked values)
   * R-09 LinkedDots; built (A0): `linkedDots`
-  * exact: the dependent element is the stated function of the values at every rational time
+  * exact: the values, and the element that the author's function gives at every rational time
 *
   * AnimationGroup
   * `animation.composition`
@@ -4751,23 +4720,23 @@ tag := "range-table-6-6-2-animation-classes"
   * Succession
   * `animation.composition`
   * present: built in A0; before it, steps in order on a `Timeline`
-  * A0 (clips in sequence; tiling proved)
-  * R-07 SquareTour; built (A0): the play and `seq`, `Scene.steps_tile`
-  * exact: clip times tile the scene
+  * A0 (clips in sequence)
+  * R-07 SquareTour; built (A0): the play and `seq`
+  * exact: the times of the clips
 *
   * LaggedStart and LaggedStartMap
   * `animation.composition`
   * present: built in A0
   * A0 (lag starts)
-  * R-21 Opening; built (A0): `lagged` in `row`, `twoThemes`; `row_starts`, `Clip.lagStarts_uniform`
+  * R-21 Opening; built (A0): `lagged` in `row`, `twoThemes`
   * exact: each start time
 *
   * Wait and Add
   * `animation.animation`
   * present: rests of a `Timeline` (`Pacing.hold`)
   * A0
-  * every scene; built (A0): `wait` in `minimumSeeker`, `minimumSeeker_rest`; `appear` and `vanish`
-    (checks "an object that appears is absent before", "an object that vanishes is not drawn after")
+  * every scene; built (A0): `wait` in `minimumSeeker`; `appear` and `vanish` (checks "an object
+    that appears is absent before", "an object that vanishes is not drawn after")
   * exact: the times
 *
   * ChangeSpeed
@@ -4804,8 +4773,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `utils.rate_functions` (the `ease_in_`, `ease_out_`, `ease_in_out_` functions)
   * present: built in A0; before it, `Easing` covers some by cubic Bézier
   * A0
-  * Charts page (rate chart); built (A0): `Rate.powIn`, `powOut`, `backIn`, `backOut`, `bounceOut`
-    (`bounceOut_knots`); not built in A0: the rate chart
+  * Charts page (rate chart); built (A0): `Rate.powIn`, `powOut`, `backIn`, `backOut`, `bounceOut`;
+    not built in A0: the rate chart
   * exact
 *
   * Easing by sine, exponential, circular and elastic functions (the `ease_` functions of these
@@ -4822,8 +4791,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `scene.moving_camera_scene`
   * partial: built in A7b, in part
   * A7b (camera; strokes scale with the zoom)
-  * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`, `fifths_follow`; not built in A7b: a
-    clip that restores a saved frame by a name (`cameraTo` with its numbers does it)
+  * R-19 CameraFollowsGraph; built (A7b): `cameraFollowsGraph`; not built in A7b: a clip that
+    restores a saved frame by a name (`cameraTo` with its numbers does it)
   * exact: the view box at rational times
 *
   * ZoomedScene
@@ -4845,8 +4814,8 @@ tag := "range-table-6-6-2-animation-classes"
   * `scene.section`
   * partial: built in A0, in part; before it, captions for the steps of a motion
   * A0, A8 (named clips give the slide breaks)
-  * P-05 FrameExactVideo; built (A0): `pause`, `Scene.slides` in `pythagoras` (`pythagoras_pauses`);
-    not built in A0: the slides (A8)
+  * P-05 FrameExactVideo; built (A0): `pause`, `Scene.slides` in `pythagoras`; not built in A0: the
+    slides (A8)
   * exact: the times of the breaks
 *
   * Sound and voice tracks
@@ -4876,7 +4845,7 @@ tag := "range-table-6-6-3-objects-that-scenes-use"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Lines, arrows, double arrows, dashed lines, curved arrows
   * `mobject.geometry.line`; `mobject.geometry.arc`
@@ -5062,7 +5031,7 @@ tag := "range-table-6-6-4-outputs"
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Animated SVG for the web, no script needed
   * not in Manim (PILean's own)
@@ -5169,12 +5138,12 @@ tag := "range-table-6-6-4-outputs"
   * P-05 FrameExactVideo
   * exact: frame times are `i / fps`
 *
-  * A scene linked to a theorem, with a standing for each clip
+  * A scene with a table of its clips
   * not in Manim
   * partial: motions are build outputs with key stills (`PILean.Trust.Motion`)
-  * A9 (`Trust.Scene`: a table of clips, each linked or an illustration)
+  * A9 (`Trust.Scene`: a table of clips, each exact or an illustration)
   * P-02 SortingStrands
-  * exact: what each linked clip's theorem states; illustration clips are named as such
+  * exact: the times of the clips and the class of each row
 :::
 
 # Table 7: Mathlib Figures
@@ -5182,14 +5151,11 @@ tag := "range-table-6-6-4-outputs"
 tag := "range-table-7-mathlib-figures"
 %%%
 
-The optional package `pilean-mathlib` states figures in the terms of Mathlib. The planned work adds
-a mechanism that draws a figure from a Mathlib term (package X0). The mechanism computes the data of
-the figure from the term. It generates the theorem that the figure agrees with the term, and the
-kernel checks that theorem. It does not use `native_decide`. If the kernel cannot check the theorem,
-the build reports this and the figure gets a weaker standing. The Mathlib names in this table are in
-Mathlib at the revision that the plan uses (`fc4f59e5`), and the statements of the declarations of
-the showpieces were read there. A Mathlib object that uses real numbers cannot be computed. For such
-an object, the binding contains a proof that the figure agrees with the object (open question 7).
+The optional package `pilean-mathlib` draws Mathlib objects. The planned work adds a mechanism that
+draws a figure from a Mathlib term (package X0). The mechanism computes the data of the figure from
+the term. The Mathlib names in this table are in Mathlib at the revision that the plan uses
+(`fc4f59e5`), and the declarations of the showpieces were read there. A Mathlib object that uses
+real numbers cannot be computed. For such an object, the author gives the data (open question 7).
 
 ## Kinds of the Draw-From-Term Mechanism
 %%%
@@ -5205,15 +5171,15 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * PILean today
   * This round
   * Planned example
-  * What a link can state
+  * What is exact
 *
   * Finite simple graphs
   * a `SimpleGraph` on a finite type by `FinGraph.ofGraph`; `SimpleGraph (Fin n)` by
     `FinGraph.ofSimpleGraph`
-  * present: any vertex type with a `FinEnum`, with a theorem for every graph
+  * present: any vertex type with a `FinEnum`
   * X0, X1
   * X-01 Graph families
-  * exact: an edge is drawn exactly when `G.Adj` holds
+  * exact: the edges, from `G.Adj`
 *
   * Finite directed graphs
   * `Digraph (Fin n)` by `ofDigraph`
@@ -5227,21 +5193,21 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * present: any finite order with a decidable `≤`; divisors of 60 and 360, subsets, subgroups
   * X0, X1
   * existing: divisors of 60
-  * exact: an edge joins `a` to `b` exactly when `a ⋖ b`
+  * exact: the edges, from `a ⋖ b`
 *
   * Finite groups: Cayley tables
   * a `Mul` with `Fin n ≃ G` by `FinMagma.ofMul`
   * present (by hand): `DihedralGroup 4`
   * X0, X1
   * X-04 Quaternion and alternating groups
-  * exact: cell `(a, b)` holds `a * b`
+  * exact: the products `a * b`
 *
   * Finite groups: Cayley graphs
   * `FinMagma.ofMul` with generators
   * present (by hand)
   * X0, X1
   * X-04 Quaternion and alternating groups
-  * exact: every arrow joins `g` to `g * s`
+  * exact: the arrows from `g` to `g * s`
 *
   * Subgroup lattices
   * `Subgroup G` by `FinMagma.subgroupLattice`
@@ -5249,14 +5215,14 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
     `DihedralGroup 4` and `DihedralGroup 6`
   * X0, X1
   * X-04 Quaternion and alternating groups
-  * exact: all subgroups, each once; edges are `⋖`; decidable: which are `Normal`
+  * exact: the subgroups; decidable: which are `Normal`
 *
   * Permutations
   * `Equiv.Perm (Fin n)` by `ofPerm`
   * present (by hand): cycles, wiring
   * X0, X1
   * P-02 SortingStrands
-  * exact: arrows are `σ a = b`; crossings are the inversions
+  * exact: the values `σ a`
 *
   * Young diagrams and partitions
   * `YoungDiagram` by `ofYoungDiagram`; `Nat.Partition` by `ofPartition`
@@ -5284,23 +5250,21 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * present (by hand)
   * X0, X1
   * existing: multiples of 2, 3, 5
-  * exact: each element is inside exactly the circles of the sets it belongs to
+  * exact: the elements and the sets that hold them
 *
-  * Commutative diagrams with a realisation
-  * a category by `CommDiagram.Realisation` (`squareRealisation`, `triangleRealisation`,
-    `shortExactRealisation`)
+  * Commutative diagrams of usual shapes
+  * a square, a triangle and a short exact sequence (`CommDiagram.square`, `triangle`, `shortExact`)
   * present (by hand): a square in `Type`, a short exact sequence
   * X0, X1
   * X-11 Snake lemma
-  * exact: the drawn arrows are the realisation's morphisms; the claimed paths commute there
+  * exact: the arrows and the paths of the diagram
 *
-  * Certified plots of real functions
-  * a real function with an approximant, by `CertifiedPlot`
+  * Plots of real functions
+  * a real function with an approximant, by `ApproximantPlot`
   * present (by hand): exp, cos, log, arctan, square root, sine
   * X0, X1
   * X-09 Bernstein approximation
-  * exact: the vertices; proved: the polyline is vertically within a stated bound of the function
-    over the whole interval
+  * exact: the vertices; between two vertices the line is a straight line, not the function
 *
   * Sequences of natural numbers
   * a function `ℕ → ℚ` equal to a Mathlib function (`Nat.totient`, `Nat.primeCounting`,
@@ -5315,28 +5279,28 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * present (by hand): Ulam spiral, residues
   * X0, X1
   * X-03 Pascal mod 2
-  * exact: a cell is marked exactly when the predicate holds
+  * exact: the marked cells, from the predicate
 *
   * Lattices of the plane
   * `Submodule.span ℤ` of two vectors
   * present (by hand): a lattice, the Gaussian primes
   * X0, X1
   * existing: Gaussian primes
-  * exact: the dots are the lattice points of the window, each once
+  * exact: the lattice points of the window
 *
   * Zeros and poles
   * `Polynomial ℚ` by `ofCoeffs`, roots over the complex numbers
   * present (by hand)
   * X0, X1
   * G-13 Phase portrait
-  * exact: `Polynomial.rootMultiplicity` of each mark; every complex root is marked
+  * exact: the roots that the data give, with `Polynomial.rootMultiplicity`
 *
   * Explorers over a grid of parameters
   * a family of terms, one for each grid point
   * present (by hand): `cayleyExplorer`, `latticeExplorer`
   * X0, X1
   * X-01 Graph families
-  * exact: the statement holds for every point of the grid
+  * exact: the data at every point of the grid
 *
   * Trees
   * Mathlib's `BinaryTree` by `BinTree.ofBinaryTree`; a `SimpleGraph` with `IsTree` by
@@ -5362,34 +5326,31 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
 *
   * Exact plane points
   * `Affine.Triangle K (K × K)` for `K = ℚ` or `K = ℚ(√d)`
-  * present: triangles with their centers and circles, each proved to be the one of Mathlib in
-    `EuclideanSpace ℝ (Fin 2)`
+  * present: triangles with their centers and circles
   * X0 (new binding)
   * X-08 Triangle centers
-  * exact: the drawn point is the Mathlib point (by a coordinate lemma of the binding; open
-    question 7)
+  * exact: the coordinates in the field
 *
   * Probability mass functions
   * `PMF` on a finite type with rational masses
   * absent
   * X0 (new binding)
   * manual: binomial distribution (`PMF.binomial`)
-  * exact: each bar's height is the mass, when the masses are rational (the masses of a `PMF` are
-    extended non-negative reals, so the agreement needs a lemma of the binding; open question 7)
+  * exact: the masses, when they are rational
 *
   * 2 by 2 matrices acting on the plane
   * `Matrix (Fin 2) (Fin 2) ℚ`
   * absent
   * X3
   * X-07 Matrix on the grid
-  * exact: each image point is the matrix applied to the lattice point
+  * exact: the image points
 *
   * Finite automata
   * `DFA`, `NFA`, `εNFA` by `Automaton.ofDFA`, `Automaton.ofNFA`, `Automaton.ofεNFA`
   * present
   * X0 (new binding)
   * G-39 DFA
-  * exact: the drawn automaton accepts exactly the words of the Mathlib automaton
+  * exact: states and transitions
 *
   * Simplicial complexes
   * `PreAbstractSimplicialComplex` with positions for its vertices; `Geometry.SimplicialComplex`
@@ -5397,14 +5358,14 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
   * present for faces of at most three vertices; a larger face is a problem of the picture
   * X0 (new binding)
   * existing: border of the octahedron
-  * exact: the drawn vertices, edges and triangles are the faces
+  * exact: vertices, edges and triangles
 *
   * Dynkin diagrams from Cartan matrices
   * `CartanMatrix` by `Matrix.dynkin`; `CoxeterMatrix` by `CoxeterMatrix.diagram`
   * present
   * X0 (new binding)
   * existing: E8 and the named Cartan matrices
-  * exact: a line for each entry that is not zero, and the marks of the entries
+  * exact: the entries of the matrix
 :::
 
 ## The Twelve Showpieces
@@ -5412,9 +5373,7 @@ In this table, the column "Reference" gives the Mathlib object and the binding t
 tag := "range-table-7-7-2-the-twelve-showpieces"
 %%%
 
-Each showpiece is one page of the Mathlib gallery (package X5). The standing in the table is the
-standing that the checklist expects. The check gives the standing when the build makes the
-showpiece.
+Each showpiece is one page of the Mathlib gallery (package X5).
 
 :::table +header
 *
@@ -5422,8 +5381,6 @@ showpiece.
   * Mathlib declarations
   * Picture
   * Package
-  * Standing expected
-  * What the link states
 *
   * X-01 Graph families explorer
   * `SimpleGraph.pathGraph`, `SimpleGraph.cycleGraph`, `completeBipartiteGraph` (on a sum type;
@@ -5431,8 +5388,6 @@ showpiece.
     `SimpleGraph.turanGraph`, `SimpleGraph.hasse`, `⊤ : SimpleGraph (Fin n)`
   * an explorer: family on the steps, `n` on the slider
   * X2
-  * linked
-  * for every grid point, an edge is drawn exactly when the Mathlib graph has it
 *
   * X-02 Catalan objects
   * `catalan`, `DyckWord`, `DyckWord.card_dyckWord_semilength_eq_catalan`,
@@ -5440,51 +5395,33 @@ showpiece.
     `catalan_eq_centralBinom_div`
   * all Dyck paths and all binary trees of size `n` side by side, `n` up to 4
   * X2
-  * linked
-  * the drawn trees are exactly the elements of `treesOfNumNodesEq n`, each once, and the drawn
-    paths are exactly the Dyck words of semilength `n`, each once; the number of each is `catalan n`
 *
   * X-03 Pascal mod 2
   * `Nat.choose`, `Choose.choose_modEq_choose_mod_mul_choose_div_nat` (Lucas' theorem, for a prime
     modulus)
   * the first 64 rows of Pascal's triangle, odd entries filled
   * X2
-  * linked
-  * cell `(n, k)` is filled exactly when `Nat.choose n k` is odd; Lucas' theorem is cited, not drawn
 *
   * X-04 Quaternion and alternating groups
   * `QuaternionGroup 2`, `alternatingGroup (Fin 4)`, `Subgroup.Normal`
   * Cayley table, Cayley graph and subgroup lattice of each
   * X2
-  * linked
-  * the table holds the products; the lattice holds all subgroups; normal ones are in color
 *
   * X-05 Burnside necklaces
   * `MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group`, `MulAction.orbitRel`, the rotation
     action of `Multiplicative (ZMod n)` on the colorings `Fin n → Fin k`
   * all necklaces of `n` beads in `k` colors, one for each orbit, with the count
   * X3
-  * linked
-  * the drawn necklaces are one from each orbit of the rotation action; the number of orbits times
-    `n` is the sum of the numbers of fixed colorings, which is Burnside's formula as Mathlib states
-    it
 *
   * X-06 Sums of two squares
   * `Nat.Prime.sq_add_sq`, `Nat.eq_sq_add_sq_iff`
   * a grid of `1` to `400`, marked where `n = x² + y²`; the lattice circle for one `n`
   * X3
-  * linked
-  * a cell is marked exactly when `n` is a sum of two squares; the two theorems are cited beside it
 *
   * X-07 Matrix on the grid
   * `Matrix (Fin 2) (Fin 2) ℚ`, `Matrix.mulVec`, `Matrix.det`
   * an animation: the unit grid and the unit square carried to their images
   * X3
-  * linked for the end poses and for every rational time; the web playback between key times is
-    tested, not proved
-  * the pose at time `t` is the stated combination of the identity and the matrix; the shown number
-    is `Matrix.det`; that its absolute value is the area of the image square is cited, not proved
-    for the picture
 *
   * X-08 Triangle centers
   * `Affine.Simplex.centroid`, `Affine.Simplex.circumcenter`, `Affine.Triangle.orthocenter`,
@@ -5492,46 +5429,26 @@ showpiece.
     `Affine.Triangle.orthocenter_eq_smul_vsub_vadd_circumcenter`
   * a triangle with its centers, the Euler line and the nine-point circle
   * X3
-  * linked for the points whose coordinate lemma the binding proves (the Mathlib points are
-    noncomputable real points, so nothing is evaluated: open question 7); the fifth standing if a
-    point is given by an enclosure
-  * each drawn point is the Mathlib point of the triangle; the orthocenter is the point that
-    Mathlib's identity gives from the centroid and the circumcenter, so the three are on one line
 *
   * X-09 Bernstein approximation
   * `bernsteinPolynomial`, `bernsteinApproximation`, `bernsteinApproximation_uniform`
   * an explorer over `n`: a function and its Bernstein polynomials
   * X4
-  * linked, for a function whose values at the points `k / n` are rational (the agreement with the
-    real-valued `bernsteinApproximation` needs a lemma of the binding: open question 7)
-  * the plotted values on the grid are those of `bernsteinApproximation n f`; nothing is stated
-    between samples; the convergence theorem is cited, not drawn
 *
   * X-10 Riemann sums
   * `BoxIntegral.integralSum`, `intervalIntegral`
   * an explorer over the number of parts: rectangles under a curve, with the sum
   * X4
-  * linked for the rectangles and the sum as rational data; the equality with
-    `BoxIntegral.integralSum` (boxes in `Fin 1 → ℝ`, a tagged prepartition) needs a lemma of the
-    binding (open question 7); the fifth standing if the curve is a floating plot
-  * each rectangle's height is the function at its tag; the shown sum is the Riemann sum
 *
   * X-11 Snake lemma
   * `CategoryTheory.ShortComplex.SnakeInput`, `SnakeInput.δ`, `SnakeInput.snake_lemma`
   * the two-row diagram with kernels, cokernels and the connecting map as a bent arrow
   * X4
-  * linked
-  * for every snake input, the drawn arrows are its morphisms and the squares commute (a
-    realisation); the exactness of the six-term sequence is `snake_lemma`, cited
 *
   * X-12 Modular fundamental domain
   * `ModularGroup.fd`, `ModularGroup.fdo`, `ModularGroup.exists_smul_mem_fd`, `UpperHalfPlane`
   * the domain with its boundary, the points `i` and `ρ`, and its translates
   * X4
-  * the fifth standing: the boundary is exact, the tiling beyond it is an illustration
-  * the boundary is the two lines of real part one half and minus one half and the arc of the unit
-    circle between them, which bound the set `ModularGroup.fd` (its corners need root 3); the
-    translates are an illustration
 :::
 
 # The Gallery List (Package G1)
@@ -5754,7 +5671,7 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * Hyperbolic tiling in the disk
   * topology
   * the tiling of the Poincaré disk by regular heptagons, three at each vertex
-  * circle arcs orthogonal to the unit circle, clipping, illustration standing
+  * circle arcs orthogonal to the unit circle, clipping
   * F3
 *
   * G-30
@@ -5846,7 +5763,7 @@ packages whose features the picture uses, other than the core (C1, C2) and the t
   * logic and computer science
   * the eight regions of three sets, each shaded as a Boolean combination
   * path union, intersection and difference (the outline of the result computed and tested for two
-    disks; its proof in B1); fill rules
+    disks); fill rules
   * C1 only
 :::
 
@@ -6024,15 +5941,14 @@ These scenes show what the scene model of PILean does and Manim does not.
 *
   * P-01
   * ExactClock
-  * a clock whose hands are at the exact fraction of a turn at every rational time, with the theorem
-    beside it
-  * exact times and poses; a linked scene
+  * a clock whose hands are at the exact fraction of a turn at every rational time
+  * exact times and poses
 *
   * P-02
   * SortingStrands
   * a permutation is sorted by adjacent swaps; each key picture is a wiring diagram whose crossings
     are the inversions left
-  * a scene linked clip by clip to theorems (package A9)
+  * a scene with exact key times (package A9)
 *
   * P-03
   * OneFileTwoThemes

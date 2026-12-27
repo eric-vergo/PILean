@@ -13,7 +13,7 @@ import PILean.Trust.Opacity
 /-!
 # The example's figures and theorems
 
-The library of the example Blueprint: the figures and the theorems about them
+The library of the example Blueprint: the figures and the theorems linked to them
 (`PictureExample.Figures`, `PictureExample.Diagrams`), its motions (`PictureExample.Motions`),
 two figures with theorems in code blocks of a chapter (`PictureExample.Blocks`), a
 figure linked with a trusted library (`PictureExample.Trusted`) and a figure whose link the site's

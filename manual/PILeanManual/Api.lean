@@ -11,6 +11,7 @@ import PILeanManual.Api.PILean.Algebra.Basic
 import PILeanManual.Api.PILean.Algebra.Cartan
 import PILeanManual.Api.PILean.Algebra.Coxeter
 import PILeanManual.Api.PILean.Algebra.Dynkin
+import PILeanManual.Api.PILean.Algebra.DynkinTable
 import PILeanManual.Api.PILean.Algebra.IndexLattice
 import PILeanManual.Api.PILean.Algebra.RootSystem
 import PILeanManual.Api.PILean.Algebra.SpectralScene
@@ -27,7 +28,6 @@ import PILeanManual.Api.PILean.Anim.Frames
 import PILeanManual.Api.PILean.Anim.Gif
 import PILeanManual.Api.PILean.Anim.GifRead
 import PILeanManual.Api.PILean.Anim.Lzw
-import PILeanManual.Api.PILean.Anim.Proofs
 import PILeanManual.Api.PILean.Anim.Quantize
 import PILeanManual.Api.PILean.Anim.Smil
 import PILeanManual.Api.PILean.Anim.SmilEval
@@ -36,9 +36,7 @@ import PILeanManual.Api.PILean.Anim.Timeline
 import PILeanManual.Api.PILean.Anim.TimelineProofs
 import PILeanManual.Api.PILean.Axes
 import PILeanManual.Api.PILean.Axes.Basic
-import PILeanManual.Api.PILean.Axes.Faithful
 import PILeanManual.Api.PILean.Axes.Map
-import PILeanManual.Api.PILean.Axes.Proofs
 import PILeanManual.Api.PILean.Axes.Sample
 import PILeanManual.Api.PILean.Axes.Series
 import PILeanManual.Api.PILean.Canvas
@@ -52,7 +50,6 @@ import PILeanManual.Api.PILean.CompGeom.Newton
 import PILeanManual.Api.PILean.CompGeom.Voronoi
 import PILeanManual.Api.PILean.Compositor.Draw
 import PILeanManual.Api.PILean.Compositor.Pixel
-import PILeanManual.Api.PILean.Compositor.Proofs
 import PILeanManual.Api.PILean.Compositor.Span
 import PILeanManual.Api.PILean.Diagram.Basic
 import PILeanManual.Api.PILean.Diagram.CommDiagram
@@ -72,16 +69,12 @@ import PILeanManual.Api.PILean.Euclid
 import PILeanManual.Api.PILean.Euclid.Circle
 import PILeanManual.Api.PILean.Euclid.Conic
 import PILeanManual.Api.PILean.Euclid.Draw
-import PILeanManual.Api.PILean.Euclid.Field
 import PILeanManual.Api.PILean.Euclid.Line
-import PILeanManual.Api.PILean.Euclid.Proofs
 import PILeanManual.Api.PILean.Euclid.Triangle
-import PILeanManual.Api.PILean.Euclid.TriangleProofs
 import PILeanManual.Api.PILean.Exact
 import PILeanManual.Api.PILean.Exact.Algebraic
 import PILeanManual.Api.PILean.Exact.Plane
 import PILeanManual.Api.PILean.Exact.RealCyc
-import PILeanManual.Api.PILean.Exact.Spec
 import PILeanManual.Api.PILean.Explorer
 import PILeanManual.Api.PILean.Geometry
 import PILeanManual.Api.PILean.Graph.Bundle
@@ -100,22 +93,19 @@ import PILeanManual.Api.PILean.Graph.Nested
 import PILeanManual.Api.PILean.Graph.Ordering
 import PILeanManual.Api.PILean.Graph.Pack
 import PILeanManual.Api.PILean.Graph.Planar
-import PILeanManual.Api.PILean.Graph.Proofs
+import PILeanManual.Api.PILean.Graph.Relation
 import PILeanManual.Api.PILean.Graph.Route
 import PILeanManual.Api.PILean.Graph.Simple
 import PILeanManual.Api.PILean.Graph.Simplex
-import PILeanManual.Api.PILean.Graph.Spec
 import PILeanManual.Api.PILean.Graph.Straight
 import PILeanManual.Api.PILean.Graph.Stress
 import PILeanManual.Api.PILean.Graph.Web
 import PILeanManual.Api.PILean.Hyperbolic
 import PILeanManual.Api.PILean.Hyperbolic.Disk
 import PILeanManual.Api.PILean.Hyperbolic.Modular
-import PILeanManual.Api.PILean.Hyperbolic.Proofs
 import PILeanManual.Api.PILean.Hyperbolic.UHP
 import PILeanManual.Api.PILean.Image.Basic
 import PILeanManual.Api.PILean.Image.Ops
-import PILeanManual.Api.PILean.Image.Proofs
 import PILeanManual.Api.PILean.Logic
 import PILeanManual.Api.PILean.Logic.Automaton
 import PILeanManual.Api.PILean.Logic.Basic
@@ -131,7 +121,6 @@ import PILeanManual.Api.PILean.Outline
 import PILeanManual.Api.PILean.Panel.Basic
 import PILeanManual.Api.PILean.Panel.CommDiagram
 import PILeanManual.Api.PILean.Panel.CommGrid
-import PILeanManual.Api.PILean.Panel.CommProofs
 import PILeanManual.Api.PILean.Panel.CommRoute
 import PILeanManual.Api.PILean.Panel.CommText
 import PILeanManual.Api.PILean.Panel.Crowded
@@ -153,12 +142,10 @@ import PILeanManual.Api.PILean.Picture.Boolean
 import PILeanManual.Api.PILean.Picture.Build
 import PILeanManual.Api.PILean.Picture.Curve
 import PILeanManual.Api.PILean.Picture.Decorate
-import PILeanManual.Api.PILean.Picture.Faithful
 import PILeanManual.Api.PILean.Picture.Floating
 import PILeanManual.Api.PILean.Picture.Geometry
 import PILeanManual.Api.PILean.Picture.Hiding
 import PILeanManual.Api.PILean.Picture.Intersect
-import PILeanManual.Api.PILean.Picture.Lawful
 import PILeanManual.Api.PILean.Picture.Length
 import PILeanManual.Api.PILean.Picture.Marks
 import PILeanManual.Api.PILean.Picture.Meet
@@ -189,7 +176,6 @@ import PILeanManual.Api.PILean.Plane.Render
 import PILeanManual.Api.PILean.Plot.Check
 import PILeanManual.Api.PILean.Plot.Exact
 import PILeanManual.Api.PILean.Plot.Figure
-import PILeanManual.Api.PILean.Plot.Proofs
 import PILeanManual.Api.PILean.Plot.Sample
 import PILeanManual.Api.PILean.Plot.Scale
 import PILeanManual.Api.PILean.Plot.Ticks
@@ -207,7 +193,6 @@ import PILeanManual.Api.PILean.Raster.Canvas
 import PILeanManual.Api.PILean.Raster.Coverage
 import PILeanManual.Api.PILean.Raster.DomainColouring
 import PILeanManual.Api.PILean.Raster.Draw
-import PILeanManual.Api.PILean.Raster.Proofs
 import PILeanManual.Api.PILean.Raster.Redraw
 import PILeanManual.Api.PILean.Raster.SrgbTables
 import PILeanManual.Api.PILean.Raster.Stroke
@@ -221,7 +206,6 @@ import PILeanManual.Api.PILean.Scene.Drawn
 import PILeanManual.Api.PILean.Scene.Effect
 import PILeanManual.Api.PILean.Scene.Near
 import PILeanManual.Api.PILean.Scene.Number
-import PILeanManual.Api.PILean.Scene.Proofs
 import PILeanManual.Api.PILean.Scene.Rate
 import PILeanManual.Api.PILean.Scene.Semantics
 import PILeanManual.Api.PILean.Scene.Slides
@@ -331,6 +315,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Algebra.Cartan"}[`PILean.Algebra.Cartan`],
   {ref "api-PILean.Algebra.Coxeter"}[`PILean.Algebra.Coxeter`],
   {ref "api-PILean.Algebra.Dynkin"}[`PILean.Algebra.Dynkin`],
+  {ref "api-PILean.Algebra.DynkinTable"}[`PILean.Algebra.DynkinTable`],
   {ref "api-PILean.Algebra.IndexLattice"}[`PILean.Algebra.IndexLattice`],
   {ref "api-PILean.Algebra.RootSystem"}[`PILean.Algebra.RootSystem`],
   {ref "api-PILean.Algebra.SpectralScene"}[`PILean.Algebra.SpectralScene`],
@@ -348,7 +333,6 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Anim.Gif"}[`PILean.Anim.Gif`],
   {ref "api-PILean.Anim.GifRead"}[`PILean.Anim.GifRead`],
   {ref "api-PILean.Anim.Lzw"}[`PILean.Anim.Lzw`],
-  {ref "api-PILean.Anim.Proofs"}[`PILean.Anim.Proofs`],
   {ref "api-PILean.Anim.Quantize"}[`PILean.Anim.Quantize`],
   {ref "api-PILean.Anim.Smil"}[`PILean.Anim.Smil`],
   {ref "api-PILean.Anim.SmilEval"}[`PILean.Anim.SmilEval`],
@@ -358,9 +342,7 @@ These are the modules, grouped by their folder:
 * *Axes*:
   {ref "api-PILean.Axes"}[`PILean.Axes`],
   {ref "api-PILean.Axes.Basic"}[`PILean.Axes.Basic`],
-  {ref "api-PILean.Axes.Faithful"}[`PILean.Axes.Faithful`],
   {ref "api-PILean.Axes.Map"}[`PILean.Axes.Map`],
-  {ref "api-PILean.Axes.Proofs"}[`PILean.Axes.Proofs`],
   {ref "api-PILean.Axes.Sample"}[`PILean.Axes.Sample`],
   {ref "api-PILean.Axes.Series"}[`PILean.Axes.Series`]
 * *CompGeom*:
@@ -373,7 +355,6 @@ These are the modules, grouped by their folder:
 * *Compositor*:
   {ref "api-PILean.Compositor.Draw"}[`PILean.Compositor.Draw`],
   {ref "api-PILean.Compositor.Pixel"}[`PILean.Compositor.Pixel`],
-  {ref "api-PILean.Compositor.Proofs"}[`PILean.Compositor.Proofs`],
   {ref "api-PILean.Compositor.Span"}[`PILean.Compositor.Span`]
 * *Diagram*:
   {ref "api-PILean.Diagram.Basic"}[`PILean.Diagram.Basic`],
@@ -395,17 +376,13 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Euclid.Circle"}[`PILean.Euclid.Circle`],
   {ref "api-PILean.Euclid.Conic"}[`PILean.Euclid.Conic`],
   {ref "api-PILean.Euclid.Draw"}[`PILean.Euclid.Draw`],
-  {ref "api-PILean.Euclid.Field"}[`PILean.Euclid.Field`],
   {ref "api-PILean.Euclid.Line"}[`PILean.Euclid.Line`],
-  {ref "api-PILean.Euclid.Proofs"}[`PILean.Euclid.Proofs`],
-  {ref "api-PILean.Euclid.Triangle"}[`PILean.Euclid.Triangle`],
-  {ref "api-PILean.Euclid.TriangleProofs"}[`PILean.Euclid.TriangleProofs`]
+  {ref "api-PILean.Euclid.Triangle"}[`PILean.Euclid.Triangle`]
 * *Exact*:
   {ref "api-PILean.Exact"}[`PILean.Exact`],
   {ref "api-PILean.Exact.Algebraic"}[`PILean.Exact.Algebraic`],
   {ref "api-PILean.Exact.Plane"}[`PILean.Exact.Plane`],
-  {ref "api-PILean.Exact.RealCyc"}[`PILean.Exact.RealCyc`],
-  {ref "api-PILean.Exact.Spec"}[`PILean.Exact.Spec`]
+  {ref "api-PILean.Exact.RealCyc"}[`PILean.Exact.RealCyc`]
 * *Graph*:
   {ref "api-PILean.Graph.Bundle"}[`PILean.Graph.Bundle`],
   {ref "api-PILean.Graph.Channel"}[`PILean.Graph.Channel`],
@@ -423,11 +400,10 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Graph.Ordering"}[`PILean.Graph.Ordering`],
   {ref "api-PILean.Graph.Pack"}[`PILean.Graph.Pack`],
   {ref "api-PILean.Graph.Planar"}[`PILean.Graph.Planar`],
-  {ref "api-PILean.Graph.Proofs"}[`PILean.Graph.Proofs`],
+  {ref "api-PILean.Graph.Relation"}[`PILean.Graph.Relation`],
   {ref "api-PILean.Graph.Route"}[`PILean.Graph.Route`],
   {ref "api-PILean.Graph.Simple"}[`PILean.Graph.Simple`],
   {ref "api-PILean.Graph.Simplex"}[`PILean.Graph.Simplex`],
-  {ref "api-PILean.Graph.Spec"}[`PILean.Graph.Spec`],
   {ref "api-PILean.Graph.Straight"}[`PILean.Graph.Straight`],
   {ref "api-PILean.Graph.Stress"}[`PILean.Graph.Stress`],
   {ref "api-PILean.Graph.Web"}[`PILean.Graph.Web`]
@@ -435,12 +411,10 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Hyperbolic"}[`PILean.Hyperbolic`],
   {ref "api-PILean.Hyperbolic.Disk"}[`PILean.Hyperbolic.Disk`],
   {ref "api-PILean.Hyperbolic.Modular"}[`PILean.Hyperbolic.Modular`],
-  {ref "api-PILean.Hyperbolic.Proofs"}[`PILean.Hyperbolic.Proofs`],
   {ref "api-PILean.Hyperbolic.UHP"}[`PILean.Hyperbolic.UHP`]
 * *Image*:
   {ref "api-PILean.Image.Basic"}[`PILean.Image.Basic`],
-  {ref "api-PILean.Image.Ops"}[`PILean.Image.Ops`],
-  {ref "api-PILean.Image.Proofs"}[`PILean.Image.Proofs`]
+  {ref "api-PILean.Image.Ops"}[`PILean.Image.Ops`]
 * *Logic*:
   {ref "api-PILean.Logic"}[`PILean.Logic`],
   {ref "api-PILean.Logic.Automaton"}[`PILean.Logic.Automaton`],
@@ -457,7 +431,6 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Panel.Basic"}[`PILean.Panel.Basic`],
   {ref "api-PILean.Panel.CommDiagram"}[`PILean.Panel.CommDiagram`],
   {ref "api-PILean.Panel.CommGrid"}[`PILean.Panel.CommGrid`],
-  {ref "api-PILean.Panel.CommProofs"}[`PILean.Panel.CommProofs`],
   {ref "api-PILean.Panel.CommRoute"}[`PILean.Panel.CommRoute`],
   {ref "api-PILean.Panel.CommText"}[`PILean.Panel.CommText`],
   {ref "api-PILean.Panel.Crowded"}[`PILean.Panel.Crowded`],
@@ -482,12 +455,10 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Picture.Build"}[`PILean.Picture.Build`],
   {ref "api-PILean.Picture.Curve"}[`PILean.Picture.Curve`],
   {ref "api-PILean.Picture.Decorate"}[`PILean.Picture.Decorate`],
-  {ref "api-PILean.Picture.Faithful"}[`PILean.Picture.Faithful`],
   {ref "api-PILean.Picture.Floating"}[`PILean.Picture.Floating`],
   {ref "api-PILean.Picture.Geometry"}[`PILean.Picture.Geometry`],
   {ref "api-PILean.Picture.Hiding"}[`PILean.Picture.Hiding`],
   {ref "api-PILean.Picture.Intersect"}[`PILean.Picture.Intersect`],
-  {ref "api-PILean.Picture.Lawful"}[`PILean.Picture.Lawful`],
   {ref "api-PILean.Picture.Length"}[`PILean.Picture.Length`],
   {ref "api-PILean.Picture.Marks"}[`PILean.Picture.Marks`],
   {ref "api-PILean.Picture.Meet"}[`PILean.Picture.Meet`],
@@ -520,7 +491,6 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Plot.Check"}[`PILean.Plot.Check`],
   {ref "api-PILean.Plot.Exact"}[`PILean.Plot.Exact`],
   {ref "api-PILean.Plot.Figure"}[`PILean.Plot.Figure`],
-  {ref "api-PILean.Plot.Proofs"}[`PILean.Plot.Proofs`],
   {ref "api-PILean.Plot.Sample"}[`PILean.Plot.Sample`],
   {ref "api-PILean.Plot.Scale"}[`PILean.Plot.Scale`],
   {ref "api-PILean.Plot.Ticks"}[`PILean.Plot.Ticks`]
@@ -540,7 +510,6 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Raster.Coverage"}[`PILean.Raster.Coverage`],
   {ref "api-PILean.Raster.DomainColouring"}[`PILean.Raster.DomainColouring`],
   {ref "api-PILean.Raster.Draw"}[`PILean.Raster.Draw`],
-  {ref "api-PILean.Raster.Proofs"}[`PILean.Raster.Proofs`],
   {ref "api-PILean.Raster.Redraw"}[`PILean.Raster.Redraw`],
   {ref "api-PILean.Raster.SrgbTables"}[`PILean.Raster.SrgbTables`],
   {ref "api-PILean.Raster.Stroke"}[`PILean.Raster.Stroke`],
@@ -555,7 +524,6 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Scene.Effect"}[`PILean.Scene.Effect`],
   {ref "api-PILean.Scene.Near"}[`PILean.Scene.Near`],
   {ref "api-PILean.Scene.Number"}[`PILean.Scene.Number`],
-  {ref "api-PILean.Scene.Proofs"}[`PILean.Scene.Proofs`],
   {ref "api-PILean.Scene.Rate"}[`PILean.Scene.Rate`],
   {ref "api-PILean.Scene.Semantics"}[`PILean.Scene.Semantics`],
   {ref "api-PILean.Scene.Slides"}[`PILean.Scene.Slides`],
@@ -647,6 +615,8 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Algebra.Dynkin}
 
+{include 1 PILeanManual.Api.PILean.Algebra.DynkinTable}
+
 {include 1 PILeanManual.Api.PILean.Algebra.IndexLattice}
 
 {include 1 PILeanManual.Api.PILean.Algebra.RootSystem}
@@ -679,8 +649,6 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Anim.Lzw}
 
-{include 1 PILeanManual.Api.PILean.Anim.Proofs}
-
 {include 1 PILeanManual.Api.PILean.Anim.Quantize}
 
 {include 1 PILeanManual.Api.PILean.Anim.Smil}
@@ -697,11 +665,7 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Axes.Basic}
 
-{include 1 PILeanManual.Api.PILean.Axes.Faithful}
-
 {include 1 PILeanManual.Api.PILean.Axes.Map}
-
-{include 1 PILeanManual.Api.PILean.Axes.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Axes.Sample}
 
@@ -728,8 +692,6 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Compositor.Draw}
 
 {include 1 PILeanManual.Api.PILean.Compositor.Pixel}
-
-{include 1 PILeanManual.Api.PILean.Compositor.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Compositor.Span}
 
@@ -769,15 +731,9 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Euclid.Draw}
 
-{include 1 PILeanManual.Api.PILean.Euclid.Field}
-
 {include 1 PILeanManual.Api.PILean.Euclid.Line}
 
-{include 1 PILeanManual.Api.PILean.Euclid.Proofs}
-
 {include 1 PILeanManual.Api.PILean.Euclid.Triangle}
-
-{include 1 PILeanManual.Api.PILean.Euclid.TriangleProofs}
 
 {include 1 PILeanManual.Api.PILean.Exact}
 
@@ -786,8 +742,6 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Exact.Plane}
 
 {include 1 PILeanManual.Api.PILean.Exact.RealCyc}
-
-{include 1 PILeanManual.Api.PILean.Exact.Spec}
 
 {include 1 PILeanManual.Api.PILean.Explorer}
 
@@ -825,15 +779,13 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Graph.Planar}
 
-{include 1 PILeanManual.Api.PILean.Graph.Proofs}
+{include 1 PILeanManual.Api.PILean.Graph.Relation}
 
 {include 1 PILeanManual.Api.PILean.Graph.Route}
 
 {include 1 PILeanManual.Api.PILean.Graph.Simple}
 
 {include 1 PILeanManual.Api.PILean.Graph.Simplex}
-
-{include 1 PILeanManual.Api.PILean.Graph.Spec}
 
 {include 1 PILeanManual.Api.PILean.Graph.Straight}
 
@@ -847,15 +799,11 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Hyperbolic.Modular}
 
-{include 1 PILeanManual.Api.PILean.Hyperbolic.Proofs}
-
 {include 1 PILeanManual.Api.PILean.Hyperbolic.UHP}
 
 {include 1 PILeanManual.Api.PILean.Image.Basic}
 
 {include 1 PILeanManual.Api.PILean.Image.Ops}
-
-{include 1 PILeanManual.Api.PILean.Image.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Logic}
 
@@ -886,8 +834,6 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Panel.CommDiagram}
 
 {include 1 PILeanManual.Api.PILean.Panel.CommGrid}
-
-{include 1 PILeanManual.Api.PILean.Panel.CommProofs}
 
 {include 1 PILeanManual.Api.PILean.Panel.CommRoute}
 
@@ -931,8 +877,6 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Picture.Decorate}
 
-{include 1 PILeanManual.Api.PILean.Picture.Faithful}
-
 {include 1 PILeanManual.Api.PILean.Picture.Floating}
 
 {include 1 PILeanManual.Api.PILean.Picture.Geometry}
@@ -940,8 +884,6 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Picture.Hiding}
 
 {include 1 PILeanManual.Api.PILean.Picture.Intersect}
-
-{include 1 PILeanManual.Api.PILean.Picture.Lawful}
 
 {include 1 PILeanManual.Api.PILean.Picture.Length}
 
@@ -1003,8 +945,6 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Plot.Figure}
 
-{include 1 PILeanManual.Api.PILean.Plot.Proofs}
-
 {include 1 PILeanManual.Api.PILean.Plot.Sample}
 
 {include 1 PILeanManual.Api.PILean.Plot.Scale}
@@ -1039,8 +979,6 @@ These are the modules, grouped by their folder:
 
 {include 1 PILeanManual.Api.PILean.Raster.Draw}
 
-{include 1 PILeanManual.Api.PILean.Raster.Proofs}
-
 {include 1 PILeanManual.Api.PILean.Raster.Redraw}
 
 {include 1 PILeanManual.Api.PILean.Raster.SrgbTables}
@@ -1066,8 +1004,6 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Scene.Near}
 
 {include 1 PILeanManual.Api.PILean.Scene.Number}
-
-{include 1 PILeanManual.Api.PILean.Scene.Proofs}
 
 {include 1 PILeanManual.Api.PILean.Scene.Rate}
 

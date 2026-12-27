@@ -17,9 +17,6 @@ value, a part of an outline is by length, a turn about the center uses the eleme
 and each kind of problem is reported. The checks named "review" test the findings of the review
 of the scene core.
 
-This module does not import the proofs, so the checks run when a proof does not build; the
-theorems about the scenes are in `PILeanTest.SceneTheorems`.
-
 ## Main definitions
 
 * `checks`: the checks, by name.
@@ -28,160 +25,136 @@ theorems about the scenes are in `PILeanTest.SceneTheorems`.
 `printCost` measures the cost of `Scene.at` on a scene of 300 objects (`lake test --
 --scene-cost`).
 
-## Changes that the checks and the theorems catch
+## Changes that the checks catch
 
 Each line is one change to a rule of the scene core or of the rules of the picture core that it
-relies on, made in a copy of the library. For each change, the checks of this module and of
-`PILeanTest.PictureRender.exactPlanChecks` were built without the proofs and run, and the proofs
-(`PILean.Scene.Proofs` and `PILeanTest.SceneTheorems`) were built. A line says whether checks fail
-and whether the proofs fail too. The changes `M` are those of the author and the changes `N` those
-of the review; `N07b` and `N19` change a proof script with the rule, keeping the statement. Of the
-129 changes, 126 are caught by a check. 3 are caught by the proofs only; for each of them the line
-says whether a statement becomes false or only a proof script breaks (2 are equivalent changes,
-which no check can catch).
+relies on, for which a check of this module or of `PILeanTest.PictureRender.exactPlanChecks` fails.
 
-* M01 Rate.lerpPairs: the point between two numbers is at the square of the fraction: checks and the
-  proofs
-* M02 Rate.evalFrom: a piece is evaluated from the start of the clip, not from the knot before:
-  checks and the proofs
-* M03 Rate.Piece.smooth: the default piece is of degree 4: checks and the proofs
-* M04 Rate.thereAndBack: the act is not undone at the end: checks and the proofs
-* M05 Rate.Piece.reversed: a polynomial piece is not run backward: checks
-* M06 Rate.reversedGo: the values are not measured from the end: checks and the proofs
-* M07 Rate.wellFormedFrom: two knots at one time are well formed: checks and the proofs
-* M08 Rate.exact: a spline piece is exact: checks and the proofs
-* M09 Rate.squish: the knots are not put between a and b: checks
-* M10 Rate.eval: the start of a clip is evaluated by its first piece: checks and the proofs
-* M11 Clip.dur: a negative duration is not counted as zero: checks and the proofs
-* M12 Clip.lagDur: the last clip of a lagged group may end after the group: checks and the proofs
-* M13 Clip.cuesSeq: the clips of a sequence start together: checks and the proofs
-* M14 Clip.cuesLag: a lagged start is by the ratio, not by the duration before: checks and the
-  proofs
-* M15 Clip.cues: the repetitions of a clip start together: checks
-* M16 Clip.during: a group is stretched by d, not to d: checks
-* M17 Clip.rate: a rate changes the duration of an act: checks and the proofs
-* M18 Act.inverse?: the inverse of a slide is the slide: checks
-* M19 Clip.reverseSeq: the reverse of a sequence keeps its order: checks and the proofs
-* M20 Clip.reversePar: the reverses of clips together start together: checks and the proofs
-* M21 pushMove: a merged move that changes nothing is kept: checks and the proofs
-* M22 Move.merge?: two turns about one center multiply: checks and the proofs
-* M23 Move.steps: a scaling is about the origin: checks
-* M24 Act.step: a turn is done in full from its start: checks and the proofs
-* M25 Act.step: the second coordinate of a slide is not at the progress: checks and the proofs
-* M26 Act.step: a fade out fades in: checks and the proofs
-* M27 Act.step: create draws the whole outline at once: checks
-* M28 Act.step: a paint is done in full from its start: checks
-* M29 progress: a clip at its end is evaluated by its rate: the proofs, only a proof script: the
-  change is equivalent (at its end a clip's rate has its final value by definition)
-* M30 progress: a clip of no duration stays at progress 0: checks and the proofs
-* M31 Cue.applyTo: a cue at its start has not started: checks and the proofs
-* M32 insertCue: a cue goes before the cues of its start: checks and the proofs
-* M33 Scene.prepare: an object whose first act is an entrance is on the stage: checks and the proofs
-* M34 Delta.visible: a transparent object counts as drawn: checks and the proofs
-* M35 applyPose: the pose of an object is not applied: checks and the proofs
-* M36 poseXform: the moves are applied last first: checks
-* M37 valueOf: a tracked value goes from 0, not from its present value: checks and the proofs
-* M38 CameraAct.apply: a pan is done in full in its first coordinate: checks
-* M39 Scene.basePicture: lengths on the page do not scale with the camera: checks
-* M40 Scene.boundaries: times are not brought into the scene: the proofs, only a proof script: the
-  change is equivalent for every scene (the cues lie inside the scene, `Clip.cues_bounds`)
-* M41 insertTime: a time already there is put in again: checks and the proofs
-* M42 Row.floatingAt: an illustration is floating at its start: checks and the proofs
-* M43 Cue.row?: a rate with a spline piece is exact: checks
-* M44 Act.whys: a morph is exact: checks and the proofs
-* M45 Scene.standingAt: the clips that are illustrations are not counted: checks and the proofs
-* M46 exactAct: a change into another element is an exact act: checks and the proofs
-* M47 Scene.problems: overlaps are not reported: checks
-* M48 Scene.problems: a duration between -1 and 0 is not reported: checks
-* M49 Scene.problems: two pause points of one name are not reported: checks
-* M50 Scene.check: a loop with a cut that does not close is not reported: checks
-* M51 Delta.trimmed: the fill does not come with the drawn outline: checks
-* M52 paintStyle: a finished paint stays a mixture: checks
-* M53 fadeElem: the opacity of the element itself is dropped: checks and the proofs
-* M54 Scene.frameTimes: frame i is at i seconds: checks
-* M55 Scene.clampTime: a time before 0 is not brought into the scene: checks and the proofs
-* M56 Scene.cycle: the crossfade does not add to the cycle: checks
-* M57 boxCenter?: the center of a box is its low corner: checks
-* M58 morphElem: the fraction of the way is not that of the act: checks
-* M59 Path.rect: the corners are in the coordinates of the picture: checks
-* M60 Scope.originProblems: an origin by name under a moving wrapper is no problem: checks
-* M61 Scope.originProblems: an origin at a name that the picture does not have is no problem: checks
-* M62 fadeDur: a fade takes one second: checks and the proofs
-* M63 indicate: the emphasis does not return: checks
-* M64 growFrom: the object does not start small: checks
-* M65 box: a corner of the rectangle is wrong: checks
-* M67 Act.step: appear does not put the object on the stage: checks
-* M68 Act.step: the object that is replaced stays on the stage: checks
-* M69 sortCues: the cues are not put in the order of their starts: checks and the proofs
-* M70 Delta.center: the center of an object does not move with its pose: checks
-* M71 Act.step: a move along a path is not between its two fractions: checks
-* M72 Cue.row?: a part of an outline is exact whatever its lengths are: checks
-* M73 Scene.lengthsHeld: a change of shape does not count: checks
-* M74 Delta.apply: an object that is not drawn loses its pose: checks and the proofs
-* M75 Track.ctr: the center ignores the element that replaced the object: checks
-* M76 Scene.prepare: the center of a dependent element is at other tracked values: checks
-* M77 boxPts?: a node placed by another anchor has its place as center: checks
-* M78 Scene.problems: a turn about the center while another turn runs is no problem: checks
-* M79 Scene.problems: a height of the camera that is not positive is no problem: checks
-* M80 Scene.problems: a zoom that is not positive is no problem: checks
-* M81 Scene.problems: an opacity outside [0, 1] is no problem: checks
-* M82 Scene.problems: a drawn part outside its range is no problem: checks
-* M84 Act.inverse?: an entrance under a rate that does not end at 1 is undone: checks
-* M85 Clip.reverse: an instant act is undone at the start of its reversed clip: checks and the
-  proofs
-* M86 runTogether: two instants at one time do not run together: checks
-* M87 related: a scope and an element inside it are not related: checks
-* M88 Cue.touches: a replacement does not touch the object that enters: checks
-* M89 Act.channel: a move along a path is on the pose: checks
-* M90 Scene.floatingAt: the seam of a crossfade is exact: checks
-* M91 Scene.frameTimes: a scene of no duration has no frame: checks
-* M92 Rate.squish: the start is not brought into [0, 1]: checks
-* M93 Cue.row?: the keys of a motion with no reason are kept: checks
-* M94 Cue.row?: the reasons of a motion are dropped: checks
-* M95 Coord.run: a corner of a name under a slanted map is no problem: checks
-* M96 Scene.problems: a key time of a motion outside the motion is no problem: checks
-* M97 Scene.problems: a frame that is not positive is no problem: checks
-* M98 Scene.turnsHeldAt: every turn counts as held: checks and the proofs
-* M99 Move.held: every turn counts as held: checks and the proofs
-* M100 plainStep: every turn counts as held (a lemma of the proof): the proofs, a lemma of the proof
-  becomes false (`stepsAff_plain`); nothing outside the proofs reads `plainStep`
-* M101 keepsRatios: a scaling by two factors keeps the ratios of lengths: checks
-* M102 keepsRatios: every linear map keeps the ratios of lengths: checks
-* M103 keepsRatios: a similarity whose factor the field does not hold keeps the lengths in the
-  field: checks
-* M104 heldOf: the transformations of the scopes and the wrappers do not count: checks
-* M105 heldOf: the leaf is read without the transformations around it: checks
-* M106 keepsRatios: a scaling by a factor and its negative does not keep the ratios: checks
-* M107 keepsRatios: a similarity that reflects does not keep the ratios: checks
-* M108 Scene.lengths: a custom clip and a motion do not change the lengths: checks
-* M110 Scene.lengths: an act that changes the shape does not change the lengths: checks
-* M111 Scene.lengths: a replacement changes the lengths of its target, not of the replaced object:
-  checks
-* M109 Coord.run: a corner of a name under a quarter turn or a swap of the axes is no problem:
-  checks
-* N01 Cue.row?: a custom clip is an illustration: checks
-* N02 Cue.row?: a tracked value under a spline rate is exact: checks
-* N03 Cue.row?: a camera move under a spline rate is exact: checks
-* N04 Act.whys: a replacement is exact: checks
-* N05 Rate.exact: one polynomial piece makes a rate exact: checks and the proofs
-* N06 Act.whys: unwrite is exact: checks
-* N07 Scene.prepare: the cues are not sorted: checks and the proofs
-* N08 sortCues: cues of one start in the reverse order of the play: checks and the proofs
-* N09 Rate.evalFrom: a later piece is measured from the first knot's time: checks and the proofs
-* N10 Rate.splineHalvings: three halvings: checks
-* N11 progress: the fraction of time is halved: checks and the proofs
-* N12 Move.merge?: scalings about two centers merge: checks
-* N13 Move.merge?: matrices multiply in the other order: checks
-* N14 poseImage?: the moves map the center in the opposite order: checks
-* N15 pushMove: a move that changes nothing is kept after a move of another kind: checks and the
-  proofs
-* N16 Move.merge?: turns about two centers merge: checks
-* N17 runTogether: clips that touch run together: checks
-* N18 Scene.problems: a scaling about a missing center is not reported: checks
-* N19 fadeElem: the opacity of the element itself is dropped, with the proof script of freeElem_fade
-  adapted: checks
-* N07b Scene.prepare: the cues are not sorted, with the proof script of mem_cues_of_prepare adapted:
-  checks
+* M01 Rate.lerpPairs: the point between two numbers is at the square of the fraction
+* M02 Rate.evalFrom: a piece is evaluated from the start of the clip, not from the knot before
+* M03 Rate.Piece.smooth: the default piece is of degree 4
+* M04 Rate.thereAndBack: the act is not undone at the end
+* M05 Rate.Piece.reversed: a polynomial piece is not run backward
+* M06 Rate.reversedGo: the values are not measured from the end
+* M07 Rate.wellFormedFrom: two knots at one time are well formed
+* M08 Rate.exact: a spline piece is exact
+* M09 Rate.squish: the knots are not put between a and b
+* M10 Rate.eval: the start of a clip is evaluated by its first piece
+* M11 Clip.dur: a negative duration is not counted as zero
+* M12 Clip.lagDur: the last clip of a lagged group may end after the group
+* M13 Clip.cuesSeq: the clips of a sequence start together
+* M14 Clip.cuesLag: a lagged start is by the ratio, not by the duration before
+* M15 Clip.cues: the repetitions of a clip start together
+* M16 Clip.during: a group is stretched by d, not to d
+* M17 Clip.rate: a rate changes the duration of an act
+* M18 Act.inverse?: the inverse of a slide is the slide
+* M19 Clip.reverseSeq: the reverse of a sequence keeps its order
+* M20 Clip.reversePar: the reverses of clips together start together
+* M21 pushMove: a merged move that changes nothing is kept
+* M22 Move.merge?: two turns about one center multiply
+* M23 Move.steps: a scaling is about the origin
+* M24 Act.step: a turn is done in full from its start
+* M25 Act.step: the second coordinate of a slide is not at the progress
+* M26 Act.step: a fade out fades in
+* M27 Act.step: create draws the whole outline at once
+* M28 Act.step: a paint is done in full from its start
+* M30 progress: a clip of no duration stays at progress 0
+* M31 Cue.applyTo: a cue at its start has not started
+* M32 insertCue: a cue goes before the cues of its start
+* M33 Scene.prepare: an object whose first act is an entrance is on the stage
+* M34 Delta.visible: a transparent object counts as drawn
+* M35 applyPose: the pose of an object is not applied
+* M36 poseXform: the moves are applied last first
+* M37 valueOf: a tracked value goes from 0, not from its present value
+* M38 CameraAct.apply: a pan is done in full in its first coordinate
+* M39 Scene.basePicture: lengths on the page do not scale with the camera
+* M41 insertTime: a time already there is put in again
+* M42 Row.floatingAt: an illustration is floating at its start
+* M43 Cue.row?: a rate with a spline piece is exact
+* M44 Act.whys: a morph is exact
+* M45 Scene.standingAt: the clips that are illustrations are not counted
+* M46 exactAct: a change into another element is an exact act
+* M47 Scene.problems: overlaps are not reported
+* M48 Scene.problems: a duration between -1 and 0 is not reported
+* M49 Scene.problems: two pause points of one name are not reported
+* M50 Scene.check: a loop with a cut that does not close is not reported
+* M51 Delta.trimmed: the fill does not come with the drawn outline
+* M52 paintStyle: a finished paint stays a mixture
+* M53 fadeElem: the opacity of the element itself is dropped
+* M54 Scene.frameTimes: frame i is at i seconds
+* M55 Scene.clampTime: a time before 0 is not brought into the scene
+* M56 Scene.cycle: the crossfade does not add to the cycle
+* M57 boxCenter?: the center of a box is its low corner
+* M58 morphElem: the fraction of the way is not that of the act
+* M59 Path.rect: the corners are in the coordinates of the picture
+* M60 Scope.originProblems: an origin by name under a moving wrapper is no problem
+* M61 Scope.originProblems: an origin at a name that the picture does not have is no problem
+* M62 fadeDur: a fade takes one second
+* M63 indicate: the emphasis does not return
+* M64 growFrom: the object does not start small
+* M65 box: a corner of the rectangle is wrong
+* M67 Act.step: appear does not put the object on the stage
+* M68 Act.step: the object that is replaced stays on the stage
+* M69 sortCues: the cues are not put in the order of their starts
+* M70 Delta.center: the center of an object does not move with its pose
+* M71 Act.step: a move along a path is not between its two fractions
+* M72 Cue.row?: a part of an outline is exact whatever its lengths are
+* M73 Scene.lengthsHeld: a change of shape does not count
+* M74 Delta.apply: an object that is not drawn loses its pose
+* M75 Track.ctr: the center ignores the element that replaced the object
+* M76 Scene.prepare: the center of a dependent element is at other tracked values
+* M77 boxPts?: a node placed by another anchor has its place as center
+* M78 Scene.problems: a turn about the center while another turn runs is no problem
+* M79 Scene.problems: a height of the camera that is not positive is no problem
+* M80 Scene.problems: a zoom that is not positive is no problem
+* M81 Scene.problems: an opacity outside [0, 1] is no problem
+* M82 Scene.problems: a drawn part outside its range is no problem
+* M84 Act.inverse?: an entrance under a rate that does not end at 1 is undone
+* M85 Clip.reverse: an instant act is undone at the start of its reversed clip
+* M86 runTogether: two instants at one time do not run together
+* M87 related: a scope and an element inside it are not related
+* M88 Cue.touches: a replacement does not touch the object that enters
+* M89 Act.channel: a move along a path is on the pose
+* M90 Scene.floatingAt: the seam of a crossfade is exact
+* M91 Scene.frameTimes: a scene of no duration has no frame
+* M92 Rate.squish: the start is not brought into [0, 1]
+* M93 Cue.row?: the keys of a motion with no reason are kept
+* M94 Cue.row?: the reasons of a motion are dropped
+* M95 Coord.run: a corner of a name under a slanted map is no problem
+* M96 Scene.problems: a key time of a motion outside the motion is no problem
+* M97 Scene.problems: a frame that is not positive is no problem
+* M98 Scene.turnsHeldAt: every turn counts as held
+* M99 Move.held: every turn counts as held
+* M101 keepsRatios: a scaling by two factors keeps the ratios of lengths
+* M102 keepsRatios: every linear map keeps the ratios of lengths
+* M103 keepsRatios: a similarity whose factor the field does not hold keeps the lengths in the field
+* M104 heldOf: the transformations of the scopes and the wrappers do not count
+* M105 heldOf: the leaf is read without the transformations around it
+* M106 keepsRatios: a scaling by a factor and its negative does not keep the ratios
+* M107 keepsRatios: a similarity that reflects does not keep the ratios
+* M108 Scene.lengths: a custom clip and a motion do not change the lengths
+* M110 Scene.lengths: an act that changes the shape does not change the lengths
+* M111 Scene.lengths: a replacement changes the lengths of its target, not of the replaced object
+* M109 Coord.run: a corner of a name under a quarter turn or a swap of the axes is no problem
+* N01 Cue.row?: a custom clip is an illustration
+* N02 Cue.row?: a tracked value under a spline rate is exact
+* N03 Cue.row?: a camera move under a spline rate is exact
+* N04 Act.whys: a replacement is exact
+* N05 Rate.exact: one polynomial piece makes a rate exact
+* N06 Act.whys: unwrite is exact
+* N07 Scene.prepare: the cues are not sorted
+* N08 sortCues: cues of one start in the reverse order of the play
+* N09 Rate.evalFrom: a later piece is measured from the first knot's time
+* N10 Rate.splineHalvings: three halvings
+* N11 progress: the fraction of time is halved
+* N12 Move.merge?: scalings about two centers merge
+* N13 Move.merge?: matrices multiply in the other order
+* N14 poseImage?: the moves map the center in the opposite order
+* N15 pushMove: a move that changes nothing is kept after a move of another kind
+* N16 Move.merge?: turns about two centers merge
+* N17 runTogether: clips that touch run together
+* N18 Scene.problems: a scaling about a missing center is not reported
+* N19 fadeElem: the opacity of the element itself is dropped
 -/
 
 namespace PILeanTest.SceneChecks
@@ -296,10 +269,58 @@ def crowd (n : Nat) (drawn : Bool := false) : Scene Rat :=
           (names.map fun name => together [turnAbout name (0, 0) (1 / 4), paint name (.accent 1)]),
         together (names.map fun name => if drawn then uncreate name else fadeOut name) ] }
 
+/-- The checks of the values of the scenes at stated times. -/
+def valueChecks : Array (String × Bool) :=
+  let clock := (List.range 25).map fun (i : Nat) => (i : Rat) / 2
+  #[("value: the pose of the square inside its turn",
+      movingAround.poseAt "square" (7 / 2) ==
+        [.shift (-3, 0), .scale (3 / 10) (-3, 0), .turn (1 / 20) (-3, 0)]),
+    ("value: the tracked abscissa of the tangent",
+      [0, 7 / 2, 9 / 2, 13 / 2].map (tangent.valueAt "x") == [-2, 1 / 2, 3, -2] &&
+        minimumSeeker.valueAt "x" 4 == 0),
+    ("value: the hands of the clock have turned by the fraction of the time",
+      clock.all fun t =>
+        exactClock.poseAt "minute" t == (pushMove (.turn (-1 * (t / 12)) (0, 0)) []).reverse &&
+          exactClock.poseAt "hour" t ==
+            (pushMove (.turn (-1 / 12 * (t / 12)) (0, 0)) []).reverse),
+    ("value: a scene without a turn, and a scene at its quarter turns, have no floating part",
+      (tour.boundaries ++ tour.boundaries.map (· + 1 / 7)).all
+          (fun t => (tour.at t).inexact.isEmpty) &&
+        [(0 : Rat), 2, 4].all (fun t => (spinningLine.at t).inexact.isEmpty) &&
+        [(0 : Rat), 3, 6, 9, 12].all fun t =>
+          !((exactClock.at t).inexact.map (·.1)).contains "minute"),
+    ("value: the third dot of the group ends on the target",
+      match (groupToTarget.at 2).plan.center? "group.d2" with
+      | some (.exact p) => p.world == target
+      | _ => false),
+    ("value: the rectangle under the hyperbola has the area 2",
+      [(0 : Rat), 1, 2, 3, 4].all fun t =>
+        let plan := (rectangleUnderHyperbola.at t).plan
+        match plan.center? "corner", (plan.pathOf? "rectangle").map (·.coords.map LocOf.pos?) with
+        | some (.exact c), some [some p0, some p1, some p2, some p3] =>
+          c.world.1 * c.world.2 == 2 && p0.world == (0, 0) && p1.world == (c.world.1, 0) &&
+            p2.world == c.world && p3.world == (0, c.world.2)
+        | _, _ => false),
+    ("value: the dot that seeks the minimum is on the drawn graph",
+      ((List.range 9).map fun (i : Nat) => (i : Rat) / 2).all fun t =>
+        let plan := (minimumSeeker.at t).plan
+        match plan.center? "P", (plan.pathOf? "graph").map (·.coords.map LocOf.pos?) with
+        | some (.exact d), some [some a, some c, some b] =>
+          let s := (d.world.1 + 4) / 8
+          d.world == ((1 - s) * (1 - s) * a.world.1 + 2 * s * (1 - s) * c.world.1 +
+              s * s * b.world.1,
+            (1 - s) * (1 - s) * a.world.2 + 2 * s * (1 - s) * c.world.2 + s * s * b.world.2)
+        | _, _ => false),
+    ("value: the picture does not change while no clip runs",
+      [(15 / 4 : Rat), 4].all fun t => decide (minimumSeeker.at t = minimumSeeker.at (7 / 2))),
+    ("value: a rate has the value of each of its knots at its time",
+      Rate.bounceOut.knots.all fun k => Rate.bounceOut.eval k.time == k.value)]
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   let sq : Elem Rat := box (-1, -1) (1, 1) |>.named "sq"
   let twentieths : List Rat := (List.range 21).map fun (i : Nat) => (i : Rat) / 20
+  valueChecks ++
   (scenes.map fun (name, s) =>
     (s!"scene: {name} has no problem, and its pictures at its boundaries resolve and draw \
         without an error",

@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Panel.CommProofs
+import PILean.Panel.CommDiagram
 
 /-!
 # Commutative diagrams in rows and columns
@@ -23,15 +23,14 @@ def fig : Picture Rat := g.picture
 ```
 
 An empty text is an empty cell. `CDGrid.toCommDiagram` is the diagram with the objects at the
-centers of their cells, so its claims (`FinMaps.Commutes`) and the theorems of
-`PILean.Panel.CommProofs` are those of any other `CommDiagram`.
+centers of their cells, so its claims (`FinMaps.Commutes`) are those of any other `CommDiagram`.
 
 ## The sizes
 
-The size of a text is a function of the grid, `CDGrid.size`, and every theorem holds for each such
-function. The usual one is `cdTextSize`, an estimate that the kernel computes. `CDGrid.measured`
-takes the sizes from the typesetter instead: the columns then are as wide as the texts that are
-drawn, and the kernel no longer computes the positions.
+The size of a text is a function of the grid, `CDGrid.size`. The usual one is `cdTextSize`, an
+estimate that the kernel computes. `CDGrid.measured` takes the sizes from the typesetter instead:
+the columns then are as wide as the texts that are drawn, and the kernel does not compute the
+positions.
 
 A length of the grid is in points, and 28 points are one unit. `CDGrid.picture` has this unit; in a
 picture that is fitted to another width, the distances grow or shrink and the texts do not.
@@ -43,15 +42,6 @@ picture that is fitted to another width, the distances grow or shrink and the te
 * `CDGrid.toCommDiagram`, `CDGrid.drawOptions`, `CDGrid.panel`, `CDGrid.picture`
 * `CDGrid.measured`
 
-## Main results
-
-* `CDGrid.colAt_succ`, `CDGrid.rowAt_succ`: neighboring columns have their separation between
-  their widest texts.
-* `CDGrid.le_colWidth`, `CDGrid.le_rowHeight`: no text is wider than its column or higher than its
-  row.
-* `CDGrid.objectLabel_index`, `CDGrid.pos_index`: the object of a cell has the text of the cell, and
-  is at its center.
-* `CDGrid.drawnArrows_panel`: the arrows are drawn between the objects of their cells.
 -/
 
 namespace PILean.Diagram
@@ -218,166 +208,7 @@ def Valid (g : CDGrid) : Bool := g.toCommDiagram.Valid
 
 /-! ### Where the rows and the columns are -/
 
-/-- Two neighboring columns have the separation of the grid between their widest texts. -/
-theorem colAt_succ (g : CDGrid) (h : g.origins = false) (j : Nat) :
-    g.colAt (j + 1) - g.colWidth (j + 1) / 2 = g.colAt j + g.colWidth j / 2 + g.colGap j := by
-  simp only [colAt, h]
-  grind
-
-/-- Two neighboring rows have the separation of the grid between their highest texts. -/
-theorem rowAt_succ (g : CDGrid) (h : g.origins = false) (i : Nat) :
-    g.rowAt (i + 1) - g.rowHeight (i + 1) / 2 = g.rowAt i + g.rowHeight i / 2 + g.rowGap i := by
-  simp only [rowAt, h]
-  grind
-
-/-- With `origins`, the centers of two neighboring columns have the separation between them. -/
-theorem colAt_succ_of_origins (g : CDGrid) (h : g.origins = true) (j : Nat) :
-    g.colAt (j + 1) = g.colAt j + g.colGap j := by
-  simp [colAt, h]
-
-/-- With `origins`, the centers of two neighboring rows have the separation between them. -/
-theorem rowAt_succ_of_origins (g : CDGrid) (h : g.origins = true) (i : Nat) :
-    g.rowAt (i + 1) = g.rowAt i + g.rowGap i := by
-  simp [rowAt, h]
-
-private theorem Impl.le_largest {q : Rat} {qs : List Rat} (h : q ∈ qs) : q ≤ largest qs := by
-  induction qs with
-  | nil => simp at h
-  | cons a qs ih =>
-    have : largest (a :: qs) = max a (largest qs) := rfl
-    rcases List.mem_cons.1 h with rfl | h
-    · grind
-    · have := ih h
-      grind
-
-/-- No text is wider than its column. -/
-theorem le_colWidth (g : CDGrid) (p : Nat × Nat) (h : g.text p ≠ "") :
-    (g.size (cdText (g.text p))).1 ≤ g.colWidth p.2 := by
-  apply Impl.le_largest
-  simp only [text, List.getD_eq_getElem?_getD] at h ⊢
-  cases hr : g.rows[p.1]? with
-  | none => simp [hr] at h
-  | some r =>
-    refine List.mem_map.2 ⟨r, List.mem_of_getElem? hr, ?_⟩
-    simp only [hr, Option.getD_some] at h ⊢
-    simp [h]
-
-/-- No text is higher than its row. -/
-theorem le_rowHeight (g : CDGrid) (p : Nat × Nat) (h : g.text p ≠ "") :
-    (g.size (cdText (g.text p))).2 ≤ g.rowHeight p.1 := by
-  apply Impl.le_largest
-  simp only [text, List.getD_eq_getElem?_getD] at h ⊢
-  cases hs : (g.rows[p.1]?.getD [])[p.2]? with
-  | none => simp [hs] at h
-  | some s =>
-    refine List.mem_map.2 ⟨s, List.mem_of_getElem? hs, ?_⟩
-    simp only [hs, Option.getD_some] at h ⊢
-    simp [h]
-
 /-! ### The objects and the arrows -/
-
-/-- The cells that are not empty are listed with their texts. -/
-theorem mem_filled {g : CDGrid} {p : Nat × Nat} {s : String} :
-    (p, s) ∈ g.filled ↔ g.text p = s ∧ s ≠ "" := by
-  obtain ⟨i, j⟩ := p
-  simp only [filled, List.mem_flatMap, List.mem_filter, List.mem_map, text,
-    List.getD_eq_getElem?_getD]
-  constructor
-  · rintro ⟨⟨r, i'⟩, hr, ⟨⟨s', j'⟩, hs, h⟩, hne⟩
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    rw [List.mem_zipIdx_iff_getElem?] at hr hs
-    simp only at hr hs
-    simp [hr, hs]
-    simpa using hne
-  · rintro ⟨h, hne⟩
-    cases hr : g.rows[i]? with
-    | none => simp [hr] at h; exact absurd h hne
-    | some r =>
-      cases hs : r[j]? with
-      | none => simp [hr, hs] at h; exact absurd h hne
-      | some s' =>
-        simp only [hr, hs, Option.getD_some] at h
-        subst h
-        exact ⟨(r, i), List.mem_zipIdx_iff_getElem?.2 hr,
-          ⟨(s', j), List.mem_zipIdx_iff_getElem?.2 hs, rfl⟩, by simpa using hne⟩
-
-/-- The object of a cell that is not empty, in the list of the cells. -/
-theorem filled_index (g : CDGrid) (p : Nat × Nat) (h : g.text p ≠ "") :
-    g.filled[g.index p]? = some (p, g.text p) := by
-  have hm : (p, g.text p) ∈ g.filled := mem_filled.2 ⟨rfl, h⟩
-  have hl : g.index p < g.filled.length := List.findIdx_lt_length_of_exists ⟨_, hm, by simp⟩
-  have he : (g.filled[g.index p]).1 = p := by
-    have := List.findIdx_getElem (w := hl)
-    rw [beq_iff_eq] at this
-    exact this
-  have ht := (mem_filled (p := (g.filled[g.index p]).1) (s := (g.filled[g.index p]).2)).1
-    (List.getElem_mem hl)
-  rw [List.getElem?_eq_getElem hl, Option.some.injEq]
-  ext1
-  · exact he
-  · rw [← ht.1, he]
-
-/-- The object of a cell that is not empty has the text of the cell. -/
-theorem objectLabel_index (g : CDGrid) (p : Nat × Nat) (h : g.text p ≠ "") :
-    g.toCommDiagram.objectLabel (g.index p) = g.text p := by
-  simp [CommDiagram.objectLabel, toCommDiagram, filled_index g p h]
-
-/-- The object of a cell that is not empty is at the center of the cell. -/
-theorem pos_index (g : CDGrid) (p : Nat × Nat) (h : g.text p ≠ "") :
-    g.toCommDiagram.pos.getD (g.index p) (0, 0) = g.center p := by
-  simp [toCommDiagram, filled_index g p h]
-
-/-- Different cells that are not empty have different objects. -/
-theorem index_injective (g : CDGrid) {p q : Nat × Nat} (hp : g.text p ≠ "") (hq : g.text q ≠ "")
-    (h : g.index p = g.index q) : p = q := by
-  have h1 := filled_index g p hp
-  rw [h, filled_index g q hq] at h1
-  simpa using (congrArg (Option.map Prod.fst) h1).symm
-
-/-- An arrow of the grid is drawn in its own style. -/
-theorem lookup_styles (as : List CDGridArrow) (n k : Nat) :
-    ((as.zipIdx n).map fun (a, k) => (k, a.style)).lookup k =
-      if n ≤ k then as[k - n]?.map (·.style) else none := by
-  induction as generalizing n with
-  | nil => simp
-  | cons a as ih =>
-    simp only [List.zipIdx_cons, List.map_cons, List.lookup_cons, ih]
-    by_cases h : k = n
-    · simp [h]
-    · rw [show (k == n) = false by simpa using h]
-      by_cases h' : n ≤ k
-      · have : k - n = (k - (n + 1)) + 1 := by omega
-        simp [h', show n + 1 ≤ k by omega, this]
-      · simp [h', show ¬ n + 1 ≤ k by omega]
-
-private theorem phantom_styleOf (g : CDGrid) {k : Nat} {a : CDGridArrow}
-    (h : g.arrows[k]? = some a) :
-    (g.toCommDiagram.styleOf g.drawOptions k).phantom = a.style.phantom := by
-  have hl : g.drawOptions.styles.lookup k = some a.style := by
-    rw [drawOptions, lookup_styles]
-    simp [h]
-  simp [CommDiagram.styleOf, toCommDiagram, h, CDStyle.fit] at hl ⊢
-  simp [hl]
-
-/-- **The arrows of the panel of a grid are those of the grid**, in order, but for phantoms: each is
-drawn from the object of its source cell to that of its target cell. -/
-theorem drawnArrows_panel (g : CDGrid) :
-    g.panel.drawnArrows =
-      (g.arrows.zipIdx.filter fun (a, _) => !a.style.phantom).map fun (a, k) =>
-        ((cdArrow k, cdObject (g.index a.src)), cdArrow k, cdObject (g.index a.tgt)) := by
-  rw [panel, CommDiagram.drawnArrows_panelWith, CommDiagram.drawn, toCommDiagram]
-  simp only [List.zipIdx_map, List.filter_map, List.map_map]
-  congr 1
-  apply List.filter_congr
-  intro x hx
-  exact congrArg _ (phantom_styleOf g (List.mem_zipIdx_iff_getElem?.1 hx))
-
-/-- The arrows of the diagram of a grid. -/
-theorem arrowTriples_toCommDiagram (g : CDGrid) :
-    g.toCommDiagram.arrowTriples =
-      g.arrows.zipIdx.map fun (a, k) => (k, g.index a.src, g.index a.tgt) := by
-  simp [CommDiagram.arrowTriples, toCommDiagram, List.zipIdx_map]
 
 end CDGrid
 

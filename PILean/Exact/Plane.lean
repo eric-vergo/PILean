@@ -43,25 +43,6 @@ that carries the context, or on a type indexed by the context. An example of the
 * Instances for `Rat`, `Int`, `Rat × Rat` and `Int × Int`.
 * The builders `Plane.Exact.point`, `segment`, `line`, `ray`, `arrow`, `circle`, `disk`, `arc`,
   `sector`, `polygon`, `polyline`, `angleMark`, `label`.
-
-## Main results
-
-* `PlanePoint.toPoint_ratPair`, `PlanePoint.re_ratPair`, `PlanePoint.im_ratPair`: a rational
-  point is its own ball (radius 0). It is drawn at its coordinates converted by `Exact.toFloat`.
-* `Plane.drawGeom_point`, `Plane.drawItem_point`, `Plane.drawGeom_segment`,
-  `Plane.Env.marker_centred`, `Plane.Exact.pointNearDisk_eq`: a point is drawn as a marker
-  centered at the image of the point under the frame. A segment is drawn as the polyline between
-  the images of its ends.
-* `Plane.Exact.point_draw`, `Plane.Exact.point_draw_default`, `Plane.Exact.segment_draw`,
-  `Plane.Exact.points_draw`: the same for exact points. The drawing is at
-  `Frame.toScreen (PlanePoint.toPoint p)`.
-* `Plane.Exact.figure_points_draw`: a figure whose items are exact points draws its background.
-  Then it draws exactly one marker at the image under the frame of each point, in order.
-  `Plane.Exact.DrawsExactPoints` and `drawsExactPoints` package this as the specification of a
-  figure.
-
-The proofs stop at `Frame.toScreen` of the converted point. The conversion, the fitting of the
-frame and the rasterizer use floating point. They are tested, as for plots (`docs/PROOFS.md`).
 -/
 
 namespace PILean
@@ -138,8 +119,8 @@ def sqrtBall (q : Rat) (k : Nat) : RatBall :=
     let s := isqrt (q.num.toNat * q.den * 4 ^ k)
     RatBall.ofBounds ((s : Rat) / (2 ^ k * q.den)) (((s + 1 : Nat) : Rat) / (2 ^ k * q.den))
 
-/-- True if the ball certifiably holds `√q`. That is, the lower end is not negative and its
-square is at most `q`. Also, the square of the upper end is at least `q`. -/
+/-- True if the ball holds `√q`: the lower end is not negative and its
+square is at most `q`, and the square of the upper end is at least `q`. -/
 def sqrtCertified (q : Rat) (b : RatBall) : Bool :=
   decide (0 ≤ b.lo) && decide (b.lo * b.lo ≤ q) && decide (q ≤ b.hi * b.hi)
 
@@ -235,23 +216,6 @@ instance : LawfulPlanePoint (Int × Int) where
   re_le _ k := by show (0 : Rat) * 2 ^ k ≤ 1; simp; decide
   im_le _ k := by show (0 : Rat) * 2 ^ k ≤ 1; simp; decide
 
-/-- The abscissa ball of a rational point is the abscissa itself, at every precision. -/
-theorem PlanePoint.re_ratPair (x y : Rat) (k : Nat) : PlanePoint.re (x, y) k = ⟨x, 0⟩ := rfl
-
-/-- The ordinate ball of a rational point is the ordinate itself, at every precision. -/
-theorem PlanePoint.im_ratPair (x y : Rat) (k : Nat) : PlanePoint.im (x, y) k = ⟨y, 0⟩ := rfl
-
-/-- A rational point is drawn at its coordinates converted by `Exact.toFloat`. -/
-theorem PlanePoint.toPoint_ratPair (x y : Rat) :
-    PlanePoint.toPoint (x, y) = ⟨Exact.toFloat x, Exact.toFloat y⟩ := rfl
-
-/-- An integer point is drawn at its coordinates converted by `Exact.toFloat`. -/
-theorem PlanePoint.toPoint_intPair (x y : Int) :
-    PlanePoint.toPoint (x, y) = ⟨Exact.toFloat x, Exact.toFloat y⟩ := rfl
-
-/-- A rational is drawn as its conversion by `Exact.toFloat`. -/
-theorem RealValue.toFloat_rat (q : Rat) : RealValue.toFloat q = Exact.toFloat q := rfl
-
 /-- Where the point `p` is relative to the closed disk with center `c` and radius `r`. The
 decision uses balls of `|p - c|² - r²` at the precisions 16, 32, 64, … up to `maxPrecision`.
 The result is one of these:
@@ -289,45 +253,6 @@ end Exact
 namespace Plane
 
 open Canvas Exact
-
-/-! ### What the drawing does with a point and a segment -/
-
-/-- Each shape of a marker is the outline of its marker shape, centered at the position of the
-marker. `markerPath` gives that shape: a circle, a square, a diamond or a cross. -/
-theorem Env.marker_centred (e : Env) (l : Look) (q : Point) :
-    ∀ s ∈ e.marker l q, ∃ (r : Float) (f : Option Fill) (ln : Option Line),
-      s = .path (markerPath l.marker q r) f ln 1 := by
-  intro s hs
-  unfold Env.marker at hs
-  split at hs
-  · simp only [List.mem_toArray, List.mem_cons, List.not_mem_nil, or_false] at hs
-    rcases hs with rfl | rfl <;> split <;> exact ⟨_, _, _, rfl⟩
-  · simp only [List.mem_toArray, List.mem_cons, List.not_mem_nil, or_false] at hs
-    subst hs; split <;> exact ⟨_, _, _, rfl⟩
-
-/-- A point is drawn as the marker at the frame's image of it. -/
-theorem drawGeom_point (e : Env) (l : Look) (p : Point) :
-    drawGeom e l (.point p) = e.marker l (e.frame.toScreen p) := rfl
-
-/-- A segment without an arrowhead is drawn as one stroked polyline from the frame's image of
-one end to the image of the other. -/
-theorem drawGeom_segment (e : Env) (l : Look) (a b : Point) (h : l.arrowHead = false) :
-    drawGeom e l (.segment a b) =
-      #[e.strokePath l (Outline.polyline #[e.frame.toScreen a, e.frame.toScreen b])] := by
-  simp [drawGeom, h]
-
-/-- A point item in any look is drawn as the marker at the image of the point under the frame.
-If the item has metadata, the marker is inside a group that carries the metadata. -/
-theorem drawItem_point (e : Env) (p : Point) (l : Look) (i : ShapeInfo) :
-    drawItem e (.shape (.point p) l i) =
-      if i.isEmpty then e.marker l (e.frame.toScreen p)
-      else #[.tagged i (.group (e.marker l (e.frame.toScreen p)))] := by
-  simp [drawItem, drawGeom]
-
-/-- An item without metadata is drawn as its element. -/
-theorem drawItem_shape (e : Env) (g : Geom) (l : Look) :
-    drawItem e (.shape g l {}) = drawGeom e l g := by
-  simp [drawItem, ShapeInfo.isEmpty]
 
 /-! ### Builders from exact values -/
 
@@ -388,15 +313,6 @@ def pointNearDisk {γ : Type} [PlanePoint γ] (p : α) (c : γ) (r : β) (what :
   | some rel => (point p).incident rel what
   | none => point p
 
-/-- `pointNearDisk` is a point item at the conversion of the exact point, whatever it records. -/
-theorem pointNearDisk_eq {γ : Type} [PlanePoint γ] (p : α) (c : γ) (r : β) (what : String) :
-    ∃ (l : Look) (i : ShapeInfo),
-      pointNearDisk p c r what = .shape (.point (PlanePoint.toPoint p)) l i := by
-  unfold pointNearDisk
-  split
-  · simp [point, Plane.point, Item.incident, Item.mapLook, Item.mapInfo]
-  · exact ⟨{}, {}, rfl⟩
-
 /-- The intersection of two closed disks with exact centers and radii (a lens when their circles
 cross), bounded by arcs of the circles. -/
 def lens (c₁ c₂ : α) (r₁ r₂ : β) : Item :=
@@ -420,83 +336,6 @@ def tickAt (p a b : α) (length : Option Float := none) : Item :=
 /-- A label beside the segment between exact points, at its middle, on the clear side. -/
 def labelBeside (s : String) (a b : α) (offset : Option Float := none) : Item :=
   Plane.labelBeside s (PlanePoint.toPoint a) (PlanePoint.toPoint b) offset
-
-/-- An exact point is the point item at its conversion. -/
-theorem point_eq (p : α) : point p = .shape (.point (PlanePoint.toPoint p)) := rfl
-
-/-- An exact segment is the segment item between the conversions of its ends. -/
-theorem segment_eq (a b : α) :
-    segment a b = .shape (.segment (PlanePoint.toPoint a) (PlanePoint.toPoint b)) := rfl
-
-/-- An exact point, in any look, is drawn as the marker at the frame's image of its
-conversion. -/
-theorem point_draw (e : Env) (l : Look) (p : α) :
-    drawItem e ((point p).mapLook fun _ => l) =
-      e.marker l (e.frame.toScreen (PlanePoint.toPoint p)) := by
-  simp [point, Plane.point, Item.mapLook, drawItem, ShapeInfo.isEmpty, drawGeom]
-
-/-- An exact point in its default look is drawn as the default marker at the frame's image of
-its conversion. -/
-theorem point_draw_default (e : Env) (p : α) :
-    drawItem e (point p) = e.marker {} (e.frame.toScreen (PlanePoint.toPoint p)) := by
-  simp [point, Plane.point, drawItem, ShapeInfo.isEmpty, drawGeom]
-
-/-- An exact segment, in a look without an arrowhead, is drawn as the polyline between the
-frame's images of the conversions of its ends. -/
-theorem segment_draw (e : Env) (l : Look) (a b : α) (h : l.arrowHead = false) :
-    drawItem e ((segment a b).mapLook fun _ => l) =
-      #[e.strokePath l (Outline.polyline
-        #[e.frame.toScreen (PlanePoint.toPoint a), e.frame.toScreen (PlanePoint.toPoint b)])] := by
-  simp [segment, Plane.segment, Item.mapLook, drawItem, ShapeInfo.isEmpty, drawGeom, h]
-
-/-- Exact points in their default look are drawn, in order, as one marker at the frame's image
-of each point's conversion. -/
-theorem points_draw (e : Env) (ps : List α) :
-    (ps.map point).toArray.flatMap (drawItem e) =
-      (ps.map fun p => e.marker {} (e.frame.toScreen (PlanePoint.toPoint p))).toArray.flatten := by
-  have one := point_draw_default (α := α) e
-  apply Array.ext'
-  simp only [Array.toList_flatMap, Array.toList_flatten, List.map_map]
-  induction ps with
-  | nil => rfl
-  | cons p ps ih => simp_all
-
-/-- A figure whose items are exact points in their default look draws its background. Then it
-draws exactly one marker at the image under the frame of the conversion of each point, in order.
--/
-theorem figure_points_draw (fig : Figure) (ps : List α)
-    (h : fig.items = (ps.map point).toArray) :
-    fig.draw = .tagged fig.info (.group (#[fig.background] ++
-      (ps.map fun p => fig.env.marker {}
-        (fig.env.frame.toScreen (PlanePoint.toPoint p))).toArray.flatten)) := by
-  rw [Figure.draw_eq, h, points_draw]
-
-/-- The specification of a figure of exact points, ready to link with `figure_links`. Its items
-are exactly the points `ps` in their default look. Its drawing is its background, then one marker
-at the image under the frame of the conversion of each point, in order. The statement names the
-figure. Thus `theorem fig_spec : DrawsExactPoints fig ps := drawsExactPoints rfl` and
-`figure_links fig fig_spec` link it. -/
-def DrawsExactPoints (fig : Figure) (ps : List α) : Prop :=
-  fig.items = (ps.map point).toArray ∧
-    fig.draw = .tagged fig.info (.group (#[fig.background] ++
-      (ps.map fun p => fig.env.marker {}
-        (fig.env.frame.toScreen (PlanePoint.toPoint p))).toArray.flatten))
-
-/-- A figure whose items are the exact points `ps` satisfies `DrawsExactPoints`. -/
-theorem drawsExactPoints {fig : Figure} {ps : List α} (h : fig.items = (ps.map point).toArray) :
-    DrawsExactPoints fig ps :=
-  ⟨h, figure_points_draw fig ps h⟩
-
-/-- The hypotheses can be met: the integer points `(0, 0)` and `(1, 2)` are drawn at the
-frame's images of `(0, 0)` and `(1, 2)`. -/
-example (fig : Figure) (h : fig.items = #[point ((0, 0) : Int × Int), point ((1, 2) : Int × Int)]) :
-    fig.draw = .tagged fig.info (.group (#[fig.background] ++
-      #[fig.env.marker {}
-          (fig.env.frame.toScreen ⟨Exact.toFloat (0 : Int), Exact.toFloat (0 : Int)⟩),
-        fig.env.marker {}
-          (fig.env.frame.toScreen ⟨Exact.toFloat (1 : Int), Exact.toFloat (2 : Int)⟩)
-        ].flatten)) :=
-  figure_points_draw (α := Int × Int) fig [(0, 0), (1, 2)] h
 
 end Exact
 

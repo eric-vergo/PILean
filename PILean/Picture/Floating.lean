@@ -12,10 +12,10 @@ field of a picture (`PILean.Picture.Length` gives the cases that are). The rende
 in floating point, with additions, multiplications, divisions and square roots only, so that the
 bits are the same on every machine.
 
-The two functions are `opaque`: no proof can unfold them, and no theorem speaks about their
-values. Compiled code runs their implementations, which read the drawing of the picture
-(`Picture.drawWith`) in the light theme. A path is measured as it is placed: before the cuts for
-its tips, before `shorten` and `trim`, and without its decoration.
+The two functions are `opaque`: the kernel cannot unfold them. Compiled code runs their
+implementations, which read the drawing of the picture (`Picture.drawWith`) in the light theme. A
+path is measured as it is placed: before the cuts for its tips, before `shorten` and `trim`, and
+without its decoration.
 
 An animation that draws a path progressively uses the style field `trim`, which the renderer
 applies by these lengths.

@@ -7,11 +7,9 @@ import Lake
 /-!
 # Objects of Mathlib as pictures of PILean
 
-The library `PILeanMathlib`: pictures of objects of Mathlib, with theorems that say what they show,
-and theorems on how near a plot is to the graph of a real function. The figures of a subject are in
-`PILeanMathlib.Examples`, and their theorems beside them. The gallery generator
-`pilean-mathlib-gallery` writes `examples/`; `pilean-mathlib-show` draws your own pictures;
-`lake test` runs the checks.
+The library `PILeanMathlib`: pictures of objects of Mathlib. The figures of a subject are in
+`PILeanMathlib.Examples`. The gallery generator `pilean-mathlib-gallery` writes `examples/`;
+`pilean-mathlib-show` draws your own pictures; `lake test` runs the checks.
 
 PILean in the parent directory requires LeAnTeX. This package adds Mathlib at a fixed commit.
 -/
@@ -34,12 +32,13 @@ lean_lib PILeanMathlib
 
 lean_lib PILeanMathlibTest
 
-/-- The modules of the tests that no program imports: the calls for the objects of Mathlib, the labels
-in the drawings of a group, and the first picture and the calls of the manual, checked by their
-build. -/
+/-- The modules of the tests that no program imports, checked by their build: the calls for the
+objects of Mathlib, the data that they give, the labels in the drawings of a group, and the first
+picture and the calls of the manual. -/
 lean_lib PILeanMathlibCalls where
   globs := #[.one `PILeanMathlibTest.Topalg, .one `PILeanMathlibTest.FirstPicture,
-    .one `PILeanMathlibTest.ChapterCalls, .one `PILeanMathlibTest.GroupLabels]
+    .one `PILeanMathlibTest.ChapterCalls, .one `PILeanMathlibTest.GroupLabels,
+    .one `PILeanMathlibTest.Converters]
 
 /-- Writes the gallery `examples/*.svg` and `*.png`. It imports no module that imports Mathlib; it
 reads the compiled modules of the pictures of objects of Mathlib when it runs. -/

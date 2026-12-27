@@ -18,8 +18,7 @@ pixel is computed from the whole path (`coverage`, which clips to a rectangle on
 computed), a paint is a function of the pixel's place, and groups and clips act pixel by pixel.
 So a pixel that no changed node reaches, neither as it was nor as it is, keeps its value, and a
 pixel inside the rectangle has the value that the draw clipped to the rectangle gives it. The
-tests compare the two on sample scenes byte for byte (`PILeanTest.SceneOutput`); this is a
-tested property, not a proved one.
+tests compare the two on sample scenes byte for byte (`PILeanTest.SceneOutput`).
 
 ## Main definitions
 

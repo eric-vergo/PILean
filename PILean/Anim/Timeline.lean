@@ -31,8 +31,7 @@ The seam has two forms:
 
 Durations are exact rational numbers of seconds (`Rat`). Thus these values are exact: the start
 of each segment, the length of the cycle, and the segment boundaries as fractions of the cycle
-(`Timeline.keyTimes`). The statements about them (`PILean/Anim/TimelineProofs.lean`) are
-theorems about rationals.
+(`Timeline.keyTimes`).
 A segment can be divided into parts (`Timeline.divide`), which tile the cycle as the segments
 did. A part of an eased segment is eased by the part of its curve (`Easing.part`). Thus the parts
 follow the eased progress of the segment exactly.
@@ -424,9 +423,8 @@ def Segment.monoFrom : Rat → List (Rat × Easing) → List (Rat × Easing)
     (b', e) :: monoFrom b' (p :: rest)
 
 /-- The parts of a segment made sound (`monoFrom 0`). Their ends never decrease from `0`, are in
-`[0, 1]`, and the last end is `1` (`PILean/Anim/TimelineProofs.lean`, `Timeline.monoFrom_last`,
-`Timeline.monoFrom_mono`). On parts that are already sound (`Segment.sound`), it changes nothing
-(`Timeline.normalize_of_sound`). -/
+`[0, 1]`, and the last end is `1`. On parts that are already sound (`Segment.sound`), it changes
+nothing. -/
 def Segment.normalize (ps : List (Rat × Easing)) : List (Rat × Easing) := Segment.monoFrom 0 ps
 
 /-- True if the ends of parts, from `a`, never decrease, lie in `[a, 1]` and end at `1`. -/
@@ -448,8 +446,7 @@ def Segment.divide (s : Segment) (ps : List (Rat × Easing)) : List Segment :=
 
 /-- The timeline with each segment `s` divided into the parts `parts s` (`Segment.divide`): the
 same keys and cycle. The parts tile the cycle as the segments did, and none lasts less than zero,
-for any `parts` (`PILean/Anim/TimelineProofs.lean`, `Timeline.divide_tiles`,
-`Timeline.divide_dur_nonneg`). -/
+for any `parts`. -/
 def Timeline.divide (tl : Timeline) (parts : Segment → List (Rat × Easing)) : Timeline :=
   { tl with segments := (tl.segments.toList.flatMap fun s => s.divide (parts s)).toArray }
 

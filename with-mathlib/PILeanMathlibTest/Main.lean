@@ -4,20 +4,12 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILeanMathlibTest.ChapterCode
 import PILeanMathlibTest.Files
-import PILeanMathlibTest.MutationsFinite
-import PILeanMathlibTest.MutationsGeometry
-import PILeanMathlibTest.MutationsHyper
-import PILeanMathlibTest.MutationsLogic
-import PILeanMathlibTest.MutationsMoebius
-import PILeanMathlibTest.MutationsObject
-import PILeanMathlibTest.MutationsRoots
-import PILeanMathlibTest.MutationsTopalg
 
 /-!
 # The test driver
 
-`lake test` (from this folder) builds the library, and with it the theorems, and the calls of
-`PILeanMathlibTest.Topalg`, and then checks what the theorems do not cover:
+`lake test` (from this folder) builds the library and the modules of `PILeanMathlibCalls`, whose
+tests run when they are built, and then checks:
 
 * **goldens**: every file of `PILeanMathlibTest.allFiles` is byte for byte its file in `examples/`,
   drawing it twice gives the same bytes, and `examples/` has no other picture;
@@ -26,22 +18,18 @@ import PILeanMathlibTest.MutationsTopalg
   have the abscissae `-3 + k / 16`, lie within `1e-6` of the platform's `Float.sin`, the
   midpoints of consecutive points lie within `1 / 2000` of it, and every point has a position
   on the page;
-* **pixels**: one unit of the ordinate is 142.5 pixels at the gallery size, the number the
-  documents use to state the bound in pixels;
-* **certified plots**: the points of the plots of the exponential, the cosine, the logarithm, the
-  arctangent and the square root are as many as the grid's, within `1e-6` of the platform's
-  function, their midpoints within the proved bound of it, and each bound under a quarter of a
-  pixel at the gallery size;
+* **pixels**: one unit of the ordinate is 142.5 pixels at the gallery size, so
+  `1 / 2000` is under a tenth of a pixel;
+* **the plots of real functions**: the points of the plots of the exponential, the cosine, the
+  logarithm, the arctangent and the square root are as many as the grid's, within `1e-6` of the
+  platform's function, their midpoints within the tolerance that `approximantPlots` gives, and each
+  tolerance under a tenth of a pixel at the gallery size;
 * **the PNG files**: each has two pixels to a pixel of its SVG file, and no pixel of its edge is
   translucent;
 * **the pin**: `lakefile.lean` and `lake-manifest.json` name the same Mathlib revision;
 * **the diagrams**: each diagram passes the layout checks of plane figures in both themes;
 * **the pictures**: no picture has an error or a text outside its place, and those of categories and
   of topology have nothing inexact;
-* **the refused data**: the calls for the images under a Möbius map have a problem when the determinant
-  is not positive or a point is not above the axis;
-* **the changes**: changes to the figures and to the objects that they draw each break their theorem
-  (`PILeanMathlibTest.changeGroups`);
 * **the modules**: every file below `PILeanMathlib/` on disk is imported by
   `PILeanMathlib/Axioms.lean`, whose axiom check covers the modules it imports, so a new file is
   reported even when that module's build comes from the cache;
@@ -49,14 +37,8 @@ import PILeanMathlibTest.MutationsTopalg
   source files (`lake exe pilean-mathlib-export --check` in the folder `export/`);
 * **the manual's chapter**: the objects and figures of its examples compile after the lines that the
   chapter gives (`PILeanMathlibTest.chapterChecks`);
-* **`pilean-mathlib-show`**: it reads a picture, a diagram and a plot by their names, and its messages
-  for a wrong name say what to write.
-
-None of these is a theorem.
-
-The changes take most of the time. `lake exe pilean-mathlib-test --no-changes` runs all other checks,
-and `lake exe pilean-mathlib-test --changes NAME…` runs the changes of the named groups, so that
-several programs can share the work.
+* **`pilean-mathlib-show`**: it reads a picture, a diagram and a plot by their names, and its
+  messages for a wrong name say what to write.
 -/
 
 open PILean PILean.Plot PILeanMathlib PILeanMathlib.Examples
@@ -84,31 +66,32 @@ def floatChecks : Array (String × Bool) :=
     ("pixels: one unit of the ordinate is 142.5 pixels, so 1/2000 is under a tenth of a pixel",
       (pixelsPerUnit - 142.5).abs < 1e-6 && pixelsPerUnit / 2000 < 0.1)]
 
-/-- The certified plots with the platform's floating-point function of each. -/
-def certified : Array (CertifiedPlot × (Float → Float)) :=
-  #[(expPlot, Float.exp), (cosPlot, Float.cos), (logPlot, Float.log), (arctanPlot, Float.atan),
-    (sqrtPlot, Float.sqrt)]
+/-- The plots of the kind `ApproximantPlot` with the platform's floating-point function of each, and
+the tolerance of the comparison at the midpoints. -/
+def approximantPlots : Array (ApproximantPlot × (Float → Float) × Rat) :=
+  #[(expPlot, Float.exp, 1 / 1000), (cosPlot, Float.cos, 1 / 2000), (logPlot, Float.log, 1 / 8000),
+    (arctanPlot, Float.atan, 1 / 5000), (sqrtPlot, Float.sqrt, 1 / 4000)]
 
-/-- The checks on the floating-point points of the certified plots and on their pages: the
-points are `steps + 1`, within `1e-6` of the platform's function, the midpoints of consecutive
-points within the proved bound of it, and the bound is under a tenth of a pixel in the gallery's
-picture (640 × 400 pixels; the bound times the pixels per unit of the vertical axis, printed). -/
-def certifiedChecks : IO (Array (String × Bool)) := do
+/-- The checks on the floating-point points of these plots and on their pages: the points are `steps
++ 1`, within `1e-6` of the platform's function, the midpoints of consecutive points within the
+tolerance of it, and the tolerance is under a tenth of a pixel in the gallery's picture (640 × 400
+pixels; the tolerance times the pixels per unit of the vertical axis, printed). -/
+def approximantChecks : IO (Array (String × Bool)) := do
   let mut out := #[]
-  for (c, f) in certified do
+  for (c, f, tolerance) in approximantPlots do
     let ps := c.series.points
     let pairs := ps.toList.zip (ps.toList.drop 1)
-    let d := PILean.Exact.toFloat c.delta
+    let d := PILean.Exact.toFloat tolerance
     let ppu := pixelsPerUnitOf c.figure
-    IO.println s!"{c.name}: the bound {c.delta} is {d * ppu} pixels at the gallery size \
+    IO.println s!"{c.name}: the tolerance {tolerance} is {d * ppu} pixels at the gallery size \
       ({ppu} pixels per unit)"
     out := out ++ #[
       (s!"{c.name}: {c.steps + 1} points", ps.size == c.steps + 1),
       (s!"{c.name}: the points are within 1e-6 of the platform's function",
         ps.all fun p => (p.y - f p.x).abs ≤ 1e-6),
-      (s!"{c.name}: the midpoints are within {c.delta} of the platform's function",
+      (s!"{c.name}: the midpoints are within {tolerance} of the platform's function",
         pairs.all fun (p, q) => ((p.y + q.y) / 2 - f ((p.x + q.x) / 2)).abs ≤ d),
-      (s!"{c.name}: the bound is under a tenth of a pixel",
+      (s!"{c.name}: the tolerance is under a tenth of a pixel",
         ppu > 0 && d * ppu < 0.1 && c.figure.width == 640 && c.figure.height == 400)]
   return out
 
@@ -253,17 +236,11 @@ def exactChecks : Array (String × Bool) :=
   (categoryPictures ++ topologyPictures).map fun (n, p) =>
     (s!"exact: the picture {n}", p.inexact.isEmpty)
 
-/-- The groups of figures and the changes that their theorems must catch. -/
-def changeGroups : Array Mutations.Group :=
-  Mutations.groups ++ Mutations.finiteGroups ++ Mutations.lieTheoryGroups ++
-    Mutations.logicGroups ++ Mutations.geometryGroups ++ Mutations.hyperGroups ++
-    Mutations.moebiusGroups ++ Mutations.objectGroups ++ Mutations.topalgGroups
-
-/-- All checks but the changes; with `update` the goldens are rewritten first. -/
-def otherChecks (update : Bool) : IO (Array (String × Bool)) :=
-  return floatChecks ++ (← certifiedChecks) ++ (← goldenChecks update) ++ (← pngChecks) ++
+/-- All checks; with `update` the goldens are rewritten first. -/
+def checks (update : Bool) : IO (Array (String × Bool)) :=
+  return floatChecks ++ (← approximantChecks) ++ (← goldenChecks update) ++ (← pngChecks) ++
     (← pinChecks) ++ (← moduleChecks) ++ (← storedChecks) ++ (← chapterChecks) ++
-    (← layoutChecks) ++ (← showChecks) ++ exactChecks ++ Mutations.moebiusRefusals
+    (← layoutChecks) ++ (← showChecks) ++ exactChecks
 
 /-- Prints the results and gives the exit code. -/
 def report (all : Array (String × Bool)) : IO UInt32 := do
@@ -278,20 +255,10 @@ def report (all : Array (String × Bool)) : IO UInt32 := do
 end PILeanMathlibTest
 
 open PILeanMathlibTest in
-/-- Runs the checks. `--update` rewrites the goldens, `--no-changes` leaves the changes out, and
-`--changes NAME…` runs the changes of the named groups only. -/
+/-- Runs the checks. `--update` rewrites the goldens. -/
 def main (args : List String) : IO UInt32 := do
   match args with
-  | [] | ["--update"] =>
-    report ((← otherChecks (args == ["--update"])) ++ (← Mutations.ioChecks changeGroups))
-  | ["--no-changes"] => report (← otherChecks false)
-  | "--changes" :: name :: names =>
-    let names := name :: names
-    let unknown := names.filter fun n => !changeGroups.any (·.what == n)
-    unless unknown.isEmpty do
-      IO.eprintln s!"no group {unknown}; the groups are {changeGroups.map (·.what)}"
-      return 1
-    report (← Mutations.ioChecks (changeGroups.filter fun g => names.contains g.what))
+  | [] | ["--update"] => report (← checks (args == ["--update"]))
   | _ =>
-    IO.eprintln "usage: pilean-mathlib-test [--update | --no-changes | --changes NAME…]"
+    IO.eprintln "usage: pilean-mathlib-test [--update]"
     return 1

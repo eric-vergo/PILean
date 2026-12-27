@@ -22,8 +22,8 @@ namespace PictureDrawingGuide
 ```
 
 The picture core draws a picture as an SVG file, a PDF file and a PNG image. The three files
-come from the same drawing. This page tells you how to write the files, how the size of the page
-is found, and which parts of a drawing a theorem can state.
+come from the same drawing. This page tells you how to write the files and how the size of the
+page is found.
 
 The code of this chapter is in a file that starts with these lines:
 
@@ -127,14 +127,8 @@ arrow tip, a decoration, a double line and a shadow draw a line that is not the 
 element. The path of the element stays at its places.
 
 {name}`PILean.Picture.placed` is the resolved picture with each exact position at its place.
-The drawing reads only this value. The theorem {name}`PILean.Picture.placed_marks` states that
-the marks of the placed picture are the marks of the resolved picture, in the same sequence.
-The theorem {name}`PILean.Picture.placed_frame` states that the transformation of the scopes of a
-mark is not applied again.
-
-Thus a theorem about a position of the resolved picture is also a statement about the place
-where the picture core starts the drawing. The tests of the library examine the written files:
-the outline of each path goes through the places of its exact points.
+The drawing reads only this value. The tests of the library examine the written files. They compare
+the outline of each path with the places of its exact points.
 
 ```lean (name := drawingPlace)
 #eval (⟨10⟩ : Layout).place
@@ -179,10 +173,8 @@ def styled : Picture Rat where
   `a \ b`. The picture core draws the result for all pairs of paths. Paths with more than 8,000
   sides together are an error.
 
-A theorem can state the path of an element, its tips, its decoration and its fill, because these
-are values. A theorem cannot state the outline of a tip, of a decoration or of a pattern, or the
-colors of a shading. The picture core calculates these in floating point, and the tests examine
-them.
+The path of an element is exact. The outline of a tip, of a decoration or of a pattern and the
+colors of a shading are calculated in floating point.
 
 # Themes and Text
 %%%

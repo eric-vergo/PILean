@@ -11,10 +11,7 @@ import PILean.Plot.Exact
 # Drawings of roots of unity, Pascal's triangle, the Cantor set, distributions and polynomials
 
 The definitions of the drawings, all from exact numbers. This module imports nothing from Mathlib,
-so that a program that writes the figures does not need it. The modules
-`PILeanMathlib.RootsOfUnity`, `PILeanMathlib.Pascal`, `PILeanMathlib.Cantor`,
-`PILeanMathlib.Distribution` and `PILeanMathlib.PolynomialPlots` prove what they show, in terms of
-the objects of Mathlib.
+so that a program that writes the figures does not need it.
 
 ## Main definitions
 
@@ -29,8 +26,8 @@ namespace PILeanMathlib
 
 open PILean PILean.Exact PILean.Picture PILean.Diagram
 
-/-- The binomial coefficient, by `k` multiplications and divisions. It is `Nat.choose`
-(`binomialCoeff_eq`). -/
+/-- The binomial coefficient, by `k` multiplications and divisions. It gives
+the numbers of `Nat.choose`. -/
 def binomialCoeff (n k : Nat) : Nat :=
   (List.range k).foldl (fun c i => c * (n - i) / (i + 1)) 1
 

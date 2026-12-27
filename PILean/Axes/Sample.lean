@@ -12,8 +12,8 @@ import PILean.Exact
 are exact points of the graph; the lines that `curve` draws between them are lines.
 
 A sine and a logarithm are not rational. This module computes them in rational arithmetic with a
-fixed rounding and without `Float`, so the kernel computes them too, and a figure that uses them can
-be audited. Such a series is declared an illustration, with the rounding as the reason.
+fixed rounding and without `Float`, so the kernel computes them too. Such a series is declared an
+illustration, with the rounding as the reason.
 
 * `sinPi`, `cosPi`: the sine and the cosine of `π t`, rounded to 40 binary digits, for an axis in
   units of `π` (`Axis.pi`).
@@ -24,8 +24,7 @@ be audited. Such a series is declared an illustration, with the rounding as the 
 * `sampledFloat`: the curve through the samples of a function on `Float`. The kernel does not
   compute it.
 
-No theorem of this module says how near the rounded values are to the sine and to the logarithm: the
-tests compare them. `decades_pow` and `decades_inv_pow` state the exact values.
+The tests compare the rounded values with the sine, the cosine and the logarithm.
 -/
 
 namespace PILean.Picture
@@ -97,94 +96,6 @@ def decades (v : Rat) : Rat :=
 /-- True if the number is a power of ten, with an integer exponent. -/
 def isDecade (v : Rat) : Bool := 0 < v && (Impl.mantissa v).1 == 1
 
-private theorem Impl.scientific_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
-    Impl.scientific fuel (10 ^ n : Rat) k = (1, k + n) := by
-  induction n generalizing k with
-  | zero =>
-    intro fuel _
-    cases fuel with
-    | zero => simp [Impl.scientific]
-    | succ fuel =>
-      have h1 : ¬ (10 : Rat) ≤ 1 := by decide
-      have h2 : ¬ (1 : Rat) < 1 := by decide
-      simp [Impl.scientific, h1, h2]
-  | succ n ih =>
-    intro fuel hf
-    obtain ⟨fuel, rfl⟩ : ∃ m, fuel = m + 1 := ⟨fuel - 1, by omega⟩
-    have hp : (1 : Rat) ≤ 10 ^ n := by
-      clear ih hf
-      induction n with
-      | zero => simp
-      | succ n ih => rw [Rat.pow_succ]; grind
-    have h1 : (10 : Rat) ≤ 10 ^ (n + 1) := by rw [Rat.pow_succ]; grind
-    have h2 : (10 : Rat) ^ (n + 1) / 10 = 10 ^ n := by rw [Rat.pow_succ]; grind
-    rw [Impl.scientific, ite_eq_left h1, h2, ih _ _ (by omega)]
-    simp only [Prod.mk.injEq, true_and]
-    omega
-
-private theorem Impl.scientific_inv_pow (n : Nat) (k : Int) : ∀ fuel, n ≤ fuel →
-    Impl.scientific fuel (1 / 10 ^ n : Rat) k = (1, k - n) := by
-  induction n generalizing k with
-  | zero =>
-    intro fuel hf
-    have e : (1 / 10 ^ 0 : Rat) = 10 ^ 0 := by decide +kernel
-    rw [e, Impl.scientific_pow 0 k fuel hf]
-    simp
-  | succ n ih =>
-    intro fuel hf
-    obtain ⟨fuel, rfl⟩ : ∃ m, fuel = m + 1 := ⟨fuel - 1, by omega⟩
-    have hp : (0 : Rat) < 10 ^ n := Rat.pow_pos (by decide)
-    have hq : (1 : Rat) ≤ 10 ^ n := by
-      clear ih hf hp
-      induction n with
-      | zero => simp
-      | succ n ih => rw [Rat.pow_succ]; grind
-    have h3 : (1 / 10 ^ (n + 1) : Rat) * 10 = 1 / 10 ^ n := by rw [Rat.pow_succ]; grind
-    have h4 : (1 / 10 ^ n : Rat) ≤ 1 := by
-      have : ¬ (1 : Rat) < 1 / 10 ^ n := by rw [Rat.lt_div_iff hp]; grind
-      grind
-    have h1 : ¬ (10 : Rat) ≤ 1 / 10 ^ (n + 1) := by grind
-    have h2 : (1 / 10 ^ (n + 1) : Rat) < 1 := by grind
-    rw [Impl.scientific, ite_eq_right h1, ite_eq_left h2, h3, ih _ _ (by omega)]
-    simp only [Prod.mk.injEq, true_and]
-    omega
-
-private theorem Impl.le_log2 (n : Nat) : n ≤ (10 ^ n).log2 :=
-  (Nat.le_log2 (Nat.pos_iff_ne_zero.1 (Nat.pow_pos (by decide)))).2
-    (Nat.pow_le_pow_left (by decide) n)
-
-/-- The number of a power of ten on an axis of decades is its exponent. -/
-theorem decades_pow (n : Nat) : decades (10 ^ n) = n := by
-  have hp : ¬ (10 : Rat) ^ n ≤ 0 := by
-    have : (0 : Rat) < 10 ^ n := Rat.pow_pos (by decide)
-    grind
-  have hf : n ≤ ((10 : Rat) ^ n).num.natAbs.log2 + ((10 : Rat) ^ n).den.log2 + 1 := by
-    have e : ((10 : Rat) ^ n).num.natAbs = 10 ^ n := by
-      rw [Rat.num_pow, Int.natAbs_pow]; rfl
-    have := Impl.le_log2 n
-    rw [e]
-    omega
-  simp only [decades, hp, ite_false, Impl.mantissa, Impl.scientific_pow n 0 _ hf, ite_true]
-  rw [Int.zero_add, Rat.intCast_natCast]
-
-/-- The number of the inverse of a power of ten on an axis of decades. -/
-theorem decades_inv_pow (n : Nat) : decades (1 / 10 ^ n) = -n := by
-  have h0 : (0 : Rat) < 10 ^ n := Rat.pow_pos (by decide)
-  have hp : ¬ (1 / 10 ^ n : Rat) ≤ 0 := by
-    have : (0 : Rat) < 1 / 10 ^ n := by rw [Rat.lt_div_iff h0]; grind
-    grind
-  have hf : n ≤ (1 / 10 ^ n : Rat).num.natAbs.log2 + (1 / 10 ^ n : Rat).den.log2 + 1 := by
-    have e : (1 / 10 ^ n : Rat).den = 10 ^ n := by
-      have hz : ((10 : Rat) ^ n).num ≠ 0 := by
-        rw [Rat.num_pow]; exact Int.pow_ne_zero (by decide)
-      rw [Rat.div_def, Rat.one_mul, Rat.den_inv, ite_eq_right hz, Rat.num_pow, Int.natAbs_pow]
-      rfl
-    have := Impl.le_log2 n
-    rw [e]
-    omega
-  simp only [decades, hp, ite_false, Impl.mantissa, Impl.scientific_inv_pow n 0 _ hf, ite_true]
-  rw [Int.zero_sub, Rat.intCast_neg, Rat.intCast_natCast]
-
 /-- The text in the problem `misused` of a series in decades with a value that is not positive. -/
 def decadeText : String := Leaf.fault "a value of a series in decades is not positive"
 
@@ -217,8 +128,7 @@ finite number. -/
 def floatText : String := Leaf.fault "a sample of the function is not a finite number"
 
 /-- The curve through the samples of a function on `Float`, declared an illustration. A sample that
-is not a finite number is the problem `misused`. The kernel does not compute with `Float`: no
-theorem about a picture with this curve has a proof by `decide +kernel`. -/
+is not a finite number is the problem `misused`. The kernel does not compute with `Float`. -/
 def sampledFloat (name : String) (f : Float → Float) (lo hi : Rat) (n : Nat := 48) : Elem Rat :=
   let ps := (Exact.grid lo hi n).map fun x => (x, f (Exact.toFloat x))
   let e : Elem Rat := curve name (ps.map fun (x, y) => (x, Impl.ratOfFloat y))

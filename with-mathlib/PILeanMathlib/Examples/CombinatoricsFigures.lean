@@ -13,11 +13,10 @@ import PILean.Trust.Attr
 # Combinatorial figures and Mathlib's objects: the figures
 
 The figures, built from plain data with PILean only (this module imports nothing from Mathlib, so
-the program that draws them does not contain it). `PILeanMathlib.Examples.Combinatorics` proves
-that each draws a Mathlib object: the divisors of 60 (`Nat.divisors`) and their covers, the
-subsets of a 3-set with Mathlib's `CovBy`, the Petersen graph as a `SimpleGraph`, a
-`YoungDiagram` and its highest-weight `SemistandardYoungTableau`, a permutation
-`Equiv.Perm (Fin 5)`, a `DyckWord`, and three `Finset`s in a Venn diagram.
+the program that draws them does not contain it): the divisors of 60 and the subsets of a set of
+three elements as Hasse diagrams, the Petersen graph, a Young diagram and a tableau of its shape, a
+permutation of five numbers, a Dyck word, and three sets in a Venn diagram.
+`PILeanMathlib.Combinatorics` has the calls that draw such objects of Mathlib.
 -/
 
 namespace PILeanMathlib.Examples

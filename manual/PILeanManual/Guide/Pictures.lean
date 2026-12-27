@@ -38,20 +38,19 @@ import PILean.Trust.Attr
 open PILean PILean.Picture
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 In this chapter, the objects of a picture come first, and then the picture that draws them. Several
 pictures use the same names, such as `A`. Thus the objects of each picture are in a namespace, and
 the line `open … in` opens it for one declaration.
 
-This page tells you how to write a picture and what a theorem can state about it. The page
+This page tells you how to write a picture. The page
 "Drawing a Picture" tells you how to write the files of a picture.
 
 The picture core ({PILeanManual.api}`PILean.Picture`) resolves a picture: it finds each name,
 applies each
 transformation and calculates each position. The result is a list of marks with exact positions.
-A theorem can state the picture, the marks and each position.
 
 # Points and Constructions
 %%%
@@ -147,15 +146,7 @@ The pullback of `f` and `g`: the fiber product `A ×_C B` with its projections `
 
 The modifier {name}`PILean.Picture.Elem.rightOf` puts the center of a node at a distance in
 world units from the center of a different node. Thus the centers are on a grid, and their
-positions do not change when the size of a label changes. The next theorem states the position
-of the node `C` for each measure of the labels. The kernel of Lean does the calculation.
-
-```lean
-theorem pullback_C :
-    ∀ m, (pullback.resolve m).center? "C" =
-      some (.exact { world := (2, -1) }) :=
-  Picture.center?_of_plan (by decide +kernel)
-```
+positions do not change when the size of a label changes.
 
 An arrow between two nodes stops at the borders of the nodes. The renderer calculates the two
 border points. This is a convention of drawing, and the arrow stays an exact part. A border point
@@ -348,14 +339,14 @@ where their circles meet.
 :::
 
 The two circles have the intersections `(3, 4)` and `(3, -4)`. The order of the intersections is
-the order along the first path, so `X` is the point `(3, 4)`.
+the order along the first path, so `X` is the point `(3, 4)`. The picture has no part that is not
+exact:
 
-```lean
-theorem lens_X : ∀ m, (lens.resolve m).center? "X" =
-    some (.exact { world := (3, 4) }) :=
-  Picture.center?_of_plan (by decide +kernel)
+```lean (name := lensInexact)
+#eval lens.inexact.length
+```
 
-theorem lens_exact : lens.inexact = [] := by decide +kernel
+```PILeanManual.leanResult lensInexact
 ```
 
 If an intersection needs a square root that the field does not have, the position is not exact.

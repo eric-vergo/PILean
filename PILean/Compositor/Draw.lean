@@ -21,8 +21,7 @@ premultiplied alpha. The primitives are those that the drawing interface of a co
 
 Coordinates are whole device pixels: the caller snaps them before it draws. Every primitive writes
 only the pixels of one rectangle: its own rectangle, intersected with the current clip and the
-surface. `drawRect` runs a span function for each row of that rectangle, so this rule holds by
-construction, and `PILean.Compositor.Proofs` proves it (`draw_outside`).
+surface. `drawRect` runs a span function for each row of that rectangle.
 
 ## Speed
 
@@ -30,7 +29,7 @@ construction, and `PILean.Compositor.Proofs` proves it (`draw_outside`).
   `memcpy` a row). A transparent one (alpha 0) writes nothing.
 * Other primitives composite pixel by pixel (`overSpan`). A transparent source pixel (a texel or
   coverage of 0) is skipped, and an opaque one is written without reading the destination.
-  `Pixel.over` gives the same pixels (`over_transparent`, `over_opaque`).
+  `Pixel.over` gives the same pixels.
 * A rounded box draws an interval of each row whose pixels have one coverage as a rectangle (or
   skips it, inside a stroke). Only the pixels near a corner or a side compute a distance.
 
@@ -177,8 +176,7 @@ def Prim.extent : Prim → IRect
 @[inline] def texelAt (tex : Texture) (o : Nat) : Pixel :=
   if h : o + 4 ≤ tex.data.size then get4 tex.data o h else 0
 
-/-- A color under a coverage: `c.scale k`, with 0 for a coverage of 0 without the products
-(`scale_zero`). -/
+/-- A color under a coverage: `c.scale k`, with 0 for a coverage of 0 without the products. -/
 @[inline] def covered (c : Pixel) (k : UInt8) : Pixel := if k == 0 then 0 else c.scale k
 
 /-- The span of a quad, whose first pixel is in column `x0`. An unscaled row reads its texels at

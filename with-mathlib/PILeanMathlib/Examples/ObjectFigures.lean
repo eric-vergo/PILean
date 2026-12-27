@@ -14,7 +14,6 @@ import PILeanMathlib.StringDiagramRead
 
 Each figure has the object of Mathlib first and its picture after it. The objects are a `DFA`, a
 system `A *ᵥ x = b`, the laws of a `MonObj` and elements of a `FreeGroup`.
-`PILeanMathlib.Examples.Object` proves what each picture shows.
 -/
 
 namespace PILeanMathlib.Examples

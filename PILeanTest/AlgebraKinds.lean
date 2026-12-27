@@ -18,24 +18,35 @@ data, and the check that names the defect must find it.
 
 ## Changes to the library that the checks catch
 
-* `BondSign.ofEntries` with the arrow in the opposite direction: the build
-  (`BondSign.entries_sign`).
+* `BondSign.ofEntries` with the arrow in the opposite direction: "the
+  entries of a matrix are found again from the sign of a bond".
 * `finiteLinks` with the numbers of the double bond of Bₙ exchanged: "the matrices of B₃, C₃, F₄ and
   G₂".
 * The affine vertex of E₈ at another vertex: "the marks of the affine diagrams are the known ones".
-* `Rank2.coeffs` with two rounds of reflections: the build (`isRootSystem_G2`).
+* `DynkinType.cartan` with the arrow of E₆⁽²⁾ in the opposite direction: "the matrices of the affine
+  types have the marks and the comarks of the second table".
+* `DynkinType.affineTypes` that is empty: the same check, and "the transposed matrices of the
+  twisted types do not have the marks and the comarks".
+* `Rank2.coeffs` without the doubles of the short roots: "BC₂, and G₂ with its simple roots in the
+  opposite order, are root systems".
+* `Rank2.coeffs` with two rounds of reflections: "G₂ has 12 roots and a group of order 12".
 * `Rank2.weylStep₁` with the other number of the matrix: "G₂ has 12 roots and a group of order 12".
 * `Rank2.weights` that leaves out the nearest weight of each string: "the multiplicities of the
   weight 0 and the dimensions of A₂".
-* `StringDiagram.pad` that adds no straight wires below: the build (`StringDiagram.Fits.pad`).
+* `StringDiagram.pad` that adds no straight wires below: "the wires between two rows agree".
 * `StringDiagram.nameGap` that is always one unit: "two wires with long names are farther apart than
   their names are wide, and others are not".
-* A cup that ends where it starts: the build (`StringDiagram.zigzag_left`).
+* A cup that ends where it starts: "the two sides of a zig-zag identity are one strand".
 * `IndexLattice.dual` that keeps the direction of the covers: "the dual lattice is upside down".
+* `IndexLattice.Tower.prod` with a sum in place of the product: "two towers with the same ends have
+  the same product of degrees".
 * `IndexLattice.problems` without the degrees: "a tower with a wrong degree is found".
-* `FinMagma.subgroups` with one generator at most: the build (`subgroups_quaternion`).
-* `Grading.shift` with the signs of the other convention: the build (`Grading.total_shift`).
-* `kernelGen` without the greatest common divisor: the build (`kernelGen_spec`).
+* `FinMagma.subgroups` with one generator at most: "the list has all the subgroups of the
+  quaternion group".
+* `Grading.shift` with the signs of the other convention: "a differential changes the total
+  degree by 1 or by -1".
+* `kernelGen` without the greatest common divisor: "the order of a kernel divides the numbers that
+  go to zero, for small numbers".
 * `SpectralSequence.next` without it in the image: "the page after an isomorphism has neither of its
   groups".
 * `SpectralSequence.problemsOf` without the bidegree: "a differential of a wrong bidegree is found".
@@ -45,6 +56,11 @@ data, and the check that names the defect must find it.
   one name".
 * `finiteLinks` that joins the two roots of D₂, or the links of the affine B₂ in a row: "the types
   of low rank".
+* `Coxeter.numberPlace`, `Cartan.pairPlace` or `Cartan.besideBond` with the middle of the line for
+  each number, and `Coxeter.diagramPlaces` without the enlargement: "the numbers of lines that cross
+  or that meet at one vertex are nearest to their own lines".
+* `Rank2.signed` or `Rank2.factor` without parentheses: "the names of roots whose simple roots are
+  sums".
 * `Cartan.draw` or `DynkinType.draw` without the refusal: "a matrix that is not a Cartan matrix and
   a name without a type are problems of the picture".
 * `rootLabels` that takes the first place of each label: "no two labels of a root system overlap,
@@ -59,8 +75,8 @@ data, and the check that names the defect must find it.
   them".
 * `SpectralPage.windowOf` with one distance for all names: "the names of the classes at one place do
   not overlap".
-* `Cartan.solid` with a third circle on the edge of a narrower second one, or `Rank2.draw` with each arrow from
-  the origin: "each mark of a diagram with filled vertices and of BC₂ is seen".
+* `Cartan.solid` with a third circle on the edge of a narrower second one, or `Rank2.draw` with
+  each arrow from the origin: "each mark of a diagram with filled vertices and of BC₂ is seen".
 * A title with `E_∞` on each last page: "only a sequence that converged has the title E_∞".
 * `SpectralPage.of` that drops an arrow without a word: "an arrow that a page cannot have is a
   problem of the picture". -/
@@ -71,18 +87,6 @@ open PILean PILean.Picture PILean.Exact PILean.Algebra
 open scoped PILean.Algebra.StringDiagram
 open PILean.Algebra.StringDiagram (box spider cap cup braid braidInv swap)
 open PILean.Diagram
-
-/-! ### Theorems for given data -/
-
-/-- Rows whose wires differ do not fit, so no string diagram has them (`StringDiagram.rows_fit`). -/
-theorem misfit : ¬ StringDiagram.Fits ["A"]
-    ((box "f" ["A"] ["B"]).rows ++ (box "g" ["C"] ["A"]).rows) ["A"] := by
-  simp [StringDiagram.rows, StringDiagram.Fits, box]
-
-/-- No tower of the subgroups of the quaternion group has a product other than its index. -/
-theorem quaternion_towers {a b : Nat} (s t : (quaternionGroup.subgroupLattice).Tower a b) :
-    s.prod = t.prod :=
-  IndexLattice.TowerLaw.prod_eq (by decide +kernel) s t
 
 /-! ### Dynkin diagrams -/
 
@@ -117,12 +121,23 @@ def dynkinChecks : Array (String × Bool) :=
         Dynkin.G.cartan.rows == [[2, -3], [-1, 2]]),
     ("the marks of the affine diagrams are the known ones", knownMarks.all fun (t, m) =>
       t.affine.cartan.marks? == some m),
+    ("the matrices of the affine types have the marks and the comarks of the second table",
+      (DynkinType.affineTypes 16).length == 94 && (DynkinType.affineTypes 16).all fun t =>
+        decide (t.cartan.IsNull t.marks t.comarks) && t.cartan.marks? == some t.marks),
+    ("the transposed matrices of the twisted types do not have the marks and the comarks",
+      let twisted := (DynkinType.affineTypes 16).filter (·.twist != 1)
+      (Dynkin.E 6).twisted.cartan.transpose == Dynkin.F.affine.cartan && twisted.length == 30 &&
+        twisted.all fun t =>
+          !decide (t.cartan.transpose.IsNull t.marks t.comarks)),
     ("the marks are 1 at the affine vertex, and a finite type has none",
       knownMarks.all fun (t, m) =>
       m.head? == some 1 && t.cartan.marks? == none),
     ("each type of at most nine vertices is a Cartan matrix that its bonds give again",
       sizes.all fun n => (DynkinType.withSize n).all fun t => decide t.cartan.IsCartan &&
         t.cartan.size == n && Cartan.ofBonds n t.cartan.bonds == t.cartan),
+    ("the entries of a matrix are found again from the sign of a bond",
+      (List.range 6).all fun a => (List.range 6).all fun b =>
+        (BondSign.ofEntries (-a - 1) (-b - 1)).entries == (-(a : Int) - 1, -(b : Int) - 1)),
     ("the type is found from the matrix, also with the vertices in another order",
       sizes.all fun n => (DynkinType.withSize n).all fun t =>
         (t.cartan.type?.map (·.1)) == some t &&
@@ -146,6 +161,64 @@ def dynkinChecks : Array (String × Bool) :=
           fun t => !t.valid && refuses "not the name of a type" t.draw),
     ("a sum of two types has two components",
       (⟨[[2, -1, 0], [-1, 2, 0], [0, 0, 2]]⟩ : Cartan).components == [[0, 1], [2]])]
+
+/-! ### The numbers beside the lines -/
+
+/-- The texts of the picture of an element with their places, in order. -/
+def drawnTexts (e : Elem Rat) : List (String × Picture.QPoint) :=
+  ({ elems := [e] } : Picture Rat).plan.marks.filterMap fun m => match m.shape with
+    | .node p _ _ text _ => (SLoc.world? p).map (text, ·)
+    | _ => none
+
+/-- True if each place `(i, j, x)` of the number of the line between the vertices `i` and `j` is
+nearer to this line than to each other one of the `lines` between the vertices at `ps`. -/
+def nearestToOwn (ps : List Picture.QPoint) (lines : List (Nat × Nat))
+    (places : List (Nat × Nat × Picture.QPoint)) : Bool :=
+  let far := fun ((i, j) : Nat × Nat) (x : Picture.QPoint) =>
+    Cartan.bondDistSq (ps.getD i (0, 0)) (ps.getD j (0, 0)) x
+  places.all fun (i, j, x) => lines.all fun l => l == (i, j) || far (i, j) x < far l x
+
+/-- A Coxeter matrix in which no two generators commute. The lines of the numbers 4 and 5 cross. -/
+def completeFour : Coxeter := ⟨[[1, 3, 4, 3], [3, 1, 3, 5], [4, 3, 1, 3], [3, 5, 3, 1]]⟩
+
+/-- A vertex with five neighbors, and a number on each line but one. -/
+def fan : Coxeter := ⟨[[1, 3, 4, 5, 6, 0], [3, 1, 2, 2, 2, 2], [4, 2, 1, 2, 2, 2],
+  [5, 2, 2, 1, 2, 2], [6, 2, 2, 2, 1, 2], [0, 2, 2, 2, 2, 1]]⟩
+
+/-- A Cartan matrix with two numbers on each of two bonds that cross. -/
+def crossed : Cartan := ⟨[[2, -1, -2, -1], [-1, 2, -1, -5], [-3, -1, 2, -1], [-1, -2, -1, 2]]⟩
+
+/-- The checks of the numbers beside the lines. The lines and the texts are typed here, and the
+places are those of the picture. -/
+def numberChecks : Array (String × Bool) :=
+  let six := (List.range 4).flatMap fun i => ((List.range 4).filter (i < ·)).map (i, ·)
+  let drawn := fun (e : Elem Rat) (texts : List (String × Nat × Nat)) =>
+    (texts.filterMap fun (s, i, j) => ((drawnTexts e).lookup s).map (i, j, ·))
+  let good := fun (e : Elem Rat) (ps : List Picture.QPoint) (lines : List (Nat × Nat))
+      (texts : List (String × Nat × Nat)) =>
+    (drawnTexts e).length == texts.length && (drawn e texts).length == texts.length &&
+      nearestToOwn ps lines (drawn e texts)
+  let middle := fun (ps : List Picture.QPoint) (i j : Nat) =>
+    Topology.midpoint (ps.getD i (0, 0)) (ps.getD j (0, 0))
+  #[("the numbers of lines that cross or that meet at one vertex are nearest to their own lines",
+      good (completeFour.draw .none) completeFour.diagramPlaces six
+          [("$4$", 0, 2), ("$5$", 1, 3)] &&
+        good (fan.draw .none) fan.diagramPlaces ((List.range 5).map fun i => (0, i + 1))
+          [("$4$", 0, 2), ("$5$", 0, 3), ("$6$", 0, 4), ("$\\infty$", 0, 5)] &&
+        good (crossed.draw .none) crossed.diagramPlaces six
+          [("$(2, 3)$", 0, 2), ("$(5, 2)$", 1, 3)]),
+    ("a number at the middle of two lines that cross is not nearest to its own line",
+      let ps := completeFour.diagramPlaces
+      !nearestToOwn ps six [(0, 2, middle ps 0 2)] &&
+        !nearestToOwn ps six [(1, 3, middle ps 1 3)]),
+    ("a diagram whose numbers have room at the middle keeps its places and its size",
+      [⟨[[1, 5, 2], [5, 1, 3], [2, 3, 1]]⟩, .triangle 4 7 0, .H 4,
+        ⟨[[1, 4, 2, 2, 2, 4], [4, 1, 4, 2, 2, 2], [2, 4, 1, 4, 2, 2], [2, 2, 4, 1, 4, 2],
+          [2, 2, 2, 4, 1, 4], [4, 2, 2, 2, 4, 1]]⟩].all fun (M : Coxeter) =>
+        M.diagramPlaces == M.skeleton.places && M.edges.all fun ((i, j), m) =>
+          M.numberPlace M.diagramPlaces i j == Vec.vadd (middle M.diagramPlaces i j)
+            (Coxeter.numberOffset (M.center M.diagramPlaces) (Coxeter.numberText m)
+              (M.diagramPlaces.getD i (0, 0)) (M.diagramPlaces.getD j (0, 0))))]
 
 /-! ### Root systems and weights -/
 
@@ -209,6 +282,9 @@ def rootChecks : Array (String × Bool) :=
     ("B₂ and C₂ have 8 roots and a group of order 8", rootCheck B2 8 8 &&
       rootCheck (Rank2.C2 : Rank2 Rat) 8 8),
     ("G₂ has 12 roots and a group of order 12", rootCheck Rank2.G2 12 12),
+    ("BC₂, and G₂ with its simple roots in the opposite order, are root systems",
+      decide (Rank2.BC2 : Rank2 Rat).IsRootSystem &&
+        (Rank2.BC2 : Rank2 Rat).coeffs.length == 12 && rootCheck Rank2.G2.swap 12 12),
     ("the matrices are those of the Dynkin diagrams",
       Rank2.A2.cartan.type?.map (·.1) == some (Dynkin.A 2) &&
         B2.cartan.type?.map (·.1) == some (Dynkin.B 2) &&
@@ -225,6 +301,19 @@ def rootChecks : Array (String × Bool) :=
     ("the labels of a root system are apart, off the arrows and lines, and next to their own arrow",
       labelCheck Rank2.A2 && labelCheck Rank2.G2 && labelCheck Rank2.G2.swap &&
         [Rank2.A1A1, Rank2.B2, Rank2.C2, Rank2.BC2].all fun (R : Rank2 Rat) => labelCheck R),
+    ("the names of roots whose simple roots are sums",
+      let (a, b) := ("\\varepsilon_1 - \\varepsilon_2", "2\\varepsilon_2")
+      (Rank2.C2 : Rank2 Rat).positive.map (Rank2.rootName a b) ==
+          [a, b, "\\varepsilon_1 - \\varepsilon_2 + 2\\varepsilon_2",
+            "2(\\varepsilon_1 - \\varepsilon_2) + 2\\varepsilon_2"] &&
+        B2.positive.map (Rank2.rootName a "\\varepsilon_2") ==
+          [a, "\\varepsilon_2", "\\varepsilon_1 - \\varepsilon_2 + 2\\varepsilon_2",
+            "\\varepsilon_1 - \\varepsilon_2 + \\varepsilon_2"] &&
+        Rank2.rootName a b (-1, -1) ==
+          "-(\\varepsilon_1 - \\varepsilon_2) - 2\\varepsilon_2" &&
+        Rank2.rootName b a (1, -1) == "2\\varepsilon_2 - (\\varepsilon_1 - \\varepsilon_2)" &&
+        Rank2.rootName a b (0, 2) == "2(2\\varepsilon_2)" &&
+        Rank2.rootName "\\alpha^{+}" "\\beta_-" (2, 3) == "2\\alpha^{+} + 3\\beta_-"),
     ("circles that would meet are numbers",
       Rank2.A2.weightMarks (Rank2.A2.weights 3 3) == .rings &&
         Rank2.G2.weightMarks (Rank2.G2.weights 1 1) == .rings &&
@@ -259,13 +348,24 @@ def coxeterChecks : Array (String × Bool) :=
 
 /-! ### String diagrams -/
 
+/-- True if the wires above the first row of the diagram are its wires above, those below a row are
+those above the next one, and those below the last row are its wires below. -/
+def rowsFit {A B : List Wire} (f : StringDiagram A B) : Bool :=
+  let ends := f.rows.map fun r => (r.flatMap (·.dom), r.flatMap (·.cod))
+  A :: ends.map (·.2) == ends.map (·.1) ++ [B]
+
 /-- The checks of string diagrams. -/
 def stringChecks : Array (String × Bool) :=
   let f : StringDiagram ["A"] ["A"] := box "f" ["A"] ["A"]
   let g : StringDiagram ["A"] ["A"] := box "g" ["A"] ["A"]
   let circle : StringDiagram [] [] :=
     cap "A" ≫ cup "A"
-  #[("two wires with long names are farther apart than their names are wide, and others are not",
+  #[("the two sides of a zig-zag identity are one strand",
+      ((cap "A" ⊗ .id ["A"]) ≫ (.id ["A"] ⊗ cup ⟨"A", true⟩)).wiring == [(.top 0, .bottom 0)] &&
+        ((.id ["A"] ⊗ cap ⟨"A", true⟩) ≫ (cup "A" ⊗ .id ["A"])).wiring ==
+          [(.top 0, .bottom 0)] &&
+        (StringDiagram.id ["A"]).wiring == [(.top 0, .bottom 0)]),
+    ("two wires with long names are farther apart than their names are wide, and others are not",
       let gap := fun (v w : Wire) =>
         match (StringDiagram.layout [v, w] (StringDiagram.spider [v, w] ["A"]).rows).2.1 with
         | x :: y :: _ => y - x
@@ -275,6 +375,8 @@ def stringChecks : Array (String × Bool) :=
         gap long long > (PILean.Algebra.nameWidth long : Rat) / 8),
     ("a composite has a row for each factor, and a product has the rows of the longer factor",
       (f ≫ g).rows.length == 2 && ((f ≫ g) ⊗ f).rows.length == 2),
+    ("the wires between two rows agree", rowsFit (f ≫ g) && rowsFit ((f ≫ g) ⊗ f) &&
+      rowsFit (f ⊗ (f ≫ g))),
     ("the strands of a composite go through the boxes in the order of the formula",
       (f ≫ g).wiring ==
         [(.top 0, .input 0 0), (.output 0 0, .input 1 0), (.bottom 0, .output 1 0)]),
@@ -292,7 +394,20 @@ def stringChecks : Array (String × Bool) :=
       let t : StringDiagram ["A", "A", "A"] ["A"] :=
         (spider ["A", "A"] ["A"] ⊗ .id ["A"]) ≫ spider ["A", "A"] ["A"]
       t.strands.all fun s => s.curves.all fun zs =>
-        (zs.zip (zs.drop 1)).all fun (a, b) => a.b == b.a)]
+        (zs.zip (zs.drop 1)).all fun (a, b) => a.b == b.a),
+    ("the sides of an equation and the signs are clear of each other, also beside a wide box",
+      let wide : StringDiagram ["A"] ["A"] :=
+        box "(\\varepsilon \\otimes \\mathrm{id}_A) \\circ (\\mathrm{id}_A \\otimes \\eta)"
+          ["A"] ["A"]
+      [[f, wide], [wide, f], [f, wide, g]].all fun sides =>
+        let p : Picture Rat := StringDiagram.equationPicture sides
+        -- the sides and the signs in their order, as intervals on the page
+        let parts := (List.range (2 * sides.length - 1)).map fun k =>
+          let bs := (p.drawing {}).markInk.toList.filterMap fun (id, _, b?) =>
+            if id.startsWith s!"#0.#{k}" then b? else none
+          (bs.foldl (min · ·.x0) 1000000, bs.foldl (max · ·.x1) (-1000000))
+        p.problems.isEmpty && parts.all (fun (x, y) => x < y) &&
+          (parts.zip (parts.drop 1)).all fun (a, b) => a.2 + 4 < b.1)]
 
 /-! ### Lattices -/
 
@@ -328,11 +443,32 @@ def latticeChecks : Array (String × Bool) :=
     ("every set of the list is a subgroup, generated by the generators of its name",
       known.all fun (G, _, _, _) => G.subgroups.all fun s => decide (G.IsSubgroup s) &&
         G.generated (G.generators s) == s),
+    ("the list has all the subgroups of the quaternion group",
+      let G := quaternionGroup
+      (List.range (2 ^ G.n)).all fun s => decide (G.IsSubgroup s) == G.subgroups.contains s),
+    ("the products that are looked up are those of the group", known.all fun (G, _, _, _) =>
+      G.withTable fun H => H.n == G.n && H.rows == G.rows && H.names == G.names),
     ("the degrees from the bottom to the top multiply to the order of the group",
       known.all fun (G, n, _, _) => (G.subgroupLattice).sizes.foldl max 0 == (n : Rat)),
     ("the dual lattice is upside down",
       let L := (dihedralGroup 4).subgroupLattice
       (List.range L.size).all fun a => (List.range L.size).all fun b => L.dual.le a b == L.le b a),
+    ("the dual of the dual is the lattice", known.all fun (G, _, _, _) =>
+      let L := G.subgroupLattice
+      (L.dual (L.names.map ("K_" ++ ·))).dual L.names == L),
+    ("two towers with the same ends have the same product of degrees",
+      let L : IndexLattice := ⟨["F", "K", "M", "L"], [(0, 1, 3), (0, 2, 2), (1, 3, 4), (2, 3, 6)],
+        [], [], none⟩
+      let s : L.Tower 0 3 := .cons (b := 1) (d := 3) (by decide) <|
+        .cons (d := 4) (by decide) (.nil 3)
+      let t : L.Tower 0 3 := .cons (b := 2) (d := 2) (by decide) <|
+        .cons (d := 6) (by decide) (.nil 3)
+      decide L.TowerLaw && s.prod == 12 && t.prod == 12),
+    ("a list that grows by reduced entries is the list that grows without the reduction",
+      let step := fun (done : List Nat) (x : Nat) =>
+        if done.contains (x % 7) then none else some (x % 7)
+      let xs := (List.range 20).map (· * 3)
+      growReduced step [5] xs == xs.foldl (fun ys x => (step ys x).toList ++ ys) [5]),
     ("no two names of a row overlap", known.all fun (G, _, _, _) =>
       let ps := (G.subgroupLattice).places none (3 / 2)
       ps.Nodup && ps.length == G.subgroups.length &&
@@ -350,6 +486,35 @@ def latticeChecks : Array (String × Bool) :=
           G.subgroupLattice.omittedDegrees.isEmpty)]
 
 /-! ### Spectral sequences -/
+
+/-- A row of pages with two classes at one place, whose text `22f, g` is wide. -/
+def wideRow : SpectralSequence where
+  classes := [("1", (0, 0)), ("22f", (0, 2)), ("g", (0, 2)), ("x", (2, 1)), ("y", (3, 0))]
+  differentials := [⟨2, "22f", "x", 1⟩, ⟨3, "g", "y", 1⟩]
+
+/-- The boxes on the page that hold the ink of the marks whose names `which` selects. -/
+def inks (p : Picture Rat) (which : String → Bool) : List Box :=
+  (p.drawing {}).markInk.toList.filterMap fun (id, _, box) => if which id then box else none
+
+/-- True if no two of the boxes meet. -/
+def disjoint (bs : List Box) : Bool :=
+  bs.zipIdx.all fun (a, i) => (bs.drop (i + 1)).all fun b =>
+    a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0
+
+/-- The checks that the `picture` of a kind gives its texts their room. An element alone in a
+picture without a unit is as wide as the page, so there the same texts meet. -/
+def roomChecks : Array (String × Bool) :=
+  let L := (symmetricGroup 4).subgroupLattice
+  let names := fun (p : Picture Rat) => inks p (·.startsWith "lattice.n")
+  -- the text of a place, and the width of its column in points
+  let width := (SpectralPage.windowOf (wideRow.pages "\\mathbb{Z}") .generators).width
+  let fits := fun (p : Picture Rat) => (inks p (· == "page2.p0q2")).all fun b =>
+    b.x1 - b.x0 < Exact.toFloat width * (p.drawing {}).layout.unit
+  #[("the names of the 30 subgroups of S₄ are off each other", (names L.picture).length == 30 &&
+      disjoint (names L.picture) && !disjoint (names { elems := [L.draw] })),
+    ("the texts of a row of pages are in their columns", fits (wideRow.rowPicture .generators) &&
+      fits (wideRow.picture 2 .generators) &&
+        !fits { elems := wideRow.row .generators })]
 
 /-- The spectral sequence of the bundle of the 5-sphere over the complex projective plane. -/
 def hopf : SpectralSequence where
@@ -388,6 +553,10 @@ def spectralChecks : Array (String × Bool) :=
     ("the bidegrees of the differentials", [Grading.cohomological, .homological, .adams].map
       (fun (g : Grading) => (g.shift 2, g.shift 3)) ==
         [((2, -1), (3, -2)), ((-2, 1), (-3, 2)), ((-1, 2), (-1, 3))]),
+    ("a differential changes the total degree by 1 or by -1",
+      [(Grading.cohomological, (1 : Int)), (.homological, -1), (.adams, -1)].all fun (g, k) =>
+        (List.range 6).all fun r => [((0, 0) : Int × Int), (3, 5), (-2, 7)].all fun p =>
+          g.total (p.1 + (g.shift r).1, p.2 + (g.shift r).2) == g.total p + k),
     ("the page after an isomorphism has neither of its groups",
       (hopf.page 3).classes.map (·.place) == [(0, 0), (4, 1)]),
     ("the kernel and the cokernel of the multiplication by 6 from ℤ to ℤ/4",
@@ -437,6 +606,8 @@ def defectChecks : Array (String × Bool) :=
         |>.all fun rows => !decide (⟨rows⟩ : Cartan).IsCartan),
     ("a wrong length of a root is found", !decide ({ (Rank2.B2 : Rank2 Rat) with α₂ := (0, 2) } :
       Rank2 Rat).IsRootSystem),
+    ("a system with a wrong length of a root is not drawn", refuses "the axioms of a root system"
+      (({ (Rank2.B2 : Rank2 Rat) with α₂ := (0, 2) } : Rank2 Rat).draw .positive)),
     ("a wrong number of the matrix is found",
       !decide ({ Rank2.A2 with a₁₂ := -2 } : Rank2 (QSqrt 3)).IsRootSystem),
     ("a tower with a wrong degree is found", L.problems.isEmpty &&
@@ -517,8 +688,9 @@ def drawChecks : Array (String × Bool) :=
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=
-  (dynkinChecks ++ rootChecks ++ coxeterChecks ++ stringChecks ++ latticeChecks ++ spectralChecks ++
-    defectChecks ++ drawChecks).map fun (n, b) => ("algebra: " ++ n, b)
+  (AlgebraPictures.dataChecks ++ dynkinChecks ++ numberChecks ++ rootChecks ++ coxeterChecks ++
+    stringChecks ++ latticeChecks ++ spectralChecks ++ roomChecks ++ defectChecks ++ drawChecks).map
+      fun (n, b) => ("algebra: " ++ n, b)
 
 /-- The golden files of the gallery over ℚ(√3), as `PictureRender.goldenChecks` does it over ℚ. -/
 def irrationalChecks (update : Bool) : IO (Array (String × Bool)) := do

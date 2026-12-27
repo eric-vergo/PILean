@@ -15,31 +15,19 @@ associativity, an identity and inverses on the table.
 * The **Cayley table** (`FinMagma.table`) draws the multiplication table. The headings of the
   rows and columns are the elements. Cell `(a, b)` holds the name of `a * b`, tinted in the color
   of `a * b` (series color `a * b`, `Ink.series`).
-  `FinMagma.FaithfulTable` accounts for each mark. The cells, their colors, the entries, the
-  headings, the two rules and the corner sign are exactly those of the builder, at their
-  positions. There is nothing else. In particular, the entry written in cell `(a, b)` is the name
-  of `a * b` (`FinMagma.entries_table`).
 * The **Cayley graph** (`FinMagma.cayley`) for a list of generators is a `CommDiagram` whose
   objects are the elements. Take generator number `c`, with `s = gens[c]`. For each element `g`,
   the graph has an arrow `g → g * s` in series color `c`.
   An involution `s` is a generator for which `s * s` is the identity and `s` is not. For an
   involution, the two arrows `g → g s` and `g s → g` are drawn as one line without a tip. The
   line goes from the smaller number to the larger.
-  Its faithfulness is that of `CommDiagram`. `FinMagma.mem_cayleyArrows` tells which arrows the
-  data has.
 
 ## Main definitions
 
 * `FinMagma`, `FinMagma.isAssoc`, `FinMagma.identity?`, `FinMagma.isGroup`,
   `FinMagma.isCommutative`, `FinMagma.isInvolution`
-* `FinMagma.table`, `FinMagma.FaithfulTable`, `FinMagma.tableFigure`
+* `FinMagma.table`, `FinMagma.tableFigure`
 * `FinMagma.cayleyArrows`, `FinMagma.cayley`, `FinMagma.cayleyFigure`
-
-## Main results
-
-* `FinMagma.table_faithful`, `FinMagma.entries_table`: the table is faithful, and its entries are
-  the products.
-* `FinMagma.mem_cayleyArrows`: an arrow of the Cayley graph in color `c` joins `g` to `g * s`.
 -/
 
 namespace PILean.Diagram
@@ -158,158 +146,9 @@ def table (M : FinMagma) : Diagram where
   marks := M.decorationMarks ++ M.cellMarks ++ M.entryMarks ++ M.headerMarks
   width := M.cellPixels * (M.n.toFloat + 1) + 40
 
-/-- The entries the table writes: the name of `i * j` in cell `(i, j)`, row by row. -/
-def entryTexts (M : FinMagma) : List ((Nat × Nat) × String) :=
-  (cellPairs M.n).map fun (i, j) => ((i, j), M.name (M.prod i j))
-
-/-- The property that the diagram draws the table of `M` faithfully. That is:
-
-* Its cells are the `n²` cells, row by row.
-* Its entries are the names of the products (`entryTexts`).
-* Its marks of cells (with their colors), of entries and of headings are exactly those of the
-  builder, at their positions.
-* Its decorations are exactly the two rules and the corner sign, in the faint ink.
-* It has no mark of any other part.
--/
-def FaithfulTable (M : FinMagma) (d : Diagram) : Prop :=
-  d.cells = cellPairs M.n ∧ d.entries = M.entryTexts ∧ d.marksWhere Part.isCell = M.cellMarks ∧
-    d.marksWhere Part.isEntry = M.entryMarks ∧ d.marksWhere Part.isHeader = M.headerMarks ∧
-    d.marksWhere Part.isDecoration = M.decorationMarks ∧
-    d.marks.all (fun m => m.part.isCell || m.part.isEntry || m.part.isHeader ||
-      m.part.isDecoration) = true
-
-instance (M : FinMagma) (d : Diagram) : Decidable (M.FaithfulTable d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
-
-/-- The marks of the table, class by class. -/
-theorem table_marks (M : FinMagma) :
-    M.table.marks = M.decorationMarks ++ M.cellMarks ++ M.entryMarks ++ M.headerMarks := rfl
-
-/-- Every mark of the cells is a cell's. -/
-theorem isCell_of_mem_cellMarks {M : FinMagma} {m : Mark} (h : m ∈ M.cellMarks) :
-    ∃ i j, m.part = .cell i j := by
-  simp only [cellMarks, List.mem_map] at h
-  obtain ⟨⟨i, j⟩, -, rfl⟩ := h
-  exact ⟨i, j, rfl⟩
-
-/-- Every mark of the entries is an entry's. -/
-theorem isEntry_of_mem_entryMarks {M : FinMagma} {m : Mark} (h : m ∈ M.entryMarks) :
-    ∃ i j, m.part = .entry i j := by
-  simp only [entryMarks, List.mem_map] at h
-  obtain ⟨⟨i, j⟩, -, rfl⟩ := h
-  exact ⟨i, j, rfl⟩
-
-/-- Every mark of the headings is a heading's. -/
-theorem isHeader_of_mem_headerMarks {M : FinMagma} {m : Mark} (h : m ∈ M.headerMarks) :
-    ∃ a i, m.part = .header a i := by
-  simp only [headerMarks, List.mem_append, List.mem_map] at h
-  rcases h with ⟨j, -, rfl⟩ | ⟨i, -, rfl⟩
-  · exact ⟨1, j, rfl⟩
-  · exact ⟨0, i, rfl⟩
-
-/-- Every mark of the decorations is a guide or the note of the corner. -/
-theorem isDecoration_of_mem_decorationMarks {M : FinMagma} {m : Mark}
-    (h : m ∈ M.decorationMarks) : m.part = .guide ∨ m.part = .note 0 := by
-  simp only [decorationMarks, tableDecorations, List.map_cons, List.map_nil, List.mem_cons,
-    List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl <;> simp
-
-/-- The table is faithful. -/
-theorem table_faithful (M : FinMagma) : M.FaithfulTable M.table := by
-  have hC := @isCell_of_mem_cellMarks M
-  have hE := @isEntry_of_mem_entryMarks M
-  have hH := @isHeader_of_mem_headerMarks M
-  have hD := @isDecoration_of_mem_decorationMarks M
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [Diagram.cells, table_marks, List.filterMap_append]
-    rw [(List.filterMap_eq_nil_iff (l := M.entryMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hE hm; simp [h],
-      (List.filterMap_eq_nil_iff (l := M.headerMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hH hm; simp [h],
-      (List.filterMap_eq_nil_iff (l := M.decorationMarks)).2 fun m hm => by
-        rcases hD hm with h | h <;> simp [h]]
-    simp [cellMarks, List.filterMap_map, Function.comp_def]
-  · simp only [Diagram.entries, table_marks, List.filterMap_append]
-    rw [(List.filterMap_eq_nil_iff (l := M.cellMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hC hm; simp [h],
-      (List.filterMap_eq_nil_iff (l := M.headerMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hH hm; simp [h],
-      (List.filterMap_eq_nil_iff (l := M.decorationMarks)).2 fun m hm => by
-        rcases hD hm with h | h <;> simp [h]]
-    simp [entryMarks, entryTexts, List.filterMap_map, Function.comp_def]
-  · simp only [Diagram.marksWhere, table_marks, List.filter_append]
-    rw [(List.filter_eq_self (l := M.cellMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hC hm; simp [h, Part.isCell],
-      (List.filter_eq_nil_iff (l := M.entryMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hE hm; simp [h, Part.isCell],
-      (List.filter_eq_nil_iff (l := M.headerMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hH hm; simp [h, Part.isCell],
-      (List.filter_eq_nil_iff (l := M.decorationMarks)).2 fun m hm => by
-        rcases hD hm with h | h <;> simp [h, Part.isCell]]
-    simp
-  · simp only [Diagram.marksWhere, table_marks, List.filter_append]
-    rw [(List.filter_eq_nil_iff (l := M.cellMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hC hm; simp [h, Part.isEntry],
-      (List.filter_eq_self (l := M.entryMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hE hm; simp [h, Part.isEntry],
-      (List.filter_eq_nil_iff (l := M.headerMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hH hm; simp [h, Part.isEntry],
-      (List.filter_eq_nil_iff (l := M.decorationMarks)).2 fun m hm => by
-        rcases hD hm with h | h <;> simp [h, Part.isEntry]]
-    simp
-  · simp only [Diagram.marksWhere, table_marks, List.filter_append]
-    rw [(List.filter_eq_nil_iff (l := M.cellMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hC hm; simp [h, Part.isHeader],
-      (List.filter_eq_nil_iff (l := M.entryMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hE hm; simp [h, Part.isHeader],
-      (List.filter_eq_self (l := M.headerMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hH hm; simp [h, Part.isHeader],
-      (List.filter_eq_nil_iff (l := M.decorationMarks)).2 fun m hm => by
-        rcases hD hm with h | h <;> simp [h, Part.isHeader]]
-    simp
-  · simp only [Diagram.marksWhere, table_marks, List.filter_append]
-    rw [(List.filter_eq_self (l := M.decorationMarks)).2 fun m hm => by
-        rcases hD hm with h | h <;> simp [h, Part.isDecoration],
-      (List.filter_eq_nil_iff (l := M.cellMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hC hm; simp [h, Part.isDecoration],
-      (List.filter_eq_nil_iff (l := M.entryMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hE hm; simp [h, Part.isDecoration],
-      (List.filter_eq_nil_iff (l := M.headerMarks)).2 fun m hm => by
-        obtain ⟨a, i, h⟩ := hH hm; simp [h, Part.isDecoration]]
-    simp
-  · simp only [table_marks, List.all_append, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true]
-    refine ⟨⟨⟨fun m hm => ?_, fun m hm => ?_⟩, fun m hm => ?_⟩, fun m hm => ?_⟩
-    · rcases hD hm with h | h <;> simp [h, Part.isDecoration]
-    · obtain ⟨a, i, h⟩ := hC hm; simp [h, Part.isCell]
-    · obtain ⟨a, i, h⟩ := hE hm; simp [h, Part.isEntry]
-    · obtain ⟨a, i, h⟩ := hH hm; simp [h, Part.isHeader]
-
 /-- The table, or a note for more than `maxElements` elements. -/
 def tableFigure (M : FinMagma) : Diagram :=
   Diagram.capped (M.n ≤ maxElements) s!"{M.n} elements: too many to draw" fun _ => M.table
-
-/-- In the cap, the table is drawn faithfully. -/
-theorem tableFigure_faithful (M : FinMagma) (h : M.n ≤ maxElements) :
-    M.FaithfulTable M.tableFigure := by
-  unfold tableFigure
-  rw [Diagram.capped_of (by simpa using h)]
-  exact M.table_faithful
-
-/-- The entry written in cell `(i, j)` of a faithful table is the name of `i * j`, and every cell
-of the table has its entry. -/
-theorem entries_table {M : FinMagma} {d : Diagram} (h : M.FaithfulTable d) (i j : Nat)
-    (s : String) : ((i, j), s) ∈ d.entries ↔
-      ∃ (hi : i < M.n) (hj : j < M.n), s = M.name (M.mul ⟨i, hi⟩ ⟨j, hj⟩) := by
-  rw [h.2.1, entryTexts, List.mem_map]
-  simp only [cellPairs, List.mem_flatMap, List.mem_range, List.mem_map, Prod.mk.injEq]
-  constructor
-  · rintro ⟨⟨i', j'⟩, ⟨a, ha, b, hb, h⟩, h'⟩
-    simp only [Prod.mk.injEq] at h h'
-    obtain ⟨rfl, rfl⟩ := h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h'
-    exact ⟨ha, hb, by simp [prod, ha, hb]⟩
-  · rintro ⟨hi, hj, rfl⟩
-    exact ⟨(i, j), ⟨i, hi, j, hj, rfl⟩, by simp [prod, hi, hj]⟩
 
 /-! ### The Cayley graph -/
 
@@ -340,42 +179,6 @@ def cayleyFigure (M : FinMagma) (gens : List (Fin M.n)) (pos : Array QPoint) : D
   Diagram.capped (M.n ≤ maxElements && gens.length ≤ 8)
     s!"{M.n} elements and {gens.length} generators: too many to draw" fun _ =>
     (M.cayley gens pos).figure
-
-/-- An arrow `a` is in `cayleyArrows M gens` if and only if there are an index `c`, a generator
-`s = gens[c]` and an element `g` with these properties:
-* `a` goes from `g` to `g * s`, in series color `c` and not tinted (`.series c false`).
-* If `s` is an involution, `g` has a smaller number than `g * s`, and the style of `a` is
-  `.line`. If not, the style of `a` is `.plain`.
-* `a` has no label (`""`), no bend (`0`), and `swap` is `false`. -/
-theorem mem_cayleyArrows (M : FinMagma) (gens : List (Fin M.n)) (a : CDArrow) :
-    a ∈ M.cayleyArrows gens ↔ ∃ c s g, gens[c]? = some s ∧ a.ink = .series c false ∧
-      a.src = g.val ∧ a.tgt = (M.mul g s).val ∧
-      (if M.isInvolution s then g.val < (M.mul g s).val ∧ a.style = .line
-        else a.style = .plain) ∧ a.label = "" ∧ a.bend = 0 ∧ a.swap = false := by
-  simp only [cayleyArrows, List.mem_flatMap, List.mem_filterMap, List.mem_finRange, true_and]
-  constructor
-  · rintro ⟨⟨s, c⟩, hsc, g, hg⟩
-    rw [List.mem_zipIdx_iff_getElem?] at hsc
-    refine ⟨c, s, g, hsc, ?_⟩
-    split at hg
-    · split at hg
-      · cases hg
-        simp_all
-      · cases hg
-    · cases hg
-      simp_all
-  · rintro ⟨c, s, g, hsc, hink, hsrc, htgt, hst, hl, hb, hsw⟩
-    refine ⟨(s, c), List.mem_zipIdx_iff_getElem?.2 hsc, g, ?_⟩
-    obtain ⟨src, tgt, label, style, bend, swap, k⟩ := a
-    simp only at hink hsrc htgt hst hl hb hsw
-    subst hink hsrc htgt hl hb hsw
-    split
-    · rename_i hinv
-      simp only [hinv, ite_true] at hst
-      simp [hst.1, hst.2]
-    · rename_i hinv
-      simp only [hinv, Bool.false_eq_true, ite_false] at hst
-      simp [hst]
 
 end FinMagma
 

@@ -32,11 +32,6 @@ The point at a fraction of the length is exact:
 * `Path.subpaths`: the segments of a path, cut where a subpath starts.
 * `Path.lengths?`: the length of each subpath.
 * `Path.pointAt?`, `Path.subpathPointAt?`: the point at a fraction of the length.
-
-## Main results
-
-* `Path.pointAt?_segment`: on a straight segment, the point at the fraction `t` is the point `t`
-  of the way between its ends.
 -/
 
 namespace PILean.Picture
@@ -154,11 +149,6 @@ def Path.pointAt? (p : Path (K × K)) (t : Rat) : Option (K × K) :=
 exact. -/
 def Path.subpathPointAt? (p : Path (K × K)) (i : Nat) (t : Rat) : Option (K × K) :=
   p.subpaths[i]?.bind fun ss => pointAtSegs? ss t
-
-/-- On a straight segment, the point at the fraction `t` of the length is the point `t` of the
-way between its ends, in every field. -/
-theorem Path.pointAt?_segment (a b : K × K) (r : FillRule) (t : Rat) :
-    Path.pointAt? (.segs [.move a, .line b] r) t = some (vlerp a b (clamp01 t)) := rfl
 
 end Length
 

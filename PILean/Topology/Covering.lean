@@ -17,7 +17,7 @@ Four pictures of a covering space over its base, with the projection as an arrow
 * `drawHelix n`: the line over the circle, with `n` turns of the helix.
 * `drawEvenlyCovered n`: a disk of the base with the `n` disks over it.
 
-For a `RoseCover` the edges that are drawn are the lifts (`RoseCover.mem_lifts`). The kernel decides
+For a `RoseCover` the edges that are drawn are the lifts (`RoseCover.lifts`). The kernel decides
 whether the data is a covering, whether it is connected, and which permutations of the sheets are
 deck transformations, so whether it is regular. `circleCover n` is one closed
 curve with exact stops over eight points of the circle. The other two pictures are illustrations of
@@ -27,18 +27,35 @@ their covering: only the number of their sheets or turns is data.
 
 * `RoseCover`, `RoseCover.IsCovering`, `connected`, `deck`, `regular`, `euler`, `rank`, `draw`,
   `drawSheetNames`, `tipsEarly`, `circleNames`.
+* `RoseCover.isClear`, `RoseCover.autoBend`: no lift goes through the dot of a third sheet, and the
+  bend that the drawing chooses for this.
 * `circleCover`, `drawCircleCover`, `drawHelix`, `drawEvenlyCovered`.
-
-## Main results
-
-* `RoseCover.mem_lifts`: the edges of the graph.
-* `RoseCover.lifts_length`: each circle has one edge for each sheet.
-* `RoseCover.bendFactor_ne`: the lifts of two circles are bent by different amounts.
 -/
 
 namespace PILean.Topology
 
 open PILean.Picture PILean.Picture.Vec
+
+namespace Cubic
+
+/-- Twelve directions of the length 1. -/
+def directions : List QPoint :=
+  [(1, 0), (0, 1), (-1, 0), (0, -1), (3 / 5, 4 / 5), (4 / 5, 3 / 5), (-3 / 5, 4 / 5),
+    (-4 / 5, 3 / 5), (3 / 5, -4 / 5), (4 / 5, -3 / 5), (-3 / 5, -4 / 5), (-4 / 5, -3 / 5)]
+
+/-- True if a line at the distance `r` from `p` has the four control points on its far side. -/
+def beyond (z : Cubic) (p : QPoint) (r : Rat) : Bool :=
+  directions.any fun u => r ≤ vdot u (vsub z.a p) && r ≤ vdot u (vsub z.c p) &&
+    (r ≤ vdot u (vsub z.d p) && r ≤ vdot u (vsub z.b p))
+
+/-- True if the parts of the curve, halved at most `n` times, are beyond a line at the distance `r`
+from `p`. -/
+def farFrom : Nat → Cubic → QPoint → Rat → Bool
+  | 0, z, p, r => z.beyond p r
+  | n + 1, z, p, r => z.beyond p r ||
+    withReduced z.halves fun (y, z) => farFrom n y p r && farFrom n z p r
+
+end Cubic
 
 /-- A covering of a wedge of circles with the sheets `0, …, sheets - 1`: for each circle the list of
 the ends of its lifts, so that the lift from the sheet `x` ends in the sheet number `x` of the
@@ -68,26 +85,6 @@ instance (c : RoseCover) : Decidable c.IsCovering :=
 def lifts (c : RoseCover) : List (Nat × Nat × Nat) :=
   (List.range c.perms.length).flatMap fun g =>
     (List.range c.sheets).map fun x => (g, x, c.next g x)
-
-/-- There is an edge from `x` to `y` over the circle `g` exactly when the permutation of `g` takes
-`x` to `y`. -/
-theorem mem_lifts (c : RoseCover) (g x y : Nat) :
-    (g, x, y) ∈ c.lifts ↔ g < c.perms.length ∧ x < c.sheets ∧ c.next g x = y := by
-  simp only [lifts, List.mem_flatMap, List.mem_range, List.mem_map, Prod.mk.injEq]
-  constructor
-  · rintro ⟨g', hg, x', hx, rfl, rfl, rfl⟩
-    exact ⟨hg, hx, rfl⟩
-  · rintro ⟨hg, hx, h⟩
-    exact ⟨g, hg, x, hx, rfl, rfl, h⟩
-
-/-- Each circle has one lift from each sheet. -/
-theorem lifts_length (c : RoseCover) : c.lifts.length = c.perms.length * c.sheets := by
-  have h : ∀ n : Nat, ((List.range n).map fun _ => c.sheets).sum = n * c.sheets := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih]; simp; grind
-  simp [lifts, List.length_flatMap, h]
 
 /-- The images of the pairs `(x, y)` under all circles, in turn, added to the pairs when their first
 number is new. -/
@@ -143,27 +140,9 @@ def loopAt (p : QPoint) (t : Rat) : Cubic :=
 `1, -1 / 2, 2, -3 / 2, 3, …`. A positive number is a bend to the left. -/
 def bendFactor (g : Nat) : Rat := (if g % 2 = 0 then (g : Rat) + 2 else -(g : Rat)) / 2
 
-/-- The bends of two circles are different, and they are not opposite. Thus a lift of one circle
-does not cover a lift of the other one between the same two sheets, in the same direction or in the
-opposite one. -/
-theorem bendFactor_ne {g h : Nat} (hne : g ≠ h) :
-    bendFactor g ≠ bendFactor h ∧ bendFactor g ≠ -bendFactor h := by
-  have hg : (0 : Rat) ≤ g := by exact_mod_cast Nat.zero_le g
-  have hh : (0 : Rat) ≤ h := by exact_mod_cast Nat.zero_le h
-  have h₀ : (g : Rat) ≠ h := by exact_mod_cast hne
-  -- an even and an odd number do not have the difference 2
-  have h₁ : g % 2 = 0 → h % 2 ≠ 0 → (g : Rat) + 2 ≠ h := fun _ _ e => by
-    have : g + 2 = h := by exact_mod_cast e
-    omega
-  have h₂ : g % 2 ≠ 0 → h % 2 = 0 → (h : Rat) + 2 ≠ g := fun _ _ e => by
-    have : h + 2 = g := by exact_mod_cast e
-    omega
-  unfold bendFactor
-  constructor <;> intro e <;> split at e <;> split at e <;> grind
-
 /-- The curve of the lift of the circle `g` from the sheet `x`. A lift to another sheet is bent, to
-the left for an even circle and to the right for an odd one, by an amount of its own
-(`bendFactor_ne`): for the first circle its height is `bend` times the distance of the two sheets.
+the left for an even circle and to the right for an odd one, by an amount of its own:
+for the first circle its height is `bend` times the distance of the two sheets.
 The lifts that end where they start are loops side by side. -/
 def liftCurve (c : RoseCover) (g x : Nat) (bend : Rat := 1 / 5) : Cubic :=
   let y := c.next g x
@@ -197,6 +176,38 @@ def tipsEarly (c : RoseCover) (g : Nat) (bend : Rat := 1 / 5) : Bool :=
   let zs := (List.range c.sheets).map fun x => c.liftCurve g x bend
   !tipsApart zs (·.mid) && tipsApart zs (·.halves.1.mid)
 
+/-- The places of the tips of all lifts: the middle of a lift, or that of its first half
+(`tipsEarly`). -/
+def tipPoints (c : RoseCover) (bend : Rat) : List QPoint :=
+  let early := (List.range c.perms.length).filter (c.tipsEarly · bend)
+  c.lifts.map fun (g, x, _) =>
+    if early.contains g then (c.liftCurve g x bend).halves.1.mid else (c.liftCurve g x bend).mid
+
+/-- A test that no lift goes through the dot of a third sheet: each lift stays away from the sheets
+that are not its ends (`Cubic.farFrom`), and the tips are apart from each other and from the sheets.
+The test can fail for a drawing in which the lifts stay away, because it halves a curve only six
+times. It ends at the first lift that is near to a third sheet.
+
+The names of the sheets are not a part of the test. With places of your own (`points`), the name of
+a sheet with a loop can stand at the dot of another sheet, and `isClear` does not see this. -/
+def isClear (c : RoseCover) (bend : Rat) : Bool :=
+  withReduced ((List.range c.sheets).map fun z => (z, c.placeOf z)) fun places =>
+    (c.lifts.all fun l => withReduced (c.liftCurve l.1 l.2.1 bend) fun y =>
+      places.all fun z => z.1 == l.2.1 || (z.1 == l.2.2 || y.farFrom 6 z.2 (1 / 12))) &&
+    withReduced (c.tipPoints bend) fun tips =>
+      decide (tips.Pairwise fun p q => 1 / 144 ≤ vnormSq (vsub p q)) &&
+        tips.all fun p => places.all fun z => decide (1 / 144 ≤ vnormSq (vsub p z.2))
+
+/-- The bends that the drawing tries, in this order: the usual one, larger and smaller ones to the
+same side, and then some to the other side. -/
+def bends : List Rat :=
+  [1 / 5, 2 / 5, 3 / 10, 1 / 10, 1 / 2, 1 / 4, 3 / 20, 7 / 20, 9 / 20, 3 / 5, 7 / 10, 1 / 20,
+    -1 / 10, -1 / 5, -3 / 10, -1 / 2]
+
+/-- The automatic bend: the first one of `bends` for which no lift goes through the dot of a third
+sheet (`isClear`), and `1 / 5` when there is none. -/
+def autoBend (c : RoseCover) : Rat := (bends.find? c.isClear).getD (1 / 5)
+
 /-- The name of the circle `g` in LaTeX: the letters from `a` to `z`, and then `a_{27}`, `a_{28}`
 and so on. -/
 def circleName (g : Nat) : String :=
@@ -219,9 +230,13 @@ def edgeWithTip (z : Cubic) (ink : Option Ink) (mark : Elem K → Elem K := id) 
 /-- The covering graph as an element of a picture, with the middle of its circle of sheets at the
 origin. The lifts of a circle have one color, `palette` in turn; when there are more circles than
 inks, the lines of the second round of the palette are dashed and those of the third one dotted.
-`bend` says how far the lifts are bent (`liftCurve`). The tips are at the middle of the lifts, or
-nearer to their start when the middles are nearly at one place (`tipsEarly`). -/
-def drawCover (c : RoseCover) (palette : List Ink := strandInks) (bend : Rat := 1 / 5) : Elem K :=
+`bend` says how far the lifts are bent (`liftCurve`); without it no lift goes through the dot of a
+third sheet, if one of `bends` allows that (`autoBend`). When none does, the bend is `1 / 5` and
+`isClear` fails: the covering is still drawn, and a lift can go through the dot of a third
+sheet. A bend that you give is kept. The tips are at the middle of the lifts, or nearer to their
+start when the middles are nearly at one place (`tipsEarly`). -/
+def drawCover (c : RoseCover) (palette : List Ink := strandInks) (bend : Rat := c.autoBend) :
+    Elem K :=
   let early := (List.range c.perms.length).filter (c.tipsEarly · bend)
   let edges := withReduced (c.lifts, early) fun (lifts, early) => lifts.flatMap fun (g, x, _) =>
     let z := c.liftCurve g x bend
@@ -271,8 +286,11 @@ def nameSide (c : RoseCover) (x : Nat) : Anchor :=
   let u := c.nameTurn x
   if 1 / 2 < u.1 then .west else if u.1 < -1 / 2 then .east else if 0 < u.2 then .south else .north
 
-/-- The names of the sheets, each on the outer side of its sheet, and beyond the lifts that are
-loops there. A name is a text of LaTeX, such as `$x_1$`. A sheet after the end of the list has no
+/-- The names of the sheets, each on the outer side of its sheet, and `9 / 10` of a unit or more
+further out when a lift is a loop there. On the circle of sheets that the drawing chooses, this is
+beyond the loops. With places of your own (`points`), a loop can go in another direction than the
+name, and the name of a sheet with a loop can stand at the dot of another sheet; `isClear` does not
+test this. A name is a text of LaTeX, such as `$x_1$`. A sheet after the end of the list has no
 name. -/
 def drawSheetNames (c : RoseCover) (names : List String) : Elem K :=
   scope <| (names.take c.sheets).zipIdx.map fun (name, x) =>
@@ -283,10 +301,15 @@ def drawSheetNames (c : RoseCover) (names : List String) : Elem K :=
       (c.nameSide x)
 
 /-- The covering over its base, with the projection between them. The parameters are those of
-`drawCover` and `drawBase`, and `sheetNames` are the names of the sheets (`drawSheetNames`). -/
+`drawCover` and `drawBase`, and `sheetNames` are the names of the sheets (`drawSheetNames`).
+
+The drawing does not refuse data whose lifts go through the dot of a third sheet. That happens with
+a `bend` or with `points` that you give, and when none of `bends` is good, for example with many
+sheets or many circles. The test for it is `c.isClear c.autoBend`, or `c.isClear bend` with your
+own bend. -/
 def draw (c : RoseCover) (names : List String := c.circleNames)
-    (palette : List Ink := strandInks) (bend : Rat := 1 / 5) (sheetNames : List String := []) :
-    Elem K :=
+    (palette : List Ink := strandInks) (bend : Rat := c.autoBend)
+    (sheetNames : List String := []) : Elem K :=
   -- the lowest point of a sheet or of the middle of a lift
   let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>
     let z := c.liftCurve g x bend

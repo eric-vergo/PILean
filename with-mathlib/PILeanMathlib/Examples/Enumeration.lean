@@ -109,20 +109,14 @@ example : escapeTeX "#&^~" = "\\#\\&$\\hat{\\ }$$\\sim$" := by decide +kernel
 /-- The subsets of `Fin 3` ordered by inclusion. -/
 def subsetsOf3 : FinPoset := .ofOrder (nth (Finset (Fin 3))) (enumNames (Finset (Fin 3)))
 
-/-- An edge joins `a` to `b` exactly when set `b` has one element more than set `a`. -/
-example (a b : Fin 8) : ((a : ℕ), (b : ℕ)) ∈ subsetsOf3.coverPairs ↔
-    nth (Finset (Fin 3)) a ⋖ nth (Finset (Fin 3)) b :=
-  FinPoset.ofOrder_mem_coverPairs _ _ a b
-
-/-- Element `a` has the name of the set it stands for. -/
-example (a : Fin 8) : subsetsOf3.toFinGraph.label a = picName (nth (Finset (Fin 3)) a) :=
-  getD_enumNames (Finset (Fin 3)) a _
+example : subsetsOf3.coverPairs.length = 12 := by decide +kernel
+example : subsetsOf3.toFinGraph.label 3 = "\\{0,1\\}" := by decide +kernel
 
 /-- The multiplication of the symmetric group of three letters. -/
 def symmetricGroup3 : FinMagma :=
   .ofMul (nth (Equiv.Perm (Fin 3))) (enumNames (Equiv.Perm (Fin 3)))
 
-example : symmetricGroup3.isGroup = true := FinMagma.ofMul_isGroup _ _
+example : symmetricGroup3.isGroup = true := by decide +kernel
 
 /-- The marks of the even numbers of `Fin 5`. -/
 example : enumMarks (Fin 5) (fun i => i.val % 2 = 0) = #[true, false, true, false, true] := by

@@ -9,10 +9,9 @@ import PILean.Picture.Resolve
 # Drawing in the coordinates of data
 
 An `AxisMap` is the map from the coordinates of data to the coordinates of a picture:
-`(x, y)` goes to `(sx x + tx, sy y + ty)`. `AxisMap.elems` applies it to ordinary elements: the
-marks of the elements that it gives have the exact locations that the marks of the elements have
-in a scope with the transformation `AxisMap.xform` (`AxisMap.locs_elems`, in
-`PILean.Axes.Proofs`). The scope is not made. So a scale far from 1, which data commonly need, is
+`(x, y)` goes to `(sx x + tx, sy y + ty)`. `AxisMap.elems` applies it to ordinary elements and
+gives elements at the places where a scope with the transformation `AxisMap.xform` would put them.
+The scope is not made. So a scale far from 1, which data commonly need, is
 not a scale of a scope, which the rules about what can hide a mark limit (`Hide.collapse`), and a
 named element of the plot is a name inside and outside the data.
 
@@ -34,9 +33,9 @@ named element of the plot is a name inside and outside the data.
 
 ## Main definitions
 
-* `AxisMap`, `AxisMap.apply`, `AxisMap.lin`, `AxisMap.toAff`, `AxisMap.xform`.
-* `AxisMap.coord?`, `AxisMap.path?`, `AxisMap.step?`: the image of a coordinate, of a path and of a
-  step of a transformation, or `none` when it has no exact image.
+* `AxisMap`, `AxisMap.apply`, `AxisMap.lin`, `AxisMap.xform`.
+* `AxisMap.coord?`, `AxisMap.step?`: the image of a coordinate and of a step of a transformation, or
+  `none` when it has no exact image.
 * `AxisMap.elems`: the image of elements.
 -/
 
@@ -68,9 +67,6 @@ def apply (m : AxisMap K) (p : K × K) : K × K := (m.sx * p.1 + m.tx, m.sy * p.
 
 /-- The image of a vector: the linear part alone. -/
 def lin (m : AxisMap K) (v : K × K) : K × K := (m.sx * v.1, m.sy * v.2)
-
-/-- The map as an affine map of the picture core. -/
-def toAff (m : AxisMap K) : Aff K := ⟨m.sx, zero, zero, m.sy, m.tx, m.ty⟩
 
 omit [Scalar K] in
 /-- The map as the transformation of a scope: a scaling, then a translation. -/
@@ -156,9 +152,6 @@ def Impl.pathIn? (m : AxisMap K) (round : Bool) : Path (Coord K) → Option (Pat
   | .segs ss r => (Impl.traverseList (m.seg? round) ss).map (.segs · r)
   | .ofName n => some (.ofName n)
   | .op o p q => (pathIn? m round p).bind fun p => (pathIn? m round q).map (.op o p ·)
-
-/-- The image of a path in the coordinates of the data; `none` when it has no exact image. -/
-def path? (m : AxisMap K) (p : Path (Coord K)) : Option (Path (Coord K)) := Impl.pathIn? m true p
 
 /-- The image of a mark of geometry. When one axis is reversed, the rays of an angle change places
 (`Annot.mirrored`), so the mark shows the same angle. -/

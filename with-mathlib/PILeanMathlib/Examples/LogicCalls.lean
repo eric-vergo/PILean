@@ -4,24 +4,18 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.Basic.Real.Basic
 import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
+import PILean.Logic.Natural
+import PILean.Logic.Sorting
 import PILeanMathlib.Automaton
 import PILeanMathlib.Grammar
 import PILeanMathlib.LinearSystem
 import PILeanMathlib.MatrixTable
-import PILeanMathlib.NaturalDeduction
-import PILeanMathlib.SortingNetwork
 
 /-!
-# The calls that draw automata, matrices, networks and proofs of Mathlib
+# The calls that draw automata, matrices, networks and derivations
 
 The one-line calls of the documentation, each in a section with the `open` lines that the
 documentation shows and no other ones. This module is a check that they need no more.
-
-## Main results
-
-* `letterNames_epsilon`: a letter with the name `ε` gets another one, so its arrow does not look
-  like a transition that reads nothing.
-* `eraseEmpty_marked`: the path of a word is marked only when the word is given.
 -/
 
 namespace PILeanMathlib.Examples.LogicCalls
@@ -62,23 +56,6 @@ abbrev evenA : DFA Letter Bool where
   accept := {true}
 
 example : Picture Rat := (Automaton.ofDFA evenA).picture
-
-/-- A letter with the name `ε` gets another name, since `ε` is a transition that reads nothing. -/
-theorem letterNames_epsilon :
-    List.ofFn (letterNames !["ε", "b"]) = ["a_{0}", "a_{1}"] := by
-  decide +kernel
-
-/-- An automaton whose two states have a transition that reads nothing between them. -/
-abbrev eraseEmpty : εNFA (Fin 1) (Fin 2) where
-  step s a := {t | s = 0 ∧ a = none ∧ t = 1}
-  start := {0}
-  accept := {1}
-
-/-- The path of the empty word is marked in the picture only when the word is given. -/
-theorem eraseEmpty_marked :
-    ((Automaton.ofεNFA eraseEmpty).elems : List (Picture.Elem Rat)) ≠
-      (Automaton.ofεNFA eraseEmpty).elems (word := some []) := by
-  decide +kernel
 
 end Automata
 
@@ -140,7 +117,7 @@ abbrev brackets : ContextFreeGrammar Paren where
 def pair : ParseTree Paren Unit := .node () [.leaf .l, .node () [], .leaf .r, .node () []]
 
 example : Picture Rat := (pair.toSyntaxTree (nonterminal := fun _ => "$S$")).picture
-example : [.l, .r] ∈ brackets.language := (show pair.Parses brackets _ by decide).mem_language
+example : pair.Parses brackets [.l, .r] := by decide
 example (t : ParseTree (Fin 2) Bool) : Picture Rat := t.toSyntaxTree.picture
 
 end Trees
@@ -157,9 +134,6 @@ def swap : Derivation Formula :=
   impI "1" ("A" ⋏ "B") (andI (andR (hyp ("A" ⋏ "B") "1")) (andL (hyp ("A" ⋏ "B") "1")))
 
 example : Picture Rat := swap.picture
-
-example {H : Type*} [HeytingAlgebra H] (a b : H) : a ⊓ b ⇨ b ⊓ a = ⊤ :=
-  Natural.value_eq_top (D := swap) (by decide) (by decide) fun s => if s = "A" then a else b
 
 end Deduction
 

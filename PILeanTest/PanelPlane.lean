@@ -12,7 +12,7 @@ import PILean.Exact.Plane
 
 The checks of `PILean.Panel.Plane`:
 
-* **Incidences, by the kernel.** Over the rationals, `ℚ(√3)` and `ℚ(√5)`: the ends of a cut line are
+* **Incidences.** Over the rationals, `ℚ(√3)` and `ℚ(√5)`: the ends of a cut line are
   on the line and on the border of the box; a tick starts at its point; a text is attached at the
   middle of its segment; the corners of a lens are on both circles. The sample pictures have no
   problem, no floating mark and no feature that can hide a mark.
@@ -33,7 +33,7 @@ namespace PILeanTest.PanelPlane
 
 open PILean PILean.Exact PILean.Canvas PILean.Picture
 
-/-! ### Incidences, by the kernel -/
+/-! ### Incidences -/
 
 /-- The page of the samples: four by three. -/
 def page : (Rat × Rat) × (Rat × Rat) := ((0, 0), (4, 3))
@@ -54,45 +54,6 @@ def cutOnBorder {K : Type} [Scalar K] (box : (K × K) × (K × K)) (a b : K × K
   | some (p, q) => Geo.collinear a b p && Geo.collinear a b q && onBorder box p && onBorder box q
   | none => false
 
-/-- The line through `(1, 0)` and `(2, 1)` leaves the page at `(1, 0)` and `(4, 3)`. -/
-theorem cut_rat : Geo.clipLine? page (1, 0) (2, 1) = some ((1, 0), (4, 3)) := by decide +kernel
-
-/-- In the other direction, the ends are exchanged. -/
-theorem cut_reversed : Geo.clipLine? page (2, 1) (1, 0) = some ((4, 3), (1, 0)) := by
-  decide +kernel
-
-/-- A ray starts at its first point when that point is in the page. -/
-theorem cut_ray : Geo.clipRay? page (2, 1) (1, 0) = some ((2, 1), (1, 0)) := by decide +kernel
-
-/-- A ray that starts outside the page is cut at both ends. -/
-theorem cut_ray_outside : Geo.clipRay? page (-1, 1) (0, 1) = some ((0, 1), (4, 1)) := by
-  decide +kernel
-
-/-- The line through the origin with the slope `√3` leaves the page at `(√3, 3)`. -/
-theorem cut_sqrt3 : Geo.clipLine? (pageIn 3) (⟨0, 0⟩, ⟨0, 0⟩) (⟨1, 0⟩, ⟨0, 1⟩) =
-    some ((⟨0, 0⟩, ⟨0, 0⟩), (⟨0, 1⟩, ⟨3, 0⟩)) := by decide +kernel
-
-/-- A line with the golden ratio as its slope is cut on the border of the page. -/
-theorem cut_golden : cutOnBorder (pageIn 5) (⟨1, 0⟩, ⟨1, 0⟩) (⟨2, 0⟩, ⟨3 / 2, 1 / 2⟩) = true := by
-  decide +kernel
-
-/-- There is no cut for a line that misses the page, a line that only touches a corner, a line
-along no direction, a ray that leads away from the page, and a box whose corners are exchanged. -/
-theorem no_cut :
-    Geo.clipLine? page (0, 4) (1, 4) = none ∧ Geo.clipLine? page (0, 0) (1, -1) = none ∧
-      Geo.clipLine? page (1, 1) (1, 1) = none ∧ Geo.clipRay? page (-1, 1) (-2, 1) = none ∧
-      Geo.clipLine? (page.2, page.1) (1, 0) (2, 1) = none := by decide +kernel
-
-/-- The circles of the radius 5 about `(0, 0)` and `(6, 0)` meet at the corners `(3, 4)` and
-`(3, -4)` of their lens. -/
-theorem lens_corners : Geo.circleCircle? ((0, 0) : Rat × Rat) 25 (6, 0) 25 =
-    some [(3, 4), (3, -4)] := by decide +kernel
-
-/-- The unit circles about `(0, 0)` and `(1, 0)` meet at `(1/2, ±√3/2)`. -/
-theorem lens_corners_sqrt3 :
-    Geo.circleCircle? ((⟨0, 0⟩, ⟨0, 0⟩) : QSqrt 3 × QSqrt 3) ⟨1, 0⟩ (⟨1, 0⟩, ⟨0, 0⟩) ⟨1, 0⟩ =
-      some [(⟨1 / 2, 0⟩, ⟨0, 1 / 2⟩), (⟨1 / 2, 0⟩, ⟨0, -1 / 2⟩)] := by decide +kernel
-
 /-! ### Sample pictures -/
 
 /-- Two lines and a ray cut at the page over `ℚ(√5)`, with a tick and a text on one of them. -/
@@ -107,28 +68,6 @@ def golden : Picture (QSqrt 5) where
       tickAt (Geo.midpoint a b) a b |>.named "t",
       labelBeside "$\\varphi$" a b |>.named "p" ]
 
-/-- The marks of `golden` have no problem and are exact, and no feature hides one. -/
-theorem golden_spec : golden.problems = [] ∧ golden.inexact = [] ∧ golden.hidden = [] := by
-  decide +kernel
-
-/-- In the plan of `golden`, the mark `t` starts at the middle `(3/2, 5/4 + √5/4)` of
-the two points. -/
-theorem golden_tick : ((golden.plan.marks.find? (·.id == "t")).map fun m =>
-    match m.shape with
-    | .path (.segs (.move (.exact p) :: _) _) =>
-      Vec.veq p.world (⟨3 / 2, 0⟩, ⟨5 / 4, 1 / 4⟩) && p.page.isZero
-    | _ => false) = some true := by decide +kernel
-
-/-- In a picture with a view, a text beside a segment has the route `view`: the place of its center
-is not decided without the size of the text. The label of the segment itself has not. -/
-theorem view_texts :
-    let inView (e : Elem Rat) : Picture Rat :=
-      { elems := [e], unit := some 60, view := some ((-1, -1), (5, 4)) }
-    (inView (labelBeside "$x$" (0, 0) (1, 1))).hidden = [("picture", .view)] ∧
-      (inView (segment at(0, 0) at(1, 1) |>.label "$x$")).hidden = [] ∧
-      (inView (lineIn page (0, 0) (1, 1))).hidden = [] ∧
-      (inView (tickAt (1, 1) (0, 0) (1, 1))).hidden = [] := by decide +kernel
-
 /-- A lens with its two chords of symmetry. -/
 def chords : Picture Rat where
   title := "A lens"
@@ -139,15 +78,6 @@ def chords : Picture Rat where
       tickAt (3, 2) (3, 0) (3, 4) |>.named "t₁",
       tickAt (3, -2) (3, 0) (3, -4) |>.named "t₂" ]
 
-/-- The marks of `chords` have no problem and are exact, and no feature hides one: the filled lens
-is the first element. -/
-theorem chords_spec : chords.problems = [] ∧ chords.inexact = [] ∧ chords.hidden = [] := by
-  decide +kernel
-
-/-- A lens after a mark that it can cover is a feature that can hide a mark. -/
-theorem lens_last : ({ elems := [segment at(3, -4) at(3, 4), lens (0, 0) (6, 0) 5 5] } :
-    Picture Rat).hidden ≠ [] := by decide +kernel
-
 /-- True if each problem of the picture of one element is `misused`, and there is one. -/
 def misused (e : Elem Rat) : Bool :=
   let ps := ({ elems := [e] } : Picture Rat).problems
@@ -157,22 +87,6 @@ def misused (e : Elem Rat) : Bool :=
 
 /-- True if the picture of one element has no problem. -/
 def fine (e : Elem Rat) : Bool := ({ elems := [e] } : Picture Rat).problems.isEmpty
-
-/-- An element with nothing to draw is a problem of its picture. -/
-theorem nothing_to_draw :
-    ([lineIn page (0, 4) (1, 4), lineIn page (0, 0) (1, -1), lineIn page (1, 1) (1, 1),
-      rayIn page (-1, 1) (-2, 1), lens (0, 0) (6, 0) 3 3, lens (0, 0) (6, 0) 2 3,
-      lens (0, 0) (6, 0) 0 9, diskUnion (0, 0) (1, 0) (-1) 1, diskDifference (0, 0) (1, 0) 1 2,
-      diskDifference (0, 0) (0, 0) 1 1, tickAt (0, 0) (1, 1) (1, 1),
-      labelBeside "x" (1, 1) (1, 1)] : List (Elem Rat)).all misused = true := by decide +kernel
-
-/-- Elements near those of `nothing_to_draw` that have something to draw. -/
-theorem something_to_draw :
-    ([lineIn page (0, 3) (1, 3), lineIn page (0, 0) (1, 1), rayIn page (-1, 1) (0, 1),
-      lens (0, 0) (6, 0) 3 4, lens (0, 0) (1, 0) 1 9, diskUnion (0, 0) (9, 0) 1 1,
-      diskDifference (0, 0) (1, 0) 2 1, diskDifference (0, 0) (9, 0) 1 1,
-      tickAt (0, 0) (1, 1) (2, 1), labelBeside "x" (1, 1) (2, 1)] : List (Elem Rat)).all fine =
-      true := by decide +kernel
 
 /-! ### Places against `Plane.Exact` -/
 
@@ -295,9 +209,89 @@ def around : List (Rat × Rat) :=
 /-- The center of the page. -/
 def center : Rat × Rat := (2, 3 / 2)
 
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[
+    -- The line through `(1, 0)` and `(2, 1)` leaves the page at `(1, 0)` and `(4, 3)`.
+    ("panel plane: cut rat",
+      decide (Geo.clipLine? page (1, 0) (2, 1) = some ((1, 0), (4, 3)))),
+    -- In the other direction, the ends are exchanged.
+    ("panel plane: cut reversed",
+      decide (Geo.clipLine? page (2, 1) (1, 0) = some ((4, 3), (1, 0)))),
+    -- A ray starts at its first point when that point is in the page.
+    ("panel plane: cut ray",
+      decide (Geo.clipRay? page (2, 1) (1, 0) = some ((2, 1), (1, 0)))),
+    -- A ray that starts outside the page is cut at both ends.
+    ("panel plane: cut ray outside",
+      decide (Geo.clipRay? page (-1, 1) (0, 1) = some ((0, 1), (4, 1)))),
+    -- The line through the origin with the slope `√3` leaves the page at `(√3, 3)`.
+    ("panel plane: cut sqrt3",
+      decide (Geo.clipLine? (pageIn 3) (⟨0, 0⟩, ⟨0, 0⟩) (⟨1, 0⟩, ⟨0, 1⟩) =
+        some ((⟨0, 0⟩, ⟨0, 0⟩), (⟨0, 1⟩, ⟨3, 0⟩)))),
+    -- A line with the golden ratio as its slope is cut on the border of the page.
+    ("panel plane: cut golden",
+      decide (cutOnBorder (pageIn 5) (⟨1, 0⟩, ⟨1, 0⟩) (⟨2, 0⟩, ⟨3 / 2, 1 / 2⟩) = true)),
+    -- There is no cut for a line that misses the page, a line that only touches a corner, a line
+    -- along no direction, a ray that leads away from the page, and a box whose corners are
+    -- exchanged.
+    ("panel plane: no cut",
+      decide (Geo.clipLine? page (0, 4) (1, 4) = none ∧ Geo.clipLine? page (0, 0) (1, -1) = none ∧
+          Geo.clipLine? page (1, 1) (1, 1) = none ∧ Geo.clipRay? page (-1, 1) (-2, 1) = none ∧
+          Geo.clipLine? (page.2, page.1) (1, 0) (2, 1) = none)),
+    -- The circles of the radius 5 about `(0, 0)` and `(6, 0)` meet at the corners `(3, 4)` and
+    -- `(3, -4)` of their lens.
+    ("panel plane: lens corners",
+      decide (Geo.circleCircle? ((0, 0) : Rat × Rat) 25 (6, 0) 25 =
+        some [(3, 4), (3, -4)])),
+    -- The unit circles about `(0, 0)` and `(1, 0)` meet at `(1/2, ±√3/2)`.
+    ("panel plane: lens corners sqrt3",
+      decide (
+        Geo.circleCircle? ((⟨0, 0⟩, ⟨0, 0⟩) : QSqrt 3 × QSqrt 3) ⟨1, 0⟩ (⟨1, 0⟩, ⟨0, 0⟩) ⟨1, 0⟩ =
+          some [(⟨1 / 2, 0⟩, ⟨0, 1 / 2⟩), (⟨1 / 2, 0⟩, ⟨0, -1 / 2⟩)])),
+    ("panel plane: golden: no problem, no floating part, nothing that can hide a mark",
+      decide (golden.problems = [] ∧ golden.inexact = [] ∧ golden.hidden = [])),
+    -- In the plan of `golden`, the mark `t` starts at the middle `(3/2, 5/4 + √5/4)` of the two
+    -- points.
+    ("panel plane: golden tick",
+      decide (((golden.plan.marks.find? (·.id == "t")).map fun m =>
+        match m.shape with
+        | .path (.segs (.move (.exact p) :: _) _) =>
+          Vec.veq p.world (⟨3 / 2, 0⟩, ⟨5 / 4, 1 / 4⟩) && p.page.isZero
+        | _ => false) = some true)),
+    -- In a picture with a view, a text beside a segment has the route `view`: the place of its
+    -- center is not decided without the size of the text. The label of the segment itself has not.
+    ("panel plane: view texts",
+      decide (
+        let inView (e : Elem Rat) : Picture Rat :=
+          { elems := [e], unit := some 60, view := some ((-1, -1), (5, 4)) }
+        (inView (labelBeside "$x$" (0, 0) (1, 1))).hidden = [("picture", .view)] ∧
+          (inView (segment at(0, 0) at(1, 1) |>.label "$x$")).hidden = [] ∧
+          (inView (lineIn page (0, 0) (1, 1))).hidden = [] ∧
+          (inView (tickAt (1, 1) (0, 0) (1, 1))).hidden = [])),
+    ("panel plane: chords: no problem, no floating part, nothing that can hide a mark",
+      decide (chords.problems = [] ∧ chords.inexact = [] ∧ chords.hidden = [])),
+    -- A lens after a mark that it can cover is a feature that can hide a mark.
+    ("panel plane: lens last",
+      decide (({ elems := [segment at(3, -4) at(3, 4), lens (0, 0) (6, 0) 5 5] } :
+        Picture Rat).hidden ≠ [])),
+    -- An element with nothing to draw is a problem of its picture.
+    ("panel plane: nothing to draw",
+      decide (([lineIn page (0, 4) (1, 4), lineIn page (0, 0) (1, -1), lineIn page (1, 1) (1, 1),
+          rayIn page (-1, 1) (-2, 1), lens (0, 0) (6, 0) 3 3, lens (0, 0) (6, 0) 2 3,
+          lens (0, 0) (6, 0) 0 9, diskUnion (0, 0) (1, 0) (-1) 1, diskDifference (0, 0) (1, 0) 1 2,
+          diskDifference (0, 0) (0, 0) 1 1, tickAt (0, 0) (1, 1) (1, 1),
+          labelBeside "x" (1, 1) (1, 1)] : List (Elem Rat)).all misused = true)),
+    -- Elements near those of `nothing_to_draw` that have something to draw.
+    ("panel plane: something to draw",
+      decide (([lineIn page (0, 3) (1, 3), lineIn page (0, 0) (1, 1), rayIn page (-1, 1) (0, 1),
+          lens (0, 0) (6, 0) 3 4, lens (0, 0) (1, 0) 1 9, diskUnion (0, 0) (9, 0) 1 1,
+          diskDifference (0, 0) (1, 0) 2 1, diskDifference (0, 0) (9, 0) 1 1,
+          tickAt (0, 0) (1, 1) (2, 1), labelBeside "x" (1, 1) (2, 1)] : List (Elem Rat)).all fine =
+          true))]
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
-  (around.map fun b =>
+  dataChecks ++ (around.map fun b =>
     (s!"panel plane: the line, the ray and the tick toward {b} are at the places of Plane.Exact",
       samePiece (lineIn page center b) (Plane.Exact.line center b) &&
         samePiece (rayIn page center b) (Plane.Exact.ray center b) &&

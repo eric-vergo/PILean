@@ -38,11 +38,10 @@ open PILean PILean.Picture PILean.Hyperbolic
 open PILean.Exact (QSqrt)
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
-With the package `pilean-mathlib`, you can draw a fundamental domain of a subgroup of `SL(2, ℤ)`,
-and the theorems are about the plane `ℍ` of Mathlib
+With the package `pilean-mathlib`, you can draw a fundamental domain of a subgroup of `SL(2, ℤ)`
 ({ref "mathlib-objects-hyperbolic"}[Drawing Mathlib Objects]).
 
 # The Upper Half-Plane
@@ -94,16 +93,19 @@ def halfPlane : Picture Rat where
 :::figure HyperbolicGuide.halfPlane (alt := "The upper half-plane above a horizontal axis. A thick blue arc connects p and q, an orange half circle is their perpendicular bisector, and a dashed circle about p goes through q. A gray half circle is one more geodesic. On the right, a green triangle has its three vertices on the axis.")
 :::
 
-{name}`PILean.Hyperbolic.UHP.cosh` is the hyperbolic cosine of the distance. It is a number of
-the field, and the distance is not. These theorems are for all points:
+An element with wrong data is a problem of the picture, for example a segment with an end below the
+axis. A whole geodesic that is vertical is cut at the height `top`.
 
-* {name}`PILean.Hyperbolic.UHP.Geodesic.contains_through`: the geodesic through two points
-  contains them.
-* {name}`PILean.Hyperbolic.UHP.Geodesic.contains_bisector`: a point is on the bisector if and
-  only if its distances to the two points are equal.
-* {name}`PILean.Hyperbolic.UHP.cosh_of_circle`: the points of a circle have one distance to the
-  center.
-* {name}`PILean.Hyperbolic.UHP.cosh_act`: a map of the group keeps distances.
+{name}`PILean.Hyperbolic.UHP.cosh` is the hyperbolic cosine of the distance. It is a number of
+the field, and the distance is not. For example, the points of a circle have one distance to the
+center, and a point is on the bisector if and only if its distances to the two points are equal:
+
+```lean (name := coshTest)
+#eval UHP.cosh p q
+```
+
+```PILeanManual.leanResult coshTest
+```
 
 # The Disk
 %%%
@@ -114,7 +116,7 @@ tag := "hyperbolic-disk"
 {name}`PILean.Hyperbolic.Disk.polygon` and {name}`PILean.Hyperbolic.Disk.circle` are the same
 elements in the disk, and {name}`PILean.Hyperbolic.Disk.boundary` is its circle.
 {name}`PILean.Hyperbolic.Disk.toDisk` and {name}`PILean.Hyperbolic.Disk.toUHP` are the maps
-between the two models. They keep distances ({name}`PILean.Hyperbolic.Disk.cosh_toDisk`).
+between the two models. They keep distances.
 
 {name}`PILean.Hyperbolic.Disk.regular?` gives the vertices of a regular polygon about the
 center. The hexagon needs $`\sqrt3`, so the picture is over `QSqrt 3`.
@@ -150,8 +152,7 @@ def disk : Picture (QSqrt 3) where
 :::figure HyperbolicGuide.disk (alt := "A disk with a blue hexagon whose six vertices are on the boundary and whose sides are arcs. Two orange circles are about a point above the center, and two blue geodesics go from this point to the left vertex and to the right vertex.")
 :::
 
-{name}`PILean.Hyperbolic.Disk.geodesic_orthogonal` states that a geodesic that is not
-a diameter meets the boundary at right angles.
+A geodesic that is not a diameter meets the boundary at right angles.
 
 # Translates of the Modular Domain
 %%%
@@ -215,11 +216,12 @@ def modularDisk : Picture (QSqrt 3) where
 :::figure HyperbolicGuide.modularDisk (alt := "The same triangles in the disk. The modular domain is a blue triangle with one vertex on the right side of the boundary, and the triangles become smaller near the boundary.")
 :::
 
-```lean
-theorem modular_exact :
-    (∀ m ∈ tiles, Modular.det m = 1) ∧
-      modular.problems = [] ∧ modular.inexact = [] := by
-  decide +kernel
+```lean (name := modularTest)
+#eval tiles.all fun m => Modular.det m == 1
+#eval (modular.problems.length, modular.inexact.length)
+```
+
+```PILeanManual.leanResult modularTest
 ```
 
 {name}`PILean.Hyperbolic.Modular.farey` is a side of the Farey tessellation: the geodesic

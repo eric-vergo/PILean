@@ -36,11 +36,6 @@ circle through a point of the field (`radiusSq`).
   no result.
 * `radiusSq`, `lineCircle?`, `circleCircle?`, `tangentPoints?`.
 * `isRightAngle`, `collinear`, `onCircle`.
-
-## Main results
-
-* `lineCircle?_length_le`, `circleCircle?_length_le`: a line and a circle, and two circles with
-  different centers, meet in at most two points.
 -/
 
 namespace PILean.Picture
@@ -249,37 +244,6 @@ square root that the field does not hold. -/
 def tangentPoints? (p o : K × K) (q : K) : Option (List (K × K)) :=
   let m := midpoint o p
   circleCircle? o q m (radiusSq m o)
-
-/-- A line meets a circle in at most two points. -/
-theorem lineCircle?_length_le {a b o : K × K} {q : K} {ps : List (K × K)}
-    (h : lineCircle? a b o q = some ps) : ps.length ≤ 2 := by
-  unfold lineCircle? at h
-  simp only at h
-  split at h
-  · cases h; simp
-  · split at h
-    · cases h; simp
-    · split at h
-      · cases hs : Scalar.sqrt? (vdot (vsub b a) (vsub a o) * vdot (vsub b a) (vsub a o) -
-            vdot (vsub b a) (vsub b a) * (vdot (vsub a o) (vsub a o) - q)) with
-        | none => rw [hs] at h; cases h
-        | some s => rw [hs] at h; cases h; simp
-      · cases h; simp
-
-/-- Two circles with different centers meet in at most two points. -/
-theorem circleCircle?_length_le {o₁ o₂ : K × K} {q₁ q₂ : K} {ps : List (K × K)}
-    (h : circleCircle? o₁ q₁ o₂ q₂ = some ps) : ps.length ≤ 2 := by
-  unfold circleCircle? at h
-  simp only at h
-  split at h
-  · cases h; simp
-  · split at h
-    · cases h; simp
-    · split at h
-      · simp only [Option.map_eq_some_iff] at h
-        obtain ⟨s, -, rfl⟩ := h
-        simp
-      · cases h; simp
 
 end Geo
 

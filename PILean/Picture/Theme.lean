@@ -13,7 +13,7 @@ A theme gives what a picture leaves open: the colors of the roles (`Role`), the 
 dash patterns, the sizes of text, of tips and of the marks of geometry, and the named styles that
 a picture does not define (`thick`, `thin`). One picture is drawn in a light and in a dark theme.
 
-A theme is a parameter of the drawing. No theorem speaks about a theme.
+A theme is a parameter of the drawing.
 
 A named style of a theme is not seen by the plan of a picture, which computes the boxes of the
 nodes. So a style of a theme sets no field of the box of a node (`Theme.boxErrors`), and the
@@ -207,8 +207,8 @@ theme.
   hundredths of the size; it does not break lines.
 
 A width that the engine gives as negative is kept: the box of a node takes it as zero
-(`nodeBox`). The measure is a parameter of resolution: a theorem about a picture holds for every
-measure, and the measure of LeAnTeX is opaque to the kernel (`PILean.Text.TeX.set`). -/
+(`nodeBox`). The measure is a parameter of resolution, and the measure of LeAnTeX is opaque to the
+kernel (`PILean.Text.TeX.set`). -/
 def Theme.measure (th : Theme) (engine : TextEngine) : Measure :=
   match engine.set? with
   | some f =>

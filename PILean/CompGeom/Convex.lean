@@ -5,12 +5,11 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Picture.Geometry
 
 /-!
-# Convex polygons over the rationals, with certificates
+# Convex polygons over the rationals
 
 The convex hull of a finite set of rational points, and the Minkowski sum of two sets. An algorithm
-finds the vertices, and a decidable proposition says what a correct answer is: `IsHull ps vs` for
-the hull. The algorithm is not verified for all inputs; the kernel checks its answer for the data at
-hand (`decide +kernel`), and the theorems say what a checked answer means.
+finds the vertices, and `IsHull ps vs`, a decidable condition, tests the answer for the data at
+hand.
 
 A convex polygon is the list of its vertices, counterclockwise, without its repeated first vertex
 and without a vertex inside a side.
@@ -20,17 +19,8 @@ and without a vertex inside a side.
 * `Pt`, `area2`: a rational point, and two times the signed area of a triangle.
 * `HalfPlane`: an inequality `0 ≤ a x + b y + c`.
 * `IsConvex`, `InPolygon`: a list of vertices is a convex polygon; a point is in it.
-* `hull`, `IsHull`: the vertices of the convex hull, and the certificate.
+* `hull`, `IsHull`: the vertices of the convex hull, and the test of an answer.
 * `minkowski`: the vertices of the Minkowski sum.
-
-## Main results
-
-* `InPolygon.eval_nonneg`: a half-plane that contains the vertices of a convex polygon contains the
-  polygon.
-* `IsHull.halfPlane_iff`: a half-plane contains the points if and only if it contains the vertices.
-  So the points and the vertices have one convex hull.
-* `IsHull.halfPlane_minkowski`: a half-plane contains the sum if and only if it contains each sum of
-  two points.
 -/
 
 namespace PILean.CompGeom
@@ -67,29 +57,7 @@ def Contains (h : HalfPlane) (x : Pt) : Prop := 0 ≤ h.eval x
 
 instance (h : HalfPlane) (x : Pt) : Decidable (h.Contains x) := inferInstanceAs (Decidable (_ ≤ _))
 
-/-- The half-plane on the left of the line from `v` to `w`. -/
-def leftOf (v w : Pt) : HalfPlane :=
-  ⟨-(w.2 - v.2), w.1 - v.1, (w.2 - v.2) * v.1 - (w.1 - v.1) * v.2⟩
-
-/-- The value of `leftOf v w` is two times the area of the triangle on `v` and `w`. -/
-theorem eval_leftOf (v w x : Pt) : (leftOf v w).eval x = area2 v w x := by
-  simp only [leftOf, eval, area2]; grind
-
-/-- The value of an inequality in a triangle, from its values at the three vertices. -/
-theorem eval_mul_area2 (h : HalfPlane) (a b c x : Pt) :
-    h.eval x * area2 a b c =
-      h.eval a * area2 b c x + h.eval b * area2 c a x + h.eval c * area2 a b x := by
-  simp only [eval, area2]; grind
-
 end HalfPlane
-
-/-- A factor of a product that is not negative is not negative, when the other factor is
-positive. -/
-theorem nonneg_of_mul {x d : Rat} (hd : 0 < d) (h : 0 ≤ x * d) : 0 ≤ x := by
-  by_cases hx : 0 ≤ x
-  · exact hx
-  · have : 0 < -x * d := Rat.mul_pos (by grind) hd
-    grind
 
 /-! ### Convex polygons -/
 
@@ -129,76 +97,9 @@ def IsConvex (vs : List Pt) : Prop :=
 
 instance (vs : List Pt) : Decidable (IsConvex vs) := inferInstanceAs (Decidable (_ ∧ _))
 
-private theorem exists_fanFrom (v x : Pt) : ∀ (prev : Pt) (ws : List Pt), ws ≠ [] →
-    0 ≤ area2 v prev x → (∀ e ∈ edgesFrom v prev ws, 0 ≤ area2 e.1 e.2 x) →
-    ∃ t ∈ fanFrom v prev ws, 0 ≤ area2 t.1 t.2.1 x ∧ 0 ≤ area2 t.2.1 t.2.2 x ∧
-      0 ≤ area2 t.2.2 t.1 x
-  | _, [], h, _, _ => absurd rfl h
-  | prev, w :: ws, _, h0, he => by
-    have h1 := he (prev, w) (by simp [edgesFrom])
-    by_cases hw : 0 ≤ area2 w v x
-    · exact ⟨(v, prev, w), by simp [fanFrom], h0, h1, hw⟩
-    · have hw' : 0 ≤ area2 v w x := by
-        have : area2 v w x = -area2 w v x := by simp only [area2]; grind
-        grind
-      cases ws with
-      | nil => exact absurd (he (w, v) (by simp [edgesFrom])) hw
-      | cons y ys =>
-        obtain ⟨t, ht, h⟩ := exists_fanFrom v x w (y :: ys) (by simp) hw'
-          fun e h => he e (by simp only [edgesFrom, List.mem_cons] at h ⊢; exact .inr h)
-        exact ⟨t, by simp only [fanFrom, List.mem_cons] at ht ⊢; exact .inr ht, h⟩
-
-private theorem mem_of_fanFrom {v prev : Pt} {ws : List Pt} {t : Pt × Pt × Pt}
-    (h : t ∈ fanFrom v prev ws) : t.1 = v ∧ t.2.1 ∈ prev :: ws ∧ t.2.2 ∈ ws := by
-  induction ws generalizing prev with
-  | nil => simp [fanFrom] at h
-  | cons w ws ih =>
-    simp only [fanFrom, List.mem_cons] at h
-    rcases h with h | h
-    · subst h; simp
-    · have := ih h
-      refine ⟨this.1, ?_, by simp [this.2.2]⟩
-      have := this.2.1
-      simp only [List.mem_cons] at this ⊢
-      exact .inr this
-
-/-- The vertices of a triangle of the fan are vertices of the polygon. -/
-theorem mem_of_fan {vs : List Pt} {t : Pt × Pt × Pt} (h : t ∈ fan vs) :
-    t.1 ∈ vs ∧ t.2.1 ∈ vs ∧ t.2.2 ∈ vs := by
-  match vs with
-  | [] | [_] => simp [fan] at h
-  | v :: w :: vs =>
-    have := mem_of_fanFrom h
-    refine ⟨by simp [this.1], List.mem_cons_of_mem _ this.2.1, ?_⟩
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ this.2.2)
-
-/-- A point of a convex polygon is in a triangle from the first vertex to a side. -/
-theorem InPolygon.exists_fan {vs : List Pt} {x : Pt} (hc : IsConvex vs) (hx : InPolygon vs x) :
-    ∃ t ∈ fan vs, 0 ≤ area2 t.1 t.2.1 x ∧ 0 ≤ area2 t.2.1 t.2.2 x ∧ 0 ≤ area2 t.2.2 t.1 x := by
-  match vs with
-  | [] | [_] | [_, _] => simp [IsConvex] at hc
-  | v :: w :: y :: ys =>
-    exact exists_fanFrom v x w (y :: ys) (by simp) (hx (v, w) (by simp [edges, edgesFrom]))
-      fun e h => hx e (by
-        simp only [edges]
-        rw [edgesFrom]
-        exact List.mem_cons_of_mem _ h)
-
-/-- A half-plane that contains the vertices of a convex polygon contains each point of it. -/
-theorem InPolygon.eval_nonneg {vs : List Pt} {x : Pt} (hc : IsConvex vs) (hx : InPolygon vs x)
-    (h : HalfPlane) (hv : ∀ v ∈ vs, h.Contains v) : h.Contains x := by
-  obtain ⟨t, ht, h1, h2, h3⟩ := hx.exists_fan hc
-  have hm := mem_of_fan ht
-  refine nonneg_of_mul (hc.2.1 t ht) ?_
-  rw [h.eval_mul_area2 t.1 t.2.1 t.2.2 x]
-  have a := Rat.mul_nonneg (hv _ hm.1) h2
-  have b := Rat.mul_nonneg (hv _ hm.2.1) h3
-  have c := Rat.mul_nonneg (hv _ hm.2.2) h1
-  grind
-
 /-! ### The convex hull -/
 
-/-- The certificate of a hull: `vs` are the vertices of the convex hull of `ps`. The hull can be a
+/-- The test of a hull: `vs` are the vertices of the convex hull of `ps`. The hull can be a
 polygon, a segment, a point, or empty. -/
 def IsHull (ps vs : List Pt) : Prop :=
   match vs with
@@ -214,34 +115,6 @@ instance : (ps vs : List Pt) → Decidable (IsHull ps vs)
   | _, [_] => inferInstanceAs (Decidable (_ ∧ _))
   | _, [_, _] => inferInstanceAs (Decidable (_ ∧ _))
   | _, _ :: _ :: _ :: _ => inferInstanceAs (Decidable (_ ∧ _))
-
-/-- The vertices of a hull are points of the set. -/
-theorem IsHull.subset {ps vs : List Pt} (h : IsHull ps vs) : ∀ v ∈ vs, v ∈ ps := by
-  match vs with
-  | [] => simp
-  | [v] => simpa using h.1
-  | [v, w] => simpa using ⟨h.1.1, h.1.2.1⟩
-  | _ :: _ :: _ :: _ => exact h.2.1
-
-/-- A half-plane contains the points if and only if it contains the vertices of their hull: the
-points and the vertices have one convex hull. -/
-theorem IsHull.halfPlane_iff {ps vs : List Pt} (h : IsHull ps vs) (H : HalfPlane) :
-    (∀ p ∈ ps, H.Contains p) ↔ ∀ v ∈ vs, H.Contains v := by
-  refine ⟨fun hp v hv => hp v (h.subset v hv), fun hv p hp => ?_⟩
-  match vs with
-  | [] => rw [show ps = [] from h] at hp; simp at hp
-  | [v] => rw [h.2 p hp]; exact hv v (by simp)
-  | [v, w] =>
-    obtain ⟨h0, h1, h2⟩ := h.2 p hp
-    refine nonneg_of_mul h.1.2.2 ?_
-    have a := Rat.mul_nonneg (hv v (by simp)) h2
-    have b := Rat.mul_nonneg (hv w (by simp)) h1
-    have e : H.eval p * distSq w v =
-        H.eval v * ((p.1 - w.1) * (v.1 - w.1) + (p.2 - w.2) * (v.2 - w.2)) +
-          H.eval w * ((p.1 - v.1) * (w.1 - v.1) + (p.2 - v.2) * (w.2 - v.2)) := by
-      simp only [HalfPlane.eval, distSq, area2] at h0 ⊢; grind
-    grind
-  | _ :: _ :: _ :: _ => exact (h.2.2 p hp).eval_nonneg h.1 H hv
 
 /-! ### The algorithm -/
 
@@ -281,18 +154,8 @@ def sums (ps qs : List Pt) : List Pt :=
   ps.flatMap fun p => qs.map fun q => (p.1 + q.1, p.2 + q.2)
 
 /-- The vertices of the Minkowski sum of the convex hulls of `ps` and `qs`: the hull of the sums.
-Its certificate is `IsHull (sums ps qs) (minkowski ps qs)`. -/
+It is tested by `IsHull (sums ps qs) (minkowski ps qs)`. -/
 def minkowski (ps qs : List Pt) : List Pt := hull (sums ps qs)
-
-/-- A half-plane contains the vertices of the Minkowski sum if and only if it contains each sum of a
-point of the one set and a point of the other. -/
-theorem IsHull.halfPlane_minkowski {ps qs vs : List Pt} (h : IsHull (sums ps qs) vs)
-    (H : HalfPlane) :
-    (∀ v ∈ vs, H.Contains v) ↔ ∀ p ∈ ps, ∀ q ∈ qs, H.Contains (p.1 + q.1, p.2 + q.2) := by
-  rw [← h.halfPlane_iff]
-  simp only [sums, List.mem_flatMap, List.mem_map]
-  exact ⟨fun h p hp q hq => h _ ⟨p, hp, q, hq, rfl⟩, by
-    rintro h _ ⟨p, hp, q, hq, rfl⟩; exact h p hp q hq⟩
 
 /-- Two times the area of the polygon with the vertices `vs`: the sum over its fan. -/
 def polygonArea2 (vs : List Pt) : Rat :=

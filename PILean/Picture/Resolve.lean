@@ -20,9 +20,7 @@ A location (`LocOf`) is an exact position, or the authored coordinate with the r
 left to the renderer. An exact position is a point of the picture (the transformations of the
 scopes applied) and an offset on the page. In a plan the offset is a linear form in the dimensions
 of the boxes of the nodes (`Page`). `Picture.resolve pic m` is the plan with every form evaluated
-by the measure `m` and every box measured (`Plan.apply`). So a statement about a resolved picture
-for every measure follows from a statement about its plan, which has no variable in it and which
-the kernel decides.
+by the measure `m` and every box measured (`Plan.apply`).
 
 A failure is never silent. A reference to a name that no earlier element has, a second element of
 one name, a name that is not a name, a modifier on the wrong kind of element, a mark that the
@@ -85,7 +83,7 @@ structure TextBox where
 
 /-- What resolution needs of the typesetter and of the theme: the size of a text at a text size
 and a width for its lines (`none` is the theme's size, or no breaking), and the theme's node
-metrics. It is a parameter, so that a theorem about positions is a statement for every measure. -/
+metrics. It is a parameter of resolution. -/
 structure Measure where
   /-- The size of a text, at a text size, broken into lines of a width. -/
   text : String → Option Rat → Option Rat → TextBox
@@ -287,7 +285,7 @@ inductive Reason where
   /-- A segment that the transformation of its scope does not carry to a segment of its kind. -/
   | frame
   /-- A position or a curve computed from a location that only the renderer gives (a border cut,
-  an anchor on a curved outline, a point of a fitted box): no theorem can state it. -/
+  an anchor on a curved outline, a point of a fitted box). -/
   | derived
   /-- A raster image. -/
   | raster
@@ -363,14 +361,6 @@ drawing. -/
 def inexact : LocOf P K → List Reason
   | .exact _ => []
   | .deferred why .. => if why.conventional then [] else [why]
-
-/-- The reasons that a location is floating do not change when its position is mapped. -/
-@[simp] theorem inexact_map (f : P → Q) (l : LocOf P K) : (l.map f).inexact = l.inexact := by
-  cases l <;> rfl
-
-/-- An exact position, mapped, is the exact mapped position. -/
-@[simp] theorem map_exact (f : P → Q) (p : P) :
-    (LocOf.exact p : LocOf P K).map f = .exact (f p) := rfl
 
 end LocOf
 
@@ -1339,7 +1329,7 @@ def segsWhyGo : List (Seg (SLoc K)) → Cur K → Cur K → List Reason → List
 
 /-- The reasons that the segments `ss` are floating that are not reasons of their locations, from
 the current point `cur` of a subpath that started at `start`: those of each segment in order
-(`segStep`, `segsWhy_cons`). -/
+(`segStep`). -/
 def segsWhy (ss : List (Seg (SLoc K))) (cur start : Cur K) : List Reason :=
   segsWhyGo ss cur start []
 
@@ -1497,11 +1487,6 @@ def rightAngleCheck (scale : Option K) (a v b : SLoc K) : Option Bool :=
       | some x, some y, some z => some (isRightAngle x y z)
       | _, _, _ => none
     | none => none
-
-/-- True if the right-angle mark is not refused by `rightAngleCheck`: the field decides that it is a
-right angle, or it is not checked. -/
-def rightAngleOk (scale : Option K) (a v b : SLoc K) : Bool :=
-  rightAngleCheck scale a v b != some false
 
 /-- The problem of the element `at_` in a scope that the author transformed (`Ctx.ownScope`) when
 one of its coordinates `cs`, or one of the outlines `outlines` that its path takes, names an element
@@ -1842,16 +1827,6 @@ def rootCtx (pic : Picture K) : Ctx K :=
   { declared := Elem.declareListInto [] maxDepth pic.elems .nil, shapes := pic.shapes,
     pics := pic.pics.map (·.1), styles := pic.styles, pageScale := pic.pageScale? }
 
-/-- The state of the resolution after the first `n` elements of the picture. -/
-def planUpTo (pic : Picture K) (n : Nat) : St K :=
-  Elem.resolveListInto pic.rootCtx 0 (pic.elems.take n) {}
-
-/-- The context in which element number `n` of the picture is resolved, when it is a leaf outside
-every scope whose coordinates that can ask for meeting points are `cs` (`Leaf.meetCoords`): the
-context at the top, with the meeting points that resolution has kept by then. -/
-def ctxAt (pic : Picture K) (n : Nat) (cs : List (Coord K)) : Ctx K :=
-  pic.rootCtx.withMeets ((pic.planUpTo n).cacheMeets pic.rootCtx cs).meets
-
 /-- The problems of the baseline of the picture in the names `names`: a name that no element has,
 and a name of an element that is not a node or a coordinate. -/
 def baselineProblems (pic : Picture K) (names : Trie (PEntry K)) : List Problem :=
@@ -1890,7 +1865,7 @@ def Problem.under (pre : String) : Problem → Problem
   | .styleCycle n => .styleCycle (pre ++ n)
   | .tooDeep a => .tooDeep (pre ++ a)
 
-/-- The reason `raster` for a raster image: no theorem speaks about what it shows. -/
+/-- The reason `raster` for a raster image. -/
 def Mark.ShapeOf.rasterReason {P B K : Type} : Mark.ShapeOf P B K → List Reason
   | .raster .. => [.raster]
   | _ => []

@@ -4,7 +4,6 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Axes.Map
 import PILean.Panel.Basic
-import PILean.Picture.Lawful
 
 /-!
 # Axes: plots in the picture core
@@ -21,7 +20,7 @@ def parabola : Panel Rat :=
 ```
 
 The body is a list of ordinary elements: `AxisMap.elems` writes them in the coordinates of the
-picture, where the marks have the exact places that the data have (`AxisMap.locs_elems`). A plot is
+picture, at the exact places of the data. A plot is
 `size` units of the picture wide and high, with its lower left corner at the origin, and the box of
 the panel is this rectangle.
 
@@ -69,11 +68,6 @@ figure with a linked theorem is written only when there are none. These plots do
 * `ratText`, `decimalText`, `piText`: the text of a number at a tick.
 * `Axes`, `Axes.map`, `Axes.map2`, `Axes.plot`.
 * `numberLine`: one axis, for elements beside it.
-
-## Main results
-
-* `Axes.map_low`, `Axes.map_high`: the corner of the data with the two low ends goes to the origin,
-  and the corner with the two high ends to the corner `size` of the box.
 -/
 
 namespace PILean.Picture
@@ -260,54 +254,6 @@ def right (A : Axes K) : Axes K := { A with y := A.y2.getD A.y, y2 := none }
 
 /-- The map from the coordinates of the data of the second vertical axis. -/
 def map2 (A : Axes K) : AxisMap K := A.right.map
-
-section Field
-
-variable {K : Type} [Lean.Grind.Field K]
-
-private theorem Impl.field_first (x : K) : x + -x = 0 := by grind
-
-private theorem Impl.field_last (w x y : K) (h : ¬ x - y = 0) :
-    w / (x - y) * x + -(w / (x - y) * y) = w := by grind
-
-end Field
-
-section Corners
-
-variable [L : LawfulScalar K]
-
-private theorem Impl.at_first (a : Axis K) (w : K) : a.scale w * a.first + -(a.scale w * a.first) =
-    (Scalar.ofRat 0 : K) := by
-  letI := L.field
-  rw [L.add_eq, L.neg_eq, L.ofRat_zero]
-  exact Impl.field_first _
-
-private theorem Impl.at_last (a : Axis K) (w : K) (h : a.flat = false) :
-    a.scale w * a.last + -(a.scale w * a.first) = w := by
-  letI := L.field
-  have hz : ¬ a.last - a.first = (Law.zero : K) := by
-    rw [← L.isZero_iff]; simpa [Axis.flat] using h
-  simp only [Axis.scale, h, Bool.false_eq_true, ite_false]
-  simp only [L.sub_eq, L.add_eq, L.neg_eq, L.mul_eq, L.div_eq] at hz ⊢
-  exact Impl.field_last _ _ _ hz
-
-/-- The corner of the data with the two low ends of the page goes to the origin. -/
-theorem map_low (A : Axes K) : A.map.apply (A.x.first, A.y.first) = origin := by
-  simp only [AxisMap.apply, map, Impl.at_first, origin]
-
-/-- The corner of the data with the two high ends of the page goes to the upper right corner of the
-box of the plot. -/
-theorem map_high (A : Axes K) (hx : A.x.flat = false) (hy : A.y.flat = false) :
-    A.map.apply (A.x.last, A.y.last) = (Scalar.ofRat A.size.1, Scalar.ofRat A.size.2) := by
-  simp only [AxisMap.apply, map, Impl.at_last _ _ hx, Impl.at_last _ _ hy]
-
-/-- The numbers of the second vertical axis go to the box in the same way. -/
-theorem map2_high (A : Axes K) (hx : A.x.flat = false) (hy : (A.y2.getD A.y).flat = false) :
-    A.map2.apply (A.x.last, (A.y2.getD A.y).last) =
-      (Scalar.ofRat A.size.1, Scalar.ofRat A.size.2) :=
-  map_high A.right hx hy
-
-end Corners
 
 /-! ### Lines, ticks and labels -/
 

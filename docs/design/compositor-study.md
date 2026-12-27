@@ -1,16 +1,14 @@
 # Compositor study: a pure-Lean compositor for a code editor
 
-This note records a research study. It asks two questions:
-
-1. How fast can a compositor written only in Lean draw the frames of a code editor?
-2. What can be proved about such a compositor?
+This note records a research study. It asks one question: how fast can a compositor written only in
+Lean draw the frames of a code editor?
 
 The study is not product work. No picture of PILean's gallery uses the compositor, and no
 editor uses it.
 
 ## What was built
 
-The compositor is in `PILean/Compositor/`: about 570 lines of code and 530 lines of proofs.
+The compositor is in `PILean/Compositor/`: about 570 lines of code.
 
 * **Pixels** (`Pixel.lean`). A pixel has four 8-bit channels in the order blue, green, red,
   alpha (BGRA, the order of a macOS `IOSurface`). The colors are premultiplied by alpha. The
@@ -19,7 +17,7 @@ The compositor is in `PILean/Compositor/`: about 570 lines of code and 530 lines
   rounded to the nearest integer without a division (`div255`).
 * **Loops** (`Span.lean`). Every write goes through one of two loops over a run of bytes:
   * `overSpan` composites a source pixel over each pixel of the run. It checks once that the run
-    is inside the buffer. In the loop, each read and write carries a proof that it is in bounds,
+    is inside the buffer. In the loop, the types carry the bounds of each read and write,
     so Lean does not check the bounds again. A transparent source pixel is skipped with no read
     and no write. An opaque one is written with no read.
   * `fillSpan` copies a prepared row of one color into the buffer with one `memcpy`
@@ -94,7 +92,7 @@ a time with `ByteArray.set!`, used one fixed mask, and had no clipping.
 
 The clear is about 40 times faster. A glyph costs about a third more than in the spike, because
 each pixel goes through the general loop: the texel address in an atlas, the clip, and the
-source-over formula with its proofs of bounds. Rounded boxes and shadows, which the spike did not
+source-over formula. Rounded boxes and shadows, which the spike did not
 draw, cost 7.7 ms. In total, a full frame on one core takes about as long as the spike's estimate.
 The scope study expected a tuned compositor to be "several times faster". Without 32-bit stores
 or SIMD in pure Lean, it is not.
@@ -114,42 +112,11 @@ The CPU path also has to give the frame to the display. Copying 20 MB into an `I
 about 1.35 ms in the scope study (a `copySlice` of the same size). This table does not include
 that copy.
 
-## What was proved
+## What is tested
 
-The theorems are in `PILean/Compositor/Proofs.lean`. They are about the code that runs, not about
-a model of it. They use only Lean's standard axioms (`propext`, `Classical.choice`,
-`Quot.sound`). The library builds with no `sorry`, and `lake test` checks the axioms.
-
-* **Blending.**
-  * `blendChannel_opaque` and `blendChannel_clear`: for one channel, an opaque source keeps the
-    source, and a transparent source keeps the destination.
-  * `over_opaque`: an opaque pixel over any pixel gives the opaque pixel.
-  * `over_transparent`: the transparent pixel over any pixel gives that pixel.
-  * `scale_zero` and `covered_eq`: a color under a coverage of 0 is transparent.
-  * `overPixel_eq`: the loop's write, with its two shortcuts, is the write of `Pixel.over`. Thus
-    the shortcuts do not change any pixel.
-* **Clipping.**
-  * `overSpan_outside` and `fillSpan_outside`: each loop writes only inside its run.
-  * `draw_outside`: a primitive drawn under a clip does not change any byte of a pixel outside
-    the clip. This holds for every primitive and every clip, also when they extend past the
-    surface.
-  * `run_outside`: a whole display list drawn from a base clip does not change any pixel outside
-    that clip, whatever pushes and pops it contains. Thus a task that draws one band writes only
-    that band.
-* **Clip balance.**
-  * `Clips.pop_push`: a pop restores the clips that the matching push replaced.
-  * `Clips.top_push`: after a push, the clip is the pushed rectangle intersected with the clip
-    before.
-  * `clips_balanced`: a display list whose pushes and pops match (`Balanced`) leaves the clips
-    as it found them.
-  * `group_outside`: a group `pushClip r … popClip` with a balanced body does not change any pixel
-    outside `r`, and it restores the clips.
-
-### What is tested and not proved
-
-These statements are conjectures. Tests support them, but no proof exists.
-
-* **The fast paths give the same pixels as the formulas.** Three fast paths have no proof:
+* **Clipping.** A primitive drawn under a clip changes no pixel outside the clip, and a display list
+  whose pushes and pops match leaves the clips as it found them.
+* **The fast paths give the same pixels as the formulas.** There are three fast paths:
   * a rounded box draws the constant interval of a row as one rectangle;
   * an opaque rectangle copies a row instead of blending;
   * a rectangle whose color has alpha 0 is skipped.
@@ -161,12 +128,10 @@ These statements are conjectures. Tests support them, but no proof exists.
   `lake test` draws six display lists twice. One drawing uses the compositor. The other uses a
   reference that applies the formulas pixel by pixel, with no fast path. The lists contain every
   primitive, nested and empty clips, extra pops, scaled textures, shapes past the surface, and
-  radii of 0, 3.3, 12.5 and 40. The two drawings are equal, byte for byte. A proof would need
-  facts about floating-point rounding of the distance function. It would be more natural to state
-  the claim for exact numbers.
+  radii of 0, 3.3, 12.5 and 40. The two drawings are equal, byte for byte.
 * **`div255` rounds correctly.** The test checks every product of two bytes.
 * **Blending stays inside 255.** The test checks one channel of `over` against the formula on a
-  grid of premultiplied pixels. A proof that `s ≤ a` gives no overflow is not written.
+  grid of premultiplied pixels.
 * **The pictures.** `lake test` compares three PNG goldens (`PILeanTest/compositor/`), written with
   PILean's own PNG writer.
 
@@ -208,19 +173,12 @@ The reasons:
   `memcpy`, about 1.35 ms) and a redraw of the strips that change. Any chrome drawn over the
   tiles (cards, shadows, scroll bars) would also need a redraw each frame. This is fragile, and
   it was not built.
-* **Proofs.** This is where the pure-Lean compositor is strongest. The clip guarantees are about
-  the code that runs. They hold for every display list, including the parallel bands. Blending
-  of opaque and transparent sources is exact. A Metal path cannot carry such theorems about its
-  shaders.
 
 The scope study's recommendation stands: option D (Lean builds the display lists, Metal draws
 them). This compositor is useful as a reference renderer. It can check the Metal path's pixels
-in tests, with the clip and blending theorems behind it.
+in tests.
 
 ### What to explore next
 
-* State the rounded-box fast path for exact rational geometry and prove it. Then test the
-  floating-point version against the proved one.
-* Prove that blending a premultiplied source (`s ≤ a`) never exceeds 255.
 * Use the compositor as the pixel oracle of the Metal path's golden tests.
 * Measure the scroll-shift design (shift plus strips) to settle the scrolling question.

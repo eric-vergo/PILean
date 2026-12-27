@@ -194,8 +194,7 @@ escapes text and attribute values, and it removes the characters that XML cannot
 runs no script, loads nothing from outside the document, and has no event handlers. It is a strict, bounded
 scan of the text, not an XML parser. It accepts what PILean writes: figures, graphs, animations
 and files with a source record. It refuses all other text that can be active. The rules are in
-`docs/TRUST.md`, "Inert SVG". This scan is tested against hostile documents written by hand,
-but it is not proved.
+`docs/TRUST.md`, "Inert SVG". This scan is tested against hostile documents written by hand.
 
 ```lean (name := inertEx)
 #eval Svg.isInert (shapesSvg Style.light)

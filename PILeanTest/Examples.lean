@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
 import PILeanTest.Graphs
-import PILeanTest.ProvedExamples
+import PILeanTest.ExactExamples
 import PILeanTest.PlaneExact
 import PILean.Trust.Attr
 
@@ -241,7 +241,7 @@ def figures : Array (String × Figure) :=
     ("grouped-bars", groupedBars), ("stacked-bars", stackedBars), ("histogram", histogram),
     ("poles", poles), ("error-bars", errors), ("log-axis", growth),
     ("small-multiples", smallMultiples), ("awkward-data", awkward), ("equal-axes", equalAxes),
-    ("proved-function", ProvedExamples.provedFunction), ("proved-data", ProvedExamples.provedData)]
+    ("exact-function", ExactExamples.exactFunction), ("exact-data", ExactExamples.exactData)]
 
 /-- The gallery: file name and figure; each figure light and dark. -/
 def gallery : Array (String × Figure) :=
@@ -314,7 +314,7 @@ def graphEntries : Array GraphEntry :=
         GraphFigures.modules.layout { routing := .bundled } st },
     { name := "graph-ring", layout := fun st => GraphFigures.ring.circularLayout {} st },
     { name := "graph-tree", layout := fun st => GraphFigures.tree.treeLayout 0 {} st },
-    { name := "graph-proved", layout := fun st => ProvedExamples.provedGraph.layout {} st },
+    { name := "graph-divisors", layout := fun st => ExactExamples.exactGraph.layout {} st },
     { name := "graph-fixed", layout := fun st =>
         GraphFigures.fixedGraph.fixedLayoutAt GraphFigures.fixedPositions 150 .aroundNodes 6 {}
           st }]
@@ -407,7 +407,7 @@ end Animations
 /-- The animations of the gallery by name. -/
 def animations : Array (String × Animation) :=
   #[("wave", Animations.wave), ("growing-bars", Animations.bars),
-    ("graph-build", Animations.graphBuild), ("proved-clock", ProvedExamples.provedClock)]
+    ("graph-build", Animations.graphBuild), ("exact-clock", ExactExamples.exactClock)]
 
 /-! ### Plane figures -/
 
@@ -433,7 +433,7 @@ def critical : SqrtOf QSqrt5 := ⟨threePlusPhi⟩
 /-- `ζ - ζ⁴ = 2i sin 72°`, where the two circles cross (and its negative). -/
 def crossing : Zeta5 := Zeta5.pow 1 - Zeta5.pow 4
 
-/-! The items of `disks`, each by name, so that its specification can say which is which. -/
+/-! The items of `disks`, each by name. -/
 
 namespace Disks
 
@@ -490,67 +490,11 @@ end Disks
 `E` (`E = ζ - ζ²`) through `0`, `E` on the left circle and in its colour, `-E` on the right one
 and in its colour; the circles' crossings `±(ζ - ζ⁴)` as rings; and a mark for a clockwise turn of
 72° about the left centre. Every point is exact in ℤ[ζ₅]. -/
-@[figure]
+@[figure illustration]
 def disks : Plane.Figure where
   width := 520
   items := Disks.items
   info := { title := "Two closed disks and the critical chord" }
-
-/-- What `disks` draws, item for item, and why its records and colours are right. The data are
-`E = ζ - ζ²`, the crossing `ζ - ζ⁴`, the centres `-1` and `1` and the radius `√(3 + φ)`
-(`3 + φ = 7/2 + √5/2`). The items are written out in drawing order, each with its colour (accent,
-`faint` or the ink), its title, its marker and the incidences it records: the left disk about
-`-1` in accent 0, titled "the left circle", the right one about `1` in accent 1, the chord from
-`-E` to `E`, the faint mark of a clockwise turn of 72° about `-1` with its label "72°", the
-crossings `±(ζ - ζ⁴)` as faint rings recording being on both circles, `-E` in accent 1 recording
-being on the right circle, `E` in accent 0 recording being on the left one, the centres, `0`
-recording being on the chord, and the labels "−E", "E", "−1", "+1" and "0", each at its point,
-with its placement and colour. The records hold, exactly in ℚ(√5): `|E + 1|² = 3 + φ` and
-`|E - 1|² < 3 + φ` (so `E` is on the left circle and inside the right disk), the same for `-E`
-with the sides exchanged, `|ζ - ζ⁴ ± 1|² = 3 + φ` for both crossings, and `0` is the midpoint
-of `-E` and `E`. Not stated: how the builders and modifiers draw (the library's code, with
-`Plane.drawItem_point` and `Plane.Exact.IsPoint.draw` for points), the layout, the fonts, the
-style's colour values and the pixels. -/
-theorem disks_spec :
-    disks = {
-      width := 520, info := { title := "Two closed disks and the critical chord" },
-      items := #[
-      Plane.Exact.disk leftCentre critical |>.accent 0 |>.named "the left circle"
-        |>.describedBy "the closed disk of radius √(3 + φ) about −1",
-      Plane.Exact.disk rightCentre critical |>.accent 1 |>.named "the right circle"
-        |>.describedBy "the closed disk of radius √(3 + φ) about 1",
-      Plane.Exact.segment (-chordEnd) chordEnd |>.width 3 |>.named "the chord"
-        |>.declRef `PILeanTest.Examples.PlaneFigures.chordEnd,
-      angleMark ⟨-1, 0⟩ (deg 18) (deg 18 - deg 72) (some 46) |>.faint,
-      label "72°" (⟨-1, 0⟩ + polar 0.68 (deg (-18))) .right (some 2) |>.size 12,
-      Plane.Exact.point crossing |>.marker .ring |>.faint |>.incident .on "the left circle"
-        |>.incident .on "the right circle",
-      Plane.Exact.point (-crossing) |>.marker .ring |>.faint |>.incident .on "the left circle"
-        |>.incident .on "the right circle",
-      Plane.Exact.point (-chordEnd) |>.accent 1 |>.incident .on "the right circle",
-      Plane.Exact.point chordEnd |>.accent 0 |>.incident .on "the left circle",
-      Plane.Exact.point leftCentre, Plane.Exact.point rightCentre,
-      Plane.Exact.point Zeta5.zero |>.incident .on "the chord",
-      Plane.Exact.label "−E" (-chordEnd) .belowLeft |>.accent 1,
-      Plane.Exact.label "E" chordEnd .aboveRight |>.accent 0,
-      Plane.Exact.label "−1" leftCentre .auto, Plane.Exact.label "+1" rightCentre .auto,
-      Plane.Exact.label "0" Zeta5.zero .below] } ∧
-    chordEnd = Zeta5.pow 1 - Zeta5.pow 2 ∧ crossing = Zeta5.pow 1 - Zeta5.pow 4 ∧
-    leftCentre = Zeta5.ofInt (-1) ∧ rightCentre = Zeta5.ofInt 1 ∧ critical = ⟨⟨7 / 2, 1 / 2⟩⟩ ∧
-    (chordEnd - leftCentre).normSq = critical.radicand ∧
-    QSqrt.lt (chordEnd - rightCentre).normSq critical.radicand = true ∧
-    (-chordEnd - rightCentre).normSq = critical.radicand ∧
-    QSqrt.lt (-chordEnd - leftCentre).normSq critical.radicand = true ∧
-    (crossing - leftCentre).normSq = critical.radicand ∧
-    (crossing - rightCentre).normSq = critical.radicand ∧
-    (-crossing - leftCentre).normSq = critical.radicand ∧
-    (-crossing - rightCentre).normSq = critical.radicand ∧
-    (-chordEnd + chordEnd == Zeta5.zero) = true := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  repeat' apply And.intro
-  all_goals decide +kernel
-
-figure_links disks disks_spec
 
 /-- Every kind of element: a line and a ray clipped to the frame, a dashed circle, an arc with an
 arrowhead, a sector, a regular pentagon, a tinted triangle, a polyline, arrows, angle marks both

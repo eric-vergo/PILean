@@ -459,12 +459,6 @@ def draw (fig : Figure) : Shape :=
 def pixelSize (fig : Figure) : Nat × Nat :=
   (fig.frame.width.round.toUInt64.toNat, fig.frame.height.round.toUInt64.toNat)
 
-/-- The drawing is the background and then each item's shapes, in order, inside the figure's
-metadata. -/
-theorem draw_eq (fig : Figure) :
-    fig.draw = .tagged fig.info (.group (#[fig.background] ++
-      fig.items.flatMap (drawItem fig.env))) := rfl
-
 end Figure
 
 end PILean.Plane

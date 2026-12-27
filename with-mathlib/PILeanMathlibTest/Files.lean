@@ -20,10 +20,10 @@ import PILeanMathlibTest.Pictures
 
 The pictures of the examples, light and dark, as SVG and PNG. This module and the programs built
 from it import nothing from Mathlib. `files` has the figures whose modules do not import Mathlib:
-the plots of real functions and of polynomials, the diagrams of combinatorics, algebra, number theory
-and analysis, and the pictures of the hyperbolic plane, of logic, of categories and of topology.
-`allFiles` also has the pictures of `PILeanMathlibTest.Pictures`, whose compiled modules are read
-when the program runs.
+the plots of real functions and of polynomials, the diagrams of combinatorics, algebra, number
+theory and analysis, and the pictures of the hyperbolic plane, of logic, of categories and of
+topology. `allFiles` also has the pictures of `PILeanMathlibTest.Pictures`, whose compiled modules
+are read when the program runs.
 -/
 
 namespace PILeanMathlibTest
@@ -32,7 +32,7 @@ open PILean PILean.Plot PILeanMathlib.Examples
 
 /-- The figures of the gallery: file stem and figure. -/
 def figures : Array (String × Figure) :=
-  #[("sine-proved", sineFigure), ("sine-proved-dark", { sineFigure with style := Style.dark })] ++
+  #[("sine-plot", sineFigure), ("sine-plot-dark", { sineFigure with style := Style.dark })] ++
     (realFigures ++ analyticPlots).flatMap fun (n, f) =>
       #[(n, f), (n ++ "-dark", { f with style := Style.dark })]
 

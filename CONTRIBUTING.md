@@ -12,9 +12,9 @@ This page is for people who change PILean itself. To draw pictures, start with t
 | `PILeanTestAux.lean` | the root of a second copy of the test modules that must be compiled apart |
 | `examples/` | the gallery ([`README.md`](examples/README.md)), written by `lake exe pilean-gallery` and by the updates of `pilean-test`, and checked byte for byte by `lake test` |
 | `manual/` | the manual, a Verso site |
-| `with-mathlib/` | optional package `pilean-mathlib`: statements against Mathlib and bounds over ℝ |
+| `with-mathlib/` | optional package `pilean-mathlib`: pictures of the objects of Mathlib |
 | `verso/` | optional packages `pilean-verso` and `pilean-verso-manual`: PILean figures in Verso Blueprint and Verso manual pages |
-| `docs/` | design notes, proofs, source records and the range checklist; [`docs/README.md`](docs/README.md) is the index |
+| `docs/` | design notes, source records and the range checklist; [`docs/README.md`](docs/README.md) is the index |
 | `tools/` | checks that compare PILean's output with other programs, and generators of two source files; [`tools/README.md`](tools/README.md) is the index |
 | `scripts/` | `docs-publish.sh`, which publishes the manual |
 

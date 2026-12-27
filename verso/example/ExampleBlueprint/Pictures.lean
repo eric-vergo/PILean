@@ -12,7 +12,7 @@ import PictureExample
 # The chapter of pictures
 
 The figures of `PictureExample.Figures`, `PictureExample.Diagrams` and `PictureExample.Motions`
-in a Blueprint chapter, each linked to its declaration and to the theorem about it, if any.
+in a Blueprint chapter, each linked to its declaration and to the theorem of its author, if any.
 -/
 
 open Verso.Genre
@@ -21,11 +21,12 @@ open Informal
 open PILeanVerso
 open Example
 
-#doc (Manual) "Pictures with proofs" =>
+#doc (Manual) "Pictures from declarations" =>
 
 Each picture in this chapter is the value of a Lean declaration. The site's build drew it, wrote
 the declaration, its file and a fingerprint into the file, and listed it in a manifest; the line
-under each caption leads back to the Lean that made it and to the theorem about it.
+under each caption leads back to the Lean that made it, and to a theorem that the author linked to
+it, if any.
 
 # A function
 
@@ -34,10 +35,9 @@ The cubic $`f(x) = x^3 - 3x`, with exact rational arithmetic.
 :::
 
 :::theorem "cubic_samples" (lean := "Example.cubicPlot_spec")
-The curve of {figref "cubic"}[] is drawn from exactly 33 sample points, the points $`(x, f(x))`
-with $`x` on the grid from $`-2` to $`2` in steps of $`\tfrac{1}{8}`, each converted to a
-floating-point number; between two of them the picture is a straight segment, about which
-nothing is proved.
+The value of {figref "cubic"}[] is written out: a plot of two series, each from the 33 points
+$`(x, f(x))` with $`x` on the grid from $`-2` to $`2` in steps of $`\tfrac{1}{8}`. The theorem says
+nothing about the curve that a reader sees.
 This is a statement about {uses "cubic"}[].
 :::
 

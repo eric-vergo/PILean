@@ -5,12 +5,11 @@ core (`docs/design/picture-core.md`). The modules are `PILean/Scene/Rate.lean` (
 `Basic.lean` (the types), `Clip.lean` (times and combinators), `Near.lean` (rational values near
 numbers that the field does not hold), `Effect.lean` (the drawing of effects), `Semantics.lean`
 (the denotation, the problems and the table of clips), `Number.lean` (displayed numbers),
-`Build.lean` (the surface) and `Proofs.lean` (what is proved of every scene); `import PILean.Scene`
-gives all of them but the proofs. The sample scenes and the scenes of the reel are in
-`PILeanTest/Scenes.lean`, their checks in `PILeanTest/SceneChecks.lean` (which does not import the
-proofs) and their theorems in `PILeanTest/SceneTheorems.lean`; the scenes with a camera that
-follows, insets, trails, numbers and effects are in `PILeanTest/SceneCamera.lean`, with
-`SceneCameraChecks.lean` and `SceneCameraTheorems.lean`.
+and `Build.lean` (the surface); `import PILean.Scene`
+gives all of them. The sample scenes and the scenes of the reel are in
+`PILeanTest/Scenes.lean`, with their checks in `PILeanTest/SceneChecks.lean`; the scenes with a
+camera that follows, insets, trails, numbers and effects are in `PILeanTest/SceneCamera.lean`, with
+`SceneCameraChecks.lean`.
 
 The shapes between the ends of a morph, the writing of a formula and the parts of a formula are in
 `PILean/Path/Morph.lean` (the matcher) and `PILean/Path/Tween.lean` (section 5), with their checks
@@ -123,7 +122,7 @@ Modifiers follow a clip, as the modifiers of the picture core follow an element:
 
 **Times come from the tree.** `Clip.dur` is defined by recursion on the clip, and `Clip.cues s c`
 gives every leaf clip with its start when `c` starts at `s`. A rate never changes a start or an
-end (`Clip.rate_dur`). A negative duration counts as zero and is a problem.
+end. A negative duration counts as zero and is a problem.
 
 **Reverse.** `c.reverse` runs `c` backward: its clips in the opposite order of time, each act
 undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`).
@@ -189,7 +188,7 @@ rational times are not rational, and they need the platform's mathematics librar
 
 An `Act K` is data with no function inside. At the progress `p` of its clip, an act is done to
 the fraction `p`. "Exact" means that the state at every rational time under an exact rate is a
-value with parameters in the field that a theorem can state; whether the picture core places
+value with parameters in the field; whether the picture core places
 the marks of that state exactly is its own question (`Picture.inexact`, section 13).
 
 | Act | Clip | At the progress `p` | Channel | Between its ends |
@@ -255,10 +254,10 @@ turn. `blink n` is `vanish` and `appear` in turn. `growArrow n` is `create`: a t
 placed at the end of the drawn part, so it rides on the growing end. The defaults are tuned on the
 style sheet (package S1).
 
-**Effects** (`Scene.Effect`) draw attention to an object and leave it as it is
-(`Act.step_effect_ends`). What an effect shows is a function of the progress like any act, and an
-illustration: the clip has the reason `effect` between its ends, and the marks that it adds, or the
-shape that a wave gives the object, are declared illustrations in the picture.
+**Effects** (`Scene.Effect`) draw attention to an object and leave it as it is. What an effect shows
+is a function of the progress like any act, and an illustration: the clip has the reason `effect`
+between its ends, and the marks that it adds, or the shape that a wave gives the object, are
+declared illustrations in the picture.
 
 | Effect | What it draws at the progress `p` |
 |---|---|
@@ -342,7 +341,7 @@ updater that runs frame by frame: the picture at `t` is the functions applied to
 **A function of time is exact as the value that it gives.** A dependent element, a custom clip
 (`custom n d f`: the object is `f t`) and a key-frame motion (`Scene.Embedded`: the object is
 `draw t`) give at each rational time the element that their function gives, with no
-approximation by the scene core: a theorem can state it from the function. The three forms are
+approximation by the scene core. The three forms are
 one rule, and a picture is classified the same way through each of them. What the function
 draws is judged by the picture core (`Picture.inexact`). A key-frame motion that is drawn between
 its key frames by an easing that is not exact gives its reasons in `Embedded.between` (package A1
@@ -353,7 +352,7 @@ key times claim nothing that the drawing does not give.
 shows the tracked value `x`, and `number name at_ q places pre post` one that shows any rational
 `q`, such as a function of the tracked values. The rule is one: `roundTo places q`, to the nearest
 with `places` decimals, a half away from zero. The shown value is within half a unit of the last
-place of `q` (`abs_sub_roundTo_le`), at every rational time. The left end of the text is at the
+place of `q`, at every rational time. The left end of the text is at the
 given place, so the numeral does not move as its digits change. A dependent element that reads a
 value that the scene does not track (a `readout` of a misspelled name) is `badValue` in
 `Scene.check`.
@@ -397,7 +396,7 @@ names a cap, since round ends would lie over each other.
 **A point under a sequence of turns.** `turnsAbout n turns` is the clip that makes the turns, each a
 center and a turn; `turnsPath p turns` is the path that the point `p` traces, an arc for each turn,
 exact as data for every rational turn; `turnsDots p turns` is a dot at each place. The trail of the
-clip is the path (`fifths_trail`).
+clip is the path.
 
 **Following is a reference by name.** A label placed beside an object by `beside` follows it,
 because `Scene.at` resolves the picture again at each time. An element of the stage that refers
@@ -444,8 +443,7 @@ an object of open curved paths. Two curves that touch and do not cross can be mi
 
 The camera at a time is a `Camera` (`Scene.cameraAt t view`): a rational `Frame`, and the rest of
 the center in the field when the center is not rational. So a center in ℚ(√2) is the center of the
-view with no loss: `Scene.cameraAt_follow` states, for every rational time of the clip and every
-lawful field, that the center of the view is the center of the object. When the field does not hold
+view with no loss. When the field does not hold
 the center (an object under a turn by a fifth of a turn, a place on a curve by its length), the
 center is a rational point near it, computed with rational arithmetic only (`PILean.Scene.Near`):
 the checks find it within 10⁻⁹ units of the drawn object for turns and within 1/1000 for meeting
@@ -513,8 +511,7 @@ def Scene.at (s : Scene K) (t : Rat) : Picture K
    that this pass gives the picture that one `Picture.modify` for each object gives.
 
 The definition is structural: no well-founded recursion and no floating point, so the kernel
-evaluates it and `decide +kernel` proves statements about the samples. `Scene.atAll` is the same
-pictures with the scene prepared once (`Scene.atAll_eq`).
+evaluates it. `Scene.atAll` gives the same pictures with the scene prepared once.
 
 **Overlaps have a defined result.** Moves on the pose compose: two acts on the pose at one time
 are two moves, in the order of their starts and then of the play, and moves of one kind about one
@@ -568,8 +565,7 @@ Every output is `Scene.at` at some times.
 The bounds and the draw of the frames are in `docs/DESIGN.md`, "Files of a scene".
 
 The boundaries of a scene (`Scene.boundaries`: 0, the duration, and the start and the end of every
-cue) are the key times that a web writer needs: between two neighbors no clip starts or ends
-(`Scene.segments_tile`, `Scene.mem_boundaries`).
+cue) are the key times that a web writer needs: between two neighbors no clip starts or ends.
 
 ### The web file
 
@@ -775,103 +771,60 @@ own, and each must be reported.
 times of its key frames, the element at each time, and the reasons that its drawing between its
 key frames is an illustration. The object enters on the first key and stays on the last. The slot is
 in the scene model, and nothing fills it yet. The plan is to fill it from `Plane.Motion` and
-`Plane.MotionPanels` with their key frames, steps and proofs unchanged, by an embedding of their
+`Plane.MotionPanels` with their key frames, and steps unchanged, by an embedding of their
 timeline, and to keep the files of these motions the same byte for byte.
 
-## 12. Statements
+## 12. Rules of a scene
 
-Every statement of `PILean/Scene/Proofs.lean` is proved with the standard axioms; none has a
-hypothesis that no scene meets.
+`PILeanTest/SceneChecks.lean` and `PILeanTest/SceneCameraChecks.lean` test the rules on the sample
+scenes. These are the rules:
 
-| Statement | Name |
-|---|---|
-| No clip lasts less than zero | `Clip.dur_nonneg`, `Scene.dur_nonneg` |
-| The clips of a sequence tile it | `Clip.spansSeq_tile`, `Scene.steps_tile` |
-| Every cue of a clip starts and ends inside the clip | `Clip.cues_bounds` |
-| In a lagged group of clips of one duration `d`, clip `i` starts `i · (r · d)` after the group | `Clip.lagStarts_uniform` |
-| Ratio 1 is the sequence, ratio 0 the clips together | `Clip.cuesLag_one`, `Clip.cuesLag_zero`, `Clip.lagDur_one`, `Clip.lagDur_zero` |
-| A rate, and the reverse, keep the duration | `Clip.rate_dur`, `Clip.reverse_dur` |
-| The boundaries increase strictly from 0 to the duration; the segments tile the scene | `Scene.boundaries_pairwise`, `boundaries_head`, `boundaries_last`, `segments_tile` |
-| The start and the end of every cue are boundaries | `Scene.mem_boundaries` |
-| The cues are sorted by start, none is lost, and cues of one start keep the order of the play | `sortCues_sorted`, `mem_sortCues`, `sortCues_filter` |
-| The progress is 0 at the start, the final progress from the end | `Rate.eval_zero`, `Rate.eval_of_one_le`, `progress_start`, `progress_of_stop_le` |
-| At each knot, a rate of polynomial pieces has the knot's value | `Rate.eval_knot` |
-| Smoothstep and the linear rate as polynomials; smoothstep is monotone in `[0, 1]` | `Rate.smooth_eval`, `Rate.linear_eval`, `Rate.smooth_mono`, `Rate.smooth_mem` |
-| A cue not started changes nothing; an ended cue has its final effect | `Cue.applyTo_of_lt`, `Cue.applyTo_of_stop_le` |
-| The center of an object matters only to a turn or a scaling about it | `Cue.applyTo_center`, `foldl_applyTo_center` |
-| The pose while a clip runs is the clip's move after the final moves of the clips before | `Track.at_split`, `Scene.poseAt_split`, `Act.step_pose_turn`, `_slide`, `_scale`, `_apply` |
-| Where no clip runs, the picture does not change, unless a trail fades | `Scene.at_rest`, `cameraOf_rest`, `Prepared.trailAt_rest` |
-| While a camera follows an object, the center of its view is the center of the object, in the field; it is marked near exactly when the place of the object is | `Scene.cameraAt_follow`, `cameraOf_follow`, `Camera.look_center` |
-| A camera that follows no object is the fold of its moves of the frame | `cameraOf_eq_frameOf`, `Scene.frameAt_eq` |
-| An effect leaves the state of its object at its ends | `Act.step_effect_ends` |
-| A displayed number is within half a unit of its last place | `abs_sub_roundTo_le`, `roundTo_of_nat_div` |
-| Before the start the first picture, after the end the last | `Scene.at_of_le_zero`, `Scene.at_of_dur_le` |
-| Frames and the baker's pictures are `Scene.at` | `Scene.frame'_eq`, `Scene.atAll_eq` |
-| Free paths under exact moves have no floating part at a time at which the field holds every turn of every pose | `Scene.at_inexact_nil`, `Scene.turnsHeldAt_of_noTurn` |
-| While an illustration runs, the scene does not claim an exact picture | `Scene.standingAt_of_floating` |
-
-Statements about the samples (`PILeanTest/SceneTheorems.lean`), by what they are about:
-
-* about every rational time of a clip, through the general statements: `movingAround_turn`,
-  `exactClock_minute`, `exactClock_hour`, `tour_exact`, `minimumSeeker_rest`;
-* about the resolved pictures at stated times (`decide +kernel`): `spinningLine_exact` (no
-  floating part at its quarter times), `exactClock_minute_exact` (the minute hand is not a
-  floating part at the quarter times; the hour hand and the ticks between the quarters are),
-  `groupToTarget_arrives`,
-  `rectangleUnderHyperbola_area` (at each second, the corner dot is on `x y = 2` and the
-  rectangle is the rectangle from the origin to it), `minimumSeeker_on_graph` (at each half
-  second, the dot is the point of the drawn curve of the graph at its parameter);
-* about the scenes of `PILeanTest/SceneCamera.lean` (`PILeanTest/SceneCameraTheorems.lean`):
-  `fifths_follow` (at every rational time of its turns, the center of the view is that of the
-  point), `slidingTangent_follow` (at stated times, the centers of the view and of the inset and the
-  drawn point are one point of the parabola), `fifths_trail` (the trail is the path of six arcs),
-  `dotWithTrail_rest`, `cycloid_resolves`, `slope_shown`;
-* about the scenes as values (`decide +kernel`): `row_not_closes`, `row_ends_undrawn`,
-  `spinningLine_closes`, `linkedDots_closes`, `movingAround_pose`, `tangent_value`,
-  `minimumSeeker_value`, `pythagoras_pauses`, `row_starts`, `row_segments_tile`,
-  `squareToCircle_morph_not_exact`, `bounceOut_knots`.
-
-The statements of `PILean/Scene/Proofs.lean` that no theorem about a sample uses are lemmas of
-the ones above. The checks of `PILeanTest/SceneChecks.lean` test the rules again on the scenes,
-without the proofs, and the table of changes in its docstring says which change each check and
-each theorem catches.
+* The clips of a sequence tile it, and every cue of a clip starts and ends inside the clip.
+* In a lagged group of clips of one duration `d`, clip `i` starts `i · (r · d)` after the group.
+  Ratio 1 is the sequence, and ratio 0 is the clips together.
+* A rate, and the reverse, keep the duration.
+* The boundaries increase strictly from 0 to the duration, and each start and each end of a cue is a
+  boundary. The segments between them tile the scene.
+* Cues of one start keep the order of the play.
+* The progress is 0 at the start, and the final progress from the end.
+* A cue that has not started changes nothing; an ended cue has its final effect.
+* Where no clip runs, the picture does not change, unless a trail fades.
+* While a camera follows an object, the center of its view is the center of the object.
+* A displayed number is within half a unit of its last place.
+* Before the start the scene is its first picture, after the end its last. Frames and the pictures
+  of the baker are `Scene.at`.
+* While an illustration runs, the scene does not claim an exact picture.
 
 `Scene.Closes` is `s.at s.dur = s.at 0`, decidable for every field with decidable equality. It
 is sufficient and not necessary: a figure that a turn maps onto itself closes for the eye and not
 for `Closes`, and so does a scene whose objects end turned but are not drawn at either end (the
-sample `row`); such a loop takes a crossfade. `Scene.closes_of_stateAt_eq` gives `Closes` from
-the states.
+sample `row`); such a loop takes a crossfade.
 
-## 13. What a scene can claim
+## 13. What is exact in a scene
 
-A theorem linked to a scene is a statement about the value: about `s`, `s.at t`, `s.poseAt n t`,
-`s.valueAt x t`, `s.frameAt t`, `s.pauses`, `s.cues` or `s.Closes`. A page may say "linked" of:
+These parts of a scene are exact:
 
 * the objects of the stage and the declared acts with their exact parameters;
 * the start, the end and the rate of every clip, and the captions;
-* the still at every pause point, with everything that the picture core can state of a picture;
-* the pose, the opacity, the drawn fraction and the tracked values at a stated rational time, or
-  at every rational time of a clip, for exact acts under exact rates.
+* the still at every pause point, as far as the picture core has it exact;
+* the pose, the opacity, the drawn fraction and the tracked values at a rational time, for exact
+  acts under exact rates.
 
 What a web file shows between two key times is the browser's interpolation, and what a frame shows
-is pixels. Both are tested by the writers' packages and never proved.
+is pixels. The tests of the writers check both.
 
-**The table of clips.** `Scene.table` has a row for each leaf clip: its times, its object, its
-kind, and the reasons that it is an illustration between its ends (`Why`): `spline`, `length`,
-`between`, `glyphs`, `follow`, `effect`, `keyFrames`; and `seam` for a time in the seam of a crossfade.
-`Scene.inexact` lists the rows with a reason. A clip is exact at its start and at its end
-(`Row.not_floatingAt_start`, `Row.not_floatingAt_stop`), and a key-frame motion with reasons at
-its key frames.
+**The table of clips.** `Scene.table` has a row for each leaf clip: its times, its object, its kind,
+and the reasons that it is an illustration between its ends (`Why`): `spline`, `length`, `between`,
+`glyphs`, `follow`, `effect`, `keyFrames`; and `seam` for a time in the seam of a crossfade.
+`Scene.inexact` lists the rows with a reason. A clip is exact at its start and at its end, and a
+key-frame motion with reasons at its key frames.
 
 **The standing at a time.** `Scene.standingAt s t` has the floating parts that the picture core
 finds in `s.at t` (`Picture.inexact`; a turn that the field does not hold is one) and the clips
 that are illustrations at `t`. The scene claims an exact picture at `t` only when both are empty;
-a clip that is an illustration cannot be hidden by an exact picture
-(`Scene.standingAt_of_floating`). A scene with neither takes its standing from its theorem as a
-picture does; a scene with some takes the fifth standing, and its page shows the table of clips
-(package A9).
+a clip that is an illustration cannot be hidden by an exact picture.
 
-**What a scene-level statement cannot say.** The statements are about values, not about what a
+**What an act can hide.** The parts above are values, not what a
 reader sees. A picture with exact marks can still be drawn so that a mark is not seen; the picture
 core lists these routes (`docs/design/picture-core.md`, section 12), and a scene reaches several
 of them by its acts, at any time:
@@ -887,12 +840,9 @@ of them by its acts, at any time:
 8. an inset covers a part of the page and draws marks a second time at another place;
 9. an effect draws over its object, and a wave changes its shape while it runs.
 
-So "the pose of `n` at `t` is `m`" can be true while `n` is invisible at `t`. Nothing in the scene
-core refuses these routes. The trust package (A9) is to refuse them for a clip that is linked: in
-the times of a linked statement, the object is to be present, not transparent, not trimmed to
-nothing, not in the color of the page, not covered, and inside the view. The core gives what such
-a rule reads: `Scene.deltaAt`, `Delta.visible`, `Scene.frameAt`, the table of clips, and the
-picture at each boundary.
+So the pose of `n` at `t` can be `m` while `n` is invisible at `t`. Nothing in the scene core
+refuses these routes. `Scene.deltaAt`, `Delta.visible`, `Scene.frameAt`, the table of clips and the
+picture at each boundary give what a check can read.
 
 ## 14. Cost
 
@@ -922,15 +872,13 @@ the cues for the lengths once (`Scene.lengths`), not once for each clip; the sta
 is then mostly the picture at that time.
 
 A baker calls `Scene.atAll`, so the state of a scene costs a few percent of the drawing of its
-picture. The writers of frames do not evaluate the state incrementally: they draw again only what changed
-in the drawing (`Raster.Redraw`, `docs/DESIGN.md`). Incremental evaluation of the state can come
-in two steps, each justified by a proved statement: (1) keep, for each track, the state that its
-ended cues leave (`Track.at_split`: the cues that have ended act only through their final
-effects), so a frame folds only the cues that run; (2) between two boundaries no clip starts or
-ends (`Scene.segments_tile`, `Scene.mem_boundaries`), so the running cues change only at
-boundaries, and where none runs the picture is the same (`Scene.at_rest`). The sort of the cues
-is an insertion, quadratic in the number of cues; a stable merge sort can replace it if scenes
-become much larger.
+picture. The writers of frames do not evaluate the state incrementally: they draw again only what
+changed in the drawing (`Raster.Redraw`, `docs/DESIGN.md`). Incremental evaluation of the state can
+come in two steps: (1) keep, for each track, the state that its ended cues leave (the cues that have
+ended act only through their final effects), so a frame folds only the cues that run; (2) between
+two boundaries no clip starts or ends, so the running cues change only at boundaries, and where none
+runs the picture is the same. The sort of the cues is an insertion, quadratic in the number of cues;
+a stable merge sort can replace it if scenes become much larger.
 
 ## 15. What the scene core uses of the picture core
 

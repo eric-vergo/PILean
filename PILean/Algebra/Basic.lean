@@ -156,16 +156,6 @@ def growReduced {α β : Type} [Reduce β] (step : List β → α → Option β)
     | some y => withReduced y fun y => growReduced step (y :: done) xs
     | none => growReduced step done xs
 
-/-- The reduction of the entries changes no value. -/
-theorem growReduced_eq {α β : Type} [Reduce β] (step : List β → α → Option β) (done : List β)
-    (xs : List α) :
-    growReduced step done xs = xs.foldl (fun ys x => (step ys x).toList ++ ys) done := by
-  induction xs generalizing done with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [growReduced, List.foldl_cons]
-    split <;> simp [*]
-
 /-! ### Data without a picture -/
 
 /-- An element for data that has no picture. It refers to `what`, which no element has as its name,

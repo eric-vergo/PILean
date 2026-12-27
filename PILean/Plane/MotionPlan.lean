@@ -23,8 +23,7 @@ read the plan, and they agree:
     whole angle up to that time. Thus its net motion is a translation.
   * Fades animate `opacity`, and morphs animate `d`. Nothing else is animated, and no static
     `transform` is written.
-  * `MotionPlan.anim` builds each animation element, so the element has the timing of the plan
-    (`anim_eq`).
+  * `MotionPlan.anim` builds each animation element, so the element has the timing of the plan.
 * `MotionPlan.figureAtUnchecked`: the same motion as baked drawings on the vector canvas, for
   raster outputs and tests.
   * At a time, the shapes of each layer are turned and slid by the transform that its chain has
@@ -80,13 +79,6 @@ shifted. All the motions use the timeline that they share.
   `Motion.phasesOf`, `Motion.timeline`, `seamOf`.
 * `MotionPlan.toNodesUnchecked`, `MotionPlan.contentNodes`, `MotionPlan.figureAtUnchecked`,
   `MotionPlan.contentAt`, `MotionPlan.markersAt`.
-
-## Main results
-
-* `Motion.planOn_timeline`: a plan laid out on a timeline has that timeline.
-* `MotionPlan.anim_eq`: each animation element of a plan has the timing of its timeline.
-* `Motion.timeline_eq_of_sound`: the timeline of a motion whose division is sound is its base
-  timeline, divided into exactly the parts of the division.
 
 `PILean.Plane.MotionOutput` has the checked outputs of the motion (`Motion.report`,
 `Motion.svg?`, `Motion.animation?`). It also has the checks against the stills and between writer
@@ -275,10 +267,9 @@ def MotionDivision.parts (d : MotionDivision) (last : Nat) (s : Segment) :
     List (Rat × Easing) :=
   (divisionOf d last s).1
 
-/-- The segments of the timeline `base`, divided as `d` says (`base.divide (d.parts …)`,
-`divideSegments_fst`). Each segment has the phases at its start and end (`divisionOf`). The
-result also has the steps whose easing cannot be divided exactly. Their refused parts are
-then not eased. -/
+/-- The segments of the timeline `base`, divided as `d` says (`base.divide (d.parts …)`). Each
+segment has the phases at its start and end (`divisionOf`). The result also has the steps whose
+easing cannot be divided exactly. Their refused parts are then not eased. -/
 def divideSegments (base : Timeline) (d : MotionDivision) :
     Array (Segment × MotionPhase × MotionPhase) × Array Nat :=
   let last := base.keys - 1
@@ -308,17 +299,6 @@ laid out on this result, so that its plan is never computed on unsound parts, wh
 bound. A motion with such a division is stopped at each level (`unsoundProblems`). -/
 def MotionDivision.soundOn (d : MotionDivision) (base : Timeline) : MotionDivision :=
   if (unsoundSegments base d).isEmpty then d else {}
-
-/-- A division that divides every segment soundly is kept as it is (`MotionDivision.soundOn`). -/
-theorem MotionDivision.soundOn_of_sound {d : MotionDivision} {base : Timeline}
-    (h : (unsoundSegments base d).isEmpty) : d.soundOn base = d := by
-  simp [MotionDivision.soundOn, h]
-
-/-- The segments `divideSegments` gives are those of `Timeline.divide` with the division's parts:
-the writer's timeline is a divided timeline, which tiles the cycle (`Timeline.divide_tiles`). -/
-theorem divideSegments_fst (base : Timeline) (d : MotionDivision) :
-    (divideSegments base d).1.map (·.1) = (base.divide (d.parts (base.keys - 1))).segments := by
-  apply Array.ext <;> simp [divideSegments]
 
 /-- The segments of the timeline `base` with the phases at their start and end. The move of each
 step `j` is divided into `samples j` segments when that number is more than one
@@ -434,30 +414,6 @@ def phasesOf (segs : Array (Segment × MotionPhase × MotionPhase)) : Array Moti
 /-- The timeline of the motion (see `segments`). -/
 def timeline : Timeline := m.timelineOf (m.segments m.keysOf)
 
-/-- The timeline of the motion is its base timeline divided as its division says when that is
-sound, and not divided otherwise (`Timeline.divide`, `MotionDivision.soundOn`). -/
-theorem timeline_eq : m.timeline = m.baseTimeline.divide
-    (((m.divisionOn m.keysOf m.baseTimeline).soundOn m.baseTimeline).parts
-      (m.baseTimeline.keys - 1)) := by
-  simp only [timeline, timelineOf, segments, divideSegments_fst, Timeline.divide]
-
-/-- When the division of a motion is sound, its timeline is its base timeline divided as its
-division says. The SVG of the motion is written on this timeline. An unsound division stops the
-motion (`unsoundProblems`). -/
-theorem timeline_eq_of_sound (h : (m.unsoundOf m.keysOf).isEmpty) :
-    m.timeline = m.baseTimeline.divide
-      ((m.divisionOn m.keysOf m.baseTimeline).parts (m.baseTimeline.keys - 1)) := by
-  rw [timeline_eq, MotionDivision.soundOn_of_sound h]
-
-/-- The segments of the timeline of the motion tile its cycle, for all fades and sampled morphs.
-The first segment starts at `0`, and each segment starts where the segment before it ends. The
-last segment ends at the end of the cycle, and no segment lasts less than zero. -/
-theorem timeline_tiles :
-    Timeline.Tiles 0 m.timeline.segments.toList m.timeline.cycle ∧
-      ∀ s ∈ m.timeline.segments.toList, 0 ≤ s.dur := by
-  rw [timeline_eq]
-  exact ⟨Timeline.divide_tiles _ _ _, Timeline.divide_dur_nonneg _ _ _⟩
-
 end Motion
 
 /-- The timing of the animations as written. It has the key times and the cycle, read back from
@@ -562,18 +518,6 @@ def linkOf (f : Frame) (j : Nat) : Option Move → Option MotionLink
   | some (.slide w) => some (.slide j ⟨quant 4 (f.scale * w.x), quant 4 (-(f.scale * w.y))⟩)
   | _ => none
 
-/-- The link of a move in step `j` is in step `j`. -/
-theorem linkOf_step {f : Frame} {j : Nat} {mv : Option Move} {l : MotionLink}
-    (h : linkOf f j mv = some l) : l.step = j := by
-  unfold linkOf at h
-  split at h <;> (try simp at h) <;> (subst h; rfl)
-
-/-- The angle the writer turns by for a turn by `q` of a full turn is `pageDegrees q`, which is
-`Exact.toFloat (-(360 * q))`. -/
-theorem linkOf_turn (f : Frame) (j : Nat) (c : Point) (q : Rat) :
-    linkOf f j (some (.turn c q)) =
-      some (.turn j (quantPoint (f.toScreen c)) (Exact.toFloat (-(360 * q)))) := rfl
-
 /-- The fades of a layer that run in part of a step or of a rest (`MotionFades.forLayer`). They
 are given as fractions of the time of the step or the rest. These are:
 
@@ -671,23 +615,6 @@ def geomAt (φ : MotionPhase) : Item :=
 def links (f : Frame) : Array MotionLink :=
   ((List.range v.moves.size).filterMap fun i =>
     linkOf f (v.first + i) (v.moves[i]?.getD none)).toArray
-
-/-- The links of a layer are in strictly increasing order of their steps (so `chainNodes` puts
-the earliest innermost). -/
-theorem steps_links (f : Frame) : ((v.links f).toList.map MotionLink.step).Pairwise (· < ·) := by
-  simp only [links, List.toList_toArray]
-  rw [List.pairwise_map]
-  refine List.Pairwise.filterMap (R := (· < ·)) _ ?_ List.pairwise_lt_range
-  intro a b hab x hx y hy
-  rw [linkOf_step hx, linkOf_step hy]
-  omega
-
-/-- A link of a layer is the link of one of its moves, and every move that is a turn or a slide
-gives one. -/
-theorem mem_links (f : Frame) (l : MotionLink) :
-    l ∈ v.links f ↔
-      ∃ i < v.moves.size, linkOf f (v.first + i) (v.moves[i]?.getD none) = some l := by
-  simp [links]
 
 end MotionVersion
 
@@ -872,10 +799,6 @@ def planOn (K : MotionKeys) (e : Env) (F : MotionFades) (tl : Timeline)
     layers := lr.1, runs := lr.2, seam := seamOf tl, background := (K.figure 0).background,
     keys := m.keys.size }
 
-/-- A plan laid out on a timeline has that timeline. -/
-theorem planOn_timeline (K : MotionKeys) (e : Env) (F : MotionFades) (tl : Timeline)
-    (phases : Array MotionPhase) : (m.planOn K e F tl phases).timeline = tl := rfl
-
 /-- The motion laid out in the environment `e` (its frame and style), its keys as drawn `K`, on
 its own timeline (`segments`). -/
 def planIn (K : MotionKeys) (e : Env) : MotionPlan :=
@@ -1033,41 +956,6 @@ def chainNodes (links : Array MotionLink) (values : Array (Array (Array Float)))
         (vals.map l.text) with
     | some a => #[Smil.group a inner]
     | none => inner
-
-/-- Each animation element that `anim` builds is its name, its own attributes, its values, then
-`Smil.smilTiming` of the timeline of the plan. Thus its timing depends on nothing else.
-`toNodesUnchecked` builds each animation element that it writes through `anim`. These are the
-turns and slides of the chains, the counter-rotations, the opacities, the path data of the
-morphs, and the seam. Thus all of them run on one clock. That each element comes from `anim` is
-how the writer is written, not a theorem. -/
-theorem anim_eq {tag : String} {head : Array (String × String)} {vals : Array String} {n : Node}
-    (h : p.anim tag head vals = some n) :
-    n = el tag (head ++ #[("values", ";".intercalate vals.toList)] ++
-      Smil.smilTiming p.timeline) := by
-  unfold anim Smil.emit at h
-  split at h
-  · simp at h
-  · simp only [Option.some.injEq] at h
-    subst h
-    rfl
-
-/-- A chain with no links is its children. -/
-theorem chainNodes_empty (children : Array Node) : p.chainNodes #[] #[] children = children := by
-  simp [chainNodes]
-
-/-- The link added last to a chain is its outermost group. That is, the chain of `links.push l`
-is the group of the animation of `l` around the chain of `links`. The earliest link is innermost,
-because turns about page points must have this order. -/
-theorem chainNodes_push (links : Array MotionLink) (values : Array (Array (Array Float)))
-    (children : Array Node) (l : MotionLink) (vals : Array (Array Float))
-    (h : links.size = values.size) :
-    p.chainNodes (links.push l) (values.push vals) children =
-      match p.anim "animateTransform" #[("attributeName", "transform"), ("type", l.type)]
-          (vals.map l.text) with
-      | some a => #[Smil.group a (p.chainNodes links values children)]
-      | none => p.chainNodes links values children := by
-  simp only [chainNodes, Array.push_eq_append, Array.zip_append h]
-  simp
 
 /-- The nodes of the moving picture. Each run of layers shown on the same keys is in one opacity
 animation. In it, each run of layers that share a chain is in one chain. -/

@@ -70,9 +70,10 @@ open SubVerso.Highlighting
 
 /-- What a theorem linked to a figure covers, in the words of `docs/TRUST.md` ("Standing"). -/
 def theoremScopeText : String :=
-  "What a linked theorem says is in its statement. The theorems of this library state the \
-    figure's data and, where written, its color roles, texts and title; none says how text is \
-    rendered, which color values a style gives, or how the exact numbers become pixels."
+  "What a linked theorem says is in its statement, which its author wrote. PILean does not say \
+    that the statement says enough about the picture: a reader must judge it. The statement does \
+    not say how text is rendered, which color values a style gives, how numbers become pixels, or \
+    how a function given in floating point is sampled."
 
 /-- What a link from a figure to a theorem is, in the words of `docs/TRUST.md`. -/
 def theoremLinkText : String :=

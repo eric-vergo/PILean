@@ -3,9 +3,9 @@
 `pilean-verso-manual` puts PILean figures into documents of Verso's Manual genre. A figure is the
 value of a Lean declaration marked `@[figure]`; the manual's build draws it, writes the files with
 their source record and fingerprint and a manifest, and the page shows the picture, light or dark
-with the page's theme, with a numbered caption that leads back to the declaration and to a
-theorem about it. It needs Verso only; the Verso Blueprint adapter (`pilean-verso`, the parent
-folder) builds on it.
+with the page's theme, with a numbered caption that leads back to the declaration, and to a theorem
+that the author linked to the figure, if any. It needs Verso only; the Verso Blueprint adapter
+(`pilean-verso`, the parent folder) builds on it.
 
 ## Use
 

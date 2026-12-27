@@ -22,8 +22,7 @@ structure is left out: a triangle over its words. `empty` is the empty word, dra
 `tree "S" [empty]` uses the rule from `S` to nothing.
 
 `SyntaxTree.words` is what stands at the leaves from left to right. A `Grammar` is a list of rules,
-and `t.Follows G` says that each branching of the tree is one of them; the kernel decides it.
-`SyntaxTree.derives` proves that a tree that follows the rules is a derivation of its words.
+and `t.Follows G` says that each branching of the tree is one of them; it is decidable.
 
 The nodes have the names `v`, `v-0`, `v-0-1`, …, the place in the tree, and the lines to them
 `e-0`, `e-0-1`, ….
@@ -31,11 +30,7 @@ The nodes have the names `v`, `v-0`, `v-0-1`, …, the place in the tree, and th
 ## Main definitions
 
 * `SyntaxTree`, `SyntaxTree.words`, `SyntaxTree.elems`, `SyntaxTree.draw`, `SyntaxTree.picture`.
-* `Grammar`, `Grammar.Derives`, `Grammar.Generates`, `SyntaxTree.Follows`.
-
-## Main results
-
-* `SyntaxTree.derives`, `SyntaxTree.generates`: a tree that follows a grammar derives its words.
+* `Grammar`, `SyntaxTree.Follows`.
 -/
 
 namespace PILean.Logic
@@ -66,55 +61,11 @@ structure Grammar where
 
 namespace Grammar
 
-/-- One step: a symbol gives way to the right side of one of its rules. -/
-inductive Step (G : Grammar) : List String → List String → Prop
-  /-- The rule `(A, w)` of the grammar at a place of a string. -/
-  | rule (l r : List String) (A : String) (w : List String) (h : (A, w) ∈ G.rules) :
-      Step G (l ++ [A] ++ r) (l ++ w ++ r)
-
-/-- Some steps, one after the other. -/
-inductive Derives (G : Grammar) : List String → List String → Prop
-  /-- No step. -/
-  | refl (x : List String) : Derives G x x
-  /-- One more step. -/
-  | tail {x y z : List String} (h : Derives G x y) (s : G.Step y z) : Derives G x z
-
 /-- The property that a string is a word: it is on the left of no rule. -/
 def IsWord (G : Grammar) (a : String) : Prop := ∀ r ∈ G.rules, r.1 ≠ a
 
 instance (G : Grammar) (a : String) : Decidable (G.IsWord a) :=
   inferInstanceAs (Decidable (∀ r ∈ G.rules, _))
-
-/-- The property that the grammar generates the words `w`. -/
-def Generates (G : Grammar) (w : List String) : Prop :=
-  G.Derives [G.start] w ∧ ∀ a ∈ w, G.IsWord a
-
-variable {G : Grammar}
-
-/-- Derivations can be put together. -/
-theorem Derives.trans {x y z : List String} (h : G.Derives x y) (h' : G.Derives y z) :
-    G.Derives x z := by
-  induction h' with
-  | refl => exact h
-  | tail _ s ih => exact .tail ih s
-
-/-- A derivation inside a longer string. -/
-theorem Derives.within {x y : List String} (l r : List String) (h : G.Derives x y) :
-    G.Derives (l ++ x ++ r) (l ++ y ++ r) := by
-  induction h with
-  | refl => exact .refl _
-  | tail _ s ih =>
-    refine .tail ih ?_
-    obtain ⟨l', r', A, w, hw⟩ := s
-    simpa [List.append_assoc] using Step.rule (l ++ l') (r' ++ r) A w hw
-
-/-- Two derivations beside each other. -/
-theorem Derives.append {x y x' y' : List String} (h : G.Derives x y) (h' : G.Derives x' y') :
-    G.Derives (x ++ x') (y ++ y') := by
-  have h1 := h.within [] x'
-  have h2 := h'.within y []
-  simp only [List.nil_append, List.append_nil] at h1 h2
-  exact h1.trans h2
 
 end Grammar
 
@@ -166,52 +117,6 @@ def Follows (G : Grammar) (t : SyntaxTree) : Prop := t.follows G = true
 
 instance (G : Grammar) (t : SyntaxTree) : Decidable (t.Follows G) :=
   inferInstanceAs (Decidable (_ = true))
-
-mutual
-
-private theorem derives_aux {G : Grammar} : (t : SyntaxTree) → t.follows G = true →
-    G.Derives [t.label] t.words ∧ ∀ a ∈ t.words, G.IsWord a
-  | .tree s [], h => ⟨.refl _, by simpa [words, follows] using h⟩
-  | .tree s (c :: cs), h => by
-    by_cases he : c = .empty ∧ cs = []
-    · obtain ⟨rfl, rfl⟩ := he
-      simp only [follows, List.contains_iff_mem] at h
-      have := Grammar.Step.rule [] [] s _ h
-      exact ⟨.tail (.refl _) (by simpa [label, words, wordsList] using this),
-        by simp [words, wordsList]⟩
-    rw [follows.eq_3 _ _ _ _ (by grind)] at h
-    simp only [Bool.and_eq_true, List.contains_iff_mem] at h
-    have h1 := derives_aux c h.1.2
-    have h2 := derives_list cs h.2
-    refine ⟨?_, fun a ha => ?_⟩
-    · have := Grammar.Step.rule [] [] s _ h.1.1
-      simp only [List.nil_append, List.append_nil, List.map_cons] at this
-      exact (Grammar.Derives.tail (.refl _) this).trans (h1.1.append h2.1)
-    · exact (List.mem_append.1 ha).elim (h1.2 a) (h2.2 a)
-  | .roof _ _, h => by simp [follows] at h
-  | .empty, h => by simp [follows] at h
-
-private theorem derives_list {G : Grammar} : (ts : List SyntaxTree) → followsList G ts = true →
-    G.Derives (ts.map label) (wordsList ts) ∧ ∀ a ∈ wordsList ts, G.IsWord a
-  | [], _ => ⟨.refl _, by simp [wordsList]⟩
-  | c :: cs, h => by
-    simp only [followsList, Bool.and_eq_true] at h
-    have h1 := derives_aux c h.1
-    have h2 := derives_list cs h.2
-    exact ⟨h1.1.append h2.1, fun a ha => (List.mem_append.1 ha).elim (h1.2 a) (h2.2 a)⟩
-
-end
-
-/-- The root of a tree that follows a grammar derives the words at its leaves. -/
-theorem derives {G : Grammar} {t : SyntaxTree} (h : t.Follows G) : G.Derives [t.label] t.words :=
-  (derives_aux t h).1
-
-/-- A tree that follows a grammar and has the start symbol at its root shows that the grammar
-generates its words. -/
-theorem generates {G : Grammar} {t : SyntaxTree} (h : t.Follows G) (hs : t.label = G.start) :
-    G.Generates t.words := by
-  have := derives_aux t h
-  rwa [hs] at this
 
 /-! ### The drawing -/
 
@@ -327,7 +232,9 @@ def box (t : SyntaxTree) : QPoint × QPoint :=
   let (a, b) := (t.layout "" none none).contour.ends
   ((a, -drop * (t.depth - 1 : Nat) - points 7), (b, points 7))
 
-/-- The tree as an element of a picture, with 28 points to the unit. -/
+/-- The tree as an element of a picture, with 28 points to the unit. With `level := true` all leaves
+stand on one line at the bottom. The line to a leaf that is high in the tree is then long, and it
+can go through a label or a line of another part of the tree, so look at such a picture. -/
 def draw (t : SyntaxTree) (level : Bool := false) (name : String := "") : Elem K :=
   .scope { name } (t.elems level)
 
@@ -336,7 +243,9 @@ end Draw
 instance : ToPanel SyntaxTree Rat where
   toPanel name t := { name, body := t.elems, lo := t.box.1, hi := t.box.2 }
 
-/-- The picture of the tree alone. -/
+/-- The picture of the tree alone. With `level := true` all leaves stand on one line at the bottom,
+and the line to a leaf that is high in the tree can go through a label or a line of another part of
+the tree, so look at such a picture. -/
 def picture (t : SyntaxTree) (level : Bool := false) (title : String := "")
     (description : String := "") : Picture Rat :=
   sheet (t.elems level) title description

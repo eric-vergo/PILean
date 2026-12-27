@@ -2,17 +2,15 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILeanMathlib.CertifiedPlot
+import PILeanMathlib.ApproximantPlot
 import PILean.Trust.Attr
 
 /-!
-# Certified plots of real functions: the figures
+# Plots of real functions from exact samples of an approximant: the figures
 
-Five figures of the kind `CertifiedPlot`, each an exact rational approximant plotted on a grid
-with a bound on its distance to the graph of the real function: the exponential on `[-2, 2]`, the
-cosine on `[-3, 3]`, the logarithm on `[1/2, 3/2]`, the square root on `[1/4, 4]` and the
-arctangent on `[-3/4, 3/4]`. This module imports nothing from Mathlib;
-`PILeanMathlib.Examples.Real` proves each bound.
+Five figures of the kind `ApproximantPlot`, each an exact rational approximant plotted on a grid:
+the exponential on `[-2, 2]`, the cosine on `[-3, 3]`, the logarithm on `[1/2, 3/2]`, the square
+root on `[1/4, 4]` and the arctangent on `[-3/4, 3/4]`. This module imports nothing from Mathlib.
 -/
 
 namespace PILeanMathlib.Examples
@@ -26,11 +24,10 @@ def expTaylor (x : Rat) : Rat :=
     + x ^ 12 / 479001600 + x ^ 13 / 6227020800 + x ^ 14 / 87178291200
     + x ^ 15 / 1307674368000
 
-/-- The exponential on `[-2, 2]`: 129 samples of its Taylor polynomial of degree 15, within
-`1/1000` of the graph. -/
-def expPlot : CertifiedPlot :=
+/-- The exponential on `[-2, 2]`: 129 samples of its Taylor polynomial of degree 15. -/
+def expPlot : ApproximantPlot :=
   { name := "exp x", curve := "Taylor polynomial of degree 15", approx := expTaylor,
-    lo := -2, hi := 2, steps := 128, delta := 1 / 1000 }
+    lo := -2, hi := 2, steps := 128 }
 
 /-- The exponential. -/
 @[figure]
@@ -41,11 +38,10 @@ def cosTaylor (x : Rat) : Rat :=
   1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320 - x ^ 10 / 3628800
     + x ^ 12 / 479001600 - x ^ 14 / 87178291200 + x ^ 16 / 20922789888000
 
-/-- The cosine on `[-3, 3]`: 97 samples of its Taylor polynomial of degree 16, within `1/2000`
-of the graph. -/
-def cosPlot : CertifiedPlot :=
+/-- The cosine on `[-3, 3]`: 97 samples of its Taylor polynomial of degree 16. -/
+def cosPlot : ApproximantPlot :=
   { name := "cos x", curve := "Taylor polynomial of degree 16", approx := cosTaylor,
-    lo := -3, hi := 3, steps := 96, delta := 1 / 2000 }
+    lo := -3, hi := 3, steps := 96 }
 
 /-- The cosine. -/
 @[figure]
@@ -59,11 +55,10 @@ def logSum : Nat → Rat → Rat
 /-- The logarithm near `1`: `-∑ i < 20, (1 - x) ^ (i + 1) / (i + 1)`. -/
 def logApprox (x : Rat) : Rat := -logSum 20 (1 - x)
 
-/-- The logarithm on `[1/2, 3/2]`: 65 samples of its series at `1` to 20 terms, within `1/8000`
-of the graph. -/
-def logPlot : CertifiedPlot :=
+/-- The logarithm on `[1/2, 3/2]`: 65 samples of its series at `1` to 20 terms. -/
+def logPlot : ApproximantPlot :=
   { name := "log x", curve := "20 terms of its series at 1", approx := logApprox,
-    lo := 1 / 2, hi := 3 / 2, steps := 64, delta := 1 / 8000 }
+    lo := 1 / 2, hi := 3 / 2, steps := 64 }
 
 /-- The logarithm. -/
 @[figure]
@@ -74,11 +69,10 @@ def arctanSum : Nat → Rat → Rat
   | 0, _ => 0
   | n + 1, x => arctanSum n x + (-1) ^ n * x ^ (2 * n + 1) / (2 * n + 1)
 
-/-- The arctangent on `[-3/4, 3/4]`: 49 samples of its series to 20 terms, within `1/5000` of the
-graph. -/
-def arctanPlot : CertifiedPlot :=
+/-- The arctangent on `[-3/4, 3/4]`: 49 samples of its series to 20 terms. -/
+def arctanPlot : ApproximantPlot :=
   { name := "arctan x", curve := "20 terms of its series at 0", approx := arctanSum 20,
-    lo := -3 / 4, hi := 3 / 4, steps := 48, delta := 1 / 5000 }
+    lo := -3 / 4, hi := 3 / 4, steps := 48 }
 
 /-- The arctangent. -/
 @[figure]
@@ -99,11 +93,10 @@ def sqrtApprox (x : Rat) : Rat :=
   let n := (x * 4 ^ 30).floor.toNat
   (isqrtAux 64 0 (n + 1) n : Rat) / 2 ^ 30
 
-/-- The square root on `[1/4, 4]`: 121 samples to 30 binary digits, within `1/4000` of the
-graph. -/
-def sqrtPlot : CertifiedPlot :=
+/-- The square root on `[1/4, 4]`: 121 samples to 30 binary digits. -/
+def sqrtPlot : ApproximantPlot :=
   { name := "√x", curve := "square roots to 30 binary digits", approx := sqrtApprox,
-    lo := 1 / 4, hi := 4, steps := 120, delta := 1 / 4000 }
+    lo := 1 / 4, hi := 4, steps := 120 }
 
 /-- The square root. -/
 @[figure]
@@ -111,7 +104,7 @@ def sqrtFigure : Figure := sqrtPlot.figure
 
 /-- The figures by file stem. -/
 def realFigures : Array (String × Figure) :=
-  #[("exp-proved", expFigure), ("cos-proved", cosFigure), ("log-proved", logFigure),
-    ("arctan-proved", arctanFigure), ("sqrt-proved", sqrtFigure)]
+  #[("exp-plot", expFigure), ("cos-plot", cosFigure), ("log-plot", logFigure),
+    ("arctan-plot", arctanFigure), ("sqrt-plot", sqrtFigure)]
 
 end PILeanMathlib.Examples

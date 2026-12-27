@@ -9,9 +9,8 @@ import PILeanMathlib.Voronoi
 /-!
 # Figures of finite sets of points
 
-Each figure draws finite sets of Mathlib, `Finset (ℚ × ℚ)`. `PILeanMathlib.Examples.PointSet` proves
-what each shows: Mathlib's `convexHull`, the sum of two hulls, the Voronoi cells of the sites, and
-the empty circles of a Delaunay triangulation.
+Each figure draws finite sets of Mathlib, `Finset (ℚ × ℚ)`: a convex hull, the sum of two hulls, the
+Voronoi cells of the sites, and the empty circles of a Delaunay triangulation.
 
 ## Main definitions
 

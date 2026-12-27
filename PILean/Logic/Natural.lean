@@ -18,9 +18,8 @@ def swap (A B : Formula) : Derivation Formula :=
   impI "1" (A ⋏ B) (andI (andR (hyp (A ⋏ B) "1")) (andL (hyp (A ⋏ B) "1")))
 ```
 
-`(swap "A" "B").Valid Natural.check` is decided by the kernel, and `Natural.sound` says that the
-conclusion of a valid derivation is true whenever its open hypotheses are. So the conclusion of a
-valid derivation without open hypotheses is a tautology (`Natural.tautology`).
+`(swap "A" "B").Valid Natural.check` says that each rule is applied correctly, and it is
+decidable.
 
 The rule `⊥E` gives every formula from `⊥`. The rule `RAA` closes `¬A` over a derivation of `⊥` and
 gives `A`; it is the only rule that is not intuitionistic (`Natural.checkIntuitionistic` refuses
@@ -29,13 +28,9 @@ A negation `¬A` is `A → ⊥`, and is written as a negation.
 
 ## Main definitions
 
-* `Formula`, `Formula.eval`, `Formula.Entails`.
+* `Formula`.
 * `Natural.check`, `Natural.checkIntuitionistic`.
 * `Natural.hyp`, `andI`, `andL`, `andR`, `orL`, `orR`, `orE`, `impI`, `impE`, `botE`, `raa`.
-
-## Main results
-
-* `Natural.sound`, `Natural.tautology`.
 -/
 
 namespace PILean.Logic
@@ -80,18 +75,6 @@ where
   paren (b : Bool) (s : String) : String := if b then s!"({s})" else s
 
 instance : Judgement Formula := ⟨fun a => a.texAt 0⟩
-
-/-- The truth of a formula when the variables have the truth values `v`. -/
-def eval (v : String → Prop) : Formula → Prop
-  | .var s => v s
-  | .bot => False
-  | .and a b => a.eval v ∧ b.eval v
-  | .or a b => a.eval v ∨ b.eval v
-  | .imp a b => a.eval v → b.eval v
-
-/-- The property that `a` is true whenever all formulas of `Γ` are. -/
-def Entails (Γ : List Formula) (a : Formula) : Prop :=
-  ∀ v : String → Prop, (∀ g ∈ Γ, g.eval v) → a.eval v
 
 end Formula
 
@@ -192,53 +175,6 @@ def botE (c : Formula) (d : Derivation Formula) : Derivation Formula :=
 /-- From a derivation of `⊥` to `C`; the hypotheses `¬C` with the mark `mark` are closed. -/
 def raa (mark : String) (c : Formula) (d : Derivation Formula) : Derivation Formula :=
   .infer "\\mathrm{RAA}" [d] c [mark]
-
-/-! ### Soundness -/
-
-private theorem entails_closed {Γ as : List Formula} {a b : Formula} (h : Entails (as ++ Γ) b)
-    (has : ∀ x ∈ as, x = a) {v : String → Prop} (hv : ∀ g ∈ Γ, g.eval v) (ha : a.eval v) :
-    b.eval v :=
-  h v fun g hg => (List.mem_append.1 hg).elim (fun hg => has g hg ▸ ha) (hv g)
-
-private theorem keeps_intuitionistic : Derivation.Keeps checkIntuitionistic Entails := by
-  intro r ps c Γ h H v hv
-  unfold checkIntuitionistic at h
-  repeat' split at h
-  all_goals simp only [decide_eq_true_eq, Bool.false_eq_true, List.mem_cons, List.not_mem_nil,
-    or_false, forall_eq_or_imp, forall_eq, List.nil_append] at h H
-  · exact ⟨h.1 ▸ H.1 v hv, h.2 ▸ H.2 v hv⟩
-  · exact h ▸ (H v hv).1
-  · exact h ▸ (H v hv).2
-  · exact Or.inl (h ▸ H v hv)
-  · exact Or.inr (h ▸ H v hv)
-  · obtain ⟨h1, h2, h3, h4⟩ := h
-    obtain ⟨H1, H2, H3⟩ := H
-    rcases H1 v hv with ha | hb
-    · exact h1 ▸ entails_closed H2 h3 hv ha
-    · exact h2 ▸ entails_closed H3 h4 hv hb
-  · exact fun ha => h.1 ▸ entails_closed H h.2 hv ha
-  · exact h.2 ▸ H.1 v hv (h.1 ▸ H.2 v hv)
-  · exact (H v hv).elim
-
-private theorem keeps_check : Derivation.Keeps check Entails := by
-  intro r ps c Γ h H
-  simp only [check, Bool.or_eq_true] at h
-  rcases h with h | h
-  · exact keeps_intuitionistic r ps c Γ h H
-  · intro v hv
-    repeat' split at h
-    all_goals simp only [decide_eq_true_eq, Bool.false_eq_true, List.mem_cons, List.not_mem_nil,
-      or_false, forall_eq] at h H
-    exact Classical.byContradiction fun hc => entails_closed H h hv hc
-
-/-- The conclusion of a valid derivation is true whenever its open hypotheses are. -/
-theorem sound {D : Derivation Formula} (h : D.Valid check) : Entails D.openHyps D.concl :=
-  Derivation.sound (fun _ j hj _ hv => hv j hj) keeps_check h
-
-/-- The conclusion of a valid derivation without open hypotheses is a tautology. -/
-theorem tautology {D : Derivation Formula} (h : D.Valid check) (ho : D.openHyps = [])
-    (v : String → Prop) : D.concl.eval v :=
-  sound h v (by simp [ho])
 
 end Natural
 

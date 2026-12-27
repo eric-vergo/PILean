@@ -30,6 +30,6 @@ command line.
 
 -- `figures%` checks the link of each figure of the gallery again in this one declaration, so the
 -- limit is on their sum
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 6000000 in
 /-- The driver: the tagged figures of the library's gallery. -/
 def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% args

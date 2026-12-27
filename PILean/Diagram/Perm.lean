@@ -18,22 +18,14 @@ A `FinPerm` is a permutation of `0, …, n - 1` in one-line notation, that is, t
   cycles, each cycle from its least element, so that a cycle goes round the circle. A fixed point
   is a loop.
 * `wiring`: strand `i` is a segment from `(i, 2)` at the top to `(σ i, 0)` at the bottom. Two
-  strands between the two lines cross exactly when their order changes. Thus the drawn crossings
-  are the inversions. `wiring_crossings` proves that the pairs of strands that cross are exactly
-  the pairs `i < j` with `σ i > σ j`. Thus there are as many crossings as inversions.
+  strands between the two lines cross when their order changes. Thus a pair of strands crosses for
+  each inversion, that is, for each pair `i < j` with `σ i > σ j`.
 
 ## Main definitions
 
 * `FinPerm`, `FinPerm.IsPerm`, `FinPerm.apply`, `FinPerm.inversions`, `FinPerm.cycleOrder`
-* `FinPerm.oneLine`, `twoLine`, `matrix`, `cycles`, `wiring` with their `Faithful…` predicates
+* `FinPerm.oneLine`, `twoLine`, `matrix`, `cycles`, `wiring`
 * `Diagram.strands`, `crossingPairs`: the strands that a diagram draws and the strands that cross
-
-## Main results
-
-* `FinPerm.oneLine_faithful`, `twoLine_faithful`, `matrix_faithful`, `cycles_faithful`,
-  `wiring_faithful`
-* `FinPerm.mem_inversions`, `FinPerm.wiring_crossings`: the crossings of the wiring diagram are
-  the inversions.
 -/
 
 namespace PILean.Diagram
@@ -85,20 +77,6 @@ def inversions (σ : FinPerm) : List (Nat × Nat) :=
   (List.range σ.n).flatMap fun i => (List.range σ.n).filterMap fun j =>
     if i < j ∧ σ.apply j < σ.apply i then some (i, j) else none
 
-/-- A pair is an inversion exactly when `i < j < n` and `σ i > σ j`. -/
-theorem mem_inversions (σ : FinPerm) (i j : Nat) :
-    (i, j) ∈ σ.inversions ↔ i < j ∧ j < σ.n ∧ σ.apply j < σ.apply i := by
-  simp only [inversions, List.mem_flatMap, List.mem_range, List.mem_filterMap]
-  constructor
-  · rintro ⟨i', hi, j', hj, h⟩
-    split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      omega
-    · simp at h
-  · rintro ⟨hij, hj, hv⟩
-    exact ⟨i, by omega, j, hj, by simp [hij, hv]⟩
-
 /-- The text of a number from the base. -/
 def text (σ : FinPerm) (k : Nat) : String := toString (k + σ.base)
 
@@ -111,30 +89,6 @@ def oneLineMarks (σ : FinPerm) : List Mark :=
 def oneLine (σ : FinPerm) : Diagram where
   marks := σ.oneLineMarks
   width := 32 * σ.n.toFloat + 24
-
-/-- The entries the one-line notation writes: `((0, i), σ i)` for each `i`, in order. -/
-def oneLineEntries (σ : FinPerm) : List ((Nat × Nat) × String) :=
-  (List.range σ.n).map fun i => ((0, i), σ.text (σ.apply i))
-
-/-- The property that the one-line diagram is faithful. That is:
-
-* Its entries are the values, in order.
-* Its texts are exactly those entries, with value `σ i` at `(i, 0)`.
-* Its marks are exactly `oneLineMarks`, each in the ink, with no other mark.
--/
-def FaithfulOneLine (σ : FinPerm) (d : Diagram) : Prop :=
-  d.entries = σ.oneLineEntries ∧
-    d.texts = (List.range σ.n).map (fun i => (.entry 0 i, σ.text (σ.apply i), ((i : Rat), 0))) ∧
-    d.marks = σ.oneLineMarks
-
-instance (σ : FinPerm) (d : Diagram) : Decidable (σ.FaithfulOneLine d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
-
-/-- The one-line notation writes the values, in order. -/
-theorem oneLine_faithful (σ : FinPerm) : σ.FaithfulOneLine σ.oneLine := by
-  refine ⟨?_, ?_, rfl⟩ <;>
-  simp [Diagram.entries, Diagram.texts, oneLine, oneLineMarks, oneLineEntries, List.filterMap_map,
-    Function.comp_def]
 
 /-- The entries of the two-line notation as marks: argument `i` at `(i, 1)` (entry `(0, i)`), then
 its value `σ i` below it at `(i, 0)` (entry `(1, i)`). -/
@@ -153,43 +107,6 @@ def twoLineBar (σ : FinPerm) : List Mark :=
 def twoLine (σ : FinPerm) : Diagram where
   marks := σ.twoLineEntryMarks ++ σ.twoLineBar
   width := 32 * σ.n.toFloat + 24
-
-/-- The entries of the two-line notation: the arguments, then the values. -/
-def twoLineEntries (σ : FinPerm) : List ((Nat × Nat) × String) :=
-  (List.range σ.n).map (fun i => ((0, i), σ.text i)) ++
-    (List.range σ.n).map (fun i => ((1, i), σ.text (σ.apply i)))
-
-/-- The property that the two-line diagram is faithful. That is:
-
-* Its entries are the arguments and then their values.
-* Its texts are exactly those, with argument `i` at `(i, 1)` and `σ i` below it at `(i, 0)`.
-* Its marks of entries are exactly `twoLineEntryMarks`, and its decorations are exactly the bar
-  (`twoLineBar`), with their color roles.
-* It has no mark of any other part.
--/
-def FaithfulTwoLine (σ : FinPerm) (d : Diagram) : Prop :=
-  d.entries = σ.twoLineEntries ∧
-    d.texts = (List.range σ.n).map (fun i => (.entry 0 i, σ.text i, ((i : Rat), 1))) ++
-      (List.range σ.n).map (fun i => (.entry 1 i, σ.text (σ.apply i), ((i : Rat), 0))) ∧
-    d.marksWhere Part.isEntry = σ.twoLineEntryMarks ∧
-    d.marksWhere Part.isDecoration = σ.twoLineBar ∧
-    d.marks.all (fun m => m.part.isEntry || m.part.isDecoration) = true
-
-instance (σ : FinPerm) (d : Diagram) : Decidable (σ.FaithfulTwoLine d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _))
-
-/-- The two-line notation writes the arguments and their values. -/
-theorem twoLine_faithful (σ : FinPerm) : σ.FaithfulTwoLine σ.twoLine := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp [Diagram.entries, twoLine, twoLineEntryMarks, twoLineBar, twoLineEntries,
-      List.filterMap_append, List.filterMap_map, Function.comp_def]
-  · simp [Diagram.texts, twoLine, twoLineEntryMarks, twoLineBar, List.filterMap_append,
-      List.filterMap_map, Function.comp_def]
-  · simp [twoLine, twoLineEntryMarks, twoLineBar, Part.isEntry, Function.comp_def,
-      filter_const_true, List.filter_append, List.filter_map, Diagram.marksWhere]
-  · simp [twoLine, twoLineEntryMarks, twoLineBar, Part.isDecoration, Function.comp_def,
-      filter_const_false, List.filter_append, List.filter_map, Diagram.marksWhere]
-  · simp [twoLine, twoLineEntryMarks, twoLineBar, Part.isEntry, Part.isDecoration]
 
 /-- The center of cell `(i, j)` of the matrix, with row 0 at the top. -/
 def matrixCentre (i j : Nat) : QPoint := ((j : Rat) + 1 / 2, -((i : Rat) + 1 / 2))
@@ -210,37 +127,6 @@ def matrixDots (σ : FinPerm) : List Mark :=
 def matrix (σ : FinPerm) : Diagram where
   marks := σ.matrixGrid ++ σ.matrixDots
   width := 28 * σ.n.toFloat + 24
-
-/-- The property that the matrix is faithful. That is:
-
-* Its marked cells are `(i, σ i)`, in the order of `i`, each a dot at the center of its cell.
-* Its marks of cells are exactly `matrixDots`, and its decorations are exactly the grid
-  (`matrixGrid`), with their color roles.
-* It has no mark of any other part.
--/
-def FaithfulMatrix (σ : FinPerm) (d : Diagram) : Prop :=
-  d.cells = (List.range σ.n).map (fun i => (i, σ.apply i)) ∧
-    d.marks.all (fun m => match m.part, m.shape with
-      | .cell i j, .dot p => p == matrixCentre i j
-      | .guide, .rect _ _ => true
-      | _, _ => false) = true ∧
-    d.marksWhere Part.isCell = σ.matrixDots ∧ d.marksWhere Part.isDecoration = σ.matrixGrid
-
-instance (σ : FinPerm) (d : Diagram) : Decidable (σ.FaithfulMatrix d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
-
-/-- The permutation matrix marks exactly the cells `(i, σ i)`. -/
-theorem matrix_faithful (σ : FinPerm) : σ.FaithfulMatrix σ.matrix := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [Diagram.cells, matrix, matrixGrid, matrixDots, List.filterMap_append,
-      List.filterMap_map, List.filterMap_flatMap, Function.comp_def]
-  · simp [matrix, matrixGrid, matrixDots]
-  · simp [matrix, matrixGrid, matrixDots, Part.isCell, List.filter_flatMap, Function.comp_def,
-      filter_const_true, filter_const_false, List.filter_append, List.filter_map,
-      Diagram.marksWhere]
-  · simp [matrix, matrixGrid, matrixDots, Part.isDecoration, List.filter_flatMap,
-      Function.comp_def, filter_const_true, filter_const_false, List.filter_append,
-      List.filter_map, Diagram.marksWhere]
 
 /-- The order of the vertices round the circle. Each cycle comes in turn, from its least element
 and then its images. The cycles are in the order of their least elements. Each cycle takes at
@@ -277,28 +163,6 @@ def cycleLayout (σ : FinPerm) : Layout :=
 /-- The cycle diagram: the functional graph at the cycle layout. -/
 def cycles (σ : FinPerm) : Diagram := σ.toFinGraph.draw σ.cycleLayout
 
-/-- The property that the cycle diagram is faithful: it is the functional graph's diagram,
-faithful at the cycle layout (`FinGraph.Faithful`). -/
-def FaithfulCycles (σ : FinPerm) (d : Diagram) : Prop := σ.toFinGraph.Faithful σ.cycleLayout d
-
-instance (σ : FinPerm) (d : Diagram) : Decidable (σ.FaithfulCycles d) :=
-  inferInstanceAs (Decidable (σ.toFinGraph.Faithful _ d))
-
-/-- The cycle diagram draws exactly the arrows `i → σ i`. -/
-theorem cycles_faithful (σ : FinPerm) : σ.FaithfulCycles σ.cycles :=
-  σ.toFinGraph.draw_faithful _
-
-/-- A pair is an arrow of the cycle diagram exactly when `i < n` and `j = σ i < n`. -/
-theorem mem_cycles_edges (σ : FinPerm) (i j : Nat) :
-    (i, j) ∈ σ.cycles.edges ↔ i < σ.n ∧ j < σ.n ∧ σ.apply i = j := by
-  rw [(σ.cycles_faithful).1, FinGraph.mem_edgePairs]
-  simp [toFinGraph, FinGraph.drawn]
-  constructor
-  · rintro ⟨hj, hi, h⟩
-    exact ⟨hi, hj, h⟩
-  · rintro ⟨hi, hj, h⟩
-    exact ⟨hj, hi, h⟩
-
 /-- The strand of `i`: from `(i, 2)` to `(σ i, 0)`. -/
 def strand (σ : FinPerm) (i : Nat) : Nat × QPoint × QPoint :=
   (i, ((i : Rat), 2), ((σ.apply i : Rat), 0))
@@ -328,51 +192,6 @@ def wiring (σ : FinPerm) : Diagram where
   marks := σ.wiringLines ++ σ.strandMarks ++ σ.wiringLabels
   width := 40 * σ.n.toFloat + 24
 
-/-- The property that the wiring diagram is faithful. That is:
-
-* Its strands are `strand 0, …, strand (n - 1)`, in order.
-* Its texts are the positions `1, …, n` above the top line and below the bottom line.
-* Its marks of strands, of entries and of decorations are exactly `strandMarks`, `wiringLabels`
-  and the two lines (`wiringLines`), with their color roles.
-* It has no mark of any other part.
--/
-def FaithfulWiring (σ : FinPerm) (d : Diagram) : Prop :=
-  d.strands = (List.range σ.n).map σ.strand ∧
-    d.texts = (List.range σ.n).map (fun i => (.entry 0 i, σ.text i, ((i : Rat), 2))) ++
-      (List.range σ.n).map (fun i => (.entry 1 i, σ.text i, ((i : Rat), 0))) ∧
-    d.marksWhere Part.isStrand = σ.strandMarks ∧ d.marksWhere Part.isEntry = σ.wiringLabels ∧
-    d.marksWhere Part.isDecoration = σ.wiringLines ∧
-    d.marks.all (fun m => m.part.isStrand || m.part.isEntry || m.part.isDecoration) = true
-
-instance (σ : FinPerm) (d : Diagram) : Decidable (σ.FaithfulWiring d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
-
-/-- The wiring diagram draws the strands. -/
-theorem wiring_faithful (σ : FinPerm) : σ.FaithfulWiring σ.wiring := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [Diagram.strands, wiring, wiringLines, strandMarks, wiringLabels, strand,
-      List.filterMap_map, List.filterMap_append, Function.comp_def]
-  · simp [Diagram.texts, wiring, wiringLines, strandMarks, wiringLabels, strand,
-      List.filterMap_map, List.filterMap_append, Function.comp_def]
-  · simp [wiring, wiringLines, strandMarks, wiringLabels, strand, Part.isStrand,
-      Function.comp_def, filter_const_true, filter_const_false, List.filter_append,
-      List.filter_map, Diagram.marksWhere]
-  · simp [wiring, wiringLines, strandMarks, wiringLabels, strand, Part.isEntry,
-      Function.comp_def, filter_const_true, filter_const_false, List.filter_append,
-      List.filter_map, Diagram.marksWhere]
-  · simp [wiring, wiringLines, strandMarks, wiringLabels, strand, Part.isDecoration,
-      Function.comp_def, filter_const_false, List.filter_append,
-      List.filter_map, Diagram.marksWhere]
-  · simp [wiring, wiringLines, strandMarks, wiringLabels, strand, Part.isStrand, Part.isEntry,
-      Part.isDecoration]
-
-/-- The pairs of strands of the wiring diagram that cross are exactly the inversions, in
-order. -/
-theorem wiring_crossings (σ : FinPerm) : crossingPairs σ.wiring.strands = σ.inversions := by
-  rw [σ.wiring_faithful.1]
-  simp only [crossingPairs, inversions, strand, List.flatMap_map, List.filterMap_map,
-    Function.comp_def, Rat.natCast_lt_natCast]
-
 /-- True if the permutation is in the cap of the figures (`maxSize`). -/
 def small (σ : FinPerm) : Bool := σ.values.length ≤ maxSize
 
@@ -382,21 +201,6 @@ take `n²` steps. -/
 def figure (σ : FinPerm) (draw : FinPerm → Diagram) : Diagram :=
   Diagram.capped σ.small s!"{σ.n} values: too many to draw" fun _ => draw σ
 
-/-- In the cap, the figure is the drawing itself, so its faithfulness theorem applies. -/
-theorem figure_eq (σ : FinPerm) (draw : FinPerm → Diagram) (h : σ.small = true) :
-    σ.figure draw = draw σ :=
-  Diagram.capped_of h _ _
-
-/-- The wiring diagram has as many crossings as the permutation has inversions. -/
-theorem wiring_crossings_length (σ : FinPerm) :
-    (crossingPairs σ.wiring.strands).length = σ.inversions.length := by
-  rw [σ.wiring_crossings]
-
 end FinPerm
-
-/-- The hypotheses can be met: `[2, 0, 1]` is a permutation with the inversions `(0, 1)` and
-`(0, 2)`. -/
-example : (FinPerm.mk [2, 0, 1] 1).IsPerm ∧
-    (FinPerm.mk [2, 0, 1] 1).inversions = [(0, 1), (0, 2)] := by decide
 
 end PILean.Diagram

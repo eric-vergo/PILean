@@ -57,13 +57,13 @@ import motion_browser  # noqa: E402
 import player_browser  # noqa: E402
 from site_browser import Checks, figure_reports, goto, launch, new_page, serve  # noqa: E402
 
-PAGES = ["Pictures-with-proofs/A-function/", "Pictures-with-proofs/Data/",
-         "Pictures-with-proofs/A-relation/", "Pictures-with-proofs/Motion/", "Figures/",
-         "Pictures-with-proofs/Explorers/", "Pictures-with-proofs/Inside-an-entry/",
-         "Pictures-with-proofs/Escaping/"]
-EXPLORERS = "Pictures-with-proofs/Explorers/"
-ENTRY = "Pictures-with-proofs/Inside-an-entry/"
-ODD = "Pictures-with-proofs/Escaping/"
+PAGES = ["Pictures-from-declarations/A-function/", "Pictures-from-declarations/Data/",
+         "Pictures-from-declarations/A-relation/", "Pictures-from-declarations/Motion/", "Figures/",
+         "Pictures-from-declarations/Explorers/", "Pictures-from-declarations/Inside-an-entry/",
+         "Pictures-from-declarations/Escaping/"]
+EXPLORERS = "Pictures-from-declarations/Explorers/"
+ENTRY = "Pictures-from-declarations/Inside-an-entry/"
+ODD = "Pictures-from-declarations/Escaping/"
 FIGURE_PAGES = [p for p in PAGES if p != "Figures/"]
 
 
@@ -491,12 +491,14 @@ def figure_page_checks(c, browser, base, shots):
     goto(page, base + "Figures/Example.cubicPlot/")
     text = " ".join(page.locator(".pilean-page-standing").inner_text().split())
     # the words of the standing are PILean's (`page_check.py` checks them against
-    # `pilean-info --standing-words`); here the page is checked for its standing and theorem
+    # `pilean-info --standing-words`); here the page is checked for its standing and theorem, whose
+    # statement is shown from its first conjunct to its last
     c.check("a linked figure's page names its linked theorem and shows the statement",
             page.locator("[data-pilean-standing=linked]").count() == 1 and
             ": Example.cubicPlot_spec" in text and
             "PILean did not check the rest of Example.cubicPlot_spec." in text and
-            "cubicPlot.panels" in text.replace(" ", ""), text[:200])
+            "cubicPlot=({title:=" in text.replace(" ", "") and
+            "∀(x:Rat),cubic'x=(3*x*x-3:Rat)" in text.replace(" ", ""), text[:1500])
     goto(page, base + "Figures/Example.sketch/")
     text = page.locator(".pilean-figure-page").inner_text()
     c.check("an illustration's page says so and never names a linked theorem",
@@ -561,7 +563,7 @@ def long_word_checks(c, browser, base, shots):
     ctx = browser.new_context(viewport={"width": 360, "height": 800})
     page = ctx.new_page()
     word = "W" * 240
-    goto(page, base + "Pictures-with-proofs/A-function/")
+    goto(page, base + "Pictures-from-declarations/A-function/")
     got = page.evaluate("""w => { const cap = document.querySelector('.pilean-figure-caption');
       cap.append(' ' + w); return [document.documentElement.scrollWidth - window.innerWidth,
         cap.getBoundingClientRect().right <= window.innerWidth]; }""", word)
@@ -895,7 +897,7 @@ def strict_grid_checks(c, browser, site):
     server, base = serve(site, styles="strict")
     ctx, page = motion_browser.without_player({"new_page": new_page})["new_page"](
         browser, viewport={"width": 1440, "height": 900})
-    goto(page, base + "Pictures-with-proofs/Motion/")
+    goto(page, base + "Pictures-from-declarations/Motion/")
     page.evaluate("document.documentElement.setAttribute('data-motion', 'reduce')")
     page.wait_for_timeout(1000)
     # the number of the grid's columns, as the browser lays them out
@@ -1097,7 +1099,7 @@ def main(argv):
         for motion, expect in [("reduce", "-poster.png"), ("no-preference", ".svg")]:
             ctx = browser.new_context(reduced_motion=motion)
             page = ctx.new_page()
-            goto(page, base + "Pictures-with-proofs/Motion/")
+            goto(page, base + "Pictures-from-declarations/Motion/")
             src = page.locator("figure#circle img").evaluate("i => i.currentSrc")
             c.check(f"reduced motion {motion}: the animation shows {expect}", src.endswith(expect),
                     src)
@@ -1124,7 +1126,7 @@ def main(argv):
         # every page with a motion: the two chapters' pages and the figures' pages
         motion_browser.motion_pages_checks(
             c, browser, base, [(url, f"blueprint {url}",
-                                4 if url == "Pictures-with-proofs/Motion/" else 1)
+                                4 if url == "Pictures-from-declarations/Motion/" else 1)
                                for url in motion_browser.motion_pages(site)],
             helpers, motions, shots, workers)
         c.section("grid columns", grid_column_checks, c, helpers["layouts"])

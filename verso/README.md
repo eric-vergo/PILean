@@ -4,7 +4,7 @@
 [Verso Blueprint](https://github.com/leanprover/verso-blueprint) sites. A figure is the value of a
 Lean declaration marked `@[figure]`; the site's build draws it, writes the files with their source
 record and fingerprint and a manifest, and the page shows the picture with a caption that leads
-back to the declaration and to a theorem about it.
+back to the declaration, and to a theorem that the author linked to the figure, if any.
 
 PILean uses LeAnTeX to typeset text in figures. This package uses PILean from the parent
 folder and pins Verso, SubVerso and Verso Blueprint in `lakefile.lean`.
@@ -26,7 +26,7 @@ If the project also requires Verso itself, put that line before every line for P
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
 modules `Verso.*`. Use the Verso commit that this folder's `lakefile.lean` names.
 
-A figure and a theorem about it, in an ordinary Lean module. This is a sketch: `divisors24`,
+A figure and a theorem of its author, in an ordinary Lean module. This is a sketch: `divisors24`,
 `covers` and the dots stand for your own definitions, statement and proof. A complete example is in
 [`example/`](example).
 
@@ -44,7 +44,7 @@ figure_links divisorGraph divisorGraph_spec
 ```
 
 `figure_links` links the theorem to the figure, as an unconditional equation of it (PILean's
-`docs/TRUST.md`, "Standing"). `figure_links_weak` links any other proved theorem that names the
+`docs/TRUST.md`, "Standing"). `figure_links_weak` links any other theorem that names the
 figure, and the check gives it a weaker standing: partial when nothing is in front of its
 statement, conditional when a hypothesis is. A caption that names a theorem with `links :=` (or
 `proves :=`, the same option) needs one of these links, or the site's build fails.
@@ -413,7 +413,8 @@ commit, write the same bytes.
 ## The example
 
 `example/` is a small Blueprint with a function plot, a data plot, a graph of a relation, an
-animation, a Hasse diagram and a commutative square, each with a linked theorem, and an
+animation, a Hasse diagram and a commutative square, each with a small linked theorem that tests
+the tool, and an
 illustration (the library `PictureExample`, the chapters `ExampleBlueprint.Pictures` and
 `ExampleBlueprint.Diagrams`):
 

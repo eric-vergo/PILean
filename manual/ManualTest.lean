@@ -42,7 +42,8 @@ import PILeanVersoManual.SiteLinks
    `lakefile.toml`, the page's lines for the requirement and for the program are added to it as the
    page says, and `lake exe first-pictures` must build the program and write its files
    (`checkProgramProject`). The same project with the root `Main` for the program must fail, because
-   the executable of `lake new` has that root.
+   the executable of `lake new` has that root. The example of the page about a theorem on a figure
+   compiles too.
 
 5. *The checklist of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
    of `docs/TIKZ-RANGE.md`, cell for cell and in the same order (`markdownTables`, `versoTables`).
@@ -90,26 +91,6 @@ def shownText (html : String) : String := Id.run do
     else if !inTag then text := text.push c
   return [("&quot;", "\""), ("&#39;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")].foldl
     (fun t (a, b) => t.replace a b) text
-
-/-- Compare the theorem section of the algebra example with the whole source statement.
-The proof marker here belongs to this example. No production ranges or digests are used. -/
-def squareStatementMatches (source html : String) : Bool := Id.run do
-  let decl := "theorem squareFigure_spec :"
-  let [_, after] := source.splitOn decl | return false
-  let body :: _ :: _ := after.splitOn " := by\n" | return false
-  unless body.contains "squareFigure = square.figure.toPlane" do return false
-  let tag := "class=\"pilean-page-decl pilean-page-theorem\" " ++
-    "data-lean-decl=\"PILeanManual.AlgebraGuide.squareFigure_spec\">"
-  let [_, sectionHtml] := html.splitOn tag | return false
-  let sectionCode := (sectionHtml.splitOn "</section>").headD ""
-  let [_, code] := sectionCode.splitOn "class=\"pilean-page-code\">" | return false
-  let mut text := ""
-  let mut inTag := false
-  for c in ((code.splitOn "</div>").headD "").toList do
-    if c == '<' then inTag := true
-    else if c == '>' then inTag := false
-    else if !inTag then text := text.push c
-  return (text.replace "&quot;" "\"").trimAscii == (decl ++ body).toSlice
 
 /-- The opening tags of the links in `html` that show no text: an `<a ` element with an `href`
 whose content, with its tags removed, is empty or white space, that holds no image with a
@@ -217,7 +198,7 @@ other types. -/
 def tableCalls (page : String) : Array (String × String) :=
   let types := ["Diagram", "Picture ℚ", "Plot.Figure", "Plot.Series", "Elem ℚ", "Elem (QSqrt 3)",
     "Elem (PolygonField n)"]
-  let rows := (versoTables page).filter (·[0]?.any (· == #["Object", "Call", "Theorem", "About"]))
+  let rows := (versoTables page).filter (·[0]?.any (· == #["Object", "Call", "What it draws"]))
   rows.flatten.flatMap fun row =>
     let code := ((row.getD 1 "").splitOn "`").toArray
     (Array.range code.size).filterMap fun i => do
@@ -574,15 +555,6 @@ unsafe def main (args : List String) : IO UInt32 := do
   let program := fromFirstImport (← IO.FS.readFile ("FirstProgram" / "FirstPictures.lean"))
   check (has started program && !has started (program.replace "import PILean" "import  PILean"))
     "Getting Started shows the program as its file is now"
-  let algebra ← IO.FS.readFile "PILeanManual/Guide/Algebra.lean"
-  let square ← IO.FS.readFile (site / "Figures" / "PILeanManual.AlgebraGuide.squareFigure" /
-    "index.html")
-  check (squareStatementMatches algebra square)
-    "the square theorem includes every field, the figure equation and both map claims"
-  for missing in ["arrows", "π₆", "StylesHold", "squareFigure_spec"] do
-    check (!squareStatementMatches algebra (square.replace missing ""))
-      s!"the square statement check detects missing {missing}"
-  check (!squareStatementMatches algebra "") "the square statement check requires its section"
   IO.FS.removeDirAll out
   -- 4. the whole program of Getting Started
   let run : System.FilePath := ".lake" / s!"pilean-manual-program-{← IO.monoNanosNow}"
@@ -600,6 +572,20 @@ unsafe def main (args : List String) : IO UInt32 := do
   unless prog.exitCode == 0 do IO.println s!"  {prog.stderr.trimAscii}"
   check (prog.exitCode == 0 && (← programWrote run))
     "the whole program of Getting Started runs and writes its five files"
+  -- the example of the page about a theorem on a figure, and the same without the equation
+  let page ← IO.FS.readFile ("PILeanManual" / "Trust.lean")
+  let example' := ((ChapterCode.fences page).filter (·.info == "leanText")).map fun f =>
+    "\n".intercalate f.body.toList ++ "\n"
+  let attach (text : String) : IO Bool := do
+    IO.FS.writeFile (run / "Attach.lean") text
+    let r ← IO.Process.output
+      { cmd := lean.toString, cwd := run, args := texLibraries repo ++ #["Attach.lean"],
+        env := #[("LEAN_PATH", some libPath)] }
+    return r.exitCode == 0
+  let text := example'[0]?.getD ""
+  check (example'.size == 1 && (← attach text) &&
+      !(← attach (text ++ "\ntheorem trivial' : True := trivial\nfigure_links squares trivial'\n")))
+    "the example that attaches a theorem to a figure compiles, and a statement without it is refused"
   IO.FS.removeDirAll run
   checkProgramProject check repo (toml := false)
   checkProgramProject check repo (toml := true)

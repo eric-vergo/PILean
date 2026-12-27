@@ -9,8 +9,7 @@ import PILeanMathlib.ModularDomain
 # Fundamental domains of congruence subgroups: the figures
 
 The figures draw a fundamental domain of a subgroup of `SL(2, ℤ)` that Mathlib defines: `Γ(3)` in
-the disk and `Γ₀(11)` in the upper half-plane. `PILeanMathlib.Examples.Modular` proves what they
-show.
+the disk and `Γ₀(11)` in the upper half-plane.
 -/
 
 namespace PILeanMathlib.Examples

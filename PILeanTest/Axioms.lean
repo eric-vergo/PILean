@@ -7,7 +7,7 @@ import PILean.Trust.Attr
 import PILean.Trust.AuditSources
 import PILean.Trust.Opacity
 import PILean.Text.TeXFull
-import PILeanTest.ProvedExamples
+import PILeanTest.ExactExamples
 import PILeanTest.Color
 import PILeanTest.Units
 import PILeanTest.Examples
@@ -37,7 +37,6 @@ import PILeanTest.PlaneExact
 import PILeanTest.Trust
 import PILeanTest.TrustBuild
 import PILeanTest.Inert
-import PILeanTest.SpecMutations
 import PILeanTest.DivisionMutations
 import PILeanTest.Bounds
 import PILeanTest.Tools
@@ -51,10 +50,8 @@ import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.Morphs
-import PILeanTest.SceneTheorems
 import PILeanTest.SceneCamera
 import PILeanTest.SceneCameraChecks
-import PILeanTest.SceneCameraTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.SceneOutput
@@ -77,6 +74,8 @@ import PILeanTest.ComplexDiagrams
 import PILeanTest.Timeline
 import PILeanTest.Motion
 import PILeanTest.MotionFigures
+import PILeanTest.LinkedMotion
+import PILeanTest.LinkRefusals
 import PILeanTest.MotionTrust
 import PILeanTest.MotionPanels
 import PILeanTest.Compositor

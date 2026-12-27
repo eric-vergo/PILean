@@ -11,20 +11,14 @@ Each move is a pair of diagrams of a tangle with the same ends, `before` and `af
 takes away a kink, the second one pulls two strands apart, and the third one takes a strand past a
 crossing of two other strands. The directions of the strands are up the page.
 
-The kernel decides what the moves do to the invariants of a diagram: the second and the third move
-keep the Kauffman bracket of the tangle, the first one multiplies it by `-A³` or `-A⁻³`, and
-the writhe changes only in the first move, by the sign of the kink. So the bracket with the factor
-of the writhe, which gives the Jones polynomial, is the same before and after each move. The shape
-of the curves between the ends is a drawing.
+The second and the third move keep the Kauffman bracket of a tangle, the first one multiplies it by
+`-A³` or `-A⁻³`, and the writhe changes only in the first move, by the sign of the kink.
+`LinkDiagram.tangleBracket` and `LinkDiagram.writhe` compute them for the two diagrams of a move,
+and tests compare the values.
 
 ## Main definitions
 
 * `Move`, `reidemeister1`, `reidemeister2`, `reidemeister3`, `Move.mirror`, `Move.draw`.
-
-## Main results
-
-* `reidemeister1_bracket`, `reidemeister2_bracket`, `reidemeister3_bracket`.
-* `Move.SameEnds` and `reidemeister_sameEnds`: the two sides have the same ends.
 -/
 
 namespace PILean.Topology
@@ -105,32 +99,5 @@ def draw {K : Type} [Scalar K] (m : Move) (gap : Rat := 7 / 2) (palette : List I
     move (7 / 4) (m.after.draw gap palette arrows)]
 
 end Move
-
-/-- The two sides of each move have the same ends. -/
-theorem reidemeister_sameEnds :
-    reidemeister1.SameEnds ∧ reidemeister2.SameEnds ∧ reidemeister3.SameEnds := by
-  decide +kernel
-
-/-- The kink of the first move multiplies the bracket by `-A³` and adds 1 to the writhe; its mirror
-image multiplies the bracket by `-A⁻³` and takes 1 from the writhe. -/
-theorem reidemeister1_bracket :
-    reidemeister1.after.tangleBracket = [([(0, 1)], 1)] ∧
-      reidemeister1.before.tangleBracket = [([(0, 1)], .monomial 3 (-1))] ∧
-      reidemeister1.before.writhe = 1 ∧
-      reidemeister1.mirror.before.tangleBracket = [([(0, 1)], .monomial (-3) (-1))] ∧
-      reidemeister1.mirror.before.writhe = -1 := by
-  decide +kernel
-
-/-- The second move keeps the bracket and the writhe. -/
-theorem reidemeister2_bracket :
-    reidemeister2.before.tangleBracket = reidemeister2.after.tangleBracket ∧
-      reidemeister2.before.writhe = reidemeister2.after.writhe := by
-  decide +kernel
-
-/-- The third move keeps the bracket and the writhe. -/
-theorem reidemeister3_bracket :
-    reidemeister3.before.tangleBracket = reidemeister3.after.tangleBracket ∧
-      reidemeister3.before.writhe = reidemeister3.after.writhe := by
-  decide +kernel
 
 end PILean.Topology

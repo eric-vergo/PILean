@@ -6,14 +6,13 @@ import PILean.Logic
 import PILean.Trust.Attr
 
 /-!
-# Automata, matrices, networks and proofs of Mathlib: the figures
+# Automata, matrices, networks and derivations: the figures
 
 The figures, built from plain data with PILean only (this module imports nothing from Mathlib, so
-the program that draws them does not contain it). `PILeanMathlib.Examples.Logic` proves that each
-draws a Mathlib object, and that the call with this object gives the same picture: an `NFA` and
-an `εNFA`, the rank of a `Matrix`, the Cartan matrix of `E₈`, a matrix over a type of three elements
-and a block matrix, the sort of a tuple, a word of a `ContextFreeGrammar`, an inequality of Heyting
-algebras, and an equation of Boolean algebras.
+the program that draws them does not contain it): automata without and with silent moves, the
+elimination of a matrix, the Cartan matrix of `E₈`, a matrix over a type of three elements and a
+block matrix, a sorting network, a parse tree, and derivations of natural deduction.
+`PILeanMathlib.Examples.LogicCalls` has the calls that draw such objects of Mathlib.
 -/
 
 namespace PILeanMathlib.Examples

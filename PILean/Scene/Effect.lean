@@ -12,7 +12,7 @@ import PILean.Scene.Near
 An effect (`Scene.Effect`) draws attention to an object for the time of a clip. This module gives
 what it adds to the picture at a progress, as elements of the picture core, and the shape that a
 wave gives an object. Every element that an effect adds, and every shape of a wave, is declared an
-illustration with the reason `effectWhy`: no theorem speaks about what it shows.
+illustration with the reason `effectWhy`.
 
 Four effects draw over the object. The drawing is a scope beside the object, so it takes the
 object's box from a copy of the object that is not drawn, under the same moves: the box is on the

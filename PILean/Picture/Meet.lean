@@ -31,10 +31,6 @@ The order does not depend on the platform: every comparison is exact in an exact
 * `Path.pieces?`: the pieces of a path of world points.
 * `Piece.meets?`, `Path.meets?`: meeting points, in order.
 * `Path.traverse`: a path with each coordinate mapped by a function that can fail.
-
-## Main results
-
-* `Path.meets?_segs_nil`: a path without segments meets nothing.
 -/
 
 namespace PILean.Picture
@@ -216,13 +212,6 @@ def Path.meets? (p q : Path (K × K)) : Option (List (K × K)) :=
   match p.pieces?, q.pieces? with
   | some ps, some qs => (meetsOfPieces qs ps []).map fun xs => dedupPoints xs []
   | _, _ => none
-
-/-- A path without segments meets nothing. -/
-theorem Path.meets?_segs_nil (r : FillRule) (q : Path (K × K)) (qs : List (Piece K))
-    (h : q.pieces? = some qs) : Path.meets? (.segs [] r) q = some [] := by
-  unfold Path.meets?
-  rw [h]
-  rfl
 
 end Meet
 

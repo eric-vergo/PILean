@@ -11,8 +11,7 @@ import PILean.Trust.Attr
 # Pictures of categories and Mathlib's objects: the pictures
 
 The pictures, built from plain data with PILean only: this module imports nothing from Mathlib, so
-the program that draws them does not contain it. `PILeanMathlib.Examples.Category` reads the same
-diagrams from morphisms of Mathlib and proves that each has the value of its morphism.
+the program that draws them does not contain it.
 -/
 
 namespace PILeanMathlib.Examples

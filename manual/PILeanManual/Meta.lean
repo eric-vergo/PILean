@@ -35,9 +35,9 @@ import PILeanManual.MathlibExample
   shows the license files with it. The file must exist when the manual is built.
 * `::::pictures … ::::`: the figures in it, side by side in a grid. The front page uses it.
 * `:::mathlibExample "name" (alt := "…") … :::`: an example of the optional package
-  `pilean-mathlib`: the object, the code of its figure, the picture with the caption, and the
-  statement of the theorem. The code is stored in `with-mathlib/examples/code/`, and the build
-  fails if it does not agree with the source files (`PILeanManual.MathlibExample`).
+  `pilean-mathlib`: the object, the code of its figure and the picture with the caption. The code
+  is stored in `with-mathlib/examples/code/`, and the build fails if it does not agree with the
+  source files (`PILeanManual.MathlibExample`).
 * `{toolchain}[]`: the toolchain named in the repository's `lean-toolchain`, read when the
   manual is built, as code.
 * `{inSource "path"}` followed by a declaration name in backticks: a declaration of one of the

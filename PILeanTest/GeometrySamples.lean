@@ -10,10 +10,8 @@ import PILean.Hyperbolic
 /-!
 # Sample pictures of constructions, of computational geometry and of the hyperbolic plane
 
-One picture for each group of `PILean.Euclid`, `PILean.CompGeom` and `PILean.Hyperbolic`. After each
-picture, a theorem says what it is: the property of the construction that the picture shows, that
-the picture has no problem, and which parts are not exact. The kernel checks each theorem by
-evaluation (`decide +kernel`).
+One picture for each group of `PILean.Euclid`, `PILean.CompGeom` and `PILean.Hyperbolic`.
+`dataChecks` tests the data of each picture, that it has no problem, and which parts are not exact.
 
 ## Main definitions
 
@@ -23,6 +21,7 @@ evaluation (`decide +kernel`).
 * `convexHull`, `hullSum`, `delaunayVoronoi`, `emptyCircles`, `newton`, `newtonTwo`:
   computational geometry.
 * `halfPlane`, `disk`, `modular`, `modularDisk`, `fareySides`: the hyperbolic plane.
+* `dataChecks`: the checks of the data of the pictures.
 * `files`: the files of all of them, by their names in `examples/`.
 -/
 
@@ -56,13 +55,6 @@ def ninePoint : Picture Rat where
       dot B |>.label "$B$" .belowRight,
       dot C |>.label "$C$" .above ]
 
-/-- The nine points are on the circle; the picture has no problem and no floating part. -/
-theorem ninePoint_spec :
-    (∀ p ∈ ninePoints (K := Rat) (0, 0) (14, 0) (5, 12),
-      (ninePointCircle (0, 0) (14, 0) (5, 12)).contains p = true) ∧
-      ninePoint.problems = [] ∧ ninePoint.inexact = [] := by
-  decide +kernel
-
 /-- The incircle and the three excircles of the triangle with the sides 13, 14 and 15, the triangle
 of the excenters, and the bisectors. -/
 def touching : Picture Rat where
@@ -91,17 +83,6 @@ def touching : Picture Rat where
       dot V |>.label "$I_B$" .left,
       dot W |>.label "$I_C$" .below ]
 
-/-- The lines of the three sides touch the four circles; the picture has no problem and no floating
-part. -/
-theorem touching_spec :
-    (∀ l ∈ sides (K := Rat) (0, 0) (14, 0) (5, 12),
-      l.touches (incircle (0, 0) (14, 0) (5, 12)) = true ∧
-      l.touches (excircle (0, 0) (14, 0) (5, 12)) = true ∧
-      l.touches (excircle (14, 0) (5, 12) (0, 0)) = true ∧
-      l.touches (excircle (5, 12) (0, 0) (14, 0)) = true) ∧
-      touching.problems = [] ∧ touching.inexact = [] := by
-  decide +kernel
-
 /-- The perpendicular bisector of a segment by compass and straightedge. The field `ℚ(√3)` holds the
 two points where the circles through the ends meet. -/
 def compassBisector : Picture (QSqrt 3) where
@@ -124,15 +105,6 @@ def compassBisector : Picture (QSqrt 3) where
       node "" "$P$" |>.pos (.pt P) |>.shift (2 / 5, 0),
       dot Q,
       node "" "$Q$" |>.pos (.pt Q) |>.shift (2 / 5, 0) ]
-
-/-- The line through the two points is the perpendicular bisector; the picture has no problem and no
-floating part. -/
-theorem compassBisector_spec :
-    (∀ p ∈ [((Circ.mk (0, 0) (4, 0) : Circ (QSqrt 3)).meets (.mk (4, 0) (0, 0))).1,
-        ((Circ.mk (0, 0) (4, 0) : Circ (QSqrt 3)).meets (.mk (4, 0) (0, 0))).2],
-      (perpBisector (0, 0) (4, 0)).contains p = true) ∧
-      compassBisector.problems = [] ∧ compassBisector.inexact = [] := by
-  decide +kernel
 
 /-- The two tangents of a circle from a point, and the polar of the point, which goes through the
 points of contact. -/
@@ -158,15 +130,6 @@ def tangentsPolar : Picture Rat where
       dot s.q |>.label "$S$" .aboveRight,
       dot t.q |>.label "$T$" .belowRight ]
 
-/-- The tangents touch the circle, and the polar goes through the points of contact. -/
-theorem tangentsPolar_spec :
-    (let c : Circ Rat := ⟨(0, 0), (3, 0)⟩
-     let (s, t) := tangents c (5, 0)
-     s.touches c = true ∧ t.touches c = true ∧ (polar c (5, 0)).contains s.q = true ∧
-       (polar c (5, 0)).contains t.q = true) ∧
-      tangentsPolar.problems = [] ∧ tangentsPolar.inexact = [] := by
-  decide +kernel
-
 /-- Three circles, their three radical axes, and the radical center. -/
 def radical : Picture Rat where
   title := "The radical center of three circles"
@@ -183,16 +146,6 @@ def radical : Picture Rat where
       e.draw,
       dot R,
       node "" "$R$" |>.pos (.pt R) |>.shift (-2 / 5, 1 / 2) ]
-
-/-- The radical center has one power for the three circles, and is on the third axis. -/
-theorem radical_spec :
-    (let c : Circ Rat := ⟨(0, 0), (3, 0)⟩
-     let d : Circ Rat := ⟨(8, 0), (6, 0)⟩
-     let e : Circ Rat := ⟨(3, 7), (3, 5)⟩
-     let R := radicalCenter c d e
-     c.power R = d.power R ∧ d.power R = e.power R ∧ (radicalAxis d e).contains R = true) ∧
-      radical.problems = [] ∧ radical.inexact = [] := by
-  decide +kernel
 
 /-- The circles of a chain in the arbelos with the diameter from `(0, 0)` to `(6, 0)` and the point
 `(4, 0)`: the inversion in the circle about the origin through `(6, 0)` takes the two half circles
@@ -215,13 +168,6 @@ def pappusChain : Picture Rat where
       scope ((chain 7).drop 1 |>.map fun c => c.draw |>.tint (.accent 0)),
       semicircle (6, 0) (4, 0) |>.tint (.accent 0) ]
 
-/-- Every circle of the chain touches the two half circles and the next circle. -/
-theorem pappusChain_spec :
-    (∀ c ∈ chain 7, c.touches ⟨(3, 0), (0, 0)⟩ = true ∧ c.touches ⟨(2, 0), (0, 0)⟩ = true) ∧
-      (∀ p ∈ (chain 7).zip ((chain 7).drop 1), p.1.touches p.2 = true) ∧
-      pappusChain.problems = [] ∧ pappusChain.inexact = [] := by
-  decide +kernel
-
 /-- A parabola with its focus and directrix. For a point `P` of it, the distance to the focus `F`
 and the distance to the directrix are equal, and the tangent bisects the angle. -/
 def conics : Picture Rat where
@@ -242,15 +188,6 @@ def conics : Picture Rat where
       dot P |>.label "$P$" .right,
       dot D |>.label "$D$" .below ]
 
-/-- The bisector of the segment from the focus to the foot is the tangent of the conic at `P`. -/
-theorem conics_spec :
-    (let q := Conic.ofFocus ((0, 1) : QPoint) ⟨(-1, -1), (1, -1)⟩ 1
-     q.contains (3, 9 / 4) = true ∧
-       (q.tangent (3, 9 / 4)).parallel (perpBisector (0, 1) (3, -1)) = true ∧
-       (perpBisector ((0, 1) : QPoint) (3, -1)).contains (3, 9 / 4) = true) ∧
-      conics.problems = [] ∧ conics.inexact = [] := by
-  decide +kernel
-
 /-- The conic through five points, and a locus: the middle of a chord through a fixed point. The two
 curves join exact points, and the picture says that they are illustrations. -/
 def loci : Picture Rat where
@@ -264,13 +201,6 @@ def loci : Picture Rat where
       locusOn c (midpoint (12, 2)) |>.accent 1,
       segment at(12, 2) (c.at_ 2) |>.faint,
       dot (midpoint (12, 2) (c.at_ 2)), dot (c.at_ 2), dot at(12, 2) ]
-
-/-- The five points are on the conic, and the two curves are the only parts that are not exact. -/
-theorem loci_spec :
-    (∀ p ∈ [((0, 0) : QPoint), (4, 0), (5, 2), (2, 4), (-1, 2)],
-      (Conic.through ((0, 0) : QPoint) (4, 0) (5, 2) (2, 4) (-1, 2)).contains p = true) ∧
-      loci.problems = [] ∧ loci.inexact.length = 2 := by
-  decide +kernel
 
 /-- The marks that the data must satisfy, on a parallelogram, and a dimension line. -/
 def marks : Picture Rat where
@@ -292,14 +222,6 @@ def marks : Picture Rat where
       dot C |>.label "$C$" .right,
       dot D |>.label "$D$" .left ]
 
-/-- The marks hold: the picture has no problem. -/
-theorem marks_spec :
-    allParallel [(((0, 0) : QPoint), ((6, 0) : QPoint)), ((2, 3), (8, 3))] = true ∧
-      sameAngles [(((6, 0) : QPoint), ((0, 0) : QPoint), ((2, 3) : QPoint)),
-        ((2, 3), (8, 3), (6, 0))] = true ∧
-      marks.problems = [] ∧ marks.inexact = [] := by
-  decide +kernel
-
 /-- The theorem of Pythagoras by rearrangement: four equal right triangles in a square of side
 `a + b` leave the square on the hypotenuse, or the squares on the two other sides. -/
 def pythagoras : Picture Rat where
@@ -319,13 +241,6 @@ def pythagoras : Picture Rat where
         tile [(0, 4), (4, 4), (4, 7)], tile [(0, 4), (4, 7), (0, 7)],
         text "$a^2$" (2, 2), text "$b^2$" (11 / 2, 11 / 2), text "$a$" (2, -2 / 5),
         text "$b$" (11 / 2, -2 / 5) ] |>.shift (9, 0) ]
-
-/-- The quadrilateral that the four triangles leave is a square, and the areas are equal. -/
-theorem pythagoras_spec :
-    squareOn ((4, 0) : QPoint) (7, 4) = [(4, 0), (7, 4), (3, 7), (0, 3)] ∧
-      polygonArea2 [(4, 0), (7, 4), (3, 7), (0, 3)] = 2 * (4 * 4 + 3 * 3) ∧
-      pythagoras.problems = [] ∧ pythagoras.inexact = [] := by
-  decide +kernel
 
 /-- An inscribed angle is half of the central angle on the same arc: the two radii to the vertex
 make two triangles with equal sides. -/
@@ -348,14 +263,6 @@ def inscribed : Picture Rat where
       dot A |>.label "$A$" .belowLeft,
       dot B |>.label "$B$" .right,
       dot C |>.label "$C$" .above ]
-
-/-- The three points are on the circle, and the picture has no problem: the marked angles are
-equal. -/
-theorem inscribed_spec :
-    (∀ p ∈ [((-4, -3) : QPoint), (24 / 5, -7 / 5), (7 / 5, 24 / 5)],
-      (⟨(0, 0), (5, 0)⟩ : Circ Rat).contains p = true) ∧
-      inscribed.problems = [] ∧ inscribed.inexact = [] := by
-  decide +kernel
 
 /-- Two triangles in perspective from the point `O`: the three points where corresponding sides meet
 are on one line. -/
@@ -383,17 +290,6 @@ def desargues : Picture Rat where
       dot O |>.label "$O$" .left,
       dot P |>.label "$P$" .above, dot Q |>.label "$Q$" .above, dot R |>.label "$R$" .above ]
 
-/-- Each pair of vertices is on a line with `O`, and the three points are on one line. -/
-theorem desargues_spec :
-    (∀ p ∈ [(((6, 1) : QPoint), ((12, 2) : QPoint)), ((3, -1), (9, -3)), ((4, 3), (6, 9 / 2))],
-      collinear (0, 0) p.1 p.2 = true) ∧
-      (let P := (Line.mk ((6, 1) : QPoint) (3, -1)).meet ⟨(12, 2), (9, -3)⟩
-       let Q := (Line.mk ((3, -1) : QPoint) (4, 3)).meet ⟨(9, -3), (6, 9 / 2)⟩
-       let R := (Line.mk ((6, 1) : QPoint) (4, 3)).meet ⟨(12, 2), (6, 9 / 2)⟩
-       collinear P Q R = true) ∧
-      desargues.problems = [] ∧ desargues.inexact = [] := by
-  decide +kernel
-
 /-- The images of six equal circles in a ring, of the circle in the ring and of the circle around
 it, by the inversion in the circle about `(5, 0)` through `(1, 0)`. The first two are the inner and
 the outer circle. -/
@@ -412,17 +308,6 @@ def steiner : Picture (QSqrt 3) where
   title := "A chain of Steiner"
   elems := steinerCircles.zipIdx.map fun (c, i) =>
     if i < 2 then c.draw else c.draw |>.tint (.accent 0)
-
-/-- Each circle of the chain touches the inner circle, the outer circle and the next circle of the
-ring. -/
-theorem steiner_spec :
-    (match steinerCircles with
-      | inner :: outer :: ring => ring.length == 6 &&
-          (ring.zip (ring.drop 1 ++ ring.take 1)).all fun (c, next) =>
-            c.touches inner && c.touches outer && c.touches next
-      | _ => false) = true ∧
-      steiner.problems = [] ∧ steiner.inexact = [] := by
-  decide +kernel
 
 /-- The golden section of a segment by compass and straightedge, over `ℚ(√5)`: `BC` is half of `AB`,
 the circle about `C` through `B` cuts `AC` in `D`, and the circle about `A` through `D` cuts `AB` in
@@ -445,16 +330,6 @@ def golden : Picture (QSqrt 5) where
         dot C |>.label "$C$" .right,
         dot D |>.label "$D$" .above,
         dot E |>.label "$E$" .below ]) :: []
-
-/-- The square of `AE` is the product of `AB` and `EB`: the point divides the segment in the golden
-section, and it is on the circle about `A` through `D`. -/
-theorem golden_spec :
-    (let A : QSqrt 5 × QSqrt 5 := (0, 0)
-     match goldenPoint? A (4, 0), atDistance? (4, 2) A 2 with
-      | some E, some D => E.1 * E.1 == 4 * (4 - E.1) && radiusSq A E == radiusSq A D
-      | _, _ => false) = true ∧
-      golden.problems = [] ∧ golden.inexact = [] := by
-  decide +kernel
 
 /-- Four constructions with a compass, each with its traces: the perpendicular bisector, the
 perpendicular from a point, the bisector of an angle, and the parallel through a point. -/
@@ -479,11 +354,6 @@ def traces : Picture Rat where
         (Geo.parallel (q 1 3) (q 1 0) (q 4 0)).drawIn (0, 0) (5, 4) |>.accent 0,
         dot (q 1 0), dot (q 4 0) ] ]
 
-/-- The picture has no problem, and only the places of the strokes across the two arcs of the equal
-angles are not exact. -/
-theorem traces_spec : traces.problems = [] ∧ traces.inexact.length = 2 := by
-  decide +kernel
-
 /-- An ellipse, a parabola and a hyperbola with one focus and one directrix: the eccentricities are
 1/2, 1 and 2. -/
 def eccentricities : Picture Rat where
@@ -497,15 +367,6 @@ def eccentricities : Picture Rat where
       (Conic.ofFocus F l 1).draw (-3 / 2, 0) box |>.accent 1,
       (Conic.ofFocus F l 2).draw (-2, 0) box |>.accent 2,
       dot F |>.label "$F$" .right ]
-
-/-- The vertices are on the conics, the discriminants have the signs of an ellipse, a parabola and a
-hyperbola, and the three curves are the only parts that are not exact. -/
-theorem eccentricities_spec :
-    (let q := fun (e : Rat) => Conic.ofFocus ((0, 0) : QPoint) ⟨(-3, 0), (-3, 1)⟩ e
-     (q (1 / 2)).contains (-1, 0) = true ∧ (q 1).contains (-3 / 2, 0) = true ∧
-       (q 2).contains (-2, 0) = true ∧ (q (1 / 2)).disc < 0 ∧ (q 1).disc = 0 ∧ 0 < (q 2).disc) ∧
-      eccentricities.problems = [] ∧ eccentricities.inexact.length = 3 := by
-  decide +kernel
 
 /-- The Fano plane: seven points and seven lines, of which one is drawn as the incircle of the
 triangle. -/
@@ -522,16 +383,6 @@ def fano : Picture (QSqrt 3) where
       (median A B C).draw, (median B C A).draw, (median C A B).draw,
       scope ([A, B, C, m.a, m.b, m.c, centroid A B C].map fun p => dot (.pt p)) ]
 
-/-- The middles of the sides are on the circle, and the center is the centroid. -/
-theorem fano_spec :
-    (let A : QSqrt 3 × QSqrt 3 := (-1, 0)
-     let B : QSqrt 3 × QSqrt 3 := (1, 0)
-     let C : QSqrt 3 × QSqrt 3 := (0, ⟨0, 1⟩)
-     (∀ p ∈ (medialTriangle A B C).toList, (incircle A B C).contains p = true) ∧
-       (incircle A B C).center = centroid A B C) ∧
-      fano.problems = [] ∧ fano.inexact = [] := by
-  decide +kernel
-
 /-- The circle of Ford at the fraction `x`: it touches the axis there, and its radius is
 `1 / (2 q²)` for the denominator `q`. -/
 def fordCircle (x : Rat) : Circ Rat :=
@@ -546,13 +397,6 @@ def ford : Picture Rat where
       [ segment at(-1 / 8, 0) at(9 / 8, 0) ] ++
       [(0, "$0$"), (1 / 3, "$\\frac13$"), (1 / 2, "$\\frac12$"), (2 / 3, "$\\frac23$"),
         (1, "$1$")].map fun (x, s) => node "" s |>.pos (.pt (x, 0)) .north
-
-/-- The circles at two neighbors of the Farey sequence touch. -/
-theorem ford_spec :
-    (∀ p ∈ (Modular.fareySequence 7).zip ((Modular.fareySequence 7).drop 1),
-      (fordCircle p.1).touches (fordCircle p.2) = true) ∧
-      ford.problems = [] ∧ ford.inexact = [] := by
-  decide +kernel
 
 /-- The reflection principle: a walk that reaches the level 3 and the walk reflected in that level
 after the first visit. -/
@@ -570,10 +414,6 @@ def reflection : Picture Rat where
       polyline (walk.map .pt) |>.thick,
       polyline (after.map fun p => .pt (level.reflect p)) |>.accent 0 |>.thick |>.dashed,
       dot at(5, 3) |>.accent 1 ]
-
-/-- The picture has no problem and no floating part. -/
-theorem reflection_spec : reflection.problems = [] ∧ reflection.inexact = [] := by
-  decide +kernel
 
 /-- The chords from `k` to `2 k` on a circle of 144 points: they touch a cardioid. The points are
 calculated in floating point, since no quadratic field holds them. -/
@@ -599,16 +439,6 @@ def convexHull : Picture Rat where
   title := "The convex hull of a set of points"
   elems := [ drawHull hullPoints |>.tint |>.accent 0, drawSites hullPoints ]
 
-/-- The vertices of the hull with their certificate: each is one of the points, each turn is a left
-turn, and no point is outside a side. -/
-theorem convexHull_spec :
-    IsHull hullPoints
-        [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] ∧
-      hull hullPoints =
-        [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] ∧
-      convexHull.problems = [] ∧ convexHull.inexact = [] := by
-  decide +kernel
-
 /-- A triangle, a square, and the Minkowski sum. -/
 def hullSum : Picture Rat where
   title := "The Minkowski sum of two polygons"
@@ -624,15 +454,6 @@ def hullSum : Picture Rat where
       node "" "$Q$" |>.pos at(-13 / 2, 1 / 2),
       node "" "$P + Q$" |>.pos at(5 / 2, 3 / 2) ]
 
-/-- The certificate of the sum, and its vertices. -/
-theorem hullSum_spec :
-    IsHull (sums [(0, 0), (3, 0), (1, 2)] [(0, 0), (1, 0), (1, 1), (0, 1)])
-        [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] ∧
-      minkowski [(0, 0), (3, 0), (1, 2)] [(0, 0), (1, 0), (1, 1), (0, 1)] =
-        [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] ∧
-      hullSum.problems = [] ∧ hullSum.inexact = [] := by
-  decide +kernel
-
 /-- The points of the Delaunay triangulation and the Voronoi diagram. -/
 def sites : List Pt :=
   [(1, 1), (4, 1 / 2), (7, 1), (5 / 2, 3), (5, 5 / 2), (8, 7 / 2), (1, 5), (4, 6), (13 / 2, 11 / 2)]
@@ -646,14 +467,6 @@ def delaunayVoronoi : Picture Rat where
       drawDelaunay sites |>.accent 0,
       drawSites sites ]
 
-/-- The certificates of the two, which say that no point is in the circle of a triangle, and that a
-point of the box is in a cell when no other point is nearer. -/
-theorem delaunayVoronoi_spec :
-    IsDelaunay sites (delaunay sites) ∧
-      IsVoronoi (-1, -1) (10, 7) sites (voronoi (-1, -1) (10, 7) sites) ∧
-      delaunayVoronoi.problems = [] ∧ delaunayVoronoi.inexact = [] := by
-  decide +kernel
-
 /-- The empty circles of the triangulation. -/
 def emptyCircles : Picture Rat where
   title := "The empty circles of a Delaunay triangulation"
@@ -661,12 +474,6 @@ def emptyCircles : Picture Rat where
     [ drawEmptyCircles sites |>.faint,
       drawDelaunay sites |>.accent 0,
       drawSites sites ]
-
-/-- The picture has no problem and no floating part. -/
-theorem emptyCircles_spec :
-    IsDelaunay sites (delaunay sites) ∧ emptyCircles.problems = [] ∧
-      emptyCircles.inexact = [] := by
-  decide +kernel
 
 /-- The Newton polygon at 2 of `8 + 4 x + 6 x³ + x⁴ + 4 x⁵ + 2 x⁶`. -/
 def newton : Picture Rat where
@@ -677,14 +484,6 @@ def newton : Picture Rat where
       arrow at(0, 0) at(7, 0) |>.label "$i$" .below 1,
       arrow at(0, 0) at(0, 5) |>.label "$v_2(a_i)$" .left 1 ]
 
-/-- The vertices of the polygon and the slopes of its sides with their lengths. -/
-theorem newton_spec :
-    newtonPolygon 2 [8, 4, 0, 6, 1, 4, 2] = [(0, 3), (1, 2), (4, 0), (6, 1)] ∧
-      IsLowerHull (newtonPoints 2 [8, 4, 0, 6, 1, 4, 2]) [(0, 3), (1, 2), (4, 0), (6, 1)] ∧
-      slopes [(0, 3), (1, 2), (4, 0), (6, 1)] = [(-1, 1), (-2 / 3, 3), (1 / 2, 2)] ∧
-      newton.problems = [] ∧ newton.inexact = [] := by
-  decide +kernel
-
 /-- The Newton polytope of `1 + x³ + y² + x y + x² y³ + x⁴ y²`. -/
 def newtonTwo : Picture Rat where
   title := "The Newton polytope of a polynomial in two variables"
@@ -693,13 +492,6 @@ def newtonTwo : Picture Rat where
       drawNewtonPolytope [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)] |>.accent 0,
       arrow at(0, 0) at(6, 0) |>.label "$x$" .below 1,
       arrow at(0, 0) at(0, 5) |>.label "$y$" .left 1 ]
-
-/-- The vertices of the polytope. -/
-theorem newtonTwo_spec :
-    newtonPolytope [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)] =
-        [(0, 0), (3, 0), (4, 2), (2, 3), (0, 2)] ∧
-      newtonTwo.problems = [] ∧ newtonTwo.inexact = [] := by
-  decide +kernel
 
 /-! ### The hyperbolic plane -/
 
@@ -719,13 +511,6 @@ def halfPlane : Picture Rat where
       dot p |>.label "$p$" .left,
       dot q |>.label "$q$" .aboveRight ]
 
-/-- The ends of the bisector on the axis: the square root is in the field. The picture has no
-problem and no floating part. -/
-theorem halfPlane_spec :
-    (UHP.Geodesic.bisector ((0, 1) : QPoint) (4, 4)).ends? = some (-14 / 3, 2) ∧
-      halfPlane.problems = [] ∧ halfPlane.inexact = [] := by
-  decide +kernel
-
 /-- The disk with an ideal hexagon, two circles about one point, and the geodesics from the point to
 two vertices. -/
 def disk : Picture (QSqrt 3) where
@@ -741,10 +526,6 @@ def disk : Picture (QSqrt 3) where
       dot c,
       Disk.boundary ]
 
-/-- The picture has no problem and no floating part. -/
-theorem disk_spec : disk.problems = [] ∧ disk.inexact = [] := by
-  decide +kernel
-
 /-- The modular domain and its translates by the words of at most four letters, up to the height 2.
 A tile goes up without an end; the view cuts it. -/
 def modular : Picture (QSqrt 3) where
@@ -756,13 +537,6 @@ def modular : Picture (QSqrt 3) where
       Modular.drawTile Modular.I |>.tint (.accent 0),
       UHP.axis ⟨-5 / 2, 0⟩ ⟨5 / 2, 0⟩ ]
 
-/-- Every tile is a translate by a matrix of integers with the determinant 1, and the picture has no
-problem and no floating part. -/
-theorem modular_spec :
-    (∀ m ∈ Modular.translates 4, Modular.det m = 1) ∧ modular.problems = [] ∧
-      modular.inexact = [] := by
-  decide +kernel
-
 /-- The modular domain in the disk, with its translates by the words of at most five letters. -/
 def modularDisk : Picture (QSqrt 3) where
   title := "Translates of the modular domain, in the disk"
@@ -770,10 +544,6 @@ def modularDisk : Picture (QSqrt 3) where
     [ Modular.drawTilingDisk (Modular.translates 5) |>.thin,
       Modular.drawTilingDisk [Modular.I] |>.tint (.accent 0),
       Disk.boundary ]
-
-/-- The picture has no problem and no floating part. -/
-theorem modularDisk_spec : modularDisk.problems = [] ∧ modularDisk.inexact = [] := by
-  decide +kernel
 
 /-- The fractions between 0 and 1 with denominators up to 5, and the geodesics between neighbors. -/
 def fareySides : Picture Rat where
@@ -786,14 +556,164 @@ def fareySides : Picture Rat where
       Modular.farey 0 1 |>.accent 0,
       UHP.axis (-1 / 8) (9 / 8) ] ++ ticks
 
-/-- The eleven fractions, and the nineteen pairs of neighbors. Every side is between neighbors, so
-the picture has no problem. -/
-theorem fareySides_spec :
-    Modular.fareySequence 5 =
-        [0, 1 / 5, 1 / 4, 1 / 3, 2 / 5, 1 / 2, 3 / 5, 2 / 3, 3 / 4, 4 / 5, 1] ∧
-      (Modular.fareySides 5).length = 19 ∧ fareySides.problems = [] ∧
-      fareySides.inexact = [] := by
-  decide +kernel
+/-- The nine points of the nine-point circle: the middles of the sides, the feet of the altitudes,
+and the middles between the vertices and the orthocenter. -/
+def ninePoints (a b c : Rat × Rat) : List (Rat × Rat) :=
+  (medialTriangle a b c).toList ++ (orthicTriangle a b c).toList ++ (eulerTriangle a b c).toList
+
+/-- The three lines of the sides of a triangle. -/
+def sides (a b c : Rat × Rat) : List (Line Rat) := [⟨b, c⟩, ⟨c, a⟩, ⟨a, b⟩]
+
+/-- The checks of the data of the pictures. Each picture has no problem, and only the named parts
+are not exact. -/
+def dataChecks (_ : Unit) : List (String × Bool) :=
+  [("nine-point: the nine points are on the circle",
+      decide (((ninePoints (0, 0) (14, 0) (5, 12)).all fun p =>
+        (ninePointCircle (0, 0) (14, 0) (5, 12)).contains p = true) ∧
+        ninePoint.problems = [] ∧ ninePoint.inexact = [])),
+    ("touching: the lines of the sides touch the four circles",
+      decide (((sides (0, 0) (14, 0) (5, 12)).all fun l =>
+        l.touches (incircle (0, 0) (14, 0) (5, 12)) = true ∧
+        l.touches (excircle (0, 0) (14, 0) (5, 12)) = true ∧
+        l.touches (excircle (14, 0) (5, 12) (0, 0)) = true ∧
+        l.touches (excircle (5, 12) (0, 0) (14, 0)) = true) ∧
+        touching.problems = [] ∧ touching.inexact = [])),
+    ("compass: the line through the two points is the perpendicular bisector",
+      decide (([((Circ.mk (0, 0) (4, 0) : Circ (QSqrt 3)).meets (.mk (4, 0) (0, 0))).1,
+          ((Circ.mk (0, 0) (4, 0) : Circ (QSqrt 3)).meets (.mk (4, 0) (0, 0))).2].all fun p =>
+        (perpBisector (0, 0) (4, 0)).contains p = true) ∧
+        compassBisector.problems = [] ∧ compassBisector.inexact = [])),
+    ("tangents: they touch the circle, and the polar goes through the points of contact",
+      decide ((let c : Circ Rat := ⟨(0, 0), (3, 0)⟩
+        let (s, t) := tangents c (5, 0);
+        s.touches c = true ∧ t.touches c = true ∧ (polar c (5, 0)).contains s.q = true ∧
+          (polar c (5, 0)).contains t.q = true) ∧
+         tangentsPolar.problems = [] ∧ tangentsPolar.inexact = [])),
+    ("radical: the center has one power for the three circles and is on the third axis",
+      decide ((let c : Circ Rat := ⟨(0, 0), (3, 0)⟩
+        let d : Circ Rat := ⟨(8, 0), (6, 0)⟩
+        let e : Circ Rat := ⟨(3, 7), (3, 5)⟩
+        let R := radicalCenter c d e;
+        c.power R = d.power R ∧ d.power R = e.power R ∧ (radicalAxis d e).contains R = true) ∧
+         radical.problems = [] ∧ radical.inexact = [])),
+    ("chain: each circle touches the two half circles and the next circle",
+      decide (((chain 7).all fun c => c.touches ⟨(3, 0), (0, 0)⟩ = true ∧
+          c.touches ⟨(2, 0), (0, 0)⟩ = true) ∧
+        (((chain 7).zip ((chain 7).drop 1)).all fun p => p.1.touches p.2 = true) ∧
+        pappusChain.problems = [] ∧ pappusChain.inexact = [])),
+    ("parabola: points of the arc are on the conic, and the bisector is parallel to the tangent",
+      (match parabolaPath ((0, 1) : QPoint) ⟨(-1, -1), (1, -1)⟩ 2 with
+          | .segs [.move (.pt a), .quad (.pt c) (.pt b)] _ =>
+            ([0, 1 / 3, 1 / 2, 3 / 4, 1] : List Rat).all fun t =>
+              (Conic.ofFocus ((0, 1) : QPoint) ⟨(-1, -1), (1, -1)⟩ 1).contains (quadAt a c b t)
+          | _ => false) &&
+        (let q := Conic.ofFocus ((0, 1) : QPoint) ⟨(-1, -1), (1, -1)⟩ 1;
+          q.contains (3, 9 / 4) &&
+            (q.tangent (3, 9 / 4)).parallel (perpBisector (0, 1) (3, -1)) &&
+            (perpBisector ((0, 1) : QPoint) (3, -1)).contains (3, 9 / 4)) &&
+        conics.problems.isEmpty && conics.inexact.isEmpty),
+    ("loci: the five points are on the conic, and two curves are not exact",
+      decide (([((0, 0) : QPoint), (4, 0), (5, 2), (2, 4), (-1, 2)].all fun p =>
+        (Conic.through ((0, 0) : QPoint) (4, 0) (5, 2) (2, 4) (-1, 2)).contains p = true) ∧
+        loci.problems = [] ∧ loci.inexact.length = 2)),
+    ("marks: the lines are parallel and the angles are equal",
+      decide (allParallel [(((0, 0) : QPoint), ((6, 0) : QPoint)), ((2, 3), (8, 3))] = true ∧
+        sameAngles [(((6, 0) : QPoint), ((0, 0) : QPoint), ((2, 3) : QPoint)),
+          ((2, 3), (8, 3), (6, 0))] = true ∧
+        marks.problems = [] ∧ marks.inexact = [])),
+    ("pythagoras: the four triangles leave a square with the area of the two others",
+      decide (squareOn ((4, 0) : QPoint) (7, 4) = [(4, 0), (7, 4), (3, 7), (0, 3)] ∧
+        polygonArea2 [(4, 0), (7, 4), (3, 7), (0, 3)] = 2 * (4 * 4 + 3 * 3) ∧
+        pythagoras.problems = [] ∧ pythagoras.inexact = [])),
+    ("inscribed: the three points are on the circle",
+      decide (([((-4, -3) : QPoint), (24 / 5, -7 / 5), (7 / 5, 24 / 5)].all fun p =>
+        (⟨(0, 0), (5, 0)⟩ : Circ Rat).contains p = true) ∧
+        inscribed.problems = [] ∧ inscribed.inexact = [])),
+    ("desargues: the pairs are on lines through the center, and the three points on one line",
+      decide (([(((6, 1) : QPoint), ((12, 2) : QPoint)), ((3, -1), (9, -3)),
+          ((4, 3), (6, 9 / 2))].all fun p =>
+        collinear (0, 0) p.1 p.2 = true) ∧
+        (let P := (Line.mk ((6, 1) : QPoint) (3, -1)).meet ⟨(12, 2), (9, -3)⟩
+         let Q := (Line.mk ((3, -1) : QPoint) (4, 3)).meet ⟨(9, -3), (6, 9 / 2)⟩
+         let R := (Line.mk ((6, 1) : QPoint) (4, 3)).meet ⟨(12, 2), (6, 9 / 2)⟩;
+         collinear P Q R = true) ∧
+        desargues.problems = [] ∧ desargues.inexact = [])),
+    ("steiner: each circle of the ring touches the inner, the outer and the next one",
+      decide ((match steinerCircles with
+        | inner :: outer :: ring => ring.length == 6 &&
+            (ring.zip (ring.drop 1 ++ ring.take 1)).all fun (c, next) =>
+              c.touches inner && c.touches outer && c.touches next
+        | _ => false) = true ∧
+        steiner.problems = [] ∧ steiner.inexact = [])),
+    ("golden: the point divides the segment in the golden section",
+      decide ((let A : QSqrt 5 × QSqrt 5 := (0, 0);
+        match goldenPoint? A (4, 0), atDistance? (4, 2) A 2 with
+         | some E, some D => E.1 * E.1 == 4 * (4 - E.1) && radiusSq A E == radiusSq A D
+         | _, _ => false) = true ∧
+         golden.problems = [] ∧ golden.inexact = [])),
+    ("traces: only the strokes across the two arcs are not exact",
+      decide (traces.problems = [] ∧ traces.inexact.length = 2)),
+    ("eccentricities: the vertices are on the conics, and the discriminants have their signs",
+      decide ((let q := fun (e : Rat) => Conic.ofFocus ((0, 0) : QPoint) ⟨(-3, 0), (-3, 1)⟩ e;
+        (q (1 / 2)).contains (-1, 0) = true ∧ (q 1).contains (-3 / 2, 0) = true ∧
+          (q 2).contains (-2, 0) = true ∧ (q (1 / 2)).disc < 0 ∧ (q 1).disc = 0 ∧ 0 < (q 2).disc) ∧
+         eccentricities.problems = [] ∧ eccentricities.inexact.length = 3)),
+    ("fano: the middles of the sides are on the circle, whose center is the centroid",
+      decide ((let A : QSqrt 3 × QSqrt 3 := (-1, 0)
+        let B : QSqrt 3 × QSqrt 3 := (1, 0)
+        let C : QSqrt 3 × QSqrt 3 := (0, ⟨0, 1⟩);
+        (((medialTriangle A B C).toList).all fun p => (incircle A B C).contains p = true) ∧
+          (incircle A B C).center = centroid A B C) ∧
+         fano.problems = [] ∧ fano.inexact = [])),
+    ("ford: the circles at two neighbors of the Farey sequence touch",
+      decide ((((Modular.fareySequence 7).zip ((Modular.fareySequence 7).drop 1)).all fun p =>
+        (fordCircle p.1).touches (fordCircle p.2) = true) ∧
+        ford.problems = [] ∧ ford.inexact = [])),
+    ("reflection: no problem and no floating part",
+      decide (reflection.problems = [] ∧ reflection.inexact = [])),
+    ("hull: the vertices",
+      decide (IsHull hullPoints
+          [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] ∧
+        hull hullPoints =
+          [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5), (5 / 2, 5), (1, 4)] ∧
+        convexHull.problems = [] ∧ convexHull.inexact = [])),
+    ("minkowski: the vertices of the sum",
+      decide (IsHull (sums [(0, 0), (3, 0), (1, 2)] [(0, 0), (1, 0), (1, 1), (0, 1)])
+          [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] ∧
+        minkowski [(0, 0), (3, 0), (1, 2)] [(0, 0), (1, 0), (1, 1), (0, 1)] =
+          [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] ∧
+        hullSum.problems = [] ∧ hullSum.inexact = [])),
+    ("delaunay: the triangulation and the cells pass their tests",
+      decide (IsDelaunay sites (delaunay sites) ∧
+        IsVoronoi (-1, -1) (10, 7) sites (voronoi (-1, -1) (10, 7) sites) ∧
+        delaunayVoronoi.problems = [] ∧ delaunayVoronoi.inexact = [])),
+    ("empty-circles: no problem and no floating part",
+      decide (IsDelaunay sites (delaunay sites) ∧ emptyCircles.problems = [] ∧
+        emptyCircles.inexact = [])),
+    ("newton: the vertices, and the slopes of the sides with their lengths",
+      decide (newtonPolygon 2 [8, 4, 0, 6, 1, 4, 2] = [(0, 3), (1, 2), (4, 0), (6, 1)] ∧
+        IsLowerHull (newtonPoints 2 [8, 4, 0, 6, 1, 4, 2]) [(0, 3), (1, 2), (4, 0), (6, 1)] ∧
+        slopes [(0, 3), (1, 2), (4, 0), (6, 1)] = [(-1, 1), (-2 / 3, 3), (1 / 2, 2)] ∧
+        newton.problems = [] ∧ newton.inexact = [])),
+    ("newton-two: the vertices of the polytope",
+      decide (newtonPolytope [(0, 0), (3, 0), (0, 2), (1, 1), (2, 3), (4, 2)] =
+          [(0, 0), (3, 0), (4, 2), (2, 3), (0, 2)] ∧
+        newtonTwo.problems = [] ∧ newtonTwo.inexact = [])),
+    ("half-plane: the ends of the bisector on the axis are in the field",
+      decide ((UHP.Geodesic.bisector ((0, 1) : QPoint) (4, 4)).ends? = some (-14 / 3, 2) ∧
+        halfPlane.problems = [] ∧ halfPlane.inexact = [])),
+    ("disk: no problem and no floating part",
+      decide (disk.problems = [] ∧ disk.inexact = [])),
+    ("modular: the matrices have the determinant 1",
+      decide (((Modular.translates 4).all fun m => Modular.det m = 1) ∧ modular.problems = [] ∧
+        modular.inexact = [])),
+    ("modular-disk: no problem and no floating part",
+      decide (modularDisk.problems = [] ∧ modularDisk.inexact = [])),
+    ("farey: the eleven fractions and the nineteen pairs of neighbors",
+      decide (Modular.fareySequence 5 =
+          [0, 1 / 5, 1 / 4, 1 / 3, 2 / 5, 1 / 2, 3 / 5, 2 / 3, 3 / 4, 4 / 5, 1] ∧
+        (Modular.fareySides 5).length = 19 ∧ fareySides.problems = [] ∧
+        fareySides.inexact = []))]
 
 /-- The pictures over the rationals, by the names of their files. -/
 def rational : List (String × Picture Rat) :=

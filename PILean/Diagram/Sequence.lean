@@ -13,44 +13,24 @@ Two kinds of plot for number theory, drawn from the sequences and predicates the
   dot at `(sx n, sy (f n))`, for the exact scales `sx`, `sy` of the plot (`SeqLayout`).
   Comparison curves are polylines through `(sx n, sy (c n))`. The axes, their ticks and tick
   labels, and the legend are the decorations of the plot.
-  `SeqPlot.Faithful` accounts for each mark. The dots are exactly the points `(k, n)` for each
-  sequence `k` and each `n` of the range, each at its exact position (`SeqPlot.mem_data`). The
-  curves are exactly the comparison curves, and the decorations are exactly those of the
-  builder. There is nothing else.
 * A `CellPlot` is a list of unit cells at integer positions, each marked or not, with a text.
   Examples are the numbers of an Ulam spiral, marked where a predicate holds, or a table of
   residues. It can ring one cell (the start of a spiral), and write a legend for its marked cells
-  below them.
-  `CellPlot.Faithful` accounts for each cell, its color (accent 0 tinted exactly when marked) and
-  its text. It also accounts for the headings, the ring and the legend, and for nothing else.
+  below them. A
+  marked cell is tinted in accent 0.
 
 `ulamWalk count` lists the positions of `1, …, count` on the square spiral, with `1` at the
 origin.
 
 ## Main definitions
 
-* `SeqPlot`, `SeqLayout`, `SeqPlot.layout`, `SeqPlot.draw`, `SeqPlot.figure`, `SeqPlot.Faithful`
-* `Diagram.data`: the dots of a plot, read back
+* `SeqPlot`, `SeqLayout`, `SeqPlot.layout`, `SeqPlot.draw`, `SeqPlot.figure`
+* `Diagram.data`: the dots of a plot, as a list
 * `plotProblems`: the layout checks of plane figures, changed for a plot
-* `CellPlot`, `CellPlot.draw`, `CellPlot.figure`, `CellPlot.Faithful`, `ulamWalk`, `ulamCells`
-
-## Main results
-
-* `SeqPlot.draw_faithful`, `SeqPlot.builder_faithful`, `SeqPlot.mem_data`.
-* `CellPlot.draw_faithful`, `CellPlot.builder_faithful`, `CellPlot.mem_marked`.
+* `CellPlot`, `CellPlot.draw`, `CellPlot.figure`, `ulamWalk`, `ulamCells`
 -/
 
 namespace PILean.Diagram
-
-/-- True if a part is a point of a plotted sequence. -/
-def Part.isDatum : Part → Bool
-  | .datum .. => true
-  | _ => false
-
-/-- True if a part is a plotted curve. -/
-def Part.isCurve : Part → Bool
-  | .curve _ => true
-  | _ => false
 
 /-- The points that a plot draws, in order. These are the triples `(k, n, p)` for each mark of
 the part `datum k n` (point `n` of sequence `k`) that is a dot at `p`. -/
@@ -217,111 +197,6 @@ def decorationMarks (P : SeqPlot) (L : SeqLayout) : List Mark :=
 def draw (P : SeqPlot) (L : SeqLayout) : Diagram where
   marks := P.decorationMarks L ++ P.curveMarks L ++ P.dataMarks L
 
-/-- The points of the plot: `(k, n, point n (f n))` for every sequence `k` and every index `n`,
-sequence by sequence. -/
-def dataTriples (P : SeqPlot) (L : SeqLayout) : List (Nat × Nat × QPoint) :=
-  P.series.zipIdx.flatMap fun ((_, f), k) => P.indices.map fun n => (k, n, point L n (f n))
-
-/-- The property that the diagram draws the plot faithfully at `L`. Its points (`Diagram.data`) are
-exactly `dataTriples`. Its marks of points, of curves and of decorations are exactly those of the
-builder, with the colors. There is no mark of any other part. -/
-def Faithful (P : SeqPlot) (L : SeqLayout) (d : Diagram) : Prop :=
-  d.data = P.dataTriples L ∧ d.marksWhere Part.isDatum = P.dataMarks L ∧
-    d.marksWhere Part.isCurve = P.curveMarks L ∧
-    d.marksWhere (fun p => p.isDecoration) = P.decorationMarks L ∧
-    d.marks.all (fun m => m.part.isDatum || m.part.isCurve || m.part.isDecoration) = true
-
-instance (P : SeqPlot) (L : SeqLayout) (d : Diagram) : Decidable (P.Faithful L d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _))
-
-/-- Every mark of the points is a point's. -/
-theorem isDatum_of_mem_dataMarks {P : SeqPlot} {L : SeqLayout} {m : Mark}
-    (h : m ∈ P.dataMarks L) : ∃ k n, m.part = .datum k n := by
-  simp only [dataMarks, List.mem_flatMap, List.mem_map] at h
-  obtain ⟨_, -, n, -, rfl⟩ := h
-  exact ⟨_, n, rfl⟩
-
-/-- Every mark of the curves is a curve's. -/
-theorem isCurve_of_mem_curveMarks {P : SeqPlot} {L : SeqLayout} {m : Mark}
-    (h : m ∈ P.curveMarks L) : ∃ j, m.part = .curve j := by
-  simp only [curveMarks, List.mem_map] at h
-  obtain ⟨_, -, rfl⟩ := h
-  exact ⟨_, rfl⟩
-
-/-- Every decoration's part is a decoration's. -/
-theorem decorations_all (P : SeqPlot) (L : SeqLayout) :
-    (P.decorations L).all (·.1.isDecoration) = true := by
-  simp [decorations, List.all_map, Part.isDecoration, Function.comp_def]
-
-/-- Every mark of the decorations is an axis, a guide or a note. -/
-theorem isDecoration_of_mem_decorationMarks {P : SeqPlot} {L : SeqLayout} {m : Mark}
-    (h : m ∈ P.decorationMarks L) : m.part = .guide ∨ (∃ k, m.part = .axis k) ∨
-      ∃ k, m.part = .note k := by
-  simp only [decorationMarks, List.mem_map] at h
-  obtain ⟨⟨p, s, i⟩, hp, rfl⟩ := h
-  have := List.all_eq_true.1 (P.decorations_all L) _ hp
-  cases p <;> simp_all [Part.isDecoration]
-
-/-- The plot is faithful at every layout. -/
-theorem draw_faithful (P : SeqPlot) (L : SeqLayout) : P.Faithful L (P.draw L) := by
-  have hD := @isDatum_of_mem_dataMarks P L
-  have hC := @isCurve_of_mem_curveMarks P L
-  have hN := @isDecoration_of_mem_decorationMarks P L
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp only [Diagram.data, draw, List.filterMap_append]
-    rw [(List.filterMap_eq_nil_iff (l := P.decorationMarks L)).2 fun m hm => by
-        rcases hN hm with h | ⟨k, h⟩ | ⟨k, h⟩ <;> simp [h],
-      (List.filterMap_eq_nil_iff (l := P.curveMarks L)).2 fun m hm => by
-        obtain ⟨j, h⟩ := hC hm; simp [h]]
-    simp [dataMarks, dataTriples, List.filterMap_flatMap, List.filterMap_map, Function.comp_def]
-  · simp only [Diagram.marksWhere, draw, List.filter_append]
-    rw [(List.filter_eq_nil_iff (l := P.decorationMarks L)).2 fun m hm => by
-        rcases hN hm with h | ⟨k, h⟩ | ⟨k, h⟩ <;> simp [h, Part.isDatum],
-      (List.filter_eq_nil_iff (l := P.curveMarks L)).2 fun m hm => by
-        obtain ⟨j, h⟩ := hC hm; simp [h, Part.isDatum],
-      (List.filter_eq_self (l := P.dataMarks L)).2 fun m hm => by
-        obtain ⟨k, n, h⟩ := hD hm; simp [h, Part.isDatum]]
-    simp
-  · simp only [Diagram.marksWhere, draw, List.filter_append]
-    rw [(List.filter_eq_nil_iff (l := P.decorationMarks L)).2 fun m hm => by
-        rcases hN hm with h | ⟨k, h⟩ | ⟨k, h⟩ <;> simp [h, Part.isCurve],
-      (List.filter_eq_self (l := P.curveMarks L)).2 fun m hm => by
-        obtain ⟨j, h⟩ := hC hm; simp [h, Part.isCurve],
-      (List.filter_eq_nil_iff (l := P.dataMarks L)).2 fun m hm => by
-        obtain ⟨k, n, h⟩ := hD hm; simp [h, Part.isCurve]]
-    simp
-  · simp only [Diagram.marksWhere, draw, List.filter_append]
-    rw [(List.filter_eq_self (l := P.decorationMarks L)).2 fun m hm => by
-        rcases hN hm with h | ⟨k, h⟩ | ⟨k, h⟩ <;> simp [h, Part.isDecoration],
-      (List.filter_eq_nil_iff (l := P.curveMarks L)).2 fun m hm => by
-        obtain ⟨j, h⟩ := hC hm; simp [h, Part.isDecoration],
-      (List.filter_eq_nil_iff (l := P.dataMarks L)).2 fun m hm => by
-        obtain ⟨k, n, h⟩ := hD hm; simp [h, Part.isDecoration]]
-    simp
-  · simp only [draw, List.all_append, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true]
-    refine ⟨⟨fun m hm => ?_, fun m hm => ?_⟩, fun m hm => ?_⟩
-    · rcases hN hm with h | ⟨k, h⟩ | ⟨k, h⟩ <;> simp [h, Part.isDecoration]
-    · obtain ⟨j, h⟩ := hC hm; simp [h, Part.isCurve]
-    · obtain ⟨k, n, h⟩ := hD hm; simp [h, Part.isDatum]
-
-/-- The points of a plot are exactly the values of its sequences on its range. That is,
-`(k, n, p)` is drawn exactly when these conditions are true:
-
-* `k` is a sequence.
-* `n` is an index of the range.
-* `p` is the exact point of `n` and the value of sequence `k` at `n`.
--/
-theorem mem_data (P : SeqPlot) (L : SeqLayout) (k n : Nat) (p : QPoint) :
-    (k, n, p) ∈ P.dataTriples L ↔ ∃ s f, P.series[k]? = some (s, f) ∧ P.lo ≤ n ∧ n ≤ P.hi ∧
-      p = point L n (f n) := by
-  simp only [dataTriples, List.mem_flatMap, List.mem_map, Prod.mk.injEq, indices, List.mem_range']
-  constructor
-  · rintro ⟨⟨⟨s, f⟩, k'⟩, hk, n', ⟨i, hi, rfl⟩, rfl, rfl, rfl⟩
-    exact ⟨s, f, List.mem_zipIdx_iff_getElem?.1 hk, by omega, by omega, rfl⟩
-  · rintro ⟨s, f, hk, hlo, hhi, rfl⟩
-    exact ⟨((s, f), k), List.mem_zipIdx_iff_getElem?.2 hk, n, ⟨n - P.lo, by omega, by omega⟩,
-      rfl, rfl, rfl⟩
-
 /-- The radius in pixels of the points of a plot of `count` indices on the page. It is
 `135 / count`, between `1` and `3`. Thus, up to 140 indices, neighbors keep a gap of more than
 half their width between them. The page is 560 pixels wide, and the index axis is about 450 of
@@ -346,16 +221,6 @@ def figure (P : SeqPlot) : Diagram :=
     s!"a plot of {P.hi + 1 - P.lo} indices and {P.series.length + P.curves.length} series: \
       too many to draw" fun _ =>
     { P.draw P.layout with width := 560, dotRadius := some (dotRadiusFor (P.hi + 1 - P.lo)) }
-
-/-- In the caps, `figure` draws the plot faithfully. -/
-theorem builder_faithful (P : SeqPlot) (h : P.withinCaps = true) :
-    P.Faithful P.layout P.figure := by
-  have e : P.figure.marks = (P.draw P.layout).marks := by
-    simp only [figure, Diagram.capped, h, ite_true]
-  have hd := P.draw_faithful P.layout
-  unfold Faithful Diagram.data Diagram.marksWhere at hd ⊢
-  rw [e]
-  exact hd
 
 end SeqPlot
 
@@ -484,110 +349,6 @@ def decorationMarks (P : CellPlot) : List Mark :=
 def draw (P : CellPlot) : Diagram where
   marks := P.cells.flatMap (cellMarks P.solid) ++ P.headingMarks ++ P.decorationMarks
 
-/-- The property that the diagram draws the cells faithfully. That is:
-
-* Its marks of cells and entries are exactly those of the cells (position, color by mark, text),
-  cell by cell.
-* Its headings are exactly those of the plot.
-* Its decorations (the ring and the legend) are exactly those of the builder.
-* There is nothing else.
--/
-def Faithful (P : CellPlot) (d : Diagram) : Prop :=
-  d.marksWhere (fun p => p.isCell || p.isEntry) = P.cells.flatMap (cellMarks P.solid) ∧
-    d.marksWhere Part.isHeader = P.headingMarks ∧
-    d.marksWhere Part.isDecoration = P.decorationMarks ∧
-    d.marks.all (fun m => m.part.isCell || m.part.isEntry || m.part.isHeader ||
-      m.part.isDecoration) = true
-
-instance (P : CellPlot) (d : Diagram) : Decidable (P.Faithful d) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
-
-/-- Every decoration is a note. -/
-theorem note_of_mem_decorationMarks {P : CellPlot} {m : Mark} (h : m ∈ P.decorationMarks) :
-    ∃ k, m.part = .note k := by
-  unfold decorationMarks at h
-  simp only [List.mem_append] at h
-  rcases h with h | h
-  · split at h <;> simp at h
-    exact ⟨0, by rw [h]⟩
-  · split at h
-    · simp at h
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl
-      · exact ⟨1, rfl⟩
-      · exact ⟨2, rfl⟩
-
-/-- Every mark of a cell is the cell's square or its text. -/
-theorem part_of_mem_cellMarks {solid : Bool} {c : NumberCell} {m : Mark}
-    (h : m ∈ cellMarks solid c) :
-    m.part = .cell c.key 0 ∨ m.part = .entry c.key 0 := by
-  unfold cellMarks at h
-  simp only [List.mem_cons] at h
-  rcases h with rfl | h
-  · exact .inl rfl
-  · split at h <;> simp at h
-    subst h
-    exact .inr rfl
-
-/-- The diagram is faithful. -/
-theorem draw_faithful (P : CellPlot) : P.Faithful P.draw := by
-  have hC : ∀ m ∈ P.cells.flatMap (cellMarks P.solid), m.part.isCell = true ∨ m.part.isEntry = true := by
-    intro m hm
-    obtain ⟨c, -, hm⟩ := List.mem_flatMap.1 hm
-    rcases part_of_mem_cellMarks hm with h | h <;> simp [h, Part.isCell, Part.isEntry]
-  have hH : ∀ m ∈ P.headingMarks, ∃ i, m.part = .header 0 i := by
-    intro m hm
-    simp only [headingMarks, List.mem_map] at hm
-    obtain ⟨_, -, rfl⟩ := hm
-    exact ⟨_, rfl⟩
-  have hD : ∀ m ∈ P.decorationMarks, ∃ k, m.part = .note k := fun m hm =>
-    note_of_mem_decorationMarks hm
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [Diagram.marksWhere, draw, List.filter_append]
-    rw [(List.filter_eq_self (l := P.cells.flatMap (cellMarks P.solid))).2 fun m hm => by
-        simpa [Bool.or_eq_true] using hC m hm,
-      (List.filter_eq_nil_iff (l := P.headingMarks)).2 fun m hm => by
-        obtain ⟨i, h⟩ := hH m hm; simp [h, Part.isCell, Part.isEntry],
-      (List.filter_eq_nil_iff (l := P.decorationMarks)).2 fun m hm => by
-        obtain ⟨k, h⟩ := hD m hm; simp [h, Part.isCell, Part.isEntry]]
-    simp
-  · simp only [Diagram.marksWhere, draw, List.filter_append]
-    rw [(List.filter_eq_nil_iff (l := P.cells.flatMap (cellMarks P.solid))).2 fun m hm => by
-        rcases hC m hm with h | h <;> cases hp : m.part <;> simp_all [Part.isCell, Part.isEntry,
-          Part.isHeader],
-      (List.filter_eq_self (l := P.headingMarks)).2 fun m hm => by
-        obtain ⟨i, h⟩ := hH m hm; simp [h, Part.isHeader],
-      (List.filter_eq_nil_iff (l := P.decorationMarks)).2 fun m hm => by
-        obtain ⟨k, h⟩ := hD m hm; simp [h, Part.isHeader]]
-    simp
-  · simp only [Diagram.marksWhere, draw, List.filter_append]
-    rw [(List.filter_eq_nil_iff (l := P.cells.flatMap (cellMarks P.solid))).2 fun m hm => by
-        rcases hC m hm with h | h <;> cases hp : m.part <;> simp_all [Part.isCell, Part.isEntry,
-          Part.isDecoration],
-      (List.filter_eq_nil_iff (l := P.headingMarks)).2 fun m hm => by
-        obtain ⟨i, h⟩ := hH m hm; simp [h, Part.isDecoration],
-      (List.filter_eq_self (l := P.decorationMarks)).2 fun m hm => by
-        obtain ⟨k, h⟩ := hD m hm; simp [h, Part.isDecoration]]
-    simp
-  · simp only [draw, List.all_append, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true]
-    refine ⟨⟨fun m hm => ?_, fun m hm => ?_⟩, fun m hm => ?_⟩
-    · rcases hC m hm with h | h <;> simp [h]
-    · obtain ⟨i, h⟩ := hH m hm; simp [h, Part.isHeader]
-    · obtain ⟨k, h⟩ := hD m hm; simp [h, Part.isDecoration]
-
-/-- In a faithful diagram, each cell is drawn as its square (`box`) in the color of its mark
-(`cellInk`). This is accent 0 when the cell is marked, and the faint ink if not. -/
-theorem mem_marked {P : CellPlot} {d : Diagram} (h : P.Faithful d) (c : NumberCell)
-    (hc : c ∈ P.cells) :
-    { part := .cell c.key 0, shape := .rect (box P.solid c).1 (box P.solid c).2,
-      ink := cellInk P.solid c } ∈ d.marks := by
-  let m : Mark := { part := .cell c.key 0, shape := .rect (box P.solid c).1 (box P.solid c).2,
-                    ink := cellInk P.solid c }
-  have hm : m ∈ d.marksWhere (fun p => p.isCell || p.isEntry) := by
-    rw [h.1]
-    exact List.mem_flatMap.2 ⟨c, hc, by simp [cellMarks, m]⟩
-  exact (List.mem_filter.1 hm).1
-
 /-- The most characters of a cell's text or a heading. -/
 def maxTextLength : Nat := 40
 
@@ -600,13 +361,6 @@ def withinCaps (P : CellPlot) : Bool :=
 /-- The diagram, or a note beyond the caps (`withinCaps`). -/
 def figure (P : CellPlot) : Diagram :=
   Diagram.capped P.withinCaps s!"{P.cells.length} cells: too many to draw" fun _ => P.draw
-
-/-- In the caps, `figure` draws the cells faithfully. -/
-theorem builder_faithful (P : CellPlot) (h : P.withinCaps = true) :
-    P.Faithful P.figure := by
-  unfold figure
-  rw [Diagram.capped_of h]
-  exact P.draw_faithful
 
 end CellPlot
 

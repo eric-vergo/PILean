@@ -2,7 +2,7 @@
 
 This note gives the design of PILean's general picture type as it is built in
 `PILean/Picture/`. It has two halves. The exact half is the authored picture, the resolution of
-names, the exact marks, the exact geometry, and the statements that are proved of every picture
+names, the exact marks and the exact geometry
 (sections 1 to 13). The drawing half makes the floating-point canvas from the resolved picture:
 places, tips, decorations, patterns, Boolean operations on any outlines, and the SVG, PDF and
 PNG writers (section 14). The text of a node is measured and shaped by the text engine of the
@@ -12,7 +12,6 @@ the kernel (`docs/design/text.md`).
 | Module | Contents |
 |---|---|
 | `PILean.Picture.Scalar` | `Turn`, `deg`, the class `Scalar` with its instances for `Rat`, `QSqrt d` and `Float`, vectors |
-| `PILean.Picture.Lawful` | `LawfulScalar`: the laws of a field for the numbers, and the constructions proved under them |
 | `PILean.Picture.Geometry` | constructions on points in any field: feet, meets, reflections, turns, centers, circles |
 | `PILean.Picture.Name` | the grammar of names, keys, the table of names (`Trie`) |
 | `PILean.Picture.Style` | inks, paints, patterns, shadings, dashes, tips, decorations, node shapes, layers, `StyleDelta` |
@@ -22,14 +21,13 @@ the kernel (`docs/design/text.md`).
 | `PILean.Picture.Meet` | exact meeting points of paths, in a stated order |
 | `PILean.Picture.Length` | exact lengths and points at a fraction of a length |
 | `PILean.Picture.Resolve` | `Measure`, `Pos`, `Loc`, `Mark`, `Problem`, `Picture.plan`, `Picture.resolve` |
-| `PILean.Picture.Marks` | `Picture.marks`, the read-backs, `Picture.inexact`, `Picture.find?`, `Picture.modify` |
+| `PILean.Picture.Marks` | `Picture.marks`, `Picture.inexact`, `Picture.find?`, `Picture.modify` |
 | `PILean.Picture.Boolean` | the exact outlines of Boolean operations, for disks and convex polygons |
-| `PILean.Picture.Faithful` | the statements proved of every picture |
 | `PILean.Picture.Curve` | floating: the pieces of an outline, lengths, the part between two lengths, arcs, conics, rounded corners |
 | `PILean.Picture.Intersect` | floating: the meeting points of any two outlines |
 | `PILean.Picture.Region` | floating: union, intersection, difference and symmetric difference of any two outlines |
 | `PILean.Picture.Theme` | `Theme` (colors of the roles, widths, dashes, metrics, named styles), `Theme.measure`, `plainText` |
-| `PILean.Picture.Place` | `Approx`, `Layout`, `Layout.place`, `Picture.placed` and its statements; `NodeGeom`; the evaluation of the locations that are left to the renderer |
+| `PILean.Picture.Place` | `Approx`, `Layout`, `Layout.place`, `Picture.placed`; `NodeGeom`; the evaluation of the locations that are left to the renderer |
 | `PILean.Picture.Tips` | the outlines of the arrow tips and their places at the ends of a path |
 | `PILean.Picture.Decorate` | the outlines of the decorations |
 | `PILean.Picture.Pattern` | patterns and shadings |
@@ -37,18 +35,18 @@ the kernel (`docs/design/text.md`).
 | `PILean.Picture.Floating` | `Picture.pathLength`, `Picture.pointAt`: opaque, with their implementations |
 
 `import PILean.Picture` gives all of them. The six sample pictures are in
-`PILeanTest/PictureSamples.lean`, each with a theorem that states what it is; their drawings in
+`PILeanTest/PictureSamples.lean`; their drawings in
 the light and in the dark theme are the files `examples/picture-*.svg`, `.pdf` and `.png`, with
 five pictures of the range of the drawing (`picture-range-paths`, `picture-range-nodes`,
 `picture-range-tips`, `picture-range-decorations`, `picture-range-fills`).
 
 ## 1. The three levels
 
-| Level | Type | What it is | Who speaks about it |
-|---|---|---|---|
-| Authored picture | `Picture K` | A value. It has no function inside, so pictures are compared with `=`, and a theorem can write one out. | A theorem (`fig = value`) |
-| Exact marks | `Plan K` from `Picture.plan`; `List (Mark K)` from `Picture.marks pic m` | The picture resolved and flattened: names looked up, styles inherited, scopes composed, node boxes measured. | A theorem, for one measure or for all |
-| Drawing | `Placed K` from `Picture.placed`; `Drawing` from `Picture.drawWith` | Fit to the page, colors, glyph outlines, tips, decorations, patterns, writers. Floating point. | Theorems state that the places are the resolved positions (section 14); the rest is tested |
+| Level | Type | What it is |
+|---|---|---|
+| Authored picture | `Picture K` | A value. It has no function inside, so pictures are compared with `=`. |
+| Exact marks | `Plan K` from `Picture.plan`; `List (Mark K)` from `Picture.marks pic m` | The picture resolved and flattened: names looked up, styles inherited, scopes composed, node boxes measured. |
+| Drawing | `Placed K` from `Picture.placed`; `Drawing` from `Picture.drawWith` | Fit to the page, colors, glyph outlines, tips, decorations, patterns, writers. Floating point. It is tested. |
 
 ## 2. Numbers, angles and coordinates
 
@@ -160,10 +158,7 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
   `i` is its number in its scope: `#3`, `w.#1`, `#2.#0`. A label number `k` of the element `e`
   has the id `e.#lk`. Thus every mark has an id.
 * The id of a named element does not depend on the scopes without a name around it, and not on
-  its style (`Elem.idsRev_scope_singleton`, `Elem.idsRev_mapStyle`).
-* The bytes of segments without a separator, joined with the separator, are injective
-  (`joinBytes_inj`). This is proved for the model `joinBytes`; that `joinId` gives those bytes is
-  tested.
+  its style.
 * A positional id is not a reference that an author writes: it changes when an element is put
   in front. Give an element a name to refer to it.
 * A **reference** is a name, or names of scopes and a name joined with `.`. It stands for the
@@ -177,7 +172,7 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 `Picture.plan` is one pass in the order of the picture. It is total.
 
 * A reference must come after the element that it names. The first element of a name keeps the
-  name (`Picture.plan_names_mono`).
+  name.
 * Nothing is guessed. A failure is a `Problem`, and the location is left to the renderer with the
   reason `unresolved`.
 
@@ -213,10 +208,7 @@ of geometry and a corner of an image read them (`Coord.meet`). For two polylines
 segments each and two coordinates at their meets, resolution takes 12 s, which is one
 computation of the pair; a computation for each coordinate takes 50 s. A coordinate of a path
 computes them each time. Every kept entry is the direct computation for two named paths of the
-picture (`Picture.planUpTo_meets`: resolution only adds pairs of a key and `Impl.meetResult` of
-the two paths that a lookup gives under the ids of the key). The statements about the place of a
-node (`Picture.center?_node`, `Picture.center?_node_anchor`) are in the context that resolution
-reads (`Picture.ctxAt`), so they apply to a node placed at an intersection.
+picture.
 
 ## 4. Positions, measures and the plan
 
@@ -251,18 +243,10 @@ in a normal form, so they are compared as values.
 * `Picture.resolve pic m : Resolved K` is the plan with every form evaluated and every box
   measured by `m` (`Plan.apply`). `Picture.marks pic m` is its marks.
 
-So a statement for every measure follows from a statement about the plan, which has no variable
-and which the kernel decides:
+So the place of a named element in the plan is its place for every measure: `plan.center? "C"` of
+the pullback sample is the point `(2, -1)`, whatever the boxes of its texts are.
 
-```lean
-theorem Picture.center?_of_plan (h : pic.plan.center? id = some (.exact ⟨w, 0⟩)) (m : Measure) :
-    (pic.resolve m).center? id = some (.exact { world := w })
-
-theorem pullback_C : ∀ m, (pullback.resolve m).center? "C" = some (.exact { world := (2, -1) }) :=
-  Picture.center?_of_plan (by decide +kernel)
-```
-
-A position that depends on sizes is stated in the plan too. In the automaton sample, the second
+A position that depends on sizes is in the plan too. In the automaton sample, the second
 state is 48 points and two half widths to the right of the first:
 
 ```lean
@@ -271,8 +255,7 @@ automaton.plan.center? "q1" = some (.exact ⟨(0, 0), ⟨⟨48, [(0, 1), (5, 1)]
 
 `Picture.resolve` and `Picture.marks` take the measure as an argument. `Theme.measure` is the
 measure of a theme with a text engine: with LeAnTeX (`TextEngine.tex`), the exact boxes of
-LeAnTeX, through constants that the kernel cannot unfold (`docs/design/text.md`). So a theorem
-about a picture holds for every measure, and no proof depends on how LeAnTeX sets a text.
+LeAnTeX, through constants that the kernel cannot unfold (`docs/design/text.md`).
 
 ### Boxes of nodes
 
@@ -303,8 +286,7 @@ Relative placement is a coordinate built from other coordinates; there is no sec
 
 * `node "A" "$A$" |>.rightOf "P" 2` puts the center two world units to the right of the center of
   `P` (`leftOf`, `aboveOf`, `belowOf` likewise; the default distance is one unit). Centers placed
-  so are on a grid, and their positions do not depend on the size of any label
-  (`Picture.center?_rightOf`).
+  so are on a grid, and their positions do not depend on the size of any label.
 * `|>.beside "q0" .right 48` puts the node beside another, 48 points from border to border,
   whatever the scale.
 * `|>.pos c a` puts the anchor `a` of the node at any coordinate `c`.
@@ -405,8 +387,7 @@ and the size, ink, width and alignment of the text.
 
 An element takes the theme's values, then the changes of its scopes from the outside in, then its
 own. In one change, the named styles of `use` apply first, in order, then the fields.
-`StyleDelta.over` is this merge; it is associative with the empty change as its unit
-(`StyleDelta.over_assoc`, `over_empty`, `empty_over`).
+`StyleDelta.over` is this merge; it is associative with the empty change as its unit.
 
 Named styles are data: `Picture.styles` defines them for the picture, and a scope can change one
 for its own elements (`Scope.styles`, the modifier `restyle`). Resolution puts the picture's
@@ -509,8 +490,7 @@ mark lists the ids of its groups from the outside in.
 
 A `Layer` is an integer rank with three named values, `background`, `main` and `foreground`. The
 layer is a field of the style. `Picture.marks` is in the order of the picture.
-`Picture.drawOrder` is the marks by layer, and in the order of the picture inside a layer
-(`Picture.drawOrder_perm`, `Picture.drawOrder_sorted`).
+`Picture.drawOrder` is the marks by layer, and in the order of the picture inside a layer.
 
 ## 10. Tips, decorations, patterns
 
@@ -561,10 +541,9 @@ The order of meeting points is fixed:
 * a line with a circle: in the direction of the line;
 * two circles: first the point on the left of the direction from the first center to the second;
 * two paths (`Path.meets?`): in the order of the first path, piece by piece, and on one piece from
-  its start to its end (on a circle, from its starting point in its sense); a point found
-  twice is given once. `Coord.meet p q k` is element `k` of that list. The order is tested, not
-  proved. An arc through a turn or more (`arcBy`) is its whole circle once, and the path goes on
-  from the end of the arc.
+  its start to its end (on a circle, from its starting point in its sense); a point found twice is
+  given once. `Coord.meet p q k` is element `k` of that list. The order is tested. An arc through a
+  turn or more (`arcBy`) is its whole circle once, and the path goes on from the end of the arc.
 
 In the lens sample the circles about `(0, 0)` and `(6, 0)` with the radius 5 meet at `(3, 4)`
 first, and `lens.inexact = []`.
@@ -576,37 +555,14 @@ A length is kept as a straight part in the field and arcs, each a radius and a t
 
 `Path.outline?` gives the outline of an operation as an exact path for two disks (all four
 operations) and for the intersection of two convex polygons (`Boolean.diskDisk?`,
-`Boolean.convexInter`). What is proved is modest: when two circles meet at two points, the arcs
-that `diskDisk?` gives end at those points (`Boolean.diskDisk?_inter`, `_union`, `_diff`), and a
-vertex of a clipped polygon is a vertex of the polygon or a point where the clipping line meets a
-side (`Boolean.mem_clipPairs`). That the outline holds exactly the points of the result is
-tested, not proved. A clip polygon without an inside gives the empty intersection. For every
+`Boolean.convexInter`). The tests check that the outline holds the points of the result. A clip
+polygon without an inside gives the empty intersection. For every
 other case the operation stays data in the mark, and the renderer computes the outline of the
 result in floating point for any two operands, curved or not (`Region.combine`, section 14).
 
-## 12. What a theorem can pin
+## 12. What is exact, and what the renderer shapes
 
-A theorem can state:
-
-* the picture value (`fig = { elems := [...] }`);
-* the plan and any read-back of it (`center?`, `anchor?`, `pathOf?`, `textOf?`, `mark?`), and by
-  `Picture.center?_of_plan` the same for every measure;
-* the marks for one measure, and `Picture.MarksExactly` for all: a statement of the marks only,
-  which does not see the clips and opacities of scopes, the view, the unit, the width, the frame,
-  the named styles or the small pictures; `Picture.SameDrawing` compares the whole plan and those
-  fields (two segments clipped to different windows have the same marks and differ there);
-* that the picture has no problem and no floating part.
-
-A closed statement is checked with `decide +kernel`. The module `PILeanTest.PictureKernel` holds a
-picture of 449 elements with four such statements; the kernel checks each in one to two seconds,
-most of which is the conversion of the names to keys.
-
-No theorem speaks about what the drawing shows beyond the places of the exact positions
-(section 14).
-
-What a theorem linked to a picture can state about a part that the renderer shapes:
-
-| Part | A theorem can state | The renderer's, in floating point |
+| Part | Exact, as data of the picture | The renderer's, in floating point |
 |---|---|---|
 | A path with tips | the path of the mark with its exact ends, and the `Tips` of its style: which end has which tips, in which order | the outline and the size of a tip, the length cut from the line under it, the turn of a tip on a curve |
 | `shorten`, `trim` | the lengths and the fractions, as data of the style | the part of the line that is drawn |
@@ -614,24 +570,23 @@ What a theorem linked to a picture can state about a part that the renderer shap
 | A mark or a label at a fraction of a path | its place when the picture holds it (`alongWhy` has no reason); else the part is floating, with the reason `length` | its place on a curve by length |
 | A pattern, a flat fill | the path of the region and the `Paint` of its style | the lines and the figures of the pattern, the colors of the theme |
 | A shading | the path of the region and the `Shading` | everything that the shading shows |
-| A Boolean operation | the operation and its two resolved operands; the exact outline for two disks and for two convex polygons (`Path.outline?`) | the outline of every other result |
-| An intersection of paths | the exact point (`Coord.meet`, `Path.meets?`) for straight segments, circles and arcs whose roots the field holds | every other meeting point: the part is floating (`meet`, `root`), and the point is found by `Intersect.meets` |
+| A Boolean operation | the operation and its two resolved operands; the outline for two disks and for two convex polygons (`Path.outline?`) | the outline of every other result |
+| An intersection of paths | the point (`Coord.meet`, `Path.meets?`) for straight segments, circles and arcs whose roots the field holds | every other meeting point: the part is floating (`meet`, `root`), and the point is found by `Intersect.meets` |
 | A raster image | its two corners; the pixels as data | what it shows (the part is floating, `raster`) |
 | A node | its center, its box as a function of the measure, its shape and its text | the outline, the glyphs |
 
 None of these parts makes a location exact that resolution left to the renderer, and none hides
 a reason: tips, decorations, patterns, shadings and Boolean operations are fields of the style
-or constructors of the path of a mark, which a theorem states as they are, and they add no
-location to a mark. So `Picture.inexact` has no entry for them. This holds for locations only: a
-coordinate that is computed from such a part (an intersection with the outline of a Boolean
-operation, a point at a fraction of the length of a curve) is floating by the rules above. It
-says nothing about what a reader of the drawing sees.
+or constructors of the path of a mark, and they add no location to a mark. So `Picture.inexact` has
+no entry for them. This holds for locations only: a coordinate that is computed from such a part (an
+intersection with the outline of a Boolean operation, a point at a fraction of the length of a
+curve) is floating by the rules above. It says nothing about what a reader of the drawing sees.
 
 ### What a style can hide or add: input for the trust package
 
-`Picture.inexact` and the statements of section 13 are about locations. A picture with exact
+`Picture.inexact` is about locations. A picture with exact
 marks can still be drawn so that an exact mark is not seen, or so that a thing is seen that no
-mark of the statement has. Each route is data of the picture or of the options of the drawing,
+mark has. Each route is data of the picture or of the options of the drawing,
 so a rule can read it. `Picture.hidden` (`PILean/Picture/Hiding.lean`) lists each use of such a
 feature that its rules find, with its route and its place; the trust package refuses the class
 `linked` for a picture whose list the kernel does not compute to be empty (`docs/TRUST.md`, "What
@@ -749,7 +704,7 @@ Three cases of the rule, as they are:
   directions (`outIn`) and a quadratic or cubic curve whose control points are exact points of the
   picture, between two cuts, are conventions. So is a label or a marking on an edge whose first or
   last location the renderer gives, also on a bent edge or a loop: the renderer puts it on the
-  edge that it cuts, and the theorem states which edge and which text. This reads the rule above
+  edge that it cuts. This reads the rule above
   ("a point between two cuts" is `derived`) for edges: these conventions are kept, since otherwise
   nearly every diagram with a labelled edge would be floating. The control points
   of a loop are nudged from its node, the stated exception of the rule.
@@ -781,63 +736,28 @@ every place where resolution can leave the field:
   floating part of a small picture (`Picture.pics`), which is resolved as a picture over the
   rationals; its problems are problems of the picture, with ids under its name and `/`.
 
-`Picture.inexact_sound` states what an empty list means for every measure, for the marks, the
-clip paths and the notes. One of its parts is that `Mark.why` is empty. What that means for a
-path is proved for each segment: the reasons of a path are those of its segments in order
-(`segsWhy_cons`), and an arc or a curve by directions with no reason, about a center that is not
-floating itself, starts, turns and ends at points of the field (`segStep_arcBy`, `segStep_arc`,
-`segStep_outIn`). For a fitted box, a label and a marking, that resolution puts the reason in
-`Mark.why` is by construction and test. A picture with a problem has no standing, whatever this
-list is.
+A list is empty when no mark, no clip path and no note has a reason, for every measure. The reasons
+of a path are those of its segments in order; an arc or a curve by directions with no reason, about
+a center that is not floating itself, starts, turns and ends at points of the field. A picture with
+a problem has no standing, whatever this list is.
 
 The trust package decides the standing of a picture with floating parts: a picture whose list the
-kernel does not show to be empty, with a theorem of the class `linked`, has the standing
+kernel does not show to be empty, with an attached theorem of the class `linked`, has the standing
 `linked-floating` (`docs/TRUST.md`, "Pictures").
 
 A picture over a field whose numbers are floating point (`Scalar.floating`) has the entry
 `#picture` with the reason `floating`, whatever marks it has: a picture of one named coordinate
-over `Float` is floating too. `Picture.inexact_sound` states `Scalar.floating K = false` outside the
-statements about the marks.
+over `Float` is floating too.
 
 There is no `Float` inside a `Picture K` over an exact field. A sampled curve is a polyline
 through exact points inside a scope declared an illustration (`Elem.illustration`).
 
-## 13. The statements proved of every picture
+## 13. What the tests check
 
-All are in `PILean.Picture.Faithful`, without `sorry` and with the standard axioms only.
-
-| Statement | Content |
-|---|---|
-| `Picture.marks_ids` | the ids of the marks are `Picture.ids`, in order, for every measure |
-| `Elem.idsRev_mapStyle`, `Elem.idsRev_onElement`, `Where.idOf_named`, `Where.enter_id_of_unnamed`, `Elem.idsRev_scope_singleton` | a change of style, and scopes without a name, do not change an id |
-| `joinBytes_inj` (in `Name`) | the joined bytes of segments are injective (a model of the ids; the bridge to `joinId` is tested) |
-| `Picture.resolve_problems` | the problems do not depend on the measure |
-| `Picture.center?_resolve`, `pathOf?_resolve`, `textOf?_resolve`, `Picture.center?_of_plan` | a read-back for a measure is the read-back of the plan with the measure applied |
-| `Picture.inexact_eq_nil_iff`, `Picture.inexact_sound`, `MarkOf.sound`, `GroupOf.sound`, `MarkOf.inexact_map` | what "no floating part" means, for every measure: marks, clip paths, named coordinates, small pictures |
-| `segsWhy_cons`, `segStep_arcBy`, `segStep_arc`, `segStep_outIn` | the reasons of a path are those of its segments in order; an arc or a curve by directions with no reason, about a center that is not floating itself, starts, turns and ends at points of the field |
-| `Coord.eval_pt`, `Coord.eval_shift`, `Coord.eval_nudge`, `Coord.eval_between`, `Coord.eval_corner`, `Coord.eval_anchor_center`, `Coord.eval_anchor` | the locations of the basic coordinates; the statements for a name (`eval_anchor_center`, `eval_anchor`) hold where the element is not itself transformed (`ctx.moved = .fixed`): a transformed element moves its named ends |
-| `Picture.pathOf?_path`, `Picture.textOf?_node`, `Plan.anchor?_node`, `Picture.center?_node_anchor`, `St.addLeaf_node_find?` | read-backs: a named path is its resolved path; the text of a node is its text; an anchor is the center moved by its offset; a node placed by an anchor; a node in any scope |
-| `Geo.between_collinear`, `Geo.foot_collinear`, `Geo.foot_perp`, `Geo.reflectPoint_opposite`, `Geo.reflectLine_opposite`, `Geo.lineMeet?_collinear` (in `Lawful`) | for every lawful field: the point between is on the line; the foot is on the line and its segment is perpendicular; a reflection is opposite about its center or its foot; the meeting point of two lines is on both |
-| `Picture.plan_names_mono` | an element keeps what its name stands for |
-| `Picture.center?_coord_pt`, `Picture.center?_node_pt`, `Picture.center?_node` | an element placed at a point is there, for every measure; a node is at the location of its coordinate in the context that resolution reads (`Picture.ctxAt`), also at an intersection of two named paths |
-| `Picture.center?_moved`, `center?_rightOf`, `center?_leftOf`, `center?_aboveOf`, `center?_belowOf` | a node placed from a node by a vector is at that node's center moved by the vector, whatever its style and labels (outside every scope; `pos` with an anchor is `Picture.center?_node_anchor`; a node in a scope is `St.addLeaf_node_find?`) |
-| `Coord.eval_meet` | outside named scopes and where the element is not itself transformed (`ctx.moved = .fixed`), intersection `k` is element `k` of `Path.meets?` (its order is tested) |
-| `Picture.planUpTo_meets`, `Picture.ctxAt_meets`, `Elem.resolveInto_meetsFrom`, `St.cacheMeets_meetsFrom` | every kept meeting point is `Impl.meetResult` of two named paths of the picture, under the ids that a lookup gives them (`MeetsFrom`); that one id names one element is tested, not proved (it needs that the joined ids are injective on strings, which is tested) |
-| `Picture.modify_id`, `Picture.find?_modify` | the laws of `modify` and `find?` |
-| `Picture.drawOrder_perm`, `Picture.drawOrder_sorted`, `Picture.drawOrder_stable` | the drawing order is a sort of the marks by layer that keeps the order of the picture inside a layer |
-| `StyleDelta.over_assoc`, `Path.map_map`, `Xform.comp_assoc`, `Lin.eval_add`, `Trie.find?_insert_self`, `Trie.find?_insert_of_ne` | the algebra under them |
-
-Not provided: a statement that the ids are
-distinct when there is no problem (tested on random pictures; a proof needs that `joinId` on
-strings is injective, which is tested and not proved); `marks_congr`; the stability of ids under
-`modify` for a whole picture (proved for one element and under a change of style); a statement
-for `beside` by name (it is `pos` with a nudged anchor, which `Picture.center?_node_anchor`,
-`Coord.eval_nudge` and `Coord.eval_anchor` cover) and a read-back by id for a node inside a scope
-(`St.addLeaf_node_find?` states it for the names of the resolution); laws for `QSqrt d` (that a
-number that is not zero has an inverse needs that `√d` is irrational, which this library does
-not prove); and that the outline of the intersection of two disks holds exactly the points of
-both disks (the arcs are stated by their ends; a statement about the points inside needs an
-order on the field, which `LawfulScalar` does not have).
+`PILeanTest/Picture.lean` and the other test modules of the picture core run the code on the
+samples and on random pictures. They check that the ids of the marks are those of the picture, that
+the ids are distinct when there is no problem, the order of drawing, the order of meeting points,
+the places of nodes that are placed from other nodes, and the outlines of Boolean operations.
 
 ## 14. The drawing
 
@@ -881,15 +801,8 @@ position to the page:
 `place p = unit · p.world + p.page` (points, `y` up).
 
 `Picture.placed pic m L` is `Picture.resolve pic m` with every exact position mapped by
-`Layout.place` and nothing else changed. The drawing reads only this value. These statements are
-proved (`PILean.Picture.Place`):
-
-| Statement | Content |
-|---|---|
-| `Picture.placed_marks` | the marks of the placed picture are the marks of the resolved picture, in order, each with its exact positions mapped by `Layout.place` |
-| `Picture.placed_locs`, `Picture.placed_exact` | the locations of a placed mark are those of the resolved mark; an exact location `p` is `.exact (Layout.place p)`, and a location left to the renderer is unchanged |
-| `Picture.placed_frame` | a placed mark keeps its frame, its id, its style and its groups: placement applies the transformation of the scopes to nothing |
-| `Picture.placed_center?`, `Picture.placed_pathOf?` | a center and a named path, read back from the placed picture, are the resolved ones at their places |
+`Layout.place` and nothing else changed. The drawing reads only this value. A mark keeps its frame,
+its id, its style and its groups.
 
 That the written file has an outline through those places is tested: for every sample and
 every picture of the range, each exact end of a straight segment of a path whose style does not

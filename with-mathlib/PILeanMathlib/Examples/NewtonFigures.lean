@@ -9,10 +9,9 @@ import PILeanMathlib.NewtonPolygon
 /-!
 # Figures of the Newton polygon and the Newton polytope
 
-Each figure defines a polynomial of Mathlib, then the list of its coefficients or its terms with the
-proof that they are those of the polynomial, and then the picture. `PILeanMathlib.Examples.Newton`
-proves what each shows. The definitions of the Newton polygon and the Newton polytope are those of
-`PILeanMathlib.NewtonPolygon`; Mathlib has none.
+Each figure defines a polynomial of Mathlib, then the list of its coefficients or its terms, which
+the tactic `poly_list` compares with the polynomial, and then the picture. The Newton polygon and
+the Newton polytope are those of `PILeanMathlib.NewtonPolygon`; Mathlib has none.
 
 ## Main definitions
 

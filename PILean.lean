@@ -22,7 +22,6 @@ import PILean.Style
 import PILean.Canvas
 import PILean.Image.Basic
 import PILean.Image.Ops
-import PILean.Image.Proofs
 import PILean.Exact
 import PILean.Plot.Ticks
 import PILean.Plot.Scale
@@ -30,7 +29,6 @@ import PILean.Plot.Sample
 import PILean.CheckLevel
 import PILean.Plot.Figure
 import PILean.Plot.Check
-import PILean.Plot.Proofs
 import PILean.Plot.Exact
 import PILean.Plane.Basic
 import PILean.Plane.Frame
@@ -40,7 +38,6 @@ import PILean.Plane.Render
 import PILean.Plane
 import PILean.Exact.Plane
 import PILean.Exact.Algebraic
-import PILean.Exact.Spec
 import PILean.Exact.RealCyc
 import PILean.Explorer
 import PILean.Plane.Graph
@@ -83,8 +80,7 @@ import PILean.Graph.Simple
 import PILean.Graph.Draw
 import PILean.Graph.Check
 import PILean.Graph.Dot
-import PILean.Graph.Proofs
-import PILean.Graph.Spec
+import PILean.Graph.Relation
 import PILean.Graph.Straight
 import PILean.Graph.Stress
 import PILean.Graph.Planar
@@ -97,7 +93,6 @@ import PILean.Raster.SvgRender
 import PILean.Panel.Basic
 import PILean.Panel.CommDiagram
 import PILean.Panel.CommGrid
-import PILean.Panel.CommProofs
 import PILean.Panel.CommRoute
 import PILean.Panel.CommText
 import PILean.Panel.Crowded
@@ -108,11 +103,8 @@ import PILean.Euclid
 import PILean.Euclid.Circle
 import PILean.Euclid.Conic
 import PILean.Euclid.Draw
-import PILean.Euclid.Field
 import PILean.Euclid.Line
-import PILean.Euclid.Proofs
 import PILean.Euclid.Triangle
-import PILean.Euclid.TriangleProofs
 import PILean.CompGeom
 import PILean.CompGeom.Convex
 import PILean.CompGeom.Delaunay
@@ -122,13 +114,10 @@ import PILean.CompGeom.Voronoi
 import PILean.Hyperbolic
 import PILean.Hyperbolic.Disk
 import PILean.Hyperbolic.Modular
-import PILean.Hyperbolic.Proofs
 import PILean.Hyperbolic.UHP
 import PILean.Axes
 import PILean.Axes.Basic
-import PILean.Axes.Faithful
 import PILean.Axes.Map
-import PILean.Axes.Proofs
 import PILean.Axes.Sample
 import PILean.Axes.Series
 import PILean.Panel.Graph
@@ -139,18 +128,15 @@ import PILean.Scene.Clip
 import PILean.Scene.Effect
 import PILean.Scene.Near
 import PILean.Scene.Number
-import PILean.Scene.Proofs
 import PILean.Scene.Rate
 import PILean.Scene.Semantics
 import PILean.Scene.Bake
 import PILean.Scene.Video
 import PILean.Scene.Slides
 import PILean.Raster.Redraw
-import PILean.Raster.Proofs
 import PILean.Compositor.Pixel
 import PILean.Compositor.Span
 import PILean.Compositor.Draw
-import PILean.Compositor.Proofs
 import PILean.Trust.Sha256
 import PILean.Trust.Sha256Proofs
 import PILean.Trust.Provenance
@@ -168,10 +154,8 @@ import PILean.Picture
 import PILean.Picture.Basic
 import PILean.Picture.Boolean
 import PILean.Picture.Build
-import PILean.Picture.Faithful
 import PILean.Picture.Floating
 import PILean.Picture.Geometry
-import PILean.Picture.Lawful
 import PILean.Picture.Length
 import PILean.Picture.Marks
 import PILean.Picture.Meet
@@ -180,12 +164,14 @@ import PILean.Picture.Page
 import PILean.Picture.Resolve
 import PILean.Picture.Scalar
 import PILean.Picture.Style
+import PILean.Picture.TeXParts
 import PILean.Panel.Plane
 import PILean.Algebra
 import PILean.Algebra.Basic
 import PILean.Algebra.Cartan
 import PILean.Algebra.Coxeter
 import PILean.Algebra.Dynkin
+import PILean.Algebra.DynkinTable
 import PILean.Algebra.IndexLattice
 import PILean.Algebra.RootSystem
 import PILean.Algebra.SpectralScene
@@ -216,7 +202,6 @@ import PILean.Topology.Link
 import PILean.Topology.Polygon
 import PILean.Topology.Reidemeister
 import PILean.Topology.Surface
-import PILean.Picture.TeXParts
 
 /-!
 # PILean

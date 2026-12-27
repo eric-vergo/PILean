@@ -14,7 +14,7 @@ Each picture here is a Lean value. The pictures are in order of field:
 * [Animations](#animations)
 * [Features of the drawing language](#features-of-the-drawing-language), [raster](#raster-pictures),
   [PDF](#pdf)
-* [Pictures with a theorem](#pictures-with-a-theorem)
+* [Pictures of exact data](#pictures-of-exact-data)
 * [A case study: two disks](#a-case-study-two-disks)
 
 Each table gives the name of the file in `code`, and each section the Lean file that has the source.
@@ -35,7 +35,7 @@ complex analysis in [`PILeanTest/ComplexDiagrams.lean`](../PILeanTest/ComplexDia
 
 | Picture | Light | Dark |
 |---|---|---|
-| **Functions** — `sin x`, `cos x`, `sin x / x`, sampled adaptively in floating point; this picture has no theorem (`function-plot`) | ![](function-plot.svg) | ![](function-plot-dark.svg) |
+| **Functions** — `sin x`, `cos x`, `sin x / x`, sampled adaptively in floating point (`function-plot`) | ![](function-plot.svg) | ![](function-plot-dark.svg) |
 | **Poles and jumps** — `tan x`, `1 / x`, `⌊x⌋ / 2`: broken at poles and jumps, no line across them (`poles`) | ![](poles.svg) | ![](poles-dark.svg) |
 | **Band and area** — fill between two curves with its middle line, an area, a reference line (`band-area-plot`) | ![](band-area-plot.svg) | ![](band-area-plot-dark.svg) |
 | **Logarithmic axis** — `n³`, `2ⁿ`, `n!` (`log-axis`) | ![](log-axis.svg) | ![](log-axis-dark.svg) |
@@ -51,15 +51,14 @@ complex analysis in [`PILeanTest/ComplexDiagrams.lean`](../PILeanTest/ComplexDia
 | **Stacked bars**, with a negative part (`stacked-bars`) | ![](stacked-bars.svg) | ![](stacked-bars-dark.svg) |
 | **Small multiples** — four panels sharing both axes (`small-multiples`) | ![](small-multiples.svg) | ![](small-multiples-dark.svg) |
 | **Awkward data** — no data, a constant, huge values, NaN and ∞ (`awkward-data`) | ![](awkward-data.svg) | ![](awkward-data-dark.svg) |
-| **Zeros and poles** — of `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`, the multiplicity `2` written beside `1/2`; the multiplicities are checked by the kernel in Gaussian rational arithmetic (`diagram-zeros-poles`, `PILeanTest/ComplexDiagrams.lean`) | ![](diagram-zeros-poles.svg) | ![](diagram-zeros-poles-dark.svg) |
-| **Domain coloring** — the same `f`, painted in floating point; an illustration (`@[figure illustration]`) with no theorem, PNG only (`domain-colouring`) | ![](domain-colouring.png) | |
+| **Zeros and poles** — of `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`, the multiplicity `2` written beside `1/2`; the multiplicities are checked by a test in Gaussian rational arithmetic (`diagram-zeros-poles`, `PILeanTest/ComplexDiagrams.lean`) | ![](diagram-zeros-poles.svg) | ![](diagram-zeros-poles-dark.svg) |
+| **Domain coloring** — the same `f`, painted in floating point; an illustration (`@[figure illustration]`), PNG only (`domain-colouring`) | ![](domain-colouring.png) | |
 
 ## Geometry
 
 **Constructions.** Points are exact, in ℚ or in a field with square roots. Most are pictures of
-`PILean.Euclid` ([`PILeanTest/GeometrySamples.lean`](../PILeanTest/GeometrySamples.lean)); after each
-one over an exact field, a theorem states the property that the picture shows and which parts are not
-exact. The first two are in [`PILeanTest/PictureSamples.lean`](../PILeanTest/PictureSamples.lean),
+`PILean.Euclid` ([`PILeanTest/GeometrySamples.lean`](../PILeanTest/GeometrySamples.lean)). The first
+two are in [`PILeanTest/PictureSamples.lean`](../PILeanTest/PictureSamples.lean),
 and the last three are plane figures (`PILeanTest/Examples.lean`, `PILeanTest/PlaneExact.lean`).
 
 | Picture | Light | Dark |
@@ -87,16 +86,17 @@ and the last three are plane figures (`PILeanTest/Examples.lean`, `PILeanTest/Pl
 | **The reflection principle** — a walk reflected in a level after its first visit (`geometry-reflection`) | ![](geometry-reflection.svg) | ![](geometry-reflection-dark.svg) |
 | **The table of two on a circle** — the chords from `k` to `2 k` touch a cardioid; the points are in floating point (`geometry-times-table`) | ![](geometry-times-table.svg) | ![](geometry-times-table-dark.svg) |
 | **The elements** — a line and a ray clipped to the frame, a dashed circle, an arc with an arrowhead, a sector, a regular pentagon, a tinted triangle, a polyline, arrows, angle marks both ways, labels on four sides of a point (`plane-constructions`) | ![](plane-constructions.svg) | ![](plane-constructions-dark.svg) |
-| **Exact points of ℤ[ζ₅]** — the unit steps `ζʲ` and a window disk; the steps in the window are decided exactly in ℚ(√5), and `zetaSteps_spec` says where each point is drawn (`plane-exact`) | ![](plane-exact.svg) | ![](plane-exact-dark.svg) |
+| **Exact points of ℤ[ζ₅]** — the unit steps `ζʲ` and a window disk; the steps in the window are decided exactly in ℚ(√5) (`plane-exact`) | ![](plane-exact.svg) | ![](plane-exact-dark.svg) |
 | **A graph among other geometry** — vertices at given exact points, a window disk over some of them, each vertex clear of the disk's boundary (`plane-graph`) | ![](plane-graph.svg) | ![](plane-graph-dark.svg) |
 
-**Computational geometry**, with certificates (`PILean.CompGeom`).
+**Computational geometry** (`PILean.CompGeom`). The drawing functions check each result by evaluation
+and draw nothing when the check fails.
 
 | Picture | Light | Dark |
 |---|---|---|
-| **A convex hull** — of thirteen rational points, with a certificate (`geometry-hull`) | ![](geometry-hull.svg) | ![](geometry-hull-dark.svg) |
-| **A Minkowski sum** — of a triangle and a square, with a certificate (`geometry-minkowski`) | ![](geometry-minkowski.svg) | ![](geometry-minkowski-dark.svg) |
-| **A Voronoi diagram and its Delaunay triangulation** — of nine rational points, each with a certificate (`geometry-delaunay`) | ![](geometry-delaunay.svg) | ![](geometry-delaunay-dark.svg) |
+| **A convex hull** — of thirteen rational points (`geometry-hull`) | ![](geometry-hull.svg) | ![](geometry-hull-dark.svg) |
+| **A Minkowski sum** — of a triangle and a square (`geometry-minkowski`) | ![](geometry-minkowski.svg) | ![](geometry-minkowski-dark.svg) |
+| **A Voronoi diagram and its Delaunay triangulation** — of nine rational points (`geometry-delaunay`) | ![](geometry-delaunay.svg) | ![](geometry-delaunay-dark.svg) |
 | **Empty circles** — the circle of each Delaunay triangle has no point inside (`geometry-empty-circles`) | ![](geometry-empty-circles.svg) | ![](geometry-empty-circles-dark.svg) |
 | **A Newton polygon** — of a polynomial in one variable at the prime 2 (`geometry-newton`) | ![](geometry-newton.svg) | ![](geometry-newton-dark.svg) |
 | **A Newton polytope** — of a polynomial in two variables (`geometry-newton-two`) | ![](geometry-newton-two.svg) | ![](geometry-newton-two-dark.svg) |
@@ -114,8 +114,7 @@ and the last three are plane figures (`PILeanTest/Examples.lean`, `PILeanTest/Pl
 ## Topology
 
 The pictures of `PILean.Topology`
-([`PILeanTest/TopologyPictures.lean`](../PILeanTest/TopologyPictures.lean)), each with a theorem that
-writes it out and states what its data is, or marked as an illustration.
+([`PILeanTest/TopologyPictures.lean`](../PILeanTest/TopologyPictures.lean)).
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -137,9 +136,8 @@ writes it out and states what its data is, or marked as an illustration.
 **Diagrams of categories.** The first is in `PILeanTest/PictureSamples.lean`, the next two are panels
 ([`PILeanTest/PanelCommDiagrams.lean`](../PILeanTest/PanelCommDiagrams.lean)), and the others are
 drawn from plain data by `PILean.Diagram`
-([`PILeanTest/AlgebraDiagrams.lean`](../PILeanTest/AlgebraDiagrams.lean)), each with a specification
-that writes out its arrows, labels or cells. The package `pilean-mathlib` states these against
-Mathlib's categories and groups ([`with-mathlib/README.md`](../with-mathlib/README.md)).
+([`PILeanTest/AlgebraDiagrams.lean`](../PILeanTest/AlgebraDiagrams.lean)). The package `pilean-mathlib` draws
+them from Mathlib's categories and groups ([`with-mathlib/README.md`](../with-mathlib/README.md)).
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -162,8 +160,7 @@ labels, `PILeanTest/TeXExamples.lean`).
 | **Subgroups of ℤ/12ℤ** (`leantex-subgroups`) | ![](leantex-subgroups.svg) | ![](leantex-subgroups-dark.svg) |
 
 **Roots, strings, lattices of subgroups and spectral sequences.** The pictures of `PILean.Algebra`
-([`PILeanTest/AlgebraPictures.lean`](../PILeanTest/AlgebraPictures.lean)), each with a theorem that
-writes it out and states what its data is, or marked as an illustration.
+([`PILeanTest/AlgebraPictures.lean`](../PILeanTest/AlgebraPictures.lean)).
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -186,10 +183,7 @@ writes it out and states what its data is, or marked as an illustration.
 ## Combinatorics and order
 
 Drawn from plain data by `PILean.Diagram`
-([`PILeanTest/Diagrams.lean`](../PILeanTest/Diagrams.lean)). Each has a specification linked by
-`figure_links` that writes out what it draws, read back from its marks, and the theorem of its kind
-that the drawn parts are exactly the parts of the data ([`docs/PROOFS.md`](../docs/PROOFS.md),
-"Combinatorial diagrams").
+([`PILeanTest/Diagrams.lean`](../PILeanTest/Diagrams.lean)).
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -211,10 +205,9 @@ that the drawn parts are exactly the parts of the data ([`docs/PROOFS.md`](../do
 ## Number theory
 
 Drawn from plain data by `PILean.Diagram`
-([`PILeanTest/NumberDiagrams.lean`](../PILeanTest/NumberDiagrams.lean)); each has a specification that
-writes out its values, marked numbers or lattice points ([`docs/PROOFS.md`](../docs/PROOFS.md), "Plots
-of sequences, grids of numbers and lattices"). The step plot is in `PILeanTest/Examples.lean`. The
-package `pilean-mathlib` draws the same kinds, with theorems in Mathlib's terms.
+([`PILeanTest/NumberDiagrams.lean`](../PILeanTest/NumberDiagrams.lean)). The step plot is in
+`PILeanTest/Examples.lean`. The package `pilean-mathlib` draws the same kinds from Mathlib's
+objects.
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -226,9 +219,8 @@ package `pilean-mathlib` draws the same kinds, with theorems in Mathlib's terms.
 
 ## Matrices, proofs and machines
 
-The pictures of `PILean.Logic` ([`PILeanTest/LogicPictures.lean`](../PILeanTest/LogicPictures.lean)),
-each with a theorem that writes it out and states what its data is. The first automaton is drawn by
-hand (`PILeanTest/PictureSamples.lean`).
+The pictures of `PILean.Logic` ([`PILeanTest/LogicPictures.lean`](../PILeanTest/LogicPictures.lean)).
+The first automaton is drawn by hand (`PILeanTest/PictureSamples.lean`).
 
 | Picture | Light | Dark |
 |---|---|---|
@@ -267,14 +259,13 @@ text as shapes) show the same picture. Each is written light and dark (`-dark`).
 ## Several figures in one picture
 
 Panels of different kinds in one `Picture K`, with exact places and links between them
-([`PILeanTest/PanelSamples.lean`](../PILeanTest/PanelSamples.lean)), each with a theorem that is linked
-to it.
+([`PILeanTest/PanelSamples.lean`](../PILeanTest/PanelSamples.lean)).
 
 | Picture | Light | Dark |
 |---|---|---|
 | **A diagram beside a plot** — a commutative square, a parabola, and an arrow from an object to a point of the curve (`panel-diagram-plot`) | ![](panel-diagram-plot.svg) | ![](panel-diagram-plot-dark.svg) |
 | **A curve with its tangent** — free drawing in the coordinates of the data (`panel-tangent`) | ![](panel-tangent.svg) | ![](panel-tangent-dark.svg) |
-| **A graph beside its degrees** — a bar for each node, with the heights proved to be the degrees (`panel-graph-degrees`) | ![](panel-graph-degrees.svg) | ![](panel-graph-degrees-dark.svg) |
+| **A graph beside its degrees** — a bar for each node, with the degrees as heights (`panel-graph-degrees`) | ![](panel-graph-degrees.svg) | ![](panel-graph-degrees-dark.svg) |
 | **Two scales, a legend and an inset** (`panel-two-scales`) | ![](panel-two-scales.svg) | ![](panel-two-scales-dark.svg) |
 | **A regular heptagon beside its angles** — over the field of its vertices: the point where the diagonals meet is exact, and the axis counts in units of π (`panel-heptagon-turns`) | ![](panel-heptagon-turns.svg) | ![](panel-heptagon-turns-dark.svg) |
 
@@ -344,31 +335,29 @@ checks with `Pdf.check` (`PILeanTest/Pdf.lean`): [`function-plot.pdf`](function-
 [`graph-tree.pdf`](graph-tree.pdf) and [`pdf-sampler.pdf`](pdf-sampler.pdf) (a sampler of the PDF
 writer's features, with an even-odd star).
 
-## Pictures with a theorem
+## Pictures of exact data
 
-One picture of each kind whose content is specified by a theorem about the Lean object it was
-drawn from (see [`docs/PROOFS.md`](../docs/PROOFS.md): what is proved, what is tested, what is
-trusted). The definitions and theorems are in
-[`PILeanTest/ProvedExamples.lean`](../PILeanTest/ProvedExamples.lean); each picture is tagged
-`@[figure]`. Light style shown; the dark style has the suffix `-dark`.
+One picture of each kind that is drawn from an exact Lean object
+([`PILeanTest/ExactExamples.lean`](../PILeanTest/ExactExamples.lean)). Light style shown; the dark
+style has the suffix `-dark`.
 
-| Picture | Theorem |
+| Picture | Data |
 |---|---|
-| ![function plot](proved-function.svg) **Function plot** (`provedFunction`) | `provedFunction_spec`: the figure's series are the cubic's and the parabola's and no other; the points of each are the 25 exact samples `(x, f x)` (of the cubic `x³ − x`, of the parabola `x² − 1`) on the grid `−3/2 + k/8`, `k = 0, …, 24`, converted one by one (`Exact.toFloat` is where floating point begins); the grid starts at `−3/2` and ends at `3/2`; every sample is `(x, f x)` with `x` on the grid. Nothing is proved about the curve between two samples. |
-| ![data plot](proved-data.svg) **Data plot** (`provedData`) | `provedData_spec`: the figure's series are a line and markers and no other; the line's and the markers' points are the list `residues` of 25 integer pairs, converted point for point, in order; the integers are recovered from the exact points, so none is added, dropped or changed. |
-| ![graph](graph-proved.svg) **Graph** (`provedGraph`) | `provedGraph_spec`: the nodes are the numbers 1 to 12, the edges are exactly the pairs `a < b` with `a ∣ b`, each once (an `example` beside the theorem counts 23), and the layout draws one route per edge, in order, with the edge's own index and ends (long edges pass through dummy nodes inside the layout and are still one route). |
-| ![animation](proved-clock.svg) **Animation** (`provedClock`) | `provedClock_spec`: frame `i` of the animation (in the SVG, the APNG and the GIF) is the drawing `clockFrame` at the time `i / 10`, the conversion of the exact rational number `i/10` to a floating-point number. The number of frames (10) is computed in floating point and is not part of the theorem. |
+| ![function plot](exact-function.svg) **Function plot** (`exactFunction`) | the cubic `x³ − x` and the parabola `x² − 1`, each sampled at the 25 points `−3/2 + k/8`, `k = 0, …, 24`, in rational arithmetic; the samples are converted to floating point when they are drawn |
+| ![data plot](exact-data.svg) **Data plot** (`exactData`) | the list `residues` of 25 integer pairs, drawn as a line and as markers |
+| ![graph](graph-divisors.svg) **Graph** (`exactGraph`) | the numbers 1 to 12, with an edge for each pair `a < b` with `a ∣ b` |
+| ![animation](exact-clock.svg) **Animation** (`exactClock`) | ten frames; frame `i` is the drawing `clockFrame` at the time `i / 10` |
 
-A fifth picture has a theorem over the real numbers. It belongs to the optional package
-[`pilean-mathlib`](../with-mathlib/README.md), which requires Mathlib, and its files are in
+The optional package [`pilean-mathlib`](../with-mathlib/README.md), which requires Mathlib, plots real
+functions through exact samples of an approximant. Its files are in
 [`with-mathlib/examples/`](../with-mathlib/examples/):
 
-| Picture | Theorem |
+| Picture | Data |
 |---|---|
-| ![sine](../with-mathlib/examples/sine-proved.svg) **The sine** (`sineFigure`) | `sineFigure_spec`: the series' points are the 97 exact samples of the Taylor polynomial of the sine of degree 15 on the grid `−3 + k/16`, `k = 0, …, 96`, converted one by one; and the polyline through those exact samples is vertically within `δ = 1/2000` of the graph of the real sine over `[−3, 3]` (above every `x` of the interval, every point `(x, y)` of the polyline has `\|y − sin x\| ≤ 1/2000`). At this size, 640 × 400, one unit of the ordinate is 142.5 pixels, so `δ` is 0.071 pixel. The last step, from the exact numbers to the pixels, is floating point and tested, not proved. |
+| ![sine](../with-mathlib/examples/sine-plot.svg) **The sine** (`sineFigure`) | the Taylor polynomial of the sine of degree 15 at the 97 points `−3 + k/16`, `k = 0, …, 96` |
 
 The PNG of each has the same name with `.png`; the animation's other files are
-`proved-clock.png`, `proved-clock.gif` and `proved-clock-poster.png`.
+`exact-clock.png`, `exact-clock.gif` and `exact-clock-poster.png`.
 
 ## A case study: two disks
 
@@ -379,8 +368,8 @@ points. The plane figures are in `PILeanTest/Examples.lean` (`PlaneFigures`) and
 | Picture | Light | Dark |
 |---|---|---|
 | **The lens of two disks** — the intersection of two regions with its exact outline, and the point where the circles meet (`picture-lens`) | ![](picture-lens.svg) | ![](picture-lens-dark.svg) |
-| **Two disks and a chord** — closed disks of radius `√(3 + φ)` about `±1`, the chord from `−E` to `E` (`E = ζ − ζ²`), `E` on the left circle and in its color, `−E` on the right one and in its, the circles' crossings `±(ζ − ζ⁴)` as rings, a mark for a turn of 72° clockwise; every point exact in ℤ[ζ₅], and `disks_spec` says which item is which and checks each recorded incidence by exact arithmetic in ℚ(√5) (`plane-disks`) | ![](plane-disks.svg) | ![](plane-disks-dark.svg) |
+| **Two disks and a chord** — closed disks of radius `√(3 + φ)` about `±1`, the chord from `−E` to `E` (`E = ζ − ζ²`), `E` on the left circle and in its color, `−E` on the right one and in its, the circles' crossings `±(ζ − ζ⁴)` as rings, a mark for a turn of 72° clockwise; every point exact in ℤ[ζ₅]; the build checks each recorded incidence by exact arithmetic in ℚ(√5) (`plane-disks`) | ![](plane-disks.svg) | ![](plane-disks-dark.svg) |
 | **The reference figure** — two disks of radius `√(3 + φ)` about `±1` as outlines, their lens as a region with a strong outline, the chord from `−E` to `E` in three pieces of three role colors, every point exact in ℤ[ζ₅] (`plane-reference`) | ![](plane-reference.svg) | ![](plane-reference-dark.svg) |
 | **The reference figure, narrow** — the same figure drawn at a narrow width of 360 pixels (`plane-reference-narrow`) | ![](plane-reference-narrow.svg) | ![](plane-reference-narrow-dark.svg) |
-| **Two disks**, with `planeDisks_spec` (`leantex-plane`) | ![](leantex-plane.svg) | ![](leantex-plane-dark.svg) |
+| **Two disks** (`leantex-plane`) | ![](leantex-plane.svg) | ![](leantex-plane-dark.svg) |
 | **Two disks**, sans-serif (`leantex-plane-sans`) | ![](leantex-plane-sans.svg) | ![](leantex-plane-sans-dark.svg) |

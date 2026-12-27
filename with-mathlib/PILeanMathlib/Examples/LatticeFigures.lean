@@ -11,7 +11,6 @@ import PILeanMathlib.SubgroupLattice
 
 Each figure has the object of Mathlib first and its picture after it. The objects are the divisors
 of a number, the subsets of a finite set and the subgroups of a group (`Subgroup`).
-`PILeanMathlib.Examples.Lattice` proves that each picture draws its object.
 -/
 
 namespace PILeanMathlib.Examples

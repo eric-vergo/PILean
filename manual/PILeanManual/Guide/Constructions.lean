@@ -40,8 +40,8 @@ open PILean.Hyperbolic.Modular (fareySequence)
 open PILean.Exact (QSqrt)
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 In this chapter, the objects of a picture come first, and then the picture that draws them. Several
 pictures use the same names, such as `A`. Thus the objects of each picture are in a namespace, and
@@ -112,15 +112,17 @@ def ninePoint : Picture Rat where
 :::figure ConstructionsGuide.ninePoint (alt := "A triangle A B C with its three altitudes, which meet at H. A blue circle goes through nine points: the middle of each side, the foot of each altitude, and the middle between H and each vertex.")
 :::
 
-The theorem {name}`PILean.Picture.Geo.ninePointCircle_contains` states that the nine points are
-on the circle for each triangle. For one picture, the kernel of Lean calculates the statement:
+The nine points are exactly on the circle. A calculation tests this for the points of the picture:
 
-```lean
+```lean (name := ninePointTest)
 open Heronian in
-theorem ninePoint_exact :
-    (∀ p ∈ ninePoints A B C, (ninePointCircle A B C).contains p = true) ∧
-      ninePoint.problems = [] ∧ ninePoint.inexact = [] := by
-  decide +kernel
+#eval ((medialTriangle A B C).toList ++
+  (orthicTriangle A B C).toList ++ (eulerTriangle A B C).toList).all
+    (ninePointCircle A B C).contains
+#eval (ninePoint.problems.length, ninePoint.inexact.length)
+```
+
+```PILeanManual.leanResult ninePointTest
 ```
 
 # Square Roots
@@ -131,8 +133,8 @@ tag := "constructions-roots"
 Some constructions have a square root in them. The incenter needs the lengths of the sides, and the
 two points where two circles meet need the root of a number. The result is exact when the root is
 in the field. A function whose name ends with `?` gives an option: it has no value when the field
-does not hold the root. The function with the same name without `?` takes a proof that the result
-exists, and Lean finds the proof with a calculation.
+does not hold the root. The function with the same name without `?` is for data whose result exists.
+Lean tests this with a calculation when it compiles the file.
 
 The sides of the triangle of the last picture are 13, 14 and 15. Thus the centers of its incircle
 and of its three excircles are rational points.
@@ -179,8 +181,7 @@ def touching : Picture Rat where
 :::figure ConstructionsGuide.touching (alt := "The three lines of the sides of a triangle, the incircle in blue in the triangle, and the three excircles in orange outside it. The bisectors connect the vertices to the centers of the excircles, and a dashed triangle connects these centers.")
 :::
 
-The theorems {name}`PILean.Picture.Geo.incircle_touches` and
-{name}`PILean.Picture.Geo.excircle_touches` state that the lines of the sides touch the circles.
+The lines of the sides touch the four circles.
 
 When the root is not in the rational numbers, use a larger field. The type
 {name}`PILean.Exact.QSqrt` with the parameter 3 holds the numbers $`a + b\sqrt3` with rational
@@ -306,13 +307,8 @@ def tangentsPolar : Picture Rat where
 :::figure ConstructionsGuide.tangentsPolar (alt := "A circle with the center O and a point P outside it. Two blue tangents from P touch the circle at S and T, with marks of right angles between the radii and the tangents and a mark of two equal angles at P. The orange polar of P goes through S and T.")
 :::
 
-{name}`PILean.Picture.Geo.tangentAt_perpendicular` states that a tangent is perpendicular to the
-radius. {name}`PILean.Picture.Geo.polar_contains_iff` states that a point of the circle is on the
-polar of a point $`x` if and only if the tangent at it goes through $`x`. Thus the polar goes
-through the points of contact. {name}`PILean.Picture.Geo.tangents_touches`,
-{name}`PILean.Picture.Geo.outerTangents_touches` and
-{name}`PILean.Picture.Geo.innerTangents_touches` state that the lines that these functions give
-touch the circles.
+A tangent is perpendicular to the radius at its point of contact, and the polar of a point goes
+through the points of contact of the tangents from this point.
 
 # Radical Axes
 %%%
@@ -321,9 +317,8 @@ tag := "constructions-radical"
 
 The power of a point for a circle is the square of its distance to the center minus the square
 of the radius. {name}`PILean.Picture.Geo.radicalAxis` gives the radical axis of two circles. Each
-point of this line has equal powers for the two circles
-({name}`PILean.Picture.Geo.radicalAxis_power`). The three axes of three circles meet in {name}`PILean.Picture.Geo.radicalCenter`. No square root is necessary, so
-all results are rational.
+point of this line has equal powers for the two circles. The three axes of three circles meet in
+{name}`PILean.Picture.Geo.radicalCenter`. No square root is necessary, so all results are rational.
 
 ```lean
 namespace ThreeCircles
@@ -380,9 +375,8 @@ the two.
 ```PILeanManual.leanResult inversionKinds
 ```
 
-The theorem {name}`PILean.Picture.Geo.invert_invert` states that two equal inversions give the point
-again. {name}`PILean.Picture.Geo.Cline.invert_contains` states that the image of a circle or a line
-contains the images of its points.
+Two equal inversions give the point again. The image of a circle or a line contains the images of
+its points.
 
 An inversion takes two circles that touch each other to two parallel lines. The next picture uses
 this fact: it has the images of equal circles between two parallel lines.
@@ -413,14 +407,25 @@ def pappusChain : Picture Rat where
 :::figure ConstructionsGuide.pappusChain (alt := "A large half circle with a smaller half circle in it that touches it at the left end. A chain of blue circles fills the space between them. Each circle touches the two half circles and the next circle, and the circles become smaller to the left.")
 :::
 
-```lean
-theorem chain_touches :
-    ∀ p ∈ (chain 7).zip ((chain 7).drop 1), p.1.touches p.2 = true := by
-  decide +kernel
+Each of the seven circles touches the next one and the two half circles. Their circles have the
+diameters from 0 to 6 and from 0 to 4. A calculation tests it:
+
+```lean (name := chainTest)
+#eval (chain 7).length
+#eval ((chain 7).zip ((chain 7).drop 1)).all fun (c, next) =>
+  c.touches next
+#eval (chain 7).all fun c =>
+  c.touches ⟨(3, 0), (6, 0)⟩ && c.touches ⟨(2, 0), (4, 0)⟩
 ```
 
-The next picture is the image of a ring of six equal circles. The kernel decides that each circle
-touches its two neighbors, the inner circle and the outer circle.
+```PILeanManual.leanResult chainTest
+```
+
+The first circle of the list is not drawn: the picture has its upper half, the third half circle of
+the arbelos.
+
+The next picture is the image of a ring of six equal circles. Each circle touches its two neighbors,
+the inner circle and the outer circle.
 
 ```lean
 /-- The inner circle, the outer circle, and the six circles between them. -/
@@ -447,14 +452,15 @@ def steiner : Picture (QSqrt 3) where
 :::figure ConstructionsGuide.steiner (alt := "A small circle inside a large circle, not in its middle. Six blue circles of different sizes fill the space between them. Each one touches the two circles and its two neighbors.")
 :::
 
-```lean
-theorem steiner_touches :
-    (match steinerCircles with
-      | inner :: outer :: ring => ring.length == 6 &&
-          (ring.zip (ring.drop 1 ++ ring.take 1)).all fun (c, next) =>
-            c.touches inner && c.touches outer && c.touches next
-      | _ => false) = true := by
-  decide +kernel
+```lean (name := steinerTest)
+#eval match steinerCircles with
+  | inner :: outer :: ring =>
+    (ring.zip (ring.drop 1 ++ ring.take 1)).all fun (c, next) =>
+      c.touches inner && c.touches outer && c.touches next
+  | _ => false
+```
+
+```PILeanManual.leanResult steinerTest
 ```
 
 # Marks That the Data Satisfy
@@ -681,8 +687,8 @@ a dodecagon. No field `QSqrt d` holds a regular pentagon with two rational verti
 tag := "constructions-configurations"
 %%%
 
-A theorem of plane geometry with rational data is a calculation. The next picture shows the theorem
-of Desargues for two triangles.
+The next picture shows the configuration of the theorem of Desargues, for two triangles whose
+vertices are rational.
 
 ```lean
 namespace Desargues
@@ -732,13 +738,15 @@ def desargues : Picture Rat where
 :::figure ConstructionsGuide.desargues (alt := "Two triangles, one blue and one orange, whose corresponding vertices are on three gray lines through O. Dashed lines continue the corresponding sides, which meet in P, Q and R. A thick line goes through these three points.")
 :::
 
-```lean
+```lean (name := desarguesTest)
 open Desargues in
-theorem desargues_collinear : collinear P Q R = true := by
-  decide +kernel
+#eval collinear P Q R
 ```
 
-Polygons with rational vertices are sufficient for a proof by rearrangement:
+```PILeanManual.leanResult desarguesTest
+```
+
+Polygons with rational vertices are sufficient to show a rearrangement:
 
 ```lean
 namespace Pythagoras
@@ -1027,11 +1035,11 @@ def eccentricities : Picture Rat where
 :::
 
 {name}`PILean.Picture.Geo.Conic.points` gives exact points of a conic, and
-{name}`PILean.Picture.locus` and {name}`PILean.Picture.locusOn` calculate exact points of a
-locus. The curve between two of these points is an illustration. The picture tells you this:
+{name}`PILean.Picture.locus` and {name}`PILean.Picture.locusOn` calculate exact points of a locus.
+The curve between two of these points is an illustration. The picture tells you this:
 {name}`PILean.Picture.inexact` lists the curve.
-{name}`PILean.Picture.Geo.Conic.leading_ne_of_joined` states that a conic does not go to infinity
-between two points that the curve connects.
+The line goes through the calculated points, in their order. Where a conic goes to infinity between
+two points, the curve has a gap.
 
 ```lean
 namespace Loci

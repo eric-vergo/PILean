@@ -11,8 +11,8 @@ import Mathlib.Algebra.Polynomial.Reverse
 # The polynomials of `RealCyc`
 
 `PILean.Exact.RealCyc` computes with polynomials as lists of coefficients, the constant first.
-`toPoly l` is the polynomial of the list `l`. This module proves that the lists that the core
-computes are the polynomials that their names say.
+`toPoly l` is the polynomial of the list `l`. This module has the lemmas that
+relate the lists that the core computes to the polynomials of Mathlib.
 
 ## Main results
 

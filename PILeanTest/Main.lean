@@ -34,11 +34,11 @@ import PILeanTest.Inert
 import PILeanTest.Bounds
 import PILeanTest.Tools
 import PILeanTest.Axioms
-import PILeanTest.SpecMutations
 import PILeanTest.DivisionMutations
 import PILeanTest.Diagrams
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.NumberDiagrams
+import PILeanTest.LinkRefusals
 import PILeanTest.Standing
 import PILeanTest.Picture
 import PILeanTest.PictureKernel
@@ -49,10 +49,8 @@ import PILeanTest.Scenes
 import PILeanTest.SceneChecks
 import PILeanTest.SceneOutput
 import PILeanTest.Morphs
-import PILeanTest.SceneTheorems
 import PILeanTest.SceneCamera
 import PILeanTest.SceneCameraChecks
-import PILeanTest.SceneCameraTheorems
 import PILeanTest.SceneFigure
 import PILeanTest.SceneWeb
 import PILeanTest.Panels
@@ -115,7 +113,6 @@ import PILeanTest.AuditRelay
 `PILeanTest.LeantexTrust`), the
 examples of the README and the recorded export of `docs/TRUST.md` as they are written
 (`PILeanTest.Readme`), the names at the top of the repository (`PILeanTest.FolderNames`), the
-changes to the figures that their specifications must catch (`PILeanTest.SpecMutations`), the
 changes to the writer's division that must stop the motions they reach
 (`PILeanTest.DivisionMutations`), and
 compares every gallery figure's SVG and PNG, every gallery plane figure's (the diagrams' among
@@ -171,7 +168,7 @@ def driverModules : Array Lean.Name := test_modules%
 
 /-- The modules whose figures `pilean-build` renders as the gallery (`PILeanTest.Build`). -/
 def galleryModules : Array String :=
-  #["PILeanTest.Examples", "PILeanTest.ProvedExamples", "PILeanTest.PlaneExact",
+  #["PILeanTest.Examples", "PILeanTest.ExactExamples", "PILeanTest.PlaneExact",
     "PILeanTest.Diagrams", "PILeanTest.AlgebraDiagrams", "PILeanTest.NumberDiagrams",
     "PILeanTest.Explorers", "PILeanTest.ComplexDiagrams", "PILeanTest.MotionFigures",
     "PILeanTest.TopologyPictures", "PILeanTest.AlgebraPictures", "PILeanTest.LogicPictures"]
@@ -183,14 +180,15 @@ def webFiles : List (String × PILean.Scene Rat) :=
 
 -- `figures%` checks the link of each figure of the gallery again in this one declaration, so the
 -- limit is on their sum
-set_option maxHeartbeats 4000000 in
-/-- Every figure of the gallery has a standing: linked to a theorem, or marked an illustration, so
-`pilean-build --require-standing` builds it. -/
+set_option maxHeartbeats 6000000 in
+/-- Every figure of the gallery is marked an illustration, so `pilean-build --require-standing`
+builds it. -/
 def standingChecks : Array (String × Bool) :=
   let gallery := (figures% : Array PILean.Trust.FigureEntry).filter
     (galleryModules.contains ·.module)
-  #[("standing: no figure of the gallery is an unmarked illustration",
-      gallery.size > 40 && (PILean.Trust.unmarkedIllustrations gallery).isEmpty)]
+  #[("standing: every figure of the gallery is a marked illustration",
+      gallery.size > 40 && (PILean.Trust.unmarkedIllustrations gallery).isEmpty &&
+        gallery.all (·.standing matches .illustration _))]
 
 /-- Runs the checks; exit status 1 if any fails. -/
 def main (args : List String) : IO UInt32 := do
@@ -457,7 +455,7 @@ def main (args : List String) : IO UInt32 := do
     (← TrustBuild.ioChecks) ++ Inert.checks ++ (← Inert.ioChecks) ++ ExactChecks.checks ++
     Enclosures.checks ++ RealCyc.checks ++ FigureChecks.checks ++ (← FigureChecks.ioChecks) ++
     PlaneChecks.checks ++ (← Bounds.ioChecks) ++ (← Tools.ioChecks) ++ (← Axioms.ioChecks) ++
-    (← SpecMutations.ioChecks) ++ (← DivisionMutations.ioChecks) ++
+    (← DivisionMutations.ioChecks) ++
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++

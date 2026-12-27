@@ -28,8 +28,6 @@ first write copy the whole buffer.
 
 * `get4`, `set4`: the pixel at a byte offset.
 * `overPixel`, `overSpan`, `fillSpan`, `splitSpan`, `forRows`.
-
-The theorems that these loops never write outside their run are in `PILean.Compositor.Proofs`.
 -/
 
 namespace PILean.Compositor
@@ -57,8 +55,8 @@ theorem size_set4 (buf : ByteArray) (o : Nat) (v : Pixel) (h : o + 4 ≤ buf.siz
   simp [set4, size_set]
 
 /-- The pixel `src` over the pixel `d`, with the two shortcuts of `overSpan`: a transparent
-source keeps `d`, and an opaque source replaces it. `over_transparent` and `over_opaque` prove
-that both give `Pixel.over src d`. -/
+source keeps `d`, and an opaque source replaces it. Both give the
+pixel `Pixel.over src d`. -/
 @[inline] def overPixel (buf : ByteArray) (o : Nat) (s : Pixel) (h : o + 4 ≤ buf.size) :
     ByteArray :=
   if s == 0 then buf

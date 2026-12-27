@@ -36,7 +36,7 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Geometry` | `Point`, `Affine`, `Box` | done |
 | `PILean.Outline` | `OutlineCmd`, `Outline`, shapes, circular arcs (`arc`, `arcTo`, `arcError`), `transform`, `flatten`, `bounds` | done |
 | `PILean.Svg` | the SVG document model and writer | done |
-| `PILean.Plot.Ticks`, `Scale`, `Sample`, `Figure`, `Check`, `Proofs` | nice ticks (multipliers proved ascending and inside their interval), linear and logarithmic scales with minor ticks, adaptive sampling of functions, the `Figure` model (panels, axes, series, legends, annotations) drawn on the canvas | done |
+| `PILean.Plot.Ticks`, `Scale`, `Sample`, `Figure`, `Check`, `Exact` | nice ticks, linear and logarithmic scales with minor ticks, adaptive sampling of functions, the `Figure` model (panels, axes, series, legends, annotations) drawn on the canvas | done |
 | `PILean.Raster` | anti-aliased scanline fill by area coverage in integers (non-zero and even-odd), clipping to rectangles and paths, the stroker (joins, caps, miter limit, dashes), gradients, compositing in linear light, group opacity, `Draw` (in the spirit of `ImageDraw`), Gaussian blur and drop shadows, SVG nodes drawn | done |
 | `PILean.Image` | `Image` (mode, size, pixels in a `ByteArray`), `getpixel`, `putpixel`, crop, paste with a mask, alpha compositing, convert, flips and quarter turns, resize (nearest, bilinear, box, Lanczos) | done |
 | `PILean.Pdf` (`Object`, `Write`, `Read`, `Check`, `Figures`) | vector PDF 1.7 of any picture (one page) and of the slides of a scene (one page each), written from the SVG nodes its PNG is drawn from (paths, fills, strokes, opacities, transparency groups, clips, shadings for gradients, text as outlines, raster images with soft masks); a bounded reader of objects, cross-reference tables and the information dictionary; a structural check of PDF files | done; see "PDF" below |
@@ -48,33 +48,33 @@ outline, what is exact and what is floating point, and the open choices.
 | `PILean.Plane` (`Basic`, `Frame`, `Draw`, `Check`, `Render`, `Graph`, `Motion`, `MotionPlan`, `MotionOutput`) | plane figures: elements in world coordinates (`Geom`: points, lines, arcs, regions of disks, ticks, labels, …), looks by role (`Look`, `Tone`, named roles), items with metadata (`Item`), builders and modifiers; the frame (`Frame`, one scale, `y` up) fitted to the items' reaches (`Frame.fit`), clipping (`clipLine`); the figure (`Figure`) drawn on the canvas; layout checks and automatic label placement; outputs (sRGB images, outlined text, narrow renditions); graphs inside plane figures, step animations; motions through exact key frames (turns, slides, fades, morphs) written as SMIL and baked as frames | done; motions are build outputs (`PILean.Trust.Motion`) |
 | `PILean.CheckLevel` | how strictly a figure's checks apply (`ignore`, `warn`, `fail`), shared by plots and plane figures | done |
 | `PILean.Explorer` | families of frames for web pages (a parameter axis, steps with captions, or the values of a second parameter), figures as functions of one or two parameters over a grid (`Explorer.family`, `family₂`), caps on frames and bytes, their poster files and animations | done |
-| `PILean.Exact.Plane`, `PILean.Exact.Algebraic`, `PILean.Exact.Spec` | exact points: rational balls (`RatBall`, `sqrtBall`), the classes `RealValue` and `PlanePoint` with their laws, instances for `Rat`, `Int` and their pairs, builders from exact points, theorems on where they are drawn; exact incidence with a disk; ℚ(√d), ℤ[ζ₅], exact square roots, constructions with certified enclosures; what an item of a figure is in exact terms (`IsPoint`, `IsDisk`, `IsSegment`, `IsRegion`), for specifications | done |
-| `PILean.Exact.RealCyc` | the field of the regular polygons as numbers of a picture: `RealCyc m` (the rational combinations of the numbers `cos (2πk/m)`, as coefficients in the powers of `2 cos (2π/m)`), `PolygonField n`, `Picture.vertex`; the polynomial of the field computed from `m`, signs by halving an interval with a proved number of halvings, square roots by Gauss sums; proved against the real numbers in `with-mathlib/PILeanMathlib/RealCyc.lean` | done |
-| `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `TeXParts`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Faithful`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks and read-backs, exact geometry, and the statements proved of every picture; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; LeAnTeX sets the text by default (`DrawOptions.engine`) |
+| `PILean.Exact.Plane`, `PILean.Exact.Algebraic` | exact points: rational balls (`RatBall`, `sqrtBall`), the classes `RealValue` and `PlanePoint` with their laws, instances for `Rat`, `Int` and their pairs, builders from exact points; exact incidence with a disk; ℚ(√d), ℤ[ζ₅], exact square roots, constructions with enclosures | done |
+| `PILean.Exact.RealCyc` | the field of the regular polygons as numbers of a picture: `RealCyc m` (the rational combinations of the numbers `cos (2πk/m)`, as coefficients in the powers of `2 cos (2π/m)`), `PolygonField n`, `Picture.vertex`; the polynomial of the field computed from `m`, signs by halving an interval, square roots by Gauss sums | done |
+| `PILean.Picture` (`Scalar`, `Geometry`, `Name`, `TeXParts`, `Style`, `Basic`, `Build`, `Page`, `Meet`, `Length`, `Resolve`, `Marks`, `Boolean`, `Hiding`, `Visibility`; `Curve`, `Intersect`, `Region`, `Theme`, `Place`, `Tips`, `Decorate`, `Pattern`, `Render`, `Floating`) | the general picture type: the authored picture `Picture K` over a field of numbers, its resolution (`Picture.plan`, `Picture.resolve`), its exact marks (`Picture.marks`), exact geometry, and what can hide a mark; and its drawing in floating point from the placed picture (`Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `toPdf`, `toPng`): tips, decorations, patterns, shadings, Boolean operations on any outlines, themes (`docs/design/picture-core.md`) | done; LeAnTeX sets the text by default (`DrawOptions.engine`) |
 | `PILean.Path` (`Morph`, `Tween`) | the shapes between two drawings: the matching of two outlines (`Morph.match?`), the tweens of two lists of shapes and of two formulas (`Morph.tweens`), and a drawing of which a part is written (`Morph.written`); floating point, always an illustration (`docs/design/scenes.md`, section 5) | done |
-| `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Near`, `Effect`, `Semantics`, `Number`, `Build`, `Proofs`; `Track`, `Drawn`, `Web`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, a camera that follows an object, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration) and the standing of the picture at a time; insets with cameras of their own, trails of moving points, displayed numbers and effects; statements proved of every scene; and the web file, one animated SVG in light and dark with the pause points and stills for a page (`Scene.web`; `docs/design/scenes.md`); a scene is a figure of a site by `PILean.Trust.SceneFigure` | done; the slot of a clip for a key-frame motion (`Clip.motion`) is there, and nothing makes such a clip from a `Plane.Motion` yet |
+| `PILean.Scene` (`Rate`, `Basic`, `Clip`, `Near`, `Effect`, `Semantics`, `Number`, `Build`; `Track`, `Drawn`, `Web`) | the scene model: a stage of named elements of a picture and a play of clips with exact rational times (acts on objects, tracked values, camera moves, a camera that follows an object, waits, pause points, groups in sequence, together and with lagged starts, repeats, reverses, speeds), rates by polynomials (exact) and by CSS curves (illustrations), and the denotation `Scene.at : Rat → Picture K` that every output reads; problems, the table of clips (exact or an illustration); insets with cameras of their own, trails of moving points, displayed numbers and effects; and the web file, one animated SVG in light and dark with the pause points and stills for a page (`Scene.web`; `docs/design/scenes.md`); a scene is a figure of a site by `PILean.Trust.SceneFigure` | done; the slot of a clip for a key-frame motion (`Clip.motion`) is there, and nothing makes such a clip from a `Plane.Motion` yet |
 | `PILean.Scene` (`Bake`, `Video`, `Slides`), `PILean.Raster.Redraw` | the files of a scene: GIF, animated PNG, PNG sequence, QuickTime movie, MP4 and slides (a PDF page or a numbered PNG still for each pause point), with a draw that redoes only what changed | done; see "Files of a scene" |
-| `PILean.Panel` (`Basic`, `Number`, `Crowded`) | panels: figures with a name and an exact box, placed in rows, in columns and as insets, and joined by elements over them; the result is a `Picture K`, with the elements of a panel under its name; the places in a row and a column and the box of a list of elements are proved; a rational panel in a picture over another field; a check of the drawn ink of the panels (`docs/design/shared-canvas.md`) | done |
-| `PILean.Panel.Diagram` | diagrams of every kind as panels: one element with a name for each mark; the shapes read back from the elements, the places of the marks and the names are proved | done; the renderers of the diagrams are kept beside it |
-| `PILean.Panel` (`CommRoute`, `CommText`, `CommDiagram`, `CommProofs`, `CommGrid`) | commutative diagrams and quivers as panels of nodes and edges: marks of an arrow chosen apart (`CDStyle`), labels in gaps, true gaps where one arrow goes over another, corner marks, 2-cells; rows and columns that size themselves (`CDGrid`); proved: the named nodes are the objects at their positions, the edges are the arrows with their ends, both in order, and where the columns and rows are | done; the closed renderer of `CommDiagram` is kept beside it |
-| `PILean.Panel.Graph` | a `Graph` as a panel of nodes and edges of the picture core: at given exact points (`g.at layout`), or with the layered layout and its routes as curves (`g.layered`, declared an illustration); the nodes, their points and the edges read back from the elements are proved to be those of the graph | done |
-| `PILean.Panel.Plane` | the words of plane geometry as elements of a picture over any field: lines and rays cut at a box, the regions of two disks given by centers and radii, a tick across a line, a text beside a segment; the cut of a line is proved exact over the rationals (`docs/design/shared-canvas.md`) | done; `PILean.Plane.Exact` keeps its functions of the same names |
-| `PILean.Panel.Drawn` | plots, plane figures, laid-out graphs and any other finished drawing (`Canvas.Drawn`) as panels in floating point, declared illustrations: a figure with one is never `linked`; the coordinates of the paths are proved to be the exact values of the numbers of the drawing | done |
-| `PILean.Axes` (`Map`, `Basic`, `Series`, `Sample`, `Faithful`, `Proofs`) | plots in the picture core: axes with ticks, grid lines, a second vertical axis and a legend, series, a number line, and any element in the coordinates of data; the result is a `Panel K`; it is proved that the marks are where a scope with the map of the axes would put them, and that a polyline cut at the axes is inside them; sines and decades in rational arithmetic (`docs/design/shared-canvas.md`) | done |
-| `PILean.Euclid` (`Line`, `Circle`, `Triangle`, `Conic`, `Draw`, `Field`, `Proofs`, `TriangleProofs`) | constructions of plane geometry over the field of a picture (`Geo.Line`, `Geo.Circ`, `Geo.Tri`, `Geo.Conic`): perpendiculars, bisectors, tangents, poles and polars, radical axes, inversion, the centers and the circles of a triangle, conics and loci; elements that draw them; marks of equal lengths, angles and arcs and of parallel lines that are problems of the picture when the data do not satisfy them; the properties of the constructions proved over every field with lawful operations | done |
-| `PILean.CompGeom` (`Convex`, `Delaunay`, `Voronoi`, `Newton`, `Draw`) | computational geometry over the rationals: convex hulls, Minkowski sums, Delaunay triangulations, Voronoi cells, Newton polytopes and polygons, each with a decidable certificate and theorems that say what the certificate means | done; the algorithms are not proved correct for every input, a certificate is decided for each |
-| `PILean.Hyperbolic` (`UHP`, `Disk`, `Modular`, `Proofs`) | the hyperbolic plane in the upper half-plane and in the disk: geodesics, bisectors, polygons, circles and horocycles as exact arcs, the maps between the models, translates of the modular domain over ℚ(√3), Farey neighbors; distances kept, points of geodesics and circles proved | done |
-| `PILean.Algebra` (`Basic`, `Cartan`, `Dynkin`, `Coxeter`, `RootSystem`, `Weights`, `StringDiagram`, `IndexLattice`, `Subgroup`, `SpectralSequence`, `SpectralScene`) | objects of algebra and of category theory as elements of a picture (`Elem K`): Cartan matrices with their Dynkin diagrams, the finite, affine and twisted affine types, the marks of the null root; Coxeter matrices with their diagrams; the root systems of rank 2 with chambers, walls and fundamental weights, weight diagrams with multiplicities; string diagrams as typed composites with the wiring of the strands that are drawn; lattices with multiplicative degrees, all subgroups of a finite group and their classes; spectral sequences of cyclic groups with checked differentials, their pages, products and extensions, and a scene that steps through the pages | done; the data is exact and decidable, the layouts are illustrations; the formulas of Freudenthal and Weyl are compared with each other and with known values, not proved; an equation of string diagrams is not claimed, and regions have no color |
-| `PILean.Logic` (`Basic`, `Table`, `RowOp`, `Derivation`, `Natural`, `SyntaxTree`, `Automaton`, `Sorting`, `Order`, `Venn`) | matrices, proofs and machines as elements of a picture (`Elem K`): matrices and tables with delimiters, blocks, labels and arrows between entries; eliminations whose matrices are computed from the row operations; derivations with rule bars and a checker that the user supplies, natural deduction for propositional logic; syntax trees; finite automata with silent transitions; sorting networks; the Hasse diagram of a relation on a list; Venn diagrams that shade the set of an expression | done; the data is exact and decidable, the layouts are illustrations; proved: row operations keep the solutions, a valid derivation is sound, the computed answer of an automaton is right, the principle of zeros and ones, and two expressions with the same regions are the same set |
-| `PILean.Topology` (`Basic`, `Laurent`, `Link`, `KnotTable`, `Braid`, `Reidemeister`, `Surface`, `Polygon`, `Cobordism`, `Covering`, `Complex`) | objects of low-dimensional topology as elements of a picture (`Elem K`): link diagrams as strands with exact stops, over and under, their crossings with signs, linking numbers, Gauss code, Kauffman bracket and Jones polynomial; a table of the prime knots and of links with at most seven crossings; braid words with their diagrams and closures, torus knots; the Reidemeister moves; polygons with identified edges and their surfaces; closed surfaces and cobordisms as line drawings; coverings of a wedge of circles and of the circle; simplicial complexes with stars, links, skeletons and the barycentric subdivision | done; the data is exact and decidable, the shape of the curves is an illustration; the type of a knot of the table is compared by invariants in tests, not proved |
-| `PILean.Diagram` (`Basic`, `Graph`, `Hasse`, `Young`, `Perm`, `Tree`, `SetSystem`, `Path`, `CommDiagram`, `Group`, `Quiver`) | diagrams of finite combinatorial objects and orders drawn from their data: exact marks tagged with the part they depict, read back by `Faithful` predicates with theorems for every kind, drawn as plane figures | done; faithfulness proved for every kind, see [`PROOFS.md`](PROOFS.md) |
+| `PILean.Panel` (`Basic`, `Number`, `Crowded`) | panels: figures with a name and an exact box, placed in rows, in columns and as insets, and joined by elements over them; the result is a `Picture K`, with the elements of a panel under its name; a rational panel in a picture over another field; a check of the drawn ink of the panels (`docs/design/shared-canvas.md`) | done |
+| `PILean.Panel.Diagram` | diagrams of every kind as panels: one element with a name for each mark | done; the renderers of the diagrams are kept beside it |
+| `PILean.Panel` (`CommRoute`, `CommText`, `CommDiagram`, `CommGrid`) | commutative diagrams and quivers as panels of nodes and edges: marks of an arrow chosen apart (`CDStyle`), labels in gaps, true gaps where one arrow goes over another, corner marks, 2-cells; rows and columns that size themselves (`CDGrid`) | done; the closed renderer of `CommDiagram` is kept beside it |
+| `PILean.Panel.Graph` | a `Graph` as a panel of nodes and edges of the picture core: at given exact points (`g.at layout`), or with the layered layout and its routes as curves (`g.layered`, declared an illustration) | done |
+| `PILean.Panel.Plane` | the words of plane geometry as elements of a picture over any field: lines and rays cut at a box, the regions of two disks given by centers and radii, a tick across a line, a text beside a segment; the cut of a line is exact over the rationals (`docs/design/shared-canvas.md`) | done; `PILean.Plane.Exact` keeps its functions of the same names |
+| `PILean.Panel.Drawn` | plots, plane figures, laid-out graphs and any other finished drawing (`Canvas.Drawn`) as panels in floating point, declared illustrations: a figure with one is never `linked`; the coordinates of the paths are the exact values of the numbers of the drawing | done |
+| `PILean.Axes` (`Map`, `Basic`, `Series`, `Sample`) | plots in the picture core: axes with ticks, grid lines, a second vertical axis and a legend, series, a number line, and any element in the coordinates of data; the result is a `Panel K`; sines and decades in rational arithmetic (`docs/design/shared-canvas.md`) | done |
+| `PILean.Euclid` (`Line`, `Circle`, `Triangle`, `Conic`, `Draw`) | constructions of plane geometry over the field of a picture (`Geo.Line`, `Geo.Circ`, `Geo.Tri`, `Geo.Conic`): perpendiculars, bisectors, tangents, poles and polars, radical axes, inversion, the centers and the circles of a triangle, conics and loci; elements that draw them; marks of equal lengths, angles and arcs and of parallel lines that are problems of the picture when the data do not satisfy them | done |
+| `PILean.CompGeom` (`Convex`, `Delaunay`, `Voronoi`, `Newton`, `Draw`) | computational geometry over the rationals: convex hulls, Minkowski sums, Delaunay triangulations, Voronoi cells, Newton polytopes and polygons, each with a decidable check of the result | done; the check is decided for each input |
+| `PILean.Hyperbolic` (`UHP`, `Disk`, `Modular`) | the hyperbolic plane in the upper half-plane and in the disk: geodesics, bisectors, polygons, circles and horocycles as exact arcs, the maps between the models, translates of the modular domain over ℚ(√3), Farey neighbors | done |
+| `PILean.Algebra` (`Basic`, `Cartan`, `Dynkin`, `Coxeter`, `RootSystem`, `Weights`, `StringDiagram`, `IndexLattice`, `Subgroup`, `SpectralSequence`, `SpectralScene`) | objects of algebra and of category theory as elements of a picture (`Elem K`): Cartan matrices with their Dynkin diagrams, the finite, affine and twisted affine types, the marks of the null root; Coxeter matrices with their diagrams; the root systems of rank 2 with chambers, walls and fundamental weights, weight diagrams with multiplicities; string diagrams as typed composites with the wiring of the strands that are drawn; lattices with multiplicative degrees, all subgroups of a finite group and their classes; spectral sequences of cyclic groups with checked differentials, their pages, products and extensions, and a scene that steps through the pages | done; the data is exact and decidable; the bend of a curve is an illustration; the formulas of Freudenthal and Weyl are compared with each other and with known values in tests; an equation of string diagrams is not claimed, and regions have no color |
+| `PILean.Logic` (`Basic`, `Table`, `RowOp`, `Derivation`, `Natural`, `SyntaxTree`, `Automaton`, `Sorting`, `Order`, `Venn`) | matrices, proofs and machines as elements of a picture (`Elem K`): matrices and tables with delimiters, blocks, labels and arrows between entries; eliminations whose matrices are computed from the row operations; derivations with rule bars and a checker that the user supplies, natural deduction for propositional logic; syntax trees; finite automata with silent transitions; sorting networks; the Hasse diagram of a relation on a list; Venn diagrams that shade the set of an expression | done; the data is exact and decidable |
+| `PILean.Topology` (`Basic`, `Laurent`, `Link`, `KnotTable`, `Braid`, `Reidemeister`, `Surface`, `Polygon`, `Cobordism`, `Covering`, `Complex`) | objects of low-dimensional topology as elements of a picture (`Elem K`): link diagrams as strands with exact stops, over and under, their crossings with signs, linking numbers, Gauss code, Kauffman bracket and Jones polynomial; a table of the prime knots and of links with at most seven crossings; braid words with their diagrams and closures, torus knots; the Reidemeister moves; polygons with identified edges and their surfaces; closed surfaces and cobordisms as line drawings; coverings of a wedge of circles and of the circle; simplicial complexes with stars, links, skeletons and the barycentric subdivision | done; the data is exact and decidable; the shape of a curve between its stated points is an illustration; the type of a knot of the table is compared by invariants in tests |
+| `PILean.Diagram` (`Basic`, `Graph`, `Hasse`, `Young`, `Perm`, `Tree`, `SetSystem`, `Path`, `CommDiagram`, `Group`, `Quiver`) | diagrams of finite combinatorial objects and orders drawn from their data: exact marks tagged with the part they depict, drawn as plane figures | done |
 | `PILean.Graph.Fixed` | graphs at given positions (page, world or exact), edges straight or bent around nodes | done |
-| `PILean.Graph` (`Straight`, `Stress`, `Planar`) | exact places for graphs drawn with straight edges, in integer and rational arithmetic: the stress layout (`Graph.stressPlaces`) and the layout of a planar graph by barycentres (`Graph.planarPlaces?`); `Graph.NoCrossing`, decided by a list of faults (`Graph.straightCrossings`) that is proved empty exactly when there is no crossing | done; that each planar graph gets a drawing is tested, not proved |
+| `PILean.Graph` (`Straight`, `Stress`, `Planar`) | exact places for graphs drawn with straight edges, in integer and rational arithmetic: the stress layout (`Graph.stressPlaces`) and the layout of a planar graph by barycentres (`Graph.planarPlaces?`); the list of the faults of a layout (`Graph.straightCrossings`) | done; that each planar graph gets a drawing is tested on samples |
 | `PILean.Text` | `TextEngine` (exact boxes and errors of a typesetter, or measure, ascent and descent of an estimator; shapes, pieces, identity, whether its strings are plain text); `TextEngine.tex` (LeAnTeX, the default; `Text.TeX`, `Text.TeXFull`) and the built-in single-stroke lettering | done |
 | `PILean.Anim.Animation` | an animation as a drawing over time, written as animated SVG (SMIL), APNG and GIF, with a poster frame | done |
-| `PILean.Anim.Timeline`, `PILean.Anim.Smil`, `PILean.Anim.SmilEval` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop; tiling of the cycle proved) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
-| `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; layering proved, see below |
-| `PILean.Trust` | done: a figure's standing (`linked`, `linked-floating`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, padding and digest size proved, FIPS and NIST vectors tested); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` links a figure to a theorem about it ([`PROOFS.md`](PROOFS.md)); motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
+| `PILean.Anim.Timeline`, `PILean.Anim.Smil`, `PILean.Anim.SmilEval` | timelines of looping motions through key frames (exact rational durations, cubic Bézier easing, the seam that closes the loop) and SMIL animation elements on such a timeline, with an evaluator of SMIL timing for tests | done; used by the motions of plane figures |
+| `PILean.Graph` | `Graph` (nodes, edges, clusters), the layered (Sugiyama) layout with spline, orthogonal or bundled edges (one entry and one exit port per node, tracks in channels, concentric corners), arrowheads, edge labels and clusters, circular and tree layouts, components laid out apart and packed, mirrored layouts, drawing on the canvas as SVG and PNG, and as SVG for a web page | done; see below |
+| `PILean.Trust` | done: a figure's standing (`linked`, `linked-floating`, `partial`, `conditional` or `illustration`, recorded in its files and the manifest, `--require-standing`); SHA-256 (`Sha256`, tested on the vectors of FIPS and NIST); source information (module, declaration, file, line, repository, commit, version, fingerprint) written into SVG, PNG, APNG, GIF and PDF and read back by a bounded reader, `lake exe pilean-info`, see [`TRUST.md`](TRUST.md). `@[figure]` and `figures%` (declaration, file, line, source hash), fingerprints of figure specifications (SHA-256), `lake exe pilean-build` (deterministic build with `manifest.json`, `--check`) and `lake exe pilean-verify`; `figure_links` attaches a theorem of an author to a figure; motions as build outputs (`PILean.Trust.Motion`: the animated SVG, key stills, contact sheet, the manifest's `motion` kind) | done |
 
 ## Public API in Pillow's spirit
 
@@ -123,9 +123,7 @@ What PILean takes from Pillow is the shape of the API and its documented behavio
   (`+ − × ÷ √`) are correctly rounded by IEEE 754 and so the same everywhere; the trigonometric
   functions (round caps and joins, arcs, Lanczos) come from the platform's library and may differ
   in the last bit between platforms, which moves a point by far less than the 1/256 pixel it is
-  rounded to. These parts are tested against published values and goldens, not proved; the
-  stated limit of the trust layer is that a figure's *content* (which function, which data
-  points, which edges) is proved, its *rendering* tested.
+  rounded to. These parts are tested against published values and goldens.
 - **Output formatting:** every number written to SVG goes through one formatter with a fixed
   number of decimals and no exponent, so output is byte-stable.
 
@@ -199,17 +197,9 @@ Four parts:
 3. **Fingerprint.** A SHA-256 (pure Lean) of the figure specification's canonical encoding, of the
    source declaration's text and of where it is, written into the file and into the manifest; a
    checker re-renders and compares (`pilean-build --check`).
-4. **Theorems** (see `docs/PROOFS.md` for the kinds of pictures and what is proved of each). For
-   example, a series built with
-   `Series.ofExact` or `Series.ofIntPoints`, a graph built with `Graph.ofRelation` and an
-   `Animation` have theorems about the exact objects they are built from, and so have plane figures of
-   exact points, the diagrams of finite objects, and pictures and scenes of the picture core. The
-   plotted points are
-   the exact samples of the function on a stated grid, or the data list, converted one by one;
-   the layout has one route for each related pair; frame `i` is the drawing at `i / fps`. The
-   statements are about exact numbers and lists and about the functions the code calls. The
-   steps from there to pixels (the conversion to floating point, the scales, the rasteriser) are
-   tested, not proved, and nothing is proved about a curve between two samples.
+4. **Theorems of an author.** An author can attach a Lean theorem to a figure (`figure_links`).
+   PILean records that the theorem exists and that Lean checked it, and not that the theorem says
+   enough about the picture (`docs/TRUST.md`). PILean's own pictures are tested, not proved.
 
 ## Graph layout
 
@@ -232,7 +222,7 @@ spans of the edges, at most `E (L - 1)`; `C` clusters):
    longest-path layering, towards the layers of least total edge span (the objective; it is
    reached when the search finishes within `layerWork`); two balancing passes; then
    `fixLayers`, which relaxes the edges sorted by the order of their source and so makes every
-   edge point down whatever came before (proved). `O(E log V)` for the start, `O(V + E)` per
+   edge point down whatever came before. `O(E log V)` for the start, `O(V + E)` per
    exchange at worst. When an edge has a label the layers are doubled so that the label has a
    layer half-way along its edge. With `maxLayerWidth`, the nodes of a layer wider than that are
    split over rows put in between (`wrapLayers`: a row is filled until the next node would pass
@@ -269,7 +259,7 @@ spans of the edges, at most `E (L - 1)`; `C` clusters):
    layered graph, so a large graph gets none. Crossings are counted per round in `O(E log V)`
    with a Fenwick tree (the accumulator tree of Barth, Jünger and Mutzel). The seeded starts
    and the sifting are tested for what they promise (a permutation of every layer, never more
-   crossings, the same result on every run), not proved. The starts are searched at the same
+   crossings, the same result on every run). The starts are searched at the same
    time (tasks), and the first of the best results is kept, as if they had been searched one
    after the other: the result does not depend on the number of processors.
 4. *Clusters* (`Graph/Compound`, after Sander's layout of compound graphs): a dummy node belongs
@@ -410,12 +400,9 @@ below (no shared segment, lanes apart) do not hold for such a channel. `lake tes
 5000 bundled routes leaving one node, 20000 parallel edges and 10000 nodes with ten self-loops each
 under CPU and memory bounds.
 
-*Proved* (`Graph/Channel`, `Graph/Bundle`): two runs in conflict never share a track
-(`tracksInOrder_ne`, for any symmetric conflict, and the conflict of `placeRuns` is symmetric:
-`RunPart.conflicts_comm`; that this conflict covers every pair that must not share a track is
-tested); every route, before its corners are rounded and its ends cut for stems and arrowheads, is a
-walk of horizontal and vertical moves that starts at its source's exit port and ends at its target's
-entry port (`routeWalk_head`, `routeWalk_last`, `routeWalk_axis`). *Tested*
+Two runs in conflict never share a track. Each route, before its corners are rounded and its ends
+cut for stems and arrowheads, is a walk of horizontal and vertical moves from its source's exit port
+to its target's entry port. *Tested*
 (`PILeanTest/GraphBundles.lean`, on every measured graph and graph file but the two largest, on
 hostile graphs: multi-edges, self-loops, cycles, a node with 200 edges in or out, a chain with
 shortcuts, complete bipartite graphs, nested clusters, labels, an undirected graph; from the top
@@ -475,7 +462,6 @@ not place; there is no such mode.
 | neighbourhood-star-401 | 0 / 0 / 0 | 10670338 / 11194781 / 10594068 | 54788 | 0 | 19.9 / 140.17; 12.84 | 2 | 0 | 0 | 0 |
 | code-site-c-largest-module | 16 / 16 / 1003 | 10766097 / 11317539 / 10901646 | 54788 | 0 | 33.21 / 191.93; 13.22 | 1.97 | 0 | 0 | 0 |
 
-
 Node boxes are whole even pixels from the label measured with the style's text engine (or, for a node with a `size`, that size made whole and even, for a caller that measures its labels itself), and each
 layer is as tall as its tallest box; outlines are one pixel on pixel centres. The result of every
 layout is a `Layout` of boxes and paths; the drawing is deterministic (every tie is decided by
@@ -520,23 +506,14 @@ link, style attribute or event handler and `Svg.isInert` accepts it; what the ca
 (ids, classes, names, tooltips, lines, colours, attributes) is escaped as text or as an attribute
 value. `isInert` refuses `javascript:` and `data:` inside an attribute value, so an `id` that
 contains one makes the check fail, although the escaped text would do no harm; in text positions
-(name, tooltip, lines) they are accepted. These functions are tested (`PILeanTest/GraphOrder.lean`),
-not proved.
+(name, tooltip, lines) they are accepted. These functions are tested (`PILeanTest/GraphOrder.lean`).
 
-**Proved** (`PILean.Graph.Proofs`, axioms `propext`, `Classical.choice`, `Quot.sound` only):
-`fixLayers_lt` (relaxing edges in an order in which no later edge ends where an earlier one
-starts puts every target below its source, from any starting layers), `assignLayers_lt` and
-`assignLayers_lt_input` (for the function the layout calls, which runs the network simplex,
-balances, compacts the clusters and relaxes the result, every acyclic edge, and so every input
-edge turned to point from the node that comes first, has `layer src < layer dst`, whatever the
-earlier steps returned), `assignNested_lt` and `assignWide_lt` (the same for the layers of a graph
-with clusters, layered from the inside out, and for the layers with their wide ones split into
-rows), `compactGroups_size`, and `layout_edge_indices`, `layout_edges_nodup`,
-`layout_edges_complete` (the routed edges are exactly the valid input edges, in order, each once,
-by index). The cluster and clearance conditions and the properties of the routes (inside their
-gates, shortest, the curve inside its zones, never back across the layers) are checked on every
-measured graph and on random cases, each check with a planted fault that it must report
-(`PILeanTest/GraphRoutes.lean`), not proved.
+**What the layout keeps.** The target of each edge is below its source, after the edges against the
+order are turned (`assignLayers`, `assignNested`, `assignWide`). The routed edges are the valid
+input edges, in order, each one time. `lake test` checks these properties, the cluster and clearance
+conditions and the properties of the routes (inside their gates, shortest, the curve inside its
+zones, never back across the layers) on every measured graph and on random cases, each check with a
+planted fault that it must report (`PILeanTest/GraphRoutes.lean`).
 
 **Exact places** (`Graph/Straight`, `Graph/Stress`, `Graph/Planar`). These layouts give an
 `Array (Rat × Rat)`, for `Graph.at` (`PILean.Panel.Graph`) or for `Graph.fixedLayoutExact`.
@@ -555,12 +532,10 @@ measured graph and on random cases, each check with a planted fault that it must
   test for crossings.
 * `barycentres?` is the plain drawing of Tutte for a given outer polygon.
 
-*Proved*: `straightCrossings_eq_nil_iff` (the list of faults is empty exactly when the nodes are at
-distinct points, no node is on an edge without it as an end, and two edges meet only at common
-ends), so `NoCrossing` is decidable; `noCrossing_planarPlaces?`; `barycentres?_mean` (each node that
-is not on the polygon is at the mean of its neighbors); the number of the places. *Tested, not
-proved*: that a planar graph gets a drawing (all graphs with at most five nodes, and random ones),
-and the stress of known graphs. `none` is not a proof that a graph is not planar.
+`straightCrossings` lists the faults of a layout: two nodes at one point, a node on an edge that
+does not end at it, and two edges that meet elsewhere than at a common end. The tests check that a
+planar graph gets a drawing (all graphs with at most five nodes, and random ones), and the stress of
+known graphs. `none` does not show that a graph is not planar.
 
 **DOT in and out** (`Graph/Dot`): `layoutDot` reads the DOT a program would hand to
 `dot -Tdot` (graphs and digraphs, node, edge and graph defaults, chains of edges, nested `cluster`
@@ -777,7 +752,7 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   integers, where the deciding number is exactly 0). The square root is `√(max x 0)`, total.
   The flag from `refine` says whether the search reached its internal stopping threshold.
   `Enclosed.meetsPrecision k` tests the actual radii after rounding, including when the search
-  exhausted its budget. It does not certify containment. Construct a point as
+  exhausted its budget. It does not check containment. Construct a point as
   `{ re := f, im := g : Enclosed }` and call `p.meetsPrecision k`. Omit a named
   `meetsPrecision := ...` argument. A third positional argument remains an advisory hint.
   A radius is taken as given, not through its square: a radius not decided to be positive is
@@ -787,18 +762,6 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   the pair `(a, b)` does not determine `a + b √d`, so comparing pairs would be wrong; computing
   the rational value for a square `d` was the alternative rejected, since a square `d` is
   ℚ written twice and only hides a mistake in the radicand.
-* **Specifications that write out the items.** A figure's theorem states its item list
-  literally (each item as the builders and modifiers that make it: data, colour, title, marker,
-  recorded incidences, labels with their text, point and placement), so that the exact facts
-  about the data (that `E` is on the left circle) are facts about the items that draw them, and
-  a change to the item list (an item, a label, a role or a recorded incidence) breaks the build;
-  the style's colour values, the width, the frame, the layout and the pixels are not pinned.
-  `lake test` makes such changes to copies of the modules and requires each to fail in the
-  specification (`PILeanTest/SpecMutations.lean`).
-  Naming the items in the theorem with predicates such as `Plane.Exact.IsPoint` was the
-  alternative rejected: the list itself was left to a definition `rfl` restated, so an item could
-  be removed or a label moved without breaking any proof. The strict figure link (`figure_links`:
-  the figure's constant occurs in the theorem) holds for each.
 * **Regions, fills, markers, ticks.** The intersection, union and difference of two disks are
   regions bounded by exact circular arcs of their circles (`regionArcs`, `Outline.arcTo`); a shape's
   tint (colour, opacity) and outline are styled apart; markers are dots, rings, squares, diamonds
@@ -833,13 +796,13 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   from strokes and markers where it can, chosen twice (the second time in the frame the first
   placement gives).
 * **Dark colours of inline pictures.** A page that shows a picture inline restyles it in its dark
-  theme by its light colour values (`Style.darkColourPairs`). Classes on every drawn shape, keyed
-  on its role, are the alternative rejected: they would change the drawing that the proofs
-  describe and every file. The check `darkThemeClash` reports instead each element whose colour
-  would come out other than its dark twin's: a fixed colour equal to a style colour, or roles
-  that share a light colour with different dark ones; for plots, a fixed colour of a series, a
-  bar group or a band equal to a style colour. Graphs are not put inline. The site check ties the
-  page's theme rules to the pairs the manifest records for the file.
+  theme by its light colour values (`Style.darkColourPairs`). Classes on every drawn shape, keyed on
+  its role, are the alternative rejected: they would change every file. The check `darkThemeClash`
+  reports instead each element whose colour would come out other than its dark twin's: a fixed
+  colour equal to a style colour, or roles that share a light colour with different dark ones; for
+  plots, a fixed colour of a series, a bar group or a band equal to a style colour. Graphs are not
+  put inline. The site check ties the page's theme rules to the pairs the manifest records for the
+  file.
 * **Text and small screens.** SVG text is drawn as shapes by default (`textAsShapes`), so every
   viewer shows the lettering the layout measured; `narrowWidth` renders the figure a second time
   at a narrower page with labels and markers at their full pixel size, for small screens. For
@@ -872,15 +835,10 @@ frame maps them to the page with one scale for both axes, so circles stay round 
   SVG, PNG and PDF come first.
 * **Families over a grid.** `Explorer.family` and `Explorer.family₂` make an explorer of a figure
   as a function of one or two parameters (`ExplorerParam`: a name, values, a label): the frames
-  are the function at the points of the grid, axis-major, computed when the explorer is built
-  (`family₂_frames`, `mem_family₂_frames`), and the page only shows the frames it was given. The
+  are the function at the points of the grid, axis-major, computed when the explorer is built, and the page only shows the frames it was given. The
   second parameter is the explorer's steps with a name (`Explorer.stepName`), which the page shows
   with a slider beside previous, play and next, so one structure serves step sequences, one
-  parameter and two. An explorer over a family gets its standing from a theorem quantified over
-  the grid (`∀ p ∈ grid, …`, a conjunct after the equation of the explorer) that names the
-  explorer, as `figure_links` requires; the gallery's
-  `cayleyExplorer` and `latticeExplorer` (`PILeanTest/Explorers.lean`) have such linked theorems, with
-  bindings to `ZMod n` and `Submodule.span ℤ` in `pilean-mathlib`. Separate controls for each
+  parameter and two. Separate controls for each
   parameter, each with its own play button, were the alternative; one played parameter keeps the
   controls few and the motion legible. Caps: at most `Explorer.maxFrames` (400) frames and
   `Explorer.maxBytes` (8 MiB) of frames' SVG together, checked before the outputs are written;
@@ -893,57 +851,38 @@ frame maps them to the page with one scale for both axes, so circles stay round 
 
 ## Combinatorial diagrams
 
-`PILean.Diagram` draws a finite object from its data so that what is drawn can be read back and
-compared with the object. The choices:
+`PILean.Diagram` draws a finite object from its data. The choices:
 
 * **Exact marks with parts.** A `Diagram` is a list of `Mark`s: an exact shape (rational points)
-  and the `Part` of the object it depicts. The kinds' predicates read the diagram back by parts
-  (`Diagram.edges`, `cells`, …), never by position in floating point, so the theorems are about
-  the same values the drawing is made from and decidable for any diagram, which is what the
-  planted-fault tests use. The alternative, a theorem about the plane figure's items, would be
-  about floating-point numbers that no theorem can pin.
-* **Full lists, then mark by mark.** Each `Faithful` states the drawn parts as a list equal to a
-  canonical list of the data's parts (all of them, in order, each once) and checks every mark
-  against the layout. The canonical list has its own characterisation (`mem_edgePairs`,
-  `mem_coverPairs`, `mem_cellList`, `mem_inversions`), so the reader of a theorem need not read
-  the list's code.
+  and the `Part` of the object it depicts. The tests read a diagram back by parts
+  (`Diagram.edges`, `cells`, …), never by position in floating point.
 * **Rendered as plane figures.** `Diagram.toPlane` makes one plane item per mark with the exact
   builders, so styles, themes, labels, layout checks and outputs are those of plane figures, and
   the renderer's identity covers `Diagram.Basic`. A dot that lies exactly on a circle of the
   diagram records it (an exact rational test), as the plane checks require.
 * **Caps before work.** Each builder checks its cap on the data before any work that grows with it
   (`Diagram.capped` takes the diagram as a function of `Unit` so that it is not computed past the
-  cap); beyond the cap the figure is a note. The theorems for `figure` take the cap as a
-  hypothesis; `draw` has none.
+  cap); beyond the cap the figure is a note.
 * **Layouts.** The circle uses rational points exactly on the circle (the rational
   parametrisation at a rounded tangent, turned by exact quarter turns), near the equal angles; the
   Hasse layout layers by height, the lowest at the bottom, ordering each layer by one sweep of mean
   positions; trees use the tidy algorithm of Reingold and Tilford (contours, separation 1, parents
   centred), chosen over Buchheim's linear-time variant because the work is bounded by the cap and
   the simpler algorithm is easier to state; a Venn diagram uses fixed circles and fixed places per
-  region whose membership is decided once by the kernel (`slots_correct`), so that the statement
-  about every element follows without arithmetic at drawing time.
+  region.
 * **The Mathlib side.** The core holds the kinds over plain data and no Mathlib; `pilean-mathlib`
-  gives each kind a function from Mathlib's object and a theorem in Mathlib's terms. The program that
+  gives each kind a function from Mathlib's object. The program that
   draws its figures contains no code of Mathlib: a figure is in a module without Mathlib, or the
   program reads the compiled module at run time.
-* **Every mark by class.** The kinds of algebra (commutative diagrams, Cayley tables, quivers)
-  state `Faithful` as one list per class of part (`Diagram.marksWhere`) equal to the builder's,
-  and no mark of another part; so a tip, a hook, a colour or a label the data does not call for
-  is refused without a predicate per shape. A colour role is compared where it means something
-  (an element's colour in a table, a generator's in a Cayley graph, a marked vertex), never its
-  RGB value.
 * **Arrows.** An arrow's body is a `Shape.path` of exact points cut where it meets the boxes of
   its objects' labels (estimated from their lengths, in units of the grid); straight arrows are
   cut exactly, bent ones and loops are Bézier curves sampled at exact rational parameters.
   Parallel straight arrows stand `1/8` apart, the first leftmost. The tips are the plane figures'
   arrowheads on the last piece of the body, so they follow its direction.
-* **Commutation is about the object.** A picture of a diagram makes no claim by itself; the claims
-  are data (`paths`), decided for maps between finite sets in the core and stated for morphisms of
-  a category in `pilean-mathlib`, where the realisation carries the morphisms with their types so
-  that no cast is needed beyond the identity of an object to itself.
+* **Commutation is about the object.** A picture of a diagram makes no claim by itself. The data can
+  name paths (`paths`), and for maps between finite sets the core decides if they commute.
 * **Plots of sequences.** A plot is a diagram, not a `Plot.Figure`: its points are exact marks
-  tagged `datum k n`, so that the theorem says which values are drawn and where. The axes stand a
+  tagged `datum k n`. The axes stand a
   tenth of a unit outside the lowest value and the first tick, so that no point lies on an axis
   (the alternative, axes through the origin, puts points of value `0` on the line, where the
   plane checks rightly cannot tell incidence from nearness); the index axis starts at the multiple
@@ -960,58 +899,52 @@ compared with the object. The choices:
   the tinted ones a sixteenth, so that marked neighbours stand apart and no stroke lies on a
   fill. A grid can ring one cell, inside it (the Ulam spiral rings `1`, its start) and write a legend below
   its cells: a sample of the marked fill and what it means (the sieve: a prime; the table of
-  residues: a nonzero square mod `p`); both are decorations its `Faithful` accounts for. A lattice's coefficients are bounded
-  from the window by Cramer's rule, rounded up; the core proves that the dots are the candidates
-  in the window, and `pilean-mathlib` that the bound covers every lattice point of the window
-  (inequalities over ℚ are Mathlib's). Points on the axes record that they are on them
+  residues: a nonzero square mod `p`); both are decorations. A lattice's coefficients are bounded
+  from the window by Cramer's rule, rounded up. Points on the axes record that they are on them
   (`axesThrough`, an exact rational test), as points on circles do.
-* **Zeros and poles** (`RationalPlot`, `Diagram/ZeroPole.lean`). The numerator and the
-  denominator are lists of rational coefficients and the zeros and poles are supplied as Gaussian
-  rationals with their multiplicities; the core decides, in exact Gaussian rational arithmetic,
-  that each supplied point is a root of exactly its multiplicity (the derivatives of lower orders
-  vanish there, that of its order does not) and that the multiplicities add up to the degrees,
-  and `pilean-mathlib` turns these into `Polynomial.rootMultiplicity` and "every complex root is
-  marked" by the count of roots (`card_roots'`). Finding the roots was the alternative rejected:
-  roots of degree five and more are not expressible, and an approximate root is not a mark a
-  theorem can name; a supplied root is checked instead. Zeros are open circles in accent 0, poles
-  crosses in accent 1, a multiplicity above 1 written beside its point, the function's name
-  drawn as the title above the window.
+* **Zeros and poles** (`RationalPlot`, `Diagram/ZeroPole.lean`). The numerator and the denominator
+  are lists of rational coefficients and the zeros and poles are supplied as Gaussian rationals with
+  their multiplicities; the core decides, in exact Gaussian rational arithmetic, that each supplied
+  point is a root of exactly its multiplicity (the derivatives of lower orders vanish there, that of
+  its order does not) and that the multiplicities add up to the degrees. Finding the roots was the
+  alternative rejected: roots of degree five and more are not expressible, and an approximate root
+  is not exact; a supplied root is checked instead. Zeros are open circles in accent 0, poles
+  crosses in accent 1, a multiplicity above 1 written beside its point, the function's name drawn as
+  the title above the window.
 * **Domain colouring** (`DomainColouring`, `Raster/DomainColouring.lean`) is a raster picture of a
   `Float` function, hue from the argument (OKLCH, so equal angles are equal steps of hue) and
-  bands of lightness from `log₂ |f|`. It has no theorem and is marked `@[figure illustration]`,
+  bands of lightness from `log₂ |f|`. It is marked `@[figure illustration]`,
   which its files, the manifest and the pages say; its outputs are a PNG and a PDF that embeds it
   (an SVG would have to embed a raster image, which the inert check refuses, or draw a rectangle
   per pixel).
-* **Values computed or proved.** The figures of number theory compute with plain functions, and
-  `pilean-mathlib` proves each equal to Mathlib's function for every argument, so the theorems
-  stay quick to check; what the kernel evaluates is finite and small (the caps, the layouts, the
-  Ulam spiral's positions in linear time by a bit mask, and the factor witnesses of the Gaussian
-  integers of the window that are not prime). Kernel-evaluated loops are written by structural
-  recursion (`spiralFrom`), since the kernel cannot unfold `while`.
-* **Standing.** A figure's standing is computed where the table of figures is elaborated, from
-  the links that `figure_links` and `figure_links_weak` recorded (two extensions, so that
+* **Values of number theory.** The figures of number theory compute with plain functions. Loops that
+  the kernel evaluates are written by structural recursion (`spiralFrom`), since the kernel cannot
+  unfold `while`.
+* **Standing.** A figure's standing is computed where the table of figures is elaborated, from the
+  links that `figure_links` and `figure_links_weak` recorded (two extensions, so that
   `#assert_figures_pinned` walks the first only). Each link is classified there (`linkClass`):
   `linked`, `partial` or `conditional`, by what the check finds, never by the command the author
   chose; `figure_links` only refuses what is not `linked`. One weaker command, not one per weaker
-  class, keeps the author from choosing a label: a theorem the author takes for partial but that
-  has a hypothesis behind a definition is `conditional`. A figure keeps the strongest class and
-  its theorems only, so a page shows one label. Three labels replace two so that no label says
-  less or more than the check found: a statement with nothing in front of it is not "under
-  hypotheses", and one with a hypothesis is not a "partial statement". A figure whose picture can
-  differ from its value gets no link at all, since no label would be true of the picture. The
-  standing is carried on every `Output` so that the positional constructors of `FigureEntry` and
-  `SourceData` that the Verso adapters use stay as they are.
-* **Pictures.** A picture's theorem can state its whole value, but not where the renderer puts a
-  part that it places in floating point; and its style can hide a mark or add one. Both are data
-  of the value, so the kernel decides them where the standing is computed (`Picture.inexact`,
-  `Picture.hidden`), never compiled code, and with no instance of the author's: a picture whose
-  floating parts the kernel does not rule out is `linked-floating`, and one whose hiding features
-  it does not rule out has no `linked` theorem. Where the typesetter decides the place of ink, the
-  build checks the drawing of a figure of a trusted standing (`Drawing.inkProblems`), and every
-  picture of a trusted standing is drawn to check that each mark is seen (`Picture.visibility`,
-  compiled code that the audit runs again with its own renderer). The fifth word puts its qualifier in the word itself, because the readers of records
-  ignore keys that they do not know: `linked-floating` beside a key `floating=yes` would read as
-  `linked` to an older reader, and the new formats make older readers refuse such a record.
+  class, keeps the author from choosing a label: a theorem the author takes for partial but that has
+  a hypothesis behind a definition is `conditional`. A figure keeps the first class in the order
+  `linked`, `partial`, `conditional` and its theorems only, so a page shows one label. Three labels
+  replace two so that no label says less or more than the check found: a statement with nothing in
+  front of it is not "under hypotheses", and one with a hypothesis is not a "partial statement". A
+  figure whose picture can differ from its value gets no link at all, since no label would be true
+  of the picture. The standing is carried on every `Output` so that the positional constructors of
+  `FigureEntry` and `SourceData` that the Verso adapters use stay as they are.
+* **Pictures.** An author's theorem can state the whole value of a picture, but not where the
+  renderer puts a part that it places in floating point; and its style can hide a mark or add one.
+  Both are data of the value, so the kernel decides them where the standing is computed
+  (`Picture.inexact`, `Picture.hidden`), never compiled code, and with no instance of the author's:
+  a picture whose floating parts the kernel does not rule out is `linked-floating`, and one whose
+  hiding features it does not rule out has no `linked` theorem. Where the typesetter decides the
+  place of ink, the build checks the drawing of a figure of a trusted standing
+  (`Drawing.inkProblems`), and every picture of a trusted standing is drawn to check that each mark
+  is seen (`Picture.visibility`, compiled code that the audit runs again with its own renderer). The
+  fifth word puts its qualifier in the word itself, because the readers of records ignore keys that
+  they do not know: `linked-floating` beside a key `floating=yes` would read as `linked` to an older
+  reader, and the new formats make older readers refuse such a record.
 * **Formats.** The standing `linked-floating` needs the present record and manifest format
   (`pilean-record-6`, `pilean-manifest-9`); the format before them (`pilean-record-5`,
   `pilean-manifest-8`) brought the standing `partial`, the trusted libraries with their Lake
@@ -1110,7 +1043,7 @@ nodes of the two drawings are compared and only the rectangle that a changed nod
 drawn (`Raster.Redraw`); and runs of at most `BakeOptions.chunk` frames are drawn by
 `BakeOptions.workers` tasks. That this gives the images of the plain draw byte for byte is
 tested on the sample scenes (`PILeanTest.SceneOutput`), with a planted stale pixel that the
-comparison must see; it is not proved. A camera move changes every node, so those frames are
+comparison must see. A camera move changes every node, so those frames are
 drawn whole.
 
 **Slides.** A slide is the picture at a pause point. The PDF has one page for each, the same
@@ -1161,7 +1094,7 @@ and the document stays inert). The engine's identity names the LeAnTeX revision 
 and the SHA-256 of every font file of its fonts; the fingerprint of a figure covers it
 (`Trust.rendererWith`). The revision is PILean's constant, not read from the LeAnTeX that was
 built (`docs/TRUST.md`, "The fingerprint"). The measure is
-opaque to the kernel (`Text.TeX.set`), so no theorem depends on how a text is set
+opaque to the kernel (`Text.TeX.set`), so no statement about a picture depends on how a text is set
 (`#assert_typesetter_opaque`). The fonts cost about a quarter to a half of a second once per
 process, and about 15 MB in each program built with PILean; `THIRD-PARTY.md` has their notice
 (`pilean-info --fonts`).
@@ -1300,7 +1233,7 @@ other codecs and an edit list that does not play the whole media once are refuse
 at the usual speed whose duration, in the time scale of the movie, is the duration of the media
 to less than one tick.
 
-**What is claimed.** Tested, not proved: for both codecs at 24 and 32 bits and for `raw`, the
+**What is tested.** For both codecs at 24 and 32 bits and for `raw`, the
 reader gives back every frame byte for byte and every delay as the same rational number
 (fixtures of 1 × 1 pixel, odd sizes, lines of 2000 pixels, runs, literal runs and skips at and
 around the limits of the codes, frames with no change, a change of only the first or only the
@@ -1608,40 +1541,30 @@ nothing is visible. One function, `Timeline.spec`, gives every segment's duratio
 motion's `MotionKey.rest`): its own rest wins over `firstHold` and `lastHold` too, and a key
 without one rests `firstHold` on key 0, `lastHold` on the last key and `hold` on any other
 (`Pacing.restOf`). Durations are rationals (`Rat`): the start of every segment, the
-cycle and the key times are exact, and the order of the segments, their durations and easings,
-the tiling of the cycle, the key times from 0 to 1 and the segment found at a time are theorems
-(`PILean/Anim/TimelineProofs.lean`, [`PROOFS.md`](PROOFS.md)). Floating point begins with the
+cycle and the key times are exact. The segments tile the cycle. Floating point begins with the
 eased progress through a segment: `Easing.eval` solves the cubic Bézier of SMIL's `keySplines`
 (and CSS's `cubic-bezier`) for its parameter by 64 halvings and has its control values clamped
 into `[0, 1]`, so it never overshoots.
 
 A segment can be divided into parts (`Timeline.divide`, `Segment.divide`), each given by the
-fraction of the segment's time where it ends and its easing: a step sampled for a morph, and a
-step or a rest cut at the ends of the windows of its fades (below). `Timeline.divide` makes the
-ends sound first (`Segment.normalize`: each raised to the one before it, kept in `[0, 1]`, the last
-`1`), so for any parts the divided segments tile the cycle as the segments did and none lasts less
-than zero (`Timeline.divide_tiles`, `Timeline.divide_dur_nonneg`). That repair would hide a writer
-that gives wrong ends, so the writer does not rely on it: every segment whose parts are not
-already sound (`Segment.sound`: ends that never decrease, lie in `[0, 1]` and end at `1`) is an
-error of the motion (`unsoundSegments`, `unsoundProblems`) that stops it at every check level, as
-a fault of the writer, not of the author. The check runs before anything else is done with the
-parts: a motion so divided is laid out on its base timeline undivided
-(`MotionDivision.soundOn`), and its plan is not checked further, since unsound parts have no
-bound on their number (a part of a step that ends before it starts would be halved by
-`easedParts` into `2 ^ 16` refused parts; it is not halved). The timeline of a motion whose
-division is sound is `base.divide parts` (`MotionPlan.divideSegments_fst`,
-`Motion.timeline_eq_of_sound`), and so is that of every motion whose SVG is written
-(`Motion.timeline_eq_of_svg`). On a motion's sound division the repair changes nothing
-(`Timeline.normalize_of_sound`, `Timeline.divide_of_sound`): the timeline a motion's SVG is
-written on is divided into exactly the writer's parts. Of a picture of panels, what is proved is
-that its shared timeline is its base timeline divided by some parts
-(`MotionPanelsReport.timeline_divide`), not that they are the writer's. Both tile their cycle
-(`Motion.timeline_tiles`, `MotionPanelsReport.timeline_tiles`); the tests check that every golden
-and test motion is divided soundly. Proved: the tiling, the durations, and that sound parts are
-kept as they are. Checked at run time, not proved: that the parts `divisionOf` gives are sound
-(a change to it that reversed its ends is reported as an error at once and fails the tests), and
-that the phases it gives at the parts' boundaries are those of its parts (by construction; the
-writer-against-baker check and the tests of opacities and angles at the boundaries hold it).
+fraction of the segment's time where it ends and its easing: a step sampled for a morph, and a step
+or a rest cut at the ends of the windows of its fades (below). `Timeline.divide` makes the ends
+sound first (`Segment.normalize`: each raised to the one before it, kept in `[0, 1]`, the last `1`),
+so for any parts the divided segments tile the cycle as the segments did and none lasts less than
+zero. That repair would hide a writer that gives wrong ends, so the writer does not rely on it:
+every segment whose parts are not already sound (`Segment.sound`: ends that never decrease, lie in
+`[0, 1]` and end at `1`) is an error of the motion (`unsoundSegments`, `unsoundProblems`) that stops
+it at every check level, as a fault of the writer, not of the author. The check runs before anything
+else is done with the parts: a motion so divided is laid out on its base timeline undivided
+(`MotionDivision.soundOn`), and its plan is not checked further, since unsound parts have no bound
+on their number (a part of a step that ends before it starts would be halved by `easedParts` into
+`2 ^ 16` refused parts; it is not halved). The timeline of a motion whose division is sound is
+`base.divide parts`. On a motion's sound division the repair changes nothing: the timeline a
+motion's SVG is written on is divided into exactly the writer's parts. The tests check that every
+golden and test motion is divided soundly. A run checks that the parts `divisionOf` gives are sound
+(a change to it that reversed its ends is reported as an error at once and fails the tests). The
+writer-against-baker check and the tests of opacities and angles at the boundaries hold the phases
+that it gives there.
 
 A part of a step keeps the step's eased motion exactly: its easing is the part of the step's
 curve between the parameters where its first coordinate is the part's ends (`Easing.part`, de
@@ -1662,7 +1585,7 @@ the step's eased value there, as at every other boundary.
 
 The control values are written to six decimals (`Smil.splineText`, each within `5e-7` of its
 value; a value with fewer decimals, such as the standard curve's `0.42 0 0.58 1`, is written with
-those). The error this leaves is measured, not proved, on two grids of parts (each part halved
+those). The error this leaves is measured on two grids of parts (each part halved
 where refused, 21 points in each part), over thirteen curves: the six above, CSS's `ease-in` and
 `ease-out`, the in-and-out curves `0.37 0 0.63 1`, `0.45 0 0.55 1`, `0.65 0 0.35 1`,
 `0.68 0 0.32 1` and the steepest tried, `0.9 0 0.1 1`. On the grid of hundredths of a step (every
@@ -1699,7 +1622,7 @@ A segment of length zero would give two equal key times in a row. `Smil.Options.
 `1/10000` of the cycle, at least `10⁻⁷` when above zero, at most `1/(2m)` for `m` intervals)
 keeps consecutive key times that far apart: a time too close to the one before it moves later,
 then one too close to the one after it moves earlier, so the first stays `0`, the last `1`, and
-only times next to a short segment move. The written key times are proved to start at `0`, end at
+only times next to a short segment move. The written key times start at `0`, end at
 `1`, lie in `[0, 1]` and increase strictly; a gap of `0` writes equal key times as they are.
 `Smil.valueAt` computes the value of an animation element at a time as SMIL defines it and refuses
 what SMIL makes an error (key times that do not start at `0` or end at `1` or decrease, counts that
@@ -1733,7 +1656,7 @@ turn leaves alike (a disk centred on the turn's centre, a whole turn: a note say
 tell a slide from a turn with the same end points; for a single point and an angle that is not a
 whole turn, the centre is determined. A polygon whose vertex list is the same after a symmetry turn
 is refused (the next key lists the turned vertices in the turned order). A move that misses its key
-is an error and is not animated as that move. The stronger guarantee is the rest check
+is an error and is not animated as that move. The stronger check is the rest check
 (`Motion.restProblems`, part of `Motion.problems` for every motion): at the middle of every key's
 rest the whole baked drawing, every path and every text in order, must be the key's still within
 0.05 px (plus `5.5e-4 r` for a path of half-width `r`, the most two cubic approximations of one
@@ -1783,8 +1706,8 @@ written, so the inline dark-theme rules keep working.
 *The baked frames.* `MotionPlan.figureAtUnchecked` draws the same plan on the vector canvas at a
 time: every layer's shapes turned and slid by its chain's transform then (labels and markers
 translated only), at its opacity, with the values the SVG writes (rounded as written) at the key
-times it writes; `Motion.animation?` makes it an `Animation` for APNG and GIF. What pins what is
-listed in [`PROOFS.md`](PROOFS.md): the stills are the keys; the baker is the stills at every rest
+times it writes; `Motion.animation?` makes it an `Animation` for APNG and GIF. The tests hold them
+together: the stills are the keys; the baker is the stills at every rest
 (`Motion.restProblems`, every element); the tests read the written tree with `Smil.valueAt` and
 require as many actors and upright groups as the plan declares, each anchor, opacity and whole
 transform where the baker has it (`1e-6`), at 50 times, and compare the baker with the model
@@ -2229,4 +2152,3 @@ Each question has a current default, which the code follows until the question i
    attribute, which also gives the trust layer its source declaration.
 7. **Graph layout depth.** *Default:* the layered layout; circular, tree, stress and planar layouts
    are for small graphs.
-

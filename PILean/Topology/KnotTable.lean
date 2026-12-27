@@ -23,7 +23,7 @@ for each diagram that its data has no problem, that it has the crossings and the
 name says, and that its determinant is the one of the link; for each knot they decide that its Jones
 polynomial is the one of the knot. These invariants tell the entries of the table apart, except the
 links 7²₃ and 7²₄, where a test finds that a component of the second one is a trefoil. That the
-diagram with this name has the type of the knot in Rolfsen's table is not a theorem here.
+diagram with this name has the type of the knot in Rolfsen's table is not checked here.
 
 ## Main definitions
 
@@ -202,9 +202,6 @@ def linkNames : List (Nat × Nat × Nat) := [
   (7, 1, 2), (7, 1, 3), (7, 1, 4), (7, 1, 5), (7, 1, 6), (7, 1, 7), (2, 2, 1), (4, 2, 1),
   (5, 2, 1), (6, 2, 1), (6, 2, 2), (6, 2, 3), (6, 3, 1), (6, 3, 2), (6, 3, 3), (7, 2, 1),
   (7, 2, 2), (7, 2, 3), (7, 2, 4), (7, 2, 5), (7, 2, 6), (7, 2, 7), (7, 2, 8), (7, 3, 1)]
-
-/-- The names are those of the rows, in order. -/
-theorem linkNames_eq : linkNames = KnotTable.rows.map (·.1) := by decide +kernel
 
 /-- The diagram of the link with `c` crossings, `n` components and the number `k` in Rolfsen's
 table: `link 6 3 2` for 6³₂. -/

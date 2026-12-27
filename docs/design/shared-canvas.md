@@ -11,7 +11,7 @@ together. The canvas is the picture core (`docs/design/picture-core.md`): a comb
 * the rules for combining, naming, animating and checking panels.
 
 Steps 1 to 8 and 11 of section 11 are built: the panels, the axes, all the kinds of section 5, the
-field with its audit, and the five pictures of section 1 with a theorem each. The images above
+field with its audit, and the five pictures of section 1. The images above
 65,536 cells (step 9a) and the panels in scenes (step 10) are not. Step 9b is refused (section 13).
 
 | Module | Contents |
@@ -19,8 +19,8 @@ field with its audit, and the five pictures of section 1 with a theorem each. Th
 | `PILean.Panel.Basic` | `Panel`, `ToPanel`, `panel`, `Panel.add`, `row`, `column`, `inset`, `picture` |
 | `PILean.Panel.Number` | `Elem.mapNum`, `Panel.over`: a rational panel in a picture over another field |
 | `PILean.Panel.Crowded` | `Picture.crowded`: the panels whose drawn ink overlaps, in compiled code |
-| `PILean.Panel.Diagram` | the exact marks of a `Diagram` as elements, and their read-back |
-| `PILean.Panel.CommDiagram`, `CommRoute`, `CommText`, `CommProofs`, `CommGrid` | commutative diagrams on the nodes and edges of the core; rows and columns that size themselves |
+| `PILean.Panel.Diagram` | the exact marks of a `Diagram` as elements |
+| `PILean.Panel.CommDiagram`, `CommRoute`, `CommText`, `CommGrid` | commutative diagrams on the nodes and edges of the core; rows and columns that size themselves |
 | `PILean.Panel.Graph` | graphs on the nodes and edges of the core |
 | `PILean.Graph.Straight`, `Graph.Stress`, `Graph.Planar` | exact places for a graph: the stress layout, the planar layout, and the test for crossings |
 | `PILean.Panel.Plane` | the words of plane geometry as elements over any field |
@@ -29,8 +29,6 @@ field with its audit, and the five pictures of section 1 with a theorem each. Th
 | `PILean.Axes.Basic` | `Tick`, `Axis`, `Axes`, `Axes.plot`, `numberLine` |
 | `PILean.Axes.Series` | `curve`, `points`, `bars`, `histogram`, `area`, `steps`, `errorBars`, `valuesAt`, `Axes.cut` |
 | `PILean.Axes.Sample` | `samples`, `sinPi`, `cosPi`, `decades`: sampled functions in rational arithmetic |
-| `PILean.Axes.Faithful` | the induction over the elements behind `AxisMap.locs_elems` |
-| `PILean.Axes.Proofs` | the statements of section 9 about the axes |
 | `PILean.Exact.RealCyc` | the field `RealCyc m`, `PolygonField n`, its instances `Scalar` and `Approx` |
 
 `Panel`, `panel`, the axes and the series are in the namespace `PILean.Picture`, so a file opens
@@ -38,9 +36,9 @@ one namespace.
 
 ## 1. Five pictures
 
-These are complete, and `PILeanTest/PanelSamples.lean` has each with a theorem. Each has no
-problem, no floating part and no feature that can hide a mark (`problems`, `inexact` and `hidden`
-are empty, by the kernel).
+These are complete, and `PILeanTest/PanelSamples.lean` has each. Compiled tests check that each has
+no problem, no floating part and no feature that can hide a mark (`problems`, `inexact` and `hidden`
+are empty).
 
 **A diagram beside a plot, joined by an arrow.** `square : Diagram.CommDiagram` is the value that
 an author writes today.
@@ -297,8 +295,8 @@ about hiding accept. `Axis.label` is therefore never turned.
 `area`, `steps`, `errorBars` and `valuesAt` are likewise functions to `Elem K`, in data
 coordinates. Every modifier applies to them.
 
-**Seen marks.** A figure with a linked theorem needs that `Picture.visibility` finds no mark that is
-not seen. Two usual plots do not pass: a line that crosses an axis at a tick covers the stroke of
+**Seen marks.** A figure with an attached theorem needs that `Picture.visibility` finds no mark that
+is not seen. Two usual plots do not pass: a line that crosses an axis at a tick covers the stroke of
 the tick, and bars of the default width over a grid cover more than half of its lines. The message
 names a stroke by the tick beside it (`Picture.locate`). The author leaves out the tick or moves the
 axis, and makes the bars narrower or draws no grid.
@@ -335,7 +333,7 @@ sample of a Lean function on `Float` is possible (`sampledFloat`); the kernel ca
 and the figure is an illustration.
 
 `samples f lo hi n` samples a function on `Rat`. Its points are exact points of the graph, and the
-lines between them are lines. The theorem that a figure can carry is about the points.
+lines between them are lines.
 
 ## 5. How each kind enters
 
@@ -349,14 +347,11 @@ lines between them are lines. The theorem that a figure can carry is about the p
 | Plane constructions over a field | the elements of `Panel.Plane` | every point | roots that the field does not hold |
 | `Plot.Figure`, `Plane.Figure`, `Graph.Layout` | the finished drawing | nothing | the whole panel, declared |
 
-**Graphs.** `Graph.drawnNodes` and `Graph.drawnEdges` read the nodes and the edges back from the
-elements. `Graph.drawnNodes_at` and `Graph.drawnEdges_at` state that they are those of the graph, in
-order; `Graph.center?_at` that node `i` is at its point in the resolved picture; and
-`Graph.drawnEdges_layered` that a layered panel has the edges of the graph. The places of a layout
-can be computed: `Graph.stressPlaces` for any graph, and `Graph.planarPlaces?` for a planar one,
-with the theorem that its drawing has no crossing. Both move a node that is too near to an edge that
-is not its own; `Graph.nearEdges` lists those that stay near. Two nodes at one place are a problem
-of the picture.
+**Graphs.** The nodes and the edges of the panel are those of the graph, in order, and node `i` is
+at its point in the resolved picture. The places of a layout can be computed: `Graph.stressPlaces`
+for any graph, and `Graph.planarPlaces?` for a planar one, whose drawing is tested for crossings.
+Both move a node that is too near to an edge that is not its own; `Graph.nearEdges` lists those that
+stay near. Two nodes at one place are a problem of the picture.
 
 **Diagrams.** `Diagram.elems` translates mark `i` to element `i`. The name of a part is short:
 
@@ -398,7 +393,7 @@ illustration "drawn in floating point". Colors are the fixed colors of the style
 the author passes `Style.dark` for a dark page. A turned text is set along a path that is not
 stroked (a text decoration), which keeps the angle of a text that is upside down; a sloped label
 would turn it over. The kernel has a model of `Float`, so the conversion is an opaque function
-with a proved equation: the picture does not rebuild from the kernel's term of its value, and a
+with an equation: the picture does not rebuild from the kernel's term of its value, and a
 figure with a drawn panel can be neither `linked` nor `linked-floating`; a weak link gives
 `partial`. A group with an id is a named scope; other shapes have no name.
 
@@ -443,11 +438,8 @@ exact in it. The minimal polynomial of the generator is computed from the cyclot
 * **Signs.** A number that is not zero has a sign, found by halving an interval that holds the
   generator and no other root of its polynomial. The number of halvings comes from the
   coefficients: the norm of an algebraic integer that is not zero is at least 1.
-* **Correctness** is proved in `with-mathlib/PILeanMathlib/RealCyc.lean`, by the value
-  `RealCyc.val : RealCyc m → ℝ`: the operations have the values that their names say, for numbers in
-  normal form `isZero` holds exactly when the value is zero, `pos` exactly when it is positive (so
-  the number of halvings is enough), and `unit? t` is `(cos (2πt), sin (2πt))`. There is no
-  instance of `LawfulScalar`, whose laws range over every list.
+* **Tests** (`PILeanTest/RealCyc.lean`) compare the signs and the nearby rational numbers with
+  enclosures of the values.
 * **Cost.** The degree is `φ(m)/2`: 4 for the pentagon, 6 for the heptagon and for the 9-gon, 16
   for the 17-gon and for `RealCyc 120`. The kernel decides the statements about a polygon with two
   diagonals in half a second at degree 4, two seconds at degree 6, and eight seconds at degree 16.
@@ -486,79 +478,25 @@ and a panel with moved parts or with texts beside points has none (`Scene.Proble
 `Scene.centerOf?` takes the coordinate `box` of a scope that has one, under the scope's own exact
 transformation, before it looks at the other coordinates.
 
-## 9. What is proved
+## 9. Rules of the panels
 
-For the maps:
-
-```lean
-theorem AxisMap.locs_elems (m : AxisMap Rat) (es : List (Elem Rat))
-    (h : ({ elems := m.elems es } : Picture Rat).problems = [])
-    (hi : ({ elems := m.elems es } : Picture Rat).inexact = [])
-    (hd : Elem.nestingList es < maxDepth) :
-    ({ elems := m.elems es } : Picture Rat).plan.marks.map (·.shape.locs.map SLoc.world?) =
-      ({ elems := [scope es |>.xform m.xform] } : Picture Rat).plan.marks.map
-        (·.shape.locs.map SLoc.world?)
-
-theorem Axes.map_low [LawfulScalar K] (A : Axes K) :
-    A.map.apply (A.x.first, A.y.first) = Vec.origin
-theorem Axes.map_high [LawfulScalar K] (A : Axes K) (hx : A.x.flat = false)
-    (hy : A.y.flat = false) : A.map.apply (A.x.last, A.y.last) =
-      (Scalar.ofRat A.size.1, Scalar.ofRat A.size.2)
-theorem Axes.cut_mem (A : Axes Rat) (hx : A.x.lo < A.x.hi) (hy : A.y.lo < A.y.hi)
-    (hl : l ∈ A.cut ps) (hp : p ∈ l) :
-    (A.x.lo ≤ p.1 ∧ p.1 ≤ A.x.hi) ∧ A.y.lo ≤ p.2 ∧ p.2 ≤ A.y.hi
-```
-
-`Axis.first` is the number at the left or lower end on the page and `Axis.last` that at the other
-end, so the corners hold for reversed axes too. The two further hypotheses of `locs_elems` are
-needed. The scope on the right side takes one level of the depth that the core allows, and a circle
-about two points in unequal scales, in a scope at a place that the renderer gives, has three
-locations as an ellipse and two as a circle. `AxisMap.exactLocs_elems` needs no `inexact = []` and
-speaks of the exact locations alone. A location with an offset in points has no `SLoc.world?`:
-`locs_elems` says only that it is there, and the kernel computes its place for each figure. For the
-layout, `Panel.rowAt_succ`: the box of a panel of a row starts one gap after the end of the box
-before it, over any numbers; `Panel.row_getElem?`: panel `i` of a row is placed at that abscissa;
-and the same for a column. Over `Rat`, `Panel.placeAff_corner` states where the map of a placed
-panel puts each point of its box, `Panel.insetScale_fits` and `Panel.insetScale_pos` that an inset
-is not larger than its box and not turned over,
-and `Panel.boxOf_holds`, with its forms for circles and ellipses, what the box of a list of
-elements holds. `Elem.mapNum_id` and `Elem.mapNum_mapNum` state that `mapNum` is a functor.
-
-For the diagrams, the elements are read back:
-
-```lean
-theorem Shape.ofLeaf?_toLeaf (n : String) (s : Shape) :
-    Shape.ofLeaf? (s.toLeaf n) = some s.drawn
-theorem Diagram.shapes?_elems (d : Diagram) :
-    shapes? d.elems = some (d.marks.map (·.shape.drawn))
-theorem Diagram.plan_locs (d : Diagram) :
-    ({ elems := d.elems } : Picture Rat).plan.marks.map (·.shape.locs.map worldPoint?) =
-      d.marks.map (·.shape.points.map some)
-theorem Diagram.elems_problems (d : Diagram) :
-    ({ elems := d.elems } : Picture Rat).problems = []
-theorem Diagram.names_nodup (d : Diagram) : d.names.Nodup
-theorem Part.key_eq_iff {p q : Part} : p.key = q.key ↔ p.withoutEnds = q.withoutEnds
-```
+* the map of the axes takes the corner of the data to the origin of the box and the other corner to
+  its size, also for reversed axes, and `Axes.cut` gives points inside the axes;
+* a panel of a row starts one gap after the end of the panel before it, and the same for a column;
+  an inset is not larger than its box and not turned over;
+* the elements of a diagram are its marks, their names are distinct, and they give no problem;
+* the nodes of a commutative diagram and of a graph are at their positions, and the edges are the
+  arrows, in order.
 
 `Part.key` is not injective: the key of an arrow has its number and not its ends, so two arrows of
-one number have one key. On the parts that are no arrows it is (`Part.eq_of_key_eq`), and the names
-of the elements of one diagram are distinct in every case.
+one number have one key. The names of the elements of one diagram are distinct in every case.
 
 `Shape.drawn` is the shape without the two choices that the core makes itself: the side `auto` of
-a text is above, and the gap of a double line is the core's. With these, a statement `Faithful` of
-a kind about its parts and shapes is a statement about the embedded elements. For a commutative
-diagram and a graph on core nodes, the theorem is that the named nodes are the objects at their
-positions and the edges are the arrows, in order.
+a text is above, and the gap of a double line is the core's.
 
-A statement about one figure needs none of these: `Picture.center?_of_plan` with
-`by decide +kernel` states the place of a named element, as for every picture. For example, the
-point `P` of the second picture is at `(3, 6/5)`.
-
-`LawfulScalar` has an instance for `Rat` only, so the general statements about axes and
-placed panels are over `Rat`. Over another field, the kernel computes the statement for each figure.
-
-The theorems about the old writers (`Plot.Exact`, `Plane.Exact`, `Diagram.toPlane`) stay about
-them. They say nothing about a panel.
+A location with an offset in points has no `SLoc.world?`; the kernel computes its place for each
+figure. A circle about two points in unequal scales, in a scope at a place that the renderer gives,
+has three locations as an ellipse and two as a circle.
 
 ## 10. Outputs, trust and cost
 
@@ -569,7 +507,7 @@ identity covers them); then `rendererId` changes in new records, and no drawing 
 
 **Standings.** A combined figure uses the instance of `Picture K`.
 
-| The figure has | Standing that it can have |
+| The figure has | Standing that it can have, with a theorem of its author |
 |---|---|
 | exact panels, border cuts as the core makes them | `linked` |
 | a panel sampled in rational arithmetic, declared | `linked-floating` |
@@ -578,9 +516,7 @@ identity covers them); then `rendererId` changes in new records, and no drawing 
 **The audit.** It rebuilds pictures over `Rat` and `QSqrt d`. The constructor
 `Rebuilt.realCyc (m : Nat) (pic : Picture (RealCyc m))` adds the new field, with the check that the
 instances are PILean's, in `Trust/Decode.lean` and in `compiledPictureProblem?`. The audit reads
-`m` as a natural number, and nothing else of the field comes from the project. This comes after
-the theorems of section 7: before them, a picture over `RealCyc m` is drawn and cannot be
-`linked`.
+`m` as a natural number, and nothing else of the field comes from the project.
 
 **Images above 65,536 cells.** At or below the limit nothing changes. Above it, where a drawing is
 an error today, `Canvas.Shape.image` holds the pixels: an image object in PDF, direct sampling in
@@ -605,19 +541,19 @@ byte-identical and no new axiom. The table gives what each step adds to it.
 
 | Step | Size | Files | Needs | Its own gate |
 |---|---|---|---|---|
-| 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets by the kernel; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
-| 2. Axes (built) | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Faithful.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `Axes/Proofs.lean`, `PILeanTest/AxesChecks.lean` | 1 | `locs_elems` and the corners proved; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
-| 3. Diagrams (built) | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the read-back and the names proved; each of the kinds embedded once; planted: a moved mark, a changed text |
-| 4. Commutative diagrams (built) | large | new `PILean/Panel/CommRoute.lean`, `Panel/CommText.lean`, `Panel/CommDiagram.lean`, `Panel/CommProofs.lean`, `Panel/CommGrid.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows proved; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
-| 5. Graphs (built) | medium | new `PILean/Panel/Graph.lean`, `PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list proved; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge, a turned edge, a moved node, a crossing |
-| 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences by the kernel |
+| 1. Panels (built) | medium | new `PILean/Panel/Basic.lean`, `Panel/Number.lean`, `Panel/Crowded.lean`, `PILeanTest/Panels.lean` | – | exact places in rows, columns and insets; `mapNum id` is the identity; planted: two panels of one name, a second `box`, an inset below a tenth |
+| 2. Axes (built) | large | new `PILean/Axes.lean`, `Axes/Map.lean`, `Axes/Basic.lean`, `Axes/Series.lean`, `Axes/Sample.lean`, `PILeanTest/AxesChecks.lean` | 1 | the corners of the axes; pictures 2 and 4 with three empty lists; planted: a tick at a wrong value, a point outside, a bend in unequal scales, bars above a text |
+| 3. Diagrams (built) | medium | new `PILean/Panel/Diagram.lean`, `PILeanTest/PanelDiagrams.lean` | 1 | the marks and the names; each of the kinds embedded once; planted: a moved mark, a changed text |
+| 4. Commutative diagrams (built) | large | new `PILean/Panel/CommRoute.lean`, `Panel/CommText.lean`, `Panel/CommDiagram.lean`, `Panel/CommGrid.lean`, `PILeanTest/PanelCommDiagrams.lean` | 1 | objects and arrows; picture 1; a chart of all arrow styles as a golden; planted: an arrow to a wrong object |
+| 5. Graphs (built) | medium | new `PILean/Panel/Graph.lean`, `PILean/Graph/Straight.lean`, `Graph/Stress.lean`, `Graph/Planar.lean`, `PILeanTest/PanelGraphs.lean` | 1 | the edge list; places of `g.layered` against the old layout within a tolerance; planted: a dropped edge, a turned edge, a moved node, a crossing |
+| 6. Plane geometry (built) | medium | new `PILean/Panel/Plane.lean`, `PILeanTest/PanelPlane.lean` | – | places against `Plane.Exact` within a tolerance; exact incidences |
 | 7. Finished drawings (built) | medium | new `PILean/Panel/Drawn.lean`, `PILeanTest/PanelDrawn.lean` | 1 | each control point is the exact value of the old number; drawings compared as images; planted: a drawn panel offered for a link is refused |
-| 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean`, `with-mathlib/PILeanMathlib/RealCyc.lean` | – | the field and the signs proved over the real numbers; regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
+| 8a. The field (built) | large | new `PILean/Exact/RealCyc.lean`, `PILeanTest/RealCyc.lean` | – | regular polygons to 20 sides close exactly; signs against enclosures; planted: a list that is not in normal form |
 | 8b. The field in the audit (built) | small | `PILean/Trust/Decode.lean`, `PILean/Trust/Attr.lean`, `PILeanTest/DecodeChecks.lean`, `docs/TRUST.md` | 8a | a heptagon audited as `linked`; planted: another instance of `Scalar`, another compiled value |
 | 9a. Large images in PDF and PNG | medium | `PILean/Canvas.lean`, `PILean/Picture/Render.lean`, `PILean/Pdf/Write.lean`, `PILean/Raster/SvgRender.lean`, `PILeanTest/LargeImages.lean` | the camera and the morph of scenes | 257 × 256 cells read back from both; 256 × 256 cells byte-identical |
 | 9b. Large images in SVG | – | none | – | refused (section 13) |
 | 10. Panels in scenes | medium | `PILean/Scene/Semantics.lean`, new `PILean/Panel/Motion.lean`, `PILeanTest/PanelScenes.lean` | 1, 2; the camera and the morph of scenes | a panel turned about its center; a link that follows; an axis range exact at three times; the old scenes unchanged |
-| 11. Combined samples (built) | small | new `PILeanTest/PanelSamples.lean`, `examples/panel-*`, `manual/PILeanManual/Guide/Panels.lean` | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes, each with a linked theorem |
+| 11. Combined samples (built) | small | new `PILeanTest/PanelSamples.lean`, `examples/panel-*`, `manual/PILeanManual/Guide/Panels.lean` | 2, 3, 4, 5, 8b | the five pictures as goldens in both themes |
 
 Steps 2, 3, 4, 5 and 7 can then run side by side: no two of them
 share a file outside the shared lists. Steps 3 and 4 use the same names for objects and arrows;
@@ -628,12 +564,11 @@ of π) and with steps 3 to 7 (R1 to R5 are reached by panels, with the old rende
 
 ## 12. What was checked, and what was not
 
-The theorems of section 9 and the correctness of section 7 are proved; `docs/PROOFS.md` lists them.
 The tests of each step are in the files of the table above. On the five pictures of section 1:
 
-* The kernel decides that `problems`, `inexact` and `hidden` are empty, and each linked theorem.
-* Each figure is of the class `linked`, and rebuilds from the kernel's term of its value, equal to
-  what its compiled code gives (`compiledPictureProblem?`).
+* Compiled code checks that `problems`, `inexact` and `hidden` are empty.
+* Each figure rebuilds from the kernel's term of its value, equal to what its compiled code gives
+  (`compiledPictureProblem?`).
 * Compiled code checks that each mark is seen in both themes, that no two panels have ink that
   overlaps, that there is a PDF file, and that the files of `examples/` are the same.
 
@@ -653,8 +588,8 @@ Not checked: key-frame motions as clips.
 
 * **A scaled scope for the data.** It is one line, and it draws rightly. It cannot be `linked` for
   most data (section 2).
-* **A third coordinate system for elements** (a constructor `Coord.data`). Every proof about
-  coordinates would change, and an element would depend on the axes around it.
+* **A third coordinate system for elements** (a constructor `Coord.data`). An element would depend
+  on the axes around it.
 * **Gaps of a layout in points.** They look the same at each scale, but each location of a moved
   panel then has an offset on the page, and a filled mark in a later panel is refused as covering.
 * **A tower of quadratic fields** (`Adjoin K d`). It holds several roots with a complete `sqrt?`,

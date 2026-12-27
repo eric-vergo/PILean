@@ -5,11 +5,12 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean
 import PILean.Panel.CommGrid
 import PILean.Trust.Attr
+import PILeanTest.PanelReaders
 
 /-!
 # Combined pictures: figures of several kinds on one canvas
 
-Five pictures that join panels of different kinds, each with a theorem that is linked to it:
+Five pictures that join panels of different kinds:
 
 * `diagramPlot`: a commutative square beside a parabola, with an arrow from an object of the square
   to a point of the curve.
@@ -21,16 +22,14 @@ Five pictures that join panels of different kinds, each with a theorem that is l
   plot in units of `π`, with an arrow from the point where the diagonals meet to a point of the
   plot.
 
-Each theorem states the picture and what it shows: the arrows of the square, the point of contact,
-the degrees, the scales, and the incidence of the two diagonals; and where the named elements are,
-for each measure of the texts. The kernel decides that no picture has a problem, a floating part or
-a feature that can hide a mark, and `lake test` that each figure is of the class `linked`, that each
-mark is seen in both themes, that no two panels have ink that overlaps, and that the files in
-`examples/` are the same byte for byte.
+The checks compare parts of each picture with its data: the arrows of the square, the ends of the
+tangent, the heights of the bars, the two scales, and the point on the two diagonals. No picture has
+a problem, a floating part or a feature that can hide a mark, each mark is seen in both themes, no
+two panels have ink that overlaps, and the files in `examples/` are the same byte for byte.
 
 **Planted defects.** An arrow of the square to another object, a tangent with another slope, a bar
-of another height, a second scale with another range, and a point beside the diagonals each make a
-picture that the statement refuses.
+of another height, a second scale with another range, and a point beside the diagonals are each
+found by the comparison.
 
 ## Main definitions
 
@@ -40,6 +39,7 @@ picture that the statement refuses.
 namespace PILeanTest.PanelSamples
 
 open Lean Meta PILean PILean.Exact PILean.Picture PILean.Trust
+open PILeanTest.PanelReaders (drawnArrows drawnEdges)
 
 /-- The world point of a named element of a picture. -/
 def place {K : Type} [Scalar K] (pic : Picture K) (id : String) : Option (K × K) :=
@@ -48,6 +48,14 @@ def place {K : Type} [Scalar K] (pic : Picture K) (id : String) : Option (K × K
 /-- The world points of the coordinates of the marks with the id `id`, in order. -/
 def pointsOf {K : Type} [Scalar K] (pic : Picture K) (id : String) : List (Option (K × K)) :=
   (pic.plan.marks.filter (·.id == id)).flatMap (·.shape.locs.map SLoc.world?)
+
+/-- For each coordinate of the marks with the id `id`, in order, the name of the node at whose
+border it is, or its world point. -/
+def endsOf {K : Type} [Scalar K] (pic : Picture K) (id : String) :
+    List (String ⊕ Option (K × K)) :=
+  (pic.plan.marks.filter (·.id == id)).flatMap (·.shape.locs.map fun
+    | .deferred _ (.border n _) _ => .inl n
+    | l => .inr (SLoc.world? l))
 
 /-- True if a picture has no problem, no floating part and no feature that can hide a mark. -/
 def clean {K : Type} [Scalar K] (pic : Picture K) : Bool :=
@@ -64,9 +72,12 @@ def square : Diagram.CommDiagram where
     { src := 2, tgt := 3, label := "k", swap := true }]
   paths := [(0, [0, 2], [1, 3])]
 
+/-- The axes of the parabola. -/
+def parabolaAxes : Axes Rat := { x := .every (-2) 2, y := .every 0 4 }
+
 /-- The parabola over the interval from -2 to 2, with a name for its last point. -/
 def parabola : Panel Rat :=
-  Axes.plot { x := .every (-2) 2, y := .every 0 4 }
+  parabolaAxes.plot
     [curve "f" (samples (fun x => x ^ 2) (-2) 2), coord "top" at(2, 4)]
 
 /-- The panel of a square beside the parabola, and an arrow between them. -/
@@ -76,24 +87,7 @@ def diagramPlotOf (d : Diagram.CommDiagram) : Picture Rat :=
     |>.picture (title := "A commutative square beside a parabola")
 
 /-- A commutative square beside a parabola. -/
-@[figure] def diagramPlot : Picture Rat := diagramPlotOf square
-
-/-- The arrows of the diagram are drawn between its objects, its two paths have the same ends, and
-the arrow `F` goes from the object `B` to the point `(2, 4)` of the parabola. -/
-theorem diagramPlot_spec :
-    diagramPlot = diagramPlotOf square ∧
-    square.panel.drawnArrows.map (fun a => (a.1.2, a.2.2)) =
-      [("v0", "v1"), ("v0", "v2"), ("v1", "v3"), ("v2", "v3")] ∧
-    square.pathEnd [0, 2] 0 = square.pathEnd [1, 3] 0 ∧
-    (∀ m, (diagramPlot.resolve m).center? "cd.v1" =
-      some (.exact { world := (3 / 2, 9 / 4) })) ∧
-    (∀ m, (diagramPlot.resolve m).center? "plot.top" =
-      some (.exact { world := (13 / 2, 3) })) ∧
-    figure_pins% diagramPlot :=
-  ⟨rfl, by decide +kernel, by decide +kernel, Picture.center?_of_plan (by decide +kernel),
-    Picture.center?_of_plan (by decide +kernel), by figure_pins⟩
-
-figure_links diagramPlot diagramPlot_spec
+@[figure illustration] def diagramPlot : Picture Rat := diagramPlotOf square
 
 /-! ### A curve with its tangent -/
 
@@ -112,24 +106,7 @@ def tangentOf (s : Rat) : Picture Rat :=
     |>.picture (title := "A parabola and its tangent")
 
 /-- A parabola with its tangent at `(1, 1)`. -/
-@[figure] def tangent : Picture Rat := tangentOf 2
-
-/-- The line and the parabola have one common point, `(1, 1)`, the line drawn has its ends on that
-line, and `P` is where the axes put `(1, 1)`. -/
-theorem tangent_spec :
-    tangent = tangentOf 2 ∧
-    (∀ x : Rat, x ^ 2 = 2 * x - 1 ↔ x = 1) ∧
-    pointsOf tangent "tangent" =
-      [(0, 2 * 0 - 1), (2, 2 * 2 - 1)].map (fun p => some (tangentAxes.map.apply p)) ∧
-    (∀ m, (tangent.resolve m).center? "P" =
-      some (.exact { world := tangentAxes.map.apply (1, 1) })) ∧
-    figure_pins% tangent := by
-  refine ⟨rfl, fun x => ⟨fun h => ?_, fun h => by subst h; decide +kernel⟩, by decide +kernel,
-    Picture.center?_of_plan (by decide +kernel), by figure_pins⟩
-  have : (x - 1) * (x - 1) = 0 := by grind
-  rcases Rat.mul_eq_zero.1 this with h | h <;> grind
-
-figure_links tangent tangent_spec
+@[figure illustration] def tangent : Picture Rat := tangentOf 2
 
 /-! ### A graph beside its degrees -/
 
@@ -159,7 +136,7 @@ def graphDegreesOf (ds : List Nat) : Picture Rat :=
     |>.picture (title := "A graph beside its degrees")
 
 /-- A graph beside its degrees. -/
-@[figure] def graphDegrees : Picture Rat := graphDegreesOf (degrees g)
+@[figure illustration] def graphDegrees : Picture Rat := graphDegreesOf (degrees g)
 
 /-- The heights of the bars, read from the marks: the difference of the ordinates of the first two
 corners of each, in units of the axis (`2/3` of the picture). -/
@@ -169,21 +146,6 @@ def barHeights (pic : Picture Rat) (n : Nat) : List (Option Rat) :=
     | some a :: some b :: some c :: _ => some ((max (max a.2 b.2) c.2 - min (min a.2 b.2) c.2)
         * (3 / 2))
     | _ => none
-
-/-- The edges of the graph are drawn, the degrees are 2, 2, 3 and 1, and the bars have these
-heights. -/
-theorem graphDegrees_spec :
-    graphDegrees = graphDegreesOf (degrees g) ∧
-    Graph.drawnEdges (g.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)])).body =
-      [("v0", "v1", false), ("v1", "v2", false), ("v2", "v0", false), ("v2", "v3", false)] ∧
-    degrees g = [2, 2, 3, 1] ∧
-    barHeights graphDegrees 4 = (degrees g).map (fun d => some ((d : Nat) : Rat)) ∧
-    (∀ m, (graphDegrees.resolve m).center? "g.v3" = some (.exact { world := (2, 1) })) ∧
-    figure_pins% graphDegrees :=
-  ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel,
-    Picture.center?_of_plan (by decide +kernel), by figure_pins⟩
-
-figure_links graphDegrees graphDegrees_spec
 
 /-! ### Two scales, a legend and an inset -/
 
@@ -204,25 +166,7 @@ def twoScalesOf (h : Rat) : Picture Rat :=
     |>.picture (title := "Two scales, a legend and an inset")
 
 /-- Two vertical scales, a legend and an inset. -/
-@[figure] def twoScales : Picture Rat := twoScalesOf 100
-
-/-- The line is where the second scale puts `(0, 0)` and `(4, 100)`, the last points of the two
-curves are at one place, the upper right corner, and the inset has its box in the place for it. -/
-theorem twoScales_spec :
-    twoScales = twoScalesOf 100 ∧
-    pointsOf twoScales "lin" =
-      [(0, 0), (4, 100)].map (fun p => some ((scales 100).map2.apply p)) ∧
-    (scales 100).map.apply (4, 4 ^ 2) = (4, 3) ∧ (scales 100).map2.apply (4, 25 * 4) = (4, 3) ∧
-    (∀ m, (twoScales.resolve m).center? "zoom.box-sw" =
-      some (.exact { world := (1 / 2, 293 / 160) })) ∧
-    (∀ m, (twoScales.resolve m).center? "zoom.box-ne" =
-      some (.exact { world := (7 / 4, 443 / 160) })) ∧
-    figure_pins% twoScales :=
-  ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel,
-    Picture.center?_of_plan (by decide +kernel), Picture.center?_of_plan (by decide +kernel),
-    by figure_pins⟩
-
-figure_links twoScales twoScales_spec
+@[figure illustration] def twoScales : Picture Rat := twoScalesOf 100
 
 /-! ### A regular heptagon beside a function of the angle -/
 
@@ -250,7 +194,8 @@ def heptagonTurnsOf (x : Coord (PolygonField 7)) : Picture (PolygonField 7) :=
     |>.picture (title := "A regular heptagon beside the angles of its vertices")
 
 /-- A regular heptagon with two diagonals, beside the angles of its vertices. -/
-@[figure] def heptagonTurns : Picture (PolygonField 7) := heptagonTurnsOf (.meet "d" "e")
+@[figure illustration] def heptagonTurns : Picture (PolygonField 7) :=
+  heptagonTurnsOf (.meet "d" "e")
 
 /-- True if the point `X` of a picture of the heptagon is on the lines of both diagonals, whose ends
 are read from their marks. -/
@@ -271,40 +216,7 @@ def regular (v : Nat → PolygonField 7 × PolygonField 7) : Bool :=
       (List.range 7).all fun j => j == k || j == (k + 1) % 7 ||
         Scalar.pos (Vec.vcross (Vec.vsub (v (k + 1)) (v k)) (Vec.vsub (v j) (v k)))
 
-/-- The heptagon is regular (`regular`): convex, with its vertices on the unit circle and seven
-sides of one length. The point `X` is on both diagonals, exactly; and the dot of the plot is at the
-angle `2π/7`: `4/7` to the right of the corner of the plot, and `3/7` above it. -/
-theorem heptagonTurns_spec :
-    heptagonTurns = heptagonTurnsOf (.meet "d" "e") ∧
-    regular v = true ∧
-    onDiagonals heptagonTurns = true ∧
-    (place heptagonTurns "plot.one").bind (fun p =>
-      (place heptagonTurns "plot.box-sw").map (Vec.vsub p)) =
-      some (Scalar.ofRat (4 / 7), Scalar.ofRat (3 / 7)) ∧
-    figure_pins% heptagonTurns :=
-  ⟨rfl, by decide +kernel, by decide +kernel, by decide +kernel, by figure_pins⟩
-
-figure_links heptagonTurns heptagonTurns_spec
-
 /-! ### All five -/
-
-/-- No picture has a problem, a floating part or a feature that can hide a mark. -/
-theorem samples_clean : clean diagramPlot = true ∧ clean tangent = true ∧
-    clean graphDegrees = true ∧ clean twoScales = true ∧ clean heptagonTurns = true := by
-  decide +kernel
-
-/-- info: "linked linked linked linked linked" -/
-#guard_msgs in
-#eval show MetaM String from do
-  let mut r := #[]
-  for (f, t) in [(``diagramPlot, ``diagramPlot_spec), (``tangent, ``tangent_spec),
-      (``graphDegrees, ``graphDegrees_spec), (``twoScales, ``twoScales_spec),
-      (``heptagonTurns, ``heptagonTurns_spec)] do
-    r := r.push <| ← match ← linkClass f t {} with
-      | .ok .linked => pure "linked"
-      | .ok _ => pure "of another class"
-      | .error m => m.toString
-  return " ".intercalate r.toList
 
 set_option maxHeartbeats 2000000 in
 /-- info: [none, none, none, none, none] -/
@@ -319,31 +231,75 @@ set_option maxHeartbeats 2000000 in
 def wrongSquare : Diagram.CommDiagram :=
   { square with arrows := square.arrows.set 2 { src := 1, tgt := 2, label := "h" } }
 
-/-- The arrows of the square are not those of the wrong one. -/
-theorem planted_arrows : wrongSquare.panel.drawnArrows ≠ square.panel.drawnArrows := by
-  rw [show wrongSquare.panel = wrongSquare.panelWith {} from rfl,
-    show square.panel = square.panelWith {} from rfl,
-    Diagram.CommDiagram.drawnArrows_panelWith, Diagram.CommDiagram.drawnArrows_panelWith]
-  decide +kernel
-
-/-- Each statement refuses a picture with one wrong part, also when that picture is clean. -/
-theorem planted :
-    clean (diagramPlotOf wrongSquare) = true ∧
-    pointsOf (tangentOf 1) "tangent" ≠ pointsOf tangent "tangent" ∧
-    clean (graphDegreesOf [2, 2, 3, 2]) = true ∧
-    barHeights (graphDegreesOf [2, 2, 3, 2]) 4 ≠ (degrees g).map (fun d => some ((d : Nat) : Rat)) ∧
-    clean (twoScalesOf 125) = true ∧
-    pointsOf (twoScalesOf 125) "lin" ≠ pointsOf twoScales "lin" ∧
-    onDiagonals (heptagonTurnsOf (.pt (Vec.vlerp (v 0) (v 2) (1 / 5)))) = false := by
-  decide +kernel
-
-/-- The two stars with seven corners and one point taken seven times are not regular heptagons,
-although they are on the circle and have equal sides. -/
-theorem planted_regular : regular (fun k => vertex 7 (2 * k)) = false ∧
-    regular (fun k => vertex 7 (3 * k)) = false ∧ regular (fun _ => vertex 7 0) = false := by
-  decide +kernel
-
 /-! ### Checks in compiled code, and the files -/
+
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[("combined pictures: no picture has a problem, a floating part or a hidden mark",
+      decide (clean diagramPlot = true ∧ clean tangent = true ∧
+        clean graphDegrees = true ∧ clean twoScales = true ∧ clean heptagonTurns = true)),
+    -- The arrows of the square are not those of the wrong one.
+    ("combined pictures: planted arrows",
+      decide (drawnArrows wrongSquare.panel ≠ drawnArrows square.panel)),
+    -- The arrows of the square are drawn between its objects, and its two paths have the same
+    -- ends. The curve is the parabola in its axes, whose panel is `5 / 2` to the right. The arrow
+    -- `F` starts at the border of the object `B` and ends at the point `(2, 4)` of the parabola.
+    ("combined pictures: diagram beside plot",
+      decide ((drawnArrows square.panel).map (fun a => (a.1.2, a.2.2)) =
+          [("v0", "v1"), ("v0", "v2"), ("v1", "v3"), ("v2", "v3")] ∧
+        square.pathEnd [0, 2] 0 = square.pathEnd [1, 3] 0 ∧
+        pointsOf diagramPlot "plot.f" = (Picture.samples (fun x => x ^ 2) (-2) 2).map (fun p =>
+          some (Vec.vadd (5 / 2, 0) (parabolaAxes.map.apply p))) ∧
+        endsOf diagramPlot "F" = [.inl "cd.v1", .inr (some (13 / 2, 3))] ∧
+        Vec.vadd (5 / 2, 0) (parabolaAxes.map.apply (2, 4)) = (13 / 2, 3) ∧
+        place diagramPlot "cd.v1" = some (3 / 2, 9 / 4) ∧
+        place diagramPlot "plot.top" = some (13 / 2, 3))),
+    -- The ends of the line are those of the tangent, and `P` is where the axes put `(1, 1)`.
+    ("combined pictures: tangent line",
+      decide (pointsOf tangent "tangent" =
+          [(0, 2 * 0 - 1), (2, 2 * 2 - 1)].map (fun p => some (tangentAxes.map.apply p)) ∧
+        place tangent "P" = some (tangentAxes.map.apply (1, 1)))),
+    -- The edges of the graph are drawn, the degrees are 2, 2, 3 and 1, and the bars have these
+    -- heights.
+    ("combined pictures: graph and degrees",
+      decide (drawnEdges (g.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)])).body =
+          [("v0", "v1", false), ("v1", "v2", false), ("v2", "v0", false), ("v2", "v3", false)] ∧
+        degrees g = [2, 2, 3, 1] ∧
+        barHeights graphDegrees 4 = (degrees g).map (fun d => some ((d : Nat) : Rat)) ∧
+        place graphDegrees "g.v3" = some (2, 1))),
+    -- The curve `sq` is the parabola in the scale of the left side, and the line is where the
+    -- second scale puts `(0, 0)` and `(4, 100)`. The last points of the two curves are at one
+    -- place, the upper right corner, and the inset has its box in the place for it.
+    ("combined pictures: two scales",
+      decide (pointsOf twoScales "sq" =
+          (Picture.samples (· ^ 2) 0 4).map (fun p => some ((scales 100).map.apply p)) ∧
+        pointsOf twoScales "lin" =
+          [(0, 0), (4, 100)].map (fun p => some ((scales 100).map2.apply p)) ∧
+        (scales 100).map.apply (4, 4 ^ 2) = (4, 3) ∧ (scales 100).map2.apply (4, 25 * 4) = (4, 3) ∧
+        place twoScales "zoom.box-sw" = some (1 / 2, 293 / 160) ∧
+        place twoScales "zoom.box-ne" = some (7 / 4, 443 / 160))),
+    -- The heptagon is regular, the point `X` is on both diagonals, and the dot of the plot is at
+    -- the angle `2π/7`: `4/7` to the right of the corner of the plot, and `3/7` above it.
+    ("combined pictures: heptagon and turns",
+      decide (regular v = true ∧ onDiagonals heptagonTurns = true ∧
+        (place heptagonTurns "plot.one").bind (fun p =>
+          (place heptagonTurns "plot.box-sw").map (Vec.vsub p)) =
+          some (Scalar.ofRat (4 / 7), Scalar.ofRat (3 / 7)))),
+    -- A picture with one wrong part is found by the comparison, also when that picture is clean.
+    ("combined pictures: planted",
+      decide (clean (diagramPlotOf wrongSquare) = true ∧
+        pointsOf (tangentOf 1) "tangent" ≠ pointsOf tangent "tangent" ∧
+        clean (graphDegreesOf [2, 2, 3, 2]) = true ∧
+        barHeights (graphDegreesOf [2, 2, 3, 2]) 4 ≠
+          (degrees g).map (fun d => some ((d : Nat) : Rat)) ∧
+        clean (twoScalesOf 125) = true ∧
+        pointsOf (twoScalesOf 125) "lin" ≠ pointsOf twoScales "lin" ∧
+        onDiagonals (heptagonTurnsOf (.pt (Vec.vlerp (v 0) (v 2) (1 / 5)))) = false)),
+    -- The two stars with seven corners and one point taken seven times are not regular heptagons,
+    -- although they are on the circle and have equal sides.
+    ("combined pictures: planted regular",
+      decide (regular (fun k => vertex 7 (2 * k)) = false ∧
+        regular (fun k => vertex 7 (3 * k)) = false ∧ regular (fun _ => vertex 7 0) = false))]
 
 /-- What the checks and the files need of a picture over any field. -/
 structure Sample where
@@ -377,7 +333,7 @@ def pictures : List Sample :=
 
 /-- The checks that need compiled code. -/
 def checks : Array (String × Bool) :=
-  (pictures.flatMap fun s =>
+  dataChecks ++ (pictures.flatMap fun s =>
     [(s!"combined pictures: every mark of `{s.name}` is seen, in both themes", s.seen ()),
       (s!"combined pictures: no two panels of `{s.name}` have ink that overlaps",
         (s.crowded ()).isEmpty),

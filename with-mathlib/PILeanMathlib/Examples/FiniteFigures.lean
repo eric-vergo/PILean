@@ -13,7 +13,6 @@ import PILeanMathlib.Trees
 
 Each figure has the object of Mathlib first and its picture after it. The objects are graphs
 (`SimpleGraph`), a quiver (`Quiver`) and trees (`BinaryTree`, `SimpleGraph.IsTree`).
-`PILeanMathlib.Examples.Finite` proves that each picture draws its object.
 -/
 
 namespace PILeanMathlib.Examples
@@ -103,8 +102,7 @@ def prismFigure : Diagram :=
 
 /-- The vertices of the McKay quiver of the cyclic group of order 5 for the weights 1 and 2: the
 characters of the group, which acts on the two coordinates `x` and `y` of the plane by a root of
-unity and by its square. That the quiver below is the McKay quiver of this representation is not
-proved. -/
+unity and by its square. -/
 abbrev McKay : Type := ZMod 5
 
 /-- From each vertex there is one arrow `x` to the next one and one arrow `y` to the one after

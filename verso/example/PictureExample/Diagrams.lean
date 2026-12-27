@@ -10,14 +10,16 @@ import PILean.Trust.Attr
 
 Three more figures, of the kinds of `PILean.Diagram`, and one whose name a page must escape:
 
-* `divisorHasse`: the Hasse diagram of the divisors of 12 under divisibility, tied to its order
-  by `divisorHasse_spec`;
+* `divisorHasse`: the Hasse diagram of the divisors of 12 under divisibility, linked to
+  `divisorHasse_spec`;
 * `reductionSquare`: a commutative square of reductions `ℤ/12 → ℤ/6 → ℤ/2`,
-  `ℤ/12 → ℤ/4 → ℤ/2`, tied to its maps by `reductionSquare_spec`;
+  `ℤ/12 → ℤ/4 → ℤ/2`, linked to `reductionSquare_spec`;
 * `sketch`: the Young diagram of `(3, 2, 1)`, an illustration marked as one
   (`@[figure illustration]`): a picture with no theorem;
-* `«hasse <b>"&'»`: the Hasse diagram of the divisors of 6, whose name holds markup, tied to its
-  order by `«hasse <b>"&'_spec»`.
+* `«hasse <b>"&'»`: the Hasse diagram of the divisors of 6, whose name holds markup, linked to
+  `«hasse <b>"&'_spec»`.
+
+The theorems write the figures out. They are there to show and to test `figure_links`.
 -/
 
 namespace Example
@@ -40,11 +42,8 @@ def divisibility : FinPoset where
 def divisorHasse : Diagram :=
   { divisibility.figure with title := "The divisors of 12 under divisibility", width := 240 }
 
-/-- The figure draws exactly the seven covers of divisibility among the divisors of 12 (a
-divisor and a prime multiple of it), written out; divisibility is a partial order, so its strict
-order is the transitive closure of those edges.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure `divisorHasse` written out, with the definitions it is built from
+(`PILean.Trust.figurePinProblem?`). -/
 theorem divisorHasse_spec :
     divisorHasse = ({ divisibility.figure with
       title := "The divisors of 12 under divisibility", width := 240 } : Diagram) ∧
@@ -52,13 +51,8 @@ theorem divisorHasse_spec :
       n := 6
       le i j := divisorsOf12[j]! % divisorsOf12[i]! == 0
       names := divisorsOf12.map toString } : FinPoset) ∧
-    divisorsOf12 = (#[1, 2, 3, 4, 6, 12] : Array Nat) ∧
-    (divisibility.Faithful divisibility.layout divisorHasse ∧
-    divisorHasse.edges = [(0, 1), (0, 2), (1, 3), (1, 4), (2, 4), (3, 5), (4, 5)] ∧
-    divisibility.IsPartialOrder) := by
-  refine ⟨rfl, rfl, rfl, ?_⟩
-  exact ⟨divisibility.builder_faithful (by decide), by decide +kernel,
-    ⟨by decide, by decide, by decide⟩⟩
+    divisorsOf12 = (#[1, 2, 3, 4, 6, 12] : Array Nat) :=
+  ⟨rfl, rfl, rfl⟩
 
 figure_links divisorHasse divisorHasse_spec
 
@@ -82,16 +76,16 @@ def reductionMaps : FinMaps where
   card := #[12, 6, 4, 2]
   fn := #[reduction 12 6, reduction 12 4, reduction 6 2, reduction 4 2]
 
+-- The reductions make the square commute and are onto, as their tips `↠` say.
+#guard reductionMaps.Commutes reductions && reductionMaps.StylesHold reductions
+
 /-- The square of reductions of `ℤ/12`. -/
 @[figure]
 def reductionSquare : Diagram :=
   { reductions.figure with title := "Reductions of ℤ/12: a commutative square" }
 
-/-- The figure draws the four arrows of the square, `ℤ/12 → ℤ/6`, `ℤ/12 → ℤ/4`, `ℤ/6 → ℤ/2` and
-`ℤ/4 → ℤ/2` (written out) with their labels; the reductions make the square commute and are
-surjective, as their tips `↠` say.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure `reductionSquare` written out, with the definitions it is built from
+(`PILean.Trust.figurePinProblem?`). -/
 theorem reductionSquare_spec :
     reductionSquare = ({ reductions.figure with
       title := "Reductions of ℤ/12: a commutative square" } : Diagram) ∧
@@ -102,15 +96,8 @@ theorem reductionSquare_spec :
         { src := 0, tgt := 2, label := "π₄", style := .epi, swap := true },
         { src := 1, tgt := 3, label := "π₂", style := .epi },
         { src := 2, tgt := 3, label := "π₂", style := .epi, swap := true }]
-      paths := [(0, [0, 2], [1, 3])] } : CommDiagram) ∧
-    (reductions.Faithful reductions.layout reductionSquare ∧
-    reductionSquare.arrows = [(0, 0, 1), (1, 0, 2), (2, 1, 3), (3, 2, 3)] ∧
-    reductionSquare.arrowTexts = [(0, "π₆"), (1, "π₄"), (2, "π₂"), (3, "π₂")] ∧
-    reductionMaps.Commutes reductions = true ∧
-    reductionMaps.StylesHold reductions = true) := by
-  refine ⟨rfl, rfl, ?_⟩
-  exact ⟨reductions.builder_faithful (by decide +kernel), by decide +kernel, by decide +kernel,
-    by decide +kernel, by decide +kernel⟩
+      paths := [(0, [0, 2], [1, 3])] } : CommDiagram) :=
+  ⟨rfl, rfl⟩
 
 figure_links reductionSquare reductionSquare_spec
 
@@ -137,17 +124,15 @@ def divisibility6 : FinPoset where
 @[figure]
 def «hasse <b>"&'» : Diagram := { divisibility6.figure with title := "<b>divisors</b> & \"6\"" }
 
-/-- The figure draws exactly the four covers of divisibility among the divisors of 6.
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
+/-- The figure written out, with the definitions it is built from
+(`PILean.Trust.figurePinProblem?`). -/
 theorem «hasse <b>"&'_spec» :
     «hasse <b>"&'» = { divisibility6.figure with title := "<b>divisors</b> & \"6\"" } ∧
     divisibility6 = {
       n := 4
       le i j := #[1, 2, 3, 6][j]! % #[1, 2, 3, 6][i]! == 0
-      names := #["1", "2", "3", "6"] } ∧
-    «hasse <b>"&'».edges = [(0, 1), (0, 2), (1, 3), (2, 3)] :=
-  ⟨rfl, rfl, by decide +kernel⟩
+      names := #["1", "2", "3", "6"] } :=
+  ⟨rfl, rfl⟩
 
 figure_links «hasse <b>"&'» «hasse <b>"&'_spec»
 

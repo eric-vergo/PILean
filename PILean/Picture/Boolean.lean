@@ -25,18 +25,6 @@ its result.
 * `Boolean.clipPairs`, `Boolean.clipSide`, `Boolean.convexInter`: the intersection of convex
   polygons.
 * `Path.outline?`: the exact outline of a path of world points, when it has one.
-
-## Main results
-
-* `Boolean.diskDisk?_inter`, `Boolean.diskDisk?_union`, `Boolean.diskDisk?_diff`: when two circles
-  meet at two points, the outline that `diskDisk?` gives is two arcs whose ends are those two
-  points.
-* `Boolean.mem_clipPairs`: each vertex of a polygon clipped by a line is a vertex of the polygon,
-  or the point where the line meets a side of the polygon.
-
-These statements are about the ends of the arcs and the vertices only. That a point is inside the
-outline exactly when it is inside the result of the operation is not proved: it is tested on
-examples.
 -/
 
 namespace PILean.Picture
@@ -91,32 +79,6 @@ def diskDisk? (op : BoolOp) (o₁ s₁ o₂ s₂ : K × K) : Option (Path (K × 
         | .diff => .segs []
         | .xor => .segs [c₁, c₂] .evenOdd
 
-/-- When two circles meet at the two points `x` and `y`, the outline of the intersection of their
-disks is the arc of the first circle from `y` to `x` and the arc of the second from `x` to `y`:
-the ends of the two arcs are the two meeting points. -/
-theorem diskDisk?_inter {o₁ s₁ o₂ s₂ x y : K × K}
-    (h : circleCircle? o₁ (radiusSq o₁ s₁) o₂ (radiusSq o₂ s₂) = some [x, y]) :
-    diskDisk? .inter o₁ s₁ o₂ s₂ =
-      some (.segs [.move y, .arc o₁ x true, .arc o₂ y true, .close]) := by
-  simp only [diskDisk?, h]
-
-/-- When two circles meet at the two points `x` and `y`, the outline of the union of their disks
-is the arc of the first circle from `x` to `y` and the arc of the second from `y` to `x`. -/
-theorem diskDisk?_union {o₁ s₁ o₂ s₂ x y : K × K}
-    (h : circleCircle? o₁ (radiusSq o₁ s₁) o₂ (radiusSq o₂ s₂) = some [x, y]) :
-    diskDisk? .union o₁ s₁ o₂ s₂ =
-      some (.segs [.move x, .arc o₁ y true, .arc o₂ x true, .close]) := by
-  simp only [diskDisk?, h]
-
-/-- When two circles meet at the two points `x` and `y`, the outline of the first disk without the
-second is the arc of the first circle from `x` to `y` and the arc of the second back from `y` to
-`x`, clockwise. -/
-theorem diskDisk?_diff {o₁ s₁ o₂ s₂ x y : K × K}
-    (h : circleCircle? o₁ (radiusSq o₁ s₁) o₂ (radiusSq o₂ s₂) = some [x, y]) :
-    diskDisk? .diff o₁ s₁ o₂ s₂ =
-      some (.segs [.move x, .arc o₁ y true, .arc o₂ x false, .close]) := by
-  simp only [diskDisk?, h]
-
 /-! ### Convex polygons -/
 
 /-- True if `p` is on the left of the direction from `a` to `b`, or on the line. -/
@@ -163,32 +125,6 @@ def convexInter (subject clip : List (K × K)) : List (K × K) :=
   match dropRepeats out with
   | p :: q :: rest => if veq p ((q :: rest).getLast?.getD p) then q :: rest else p :: q :: rest
   | out => out
-
-/-- Each vertex of a polygon clipped by a line is a vertex of the polygon, or the point where the
-line meets a side of the polygon. -/
-theorem mem_clipPairs (a b : K × K) : ∀ (ps : List ((K × K) × (K × K))) (x : K × K),
-    x ∈ clipPairs a b ps → (∃ s ∈ ps, x = s.2) ∨ (∃ s ∈ ps, lineMeet? a b s.1 s.2 = some x)
-  | [], x, h => by simp [clipPairs] at h
-  | (c, n) :: rest, x, h => by
-    simp only [clipPairs, List.mem_append] at h
-    rcases h with h | h
-    · have key : x = n ∨ lineMeet? a b c n = some x := by
-        split at h
-        · split at h
-          · left; simpa using h
-          · simp only [List.mem_append, Option.mem_toList, List.mem_singleton] at h
-            rcases h with h | h
-            · right; exact h
-            · left; exact h
-        · split at h
-          · right; simpa using h
-          · simp at h
-      rcases key with h | h
-      · exact .inl ⟨(c, n), by simp, h⟩
-      · exact .inr ⟨(c, n), by simp, h⟩
-    · rcases mem_clipPairs a b rest x h with ⟨s, hs, e⟩ | ⟨s, hs, e⟩
-      · exact .inl ⟨s, List.mem_cons_of_mem _ hs, e⟩
-      · exact .inr ⟨s, List.mem_cons_of_mem _ hs, e⟩
 
 end Boolean
 

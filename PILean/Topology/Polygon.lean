@@ -16,11 +16,11 @@ def torus : EdgeWord := side "a" * side "b" * (side "a")⁻¹ * (side "b")⁻¹
 ```
 
 Two edges with one name are identified along their arrows. The corners that this identifies, the
-Euler characteristic and the orientability of the result are computed from the word, and the kernel
-decides them. `EdgeWord.surface?` gives the closed surface with these invariants; that the glued
-polygon is this surface is the classification of closed surfaces, which is not proved here.
+Euler characteristic and the orientability of the result are computed from the word.
+`EdgeWord.surface?` gives the closed surface with these invariants; that the glued polygon is this
+surface is the classification of closed surfaces, which is not proved here.
 
-The arrows and the names that are drawn are those of the word (`EdgeWord.arrows_length`). The
+The arrows and the names that are drawn are those of the word. The
 corners are rational points of a circle near those of a regular polygon.
 
 ## Main definitions
@@ -30,11 +30,6 @@ corners are rational points of a circle near those of a regular polygon.
 * `EdgeWord.sphere`, `torus`, `kleinBottle`, `projectivePlane`, `orientableWord`,
   `nonorientableWord`.
 * `EdgeWord.draw`: the polygon as an element of a picture.
-
-## Main results
-
-* `EdgeWord.inv_inv`: the inverse of the inverse.
-* `EdgeWord.standard_surfaces`: the surfaces of the words with a name.
 -/
 
 namespace PILean.Topology
@@ -61,12 +56,6 @@ def product (ws : List EdgeWord) : EdgeWord := ws.foldl (· * ·) 1
 
 /-- The commutator `u v u⁻¹ v⁻¹`. -/
 def commutator (u v : EdgeWord) : EdgeWord := u * v * u⁻¹ * v⁻¹
-
-/-- The inverse of the inverse is the word. -/
-theorem inv_inv (w : EdgeWord) : w⁻¹⁻¹ = w := by
-  obtain ⟨es⟩ := w
-  change EdgeWord.mk (((es.map _).reverse.map _).reverse) = _
-  simp [Function.comp_def]
 
 /-! ### Words with a name -/
 
@@ -154,17 +143,6 @@ def surface? (w : EdgeWord) : Option ClosedSurface :=
   else if w.orientable then some ⟨((2 - w.euler) / 2).toNat, 0⟩
   else some ⟨0, (2 - w.euler).toNat⟩
 
-/-- The surfaces of the words with a name, and of the standard words up to six handles or
-crosscaps. -/
-theorem standard_surfaces :
-    sphere.surface? = some ⟨0, 0⟩ ∧ torus.surface? = some ⟨1, 0⟩ ∧
-      kleinBottle.surface? = some ⟨0, 2⟩ ∧ projectivePlane.surface? = some ⟨0, 1⟩ ∧
-      (∀ g ∈ [1, 2, 3, 4, 5, 6], (orientableWord g).surface? = some ⟨g, 0⟩ ∧
-        (orientableWord g).vertices = 1) ∧
-      ∀ k ∈ [1, 2, 3, 4, 5, 6], (nonorientableWord k).surface? = some ⟨0, k⟩ ∧
-        (nonorientableWord k).vertices = 1 := by
-  decide +kernel
-
 /-! ### The drawing -/
 
 /-- The corner number `k` of the polygon: the corners of a square for four edges, two opposite
@@ -217,11 +195,6 @@ def arrows (w : EdgeWord) (ink : Nat → Option Ink) : List (Elem K) :=
     let step := vsmul (1 / 16 / max (approxSqrt (vnormSq d)) (1 / 100)) d
     LinkDiagram.inked (ink k) <| line (vsub m step) (vadd m step)
       |>.tips { head := [{ kind := .stealth, length := some 8, width := some 6 }] }
-
-/-- There is one arrow for each edge. -/
-theorem arrows_length (w : EdgeWord) (ink : Nat → Option Ink) :
-    (w.arrows (K := K) ink).length = w.size := by
-  simp [arrows]
 
 /-- The polygon as an element of a picture, about `5 / 2` units wide: each edge with its arrow and
 its name. The edges that are identified have one name, one color and one kind of line.

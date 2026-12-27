@@ -10,8 +10,9 @@ import PILean.Trust.Attr
 # Pictures of topology and Mathlib's objects: the pictures
 
 The pictures, built from plain data with PILean only: this module imports nothing from Mathlib, so
-the program that draws them does not contain it. `PILeanMathlib.Examples.Topology` draws the same
-pictures from Mathlib's permutations, groups, free groups and quandles, and proves what they show.
+the program that draws them does not contain it. `PILeanMathlib.Covering`,
+`PILeanMathlib.Braid` and `PILeanMathlib.Coloring` have the calls that draw such pictures from
+Mathlib's permutations, groups, free groups and quandles.
 -/
 
 namespace PILeanMathlib.Examples

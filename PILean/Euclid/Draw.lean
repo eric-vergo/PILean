@@ -22,13 +22,15 @@ element of a picture, and every modifier of the picture core applies to it.
 
 ## What a picture refuses
 
-No element here is drawn with a wrong meaning. Each of these is a problem of the picture
+Each of these is a problem of the picture
 (`Picture.problems`), and a picture with a problem has no output:
 
 * a mark of equal lengths, equal angles, equal arcs or parallel lines, when the exact data do not
   have the property;
 * a line or a circle of a construction without a result;
-* a parabola or a hyperbola without a box, and a conic that misses its box;
+* a parabola or a hyperbola without a box, a conic that misses its box, and one that is two lines,
+  one line or one point;
+* a conic with a part in its box that the calculated points do not show;
 * a sector whose two radii differ.
 
 The element is then marked as one to which the mark does not apply (`Leaf.misused`). The mark of a
@@ -154,23 +156,38 @@ def Impl.noSegs : Path (Coord K) → Bool
   | .segs [] => true
   | _ => false
 
-/-- The conic drawn through exact points of it: the other points on `n` lines through its point `p`
-(`Conic.points`). With a box, given by two opposite corners, the curve is cut at its sides. The
-points are exact and the curve between them is an illustration; so are the ends at the box. A point
-that is not on the conic is a problem of the picture. So is a parabola or a hyperbola without a
-box, because it goes to infinity, and a conic that misses its box. -/
-def Conic.draw (q : Conic K) (p : K × K) (box : Option ((K × K) × (K × K)) := none)
-    (n : Nat := 96) : Elem K :=
+/-- The conic drawn through the points of it on the lines through its point `p` in the directions
+`us`. `Conic.draw` chooses the directions for `n` lines, and says what the problems of the picture
+are. -/
+def Conic.drawOn (q : Conic K) (p : K × K) (box : Option ((K × K) × (K × K))) (n : Nat)
+    (us : List (K × K)) : Elem K :=
   let path := match box with
-    | none => Impl.runs (q.points p n)
-    | some (lo, hi) => Impl.runsIn lo hi (q.points p n)
+    | none => Impl.runs (q.pointsOn p us)
+    | some (lo, hi) => Impl.runsIn lo hi (q.pointsOn p us)
   let (ok, what) :=
     if !(q.ok && q.contains p) then (false, "a conic drawn from a point that is not on it")
+    else if !q.smooth then (false, "a conic that is two lines, one line or one point")
     else if box.isNone && !Scalar.pos (-q.disc) then
       (false, "a parabola or a hyperbola without a box (it goes to infinity)")
-    else (!Impl.noSegs path, "a conic that does not go through its box")
+    else if Impl.noSegs path then (false, "a conic that does not go through its box")
+    else (q.complete p box n us, "a conic with a part that the calculated points do not show")
   (Picture.Impl.checked ok what path).illustration
     "the curve between the exact points of the conic"
+
+/-- The conic drawn through exact points of it: the other points on `n` lines through its point `p`,
+and on more lines where they are necessary (`Conic.drawnDirections`): near to a direction in which
+the conic goes to infinity, until it is outside the box; where an arc enters the box and its segment
+does not; and where an arc is not near to the segment between its ends. With a box, given by its
+lower left corner and its upper right corner, the curve is cut at its sides. The points are exact
+and the curve between them is an illustration; so are the ends at the box.
+
+These are problems of the picture: a point `p` that is not on the conic; an equation of two lines,
+of one line or of one point; a parabola or a hyperbola without a box, because it goes to infinity;
+a conic that misses its box; and a conic with a part inside the box whose segment is not drawn, or
+is more than `16 / n²` of the size of the picture away from it (`Conic.complete`). -/
+def Conic.draw (q : Conic K) (p : K × K) (box : Option ((K × K) × (K × K)) := none)
+    (n : Nat := 96) : Elem K :=
+  q.drawOn p box n (q.drawnDirections p box n)
 
 end Geo
 

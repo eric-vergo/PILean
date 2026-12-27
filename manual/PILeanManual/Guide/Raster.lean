@@ -61,14 +61,7 @@ def checker : Image :=
 ```leanResult imageEx
 ```
 
-These facts are proved ({api}`PILean.Image.Proofs`):
-
-* the sizes of the results of the operations
-* that the operations keep an image well formed. That is, its buffer has
-  `width × height × channels` bytes ({name}`PILean.Image.WellFormed`).
-* that a flip done two times is the identity ({name}`PILean.Image.flipLeftRight_flipLeftRight`).
-
-`resize` is tested.
+The operations keep the size of the buffer: it has `width × height × channels` bytes.
 
 # The Rasterizer
 %%%
@@ -100,7 +93,7 @@ depends on these values:
 * the outlines, which are calculated in floating point. There, the trigonometric functions of
   the platform (round caps and joins, arcs) can be different in a last bit.
 
-The rasterizer is tested, not proved. It is tested against shapes of known area, and against the
+The rasterizer is tested against shapes of known area, and against the
 SVG renderer of macOS.
 
 Strokes ({name}`PILean.Raster.Stroke`) have caps, joins, a miter limit and dashes. A Gaussian blur
@@ -154,10 +147,7 @@ tag := "raster-png"
 * DEFLATE: stored, or fixed or dynamic Huffman codes, with LZ77 matching
 * the chunks `sRGB`, `gAMA`, `pHYs`, `tEXt` and `iTXt` ({name}`PILean.Png.Metadata`).
 
-It is proved that the CRC-32 and Adler-32 code is equal to its definition
-({name}`PILean.Png.crc32_eq_crc32Bits`, {name}`PILean.Png.adler32_eq_adlerSpec`). Three facts of
-the zlib framing are also proved. The codec itself is tested, against the `zlib` of Python and
-the `sips` of macOS.
+The codec is tested against the `zlib` of Python and the `sips` of macOS.
 
 ```lean (name := pngEx)
 #eval match checker.writePng { pixelsPerMetre := Png.Metadata.dpi 144 } with

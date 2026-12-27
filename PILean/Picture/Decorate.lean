@@ -18,11 +18,10 @@ of the path at a length from its start, moved to the left of the direction of th
 stay the path. A whole number of periods is put on the decorated part, so that the decoration
 ends on the path: the length of one period is the nearest to `Decoration.segment` that does so.
 
-What a theorem can state about a decorated path is the data: the path of the mark, which is the
-path that is decorated, and the `Decoration` value of its style. The outline of the decoration is
-the renderer's, in floating point. A mark at a fraction of the length of the path
-(`DecorationKind.markings`) is at an exact point where the picture says so: the mark of the path
-has the reason `length` when it is not (`alongWhy`).
+The data of a decorated path is the path of the mark, which is the path that is decorated, and the
+`Decoration` value of its style. The outline of the decoration is the renderer's, in floating point.
+A mark at a fraction of the length of the path (`DecorationKind.markings`) is at an exact point
+where the picture says so: the mark of the path has the reason `length` when it is not (`alongWhy`).
 
 ## Main definitions
 

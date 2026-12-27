@@ -38,8 +38,8 @@ import PILean.Trust.Attr
 open PILean PILean.Exact PILean.Picture
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 These four rules are sufficient to write such a picture:
 
@@ -96,15 +96,7 @@ node 0 to the node 2.
 
 The places of the panels are exact. A row puts the boxes of its panels from left to right, with a
 gap of one unit of the picture between them. You can give a different gap. All the boxes have the
-same middle height. Thus the kernel of Lean can calculate each position, and a theorem can state
-it for each measure of the texts.
-
-```lean
-theorem together_top : ∀ m,
-    (together.resolve m).center? "plot.top" =
-      some (.exact { world := (13 / 2, 3) }) :=
-  Picture.center?_of_plan (by decide +kernel)
-```
+same middle height. The positions do not depend on the sizes of the texts.
 
 A panel with a name also has nine points of its box: `box` is the center, and `box-n`, `box-e`,
 `box-s`, `box-w`, `box-ne`, `box-se`, `box-sw` and `box-nw` are on the border. Use one of these
@@ -125,8 +117,8 @@ label of a horizontal axis goes into the next panel when the gap is one unit:
 ```
 
 Write a picture with panels from a compiled program. `#eval` and `lean --run` do not compile your
-code or PILean: they interpret it, and to draw is slow then. A theorem about a position and the list
-`problems` do not draw the picture, so they are for the editor. Put this program after the picture in
+code or PILean: they interpret it, and to draw is slow then. The list `problems` does not draw the
+picture, so it is for the editor. Put this program after the picture in
 the file `Main.lean`:
 
 ```lean
@@ -227,19 +219,19 @@ def near0 : Panel Rat :=
 Two vertical scales, a legend, and an inset.
 :::
 
-The lines between the samples of a function are lines, and not the graph of the function. A theorem
-can state the samples. If a point of the data is outside the axes, the picture has a problem.
+The lines between the samples of a function are lines, and not the graph of the function. If a point
+of the data is outside the axes, the picture has a problem.
 {name}`PILean.Picture.Axes.cut` cuts a polyline at the box of the axes, with exact ends.
 
-If you link a theorem to a figure, PILean writes the figure only if each mark is visible.
-{name}`PILean.Picture.visibility` lists the marks that are not. These plots do not pass this check:
+{name}`PILean.Picture.visibility` lists the marks of a picture that another mark covers. These plots
+have such marks:
 
 * A curve or a line goes through an axis at a tick. Then it covers the short line of the tick.
   Remove this tick from the list `ticks`, or put the axis at a different place.
 * Bars of the default width are in front of a grid. Then they cover more than half of the grid
   lines. Make the bars narrower, as in the next section, or do not draw the grid.
 
-The message gives a mark without a name by its number and by the element next to it, for example
+The list gives a mark without a name by its number and by the element next to it, for example
 `#3 (path before x-tick-1)`.
 
 The functions {name}`PILean.Picture.sinPi`, {name}`PILean.Picture.cosPi` and
@@ -290,8 +282,8 @@ The positions can come from a calculation:
   It moves a node away from an edge that does not end at it. In a crowded graph a node can stay too
   near to such an edge, and {name}`PILean.Graph.nearEdges` lists these nodes.
 * {name}`PILean.Graph.planarPlaces?` gives positions without a crossing of two edges, or `none`.
-  The theorem {name}`PILean.Graph.noCrossing_planarPlaces?` states that there is no crossing. The
-  result `none` is not a proof that the graph is not planar.
+  The function tests its result, so the positions that it gives have no crossing. The result `none`
+  does not tell that the graph is not planar.
 * `g.layered` ({name}`PILean.Graph.layered`) uses the layered layout. It is a calculation in
   floating point, thus the panel is an illustration. The list of its edges is exact.
 
@@ -340,10 +332,11 @@ A regular heptagon and the angles of its vertices in units of π.
 The dot is exactly at the intersection of the two diagonals. Thus the picture has no part that is
 not exact:
 
-```lean
-theorem heptagonTurns_exact :
-    heptagonTurns.problems = [] ∧ heptagonTurns.inexact = [] := by
-  decide +kernel
+```lean (name := turnsExact)
+#eval (heptagonTurns.problems.length, heptagonTurns.inexact.length)
+```
+
+```PILeanManual.leanResult turnsExact
 ```
 
 # Other Diagrams and Finished Drawings
@@ -384,26 +377,12 @@ def wave : Plot.Figure where
 A drawing in floating point next to an exact panel.
 :::
 
-A picture with such a panel is an illustration. A theorem that you link to it cannot get the
-standing *linked*.
+A picture with such a panel is an illustration.
 
-# What a Theorem Can State
+# Problems of a Panel
 %%%
-tag := "panels-theorems"
+tag := "panels-problems"
 %%%
-
-The kernel decides the statements about one picture, as for all pictures: the problems, the parts
-that are not exact, and the position of each named element. These theorems apply to all pictures:
-
-* {name}`PILean.Picture.Panel.row_getElem?` and {name}`PILean.Picture.Panel.column_getElem?` state
-  the position of each panel in a row and in a column.
-* {name}`PILean.Picture.AxisMap.locs_elems` states that the marks of a plot are at the image of
-  their data under the map of the axes, for rational numbers.
-* {name}`PILean.Diagram.CommDiagram.drawnArrows_panelWith` states that the arrows of the panel are
-  the arrows of the diagram.
-* {name}`PILean.Graph.drawnEdges_at` states that the edges of the panel are the edges of the graph.
-* {name}`PILean.Diagram.Diagram.shapes?_elems` states that the elements of a diagram give its shapes
-  back.
 
 A problem of an element is a problem of the picture, with the name of the panel:
 

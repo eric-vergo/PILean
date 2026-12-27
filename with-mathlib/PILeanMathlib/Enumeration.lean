@@ -3,8 +3,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.Algebra.Group.Equiv.TypeTags
-import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Algebra.Group.Prod
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Data.FinEnum
 import Mathlib.Data.FinEnum.Option
 import Mathlib.Data.Finset.Sort
@@ -24,8 +24,8 @@ A picture of a finite graph, order, group or automaton draws the elements of a t
 
 * **The list.** Mathlib's class `FinEnum α` numbers the elements, by functions that run. The
   numbering is `nth α : Fin (FinEnum.card α) ≃ α`, which is the enumeration `e` that
-  `FinPoset.ofOrder e`, `FinMagma.ofMul e` and their theorems take. The list of the elements is
-  Mathlib's `FinEnum.toList α`, and `toList_getElem` says that its entry `i` is `nth α i`.
+  `FinPoset.ofOrder e` and `FinMagma.ofMul e` take. The list of the elements is Mathlib's
+  `FinEnum.toList α`, in the order of the numbers.
 * **The names.** `PicName α` says how an element is written in a picture: `picName a` is a text of
   LaTeX. `enumNames α` has the names in the order of the numbers, as the argument `names` of the
   kinds of `PILean.Diagram` wants them.
@@ -60,9 +60,8 @@ goes through `escapeTeX`, which writes each sign of LaTeX so that it is drawn, a
 finite set has the braces `\{` and `\}`. An instance of `PicName` that you write gives LaTeX, so a
 formula `$x_1$` is possible; write `escapeTeX s` for a plain text `s`.
 
-Names can be compared by the kernel: for a type with few elements,
-`(by decide +kernel : Function.Injective (picName : α → String))` proves that different elements
-have different names.
+For a type with few elements, `#guard decide (Function.Injective (picName : α → String))` tests that
+different elements have different names.
 
 ## Main definitions
 
@@ -72,14 +71,6 @@ have different names.
   elements with a property.
 * `subtypeEnum`: the elements with a property, numbered as in a list.
 * `subsetEnum`: the finite sets with a property, numbered without comparing them with each other.
-
-## Main results
-
-* `toList_getElem`, `length_toList`: the list of the elements and the numbering agree.
-* `getD_enumNames`: name `i` is the name of element `i`, in the form that `FinGraph.label`,
-  `FinMagma.name` and `SetSystem.name` use.
-* `getD_enumMarks`: mark `i` is set exactly when element `i` has the property.
-* `toList_fin`, `val_nth_fin`: the numbering of `Fin n` is the order of `Fin n`.
 -/
 
 namespace PILean.Diagram
@@ -284,49 +275,13 @@ variable (α : Type*) [FinEnum α]
 /-- Element `i` of a numbered type. -/
 def nth : Fin (FinEnum.card α) ≃ α := FinEnum.equiv.symm
 
-/-- The list of the elements has as many entries as the type has elements. -/
-@[simp] theorem length_toList : (FinEnum.toList α).length = FinEnum.card α := by
-  simp [FinEnum.toList]
-
-/-- Entry `i` of the list of the elements is element `i`. -/
-@[simp] theorem toList_getElem (i : ℕ) (h : i < (FinEnum.toList α).length) :
-    (FinEnum.toList α)[i] = nth α ⟨i, length_toList α ▸ h⟩ := by
-  simp [FinEnum.toList, nth]
-
 /-- The names of the elements, in the order of their numbers. -/
 def enumNames [PicName α] : Array String := ((FinEnum.toList α).map picName).toArray
-
-/-- There are as many names as elements. -/
-@[simp] theorem size_enumNames [PicName α] : (enumNames α).size = FinEnum.card α := by
-  simp [enumNames]
-
-/-- Name `i` is the name of element `i`, whatever the text for a missing name. -/
-@[simp] theorem getD_enumNames [PicName α] (i : Fin (FinEnum.card α)) (missing : String) :
-    (enumNames α).getD i missing = picName (nth α i) := by
-  simp [enumNames, Array.getD_eq_getD_getElem?]
 
 /-- The marks of the elements with the property `p`, in the order of their numbers: the field
 `marked` of a graph or an order. -/
 def enumMarks (p : α → Prop) [DecidablePred p] : Array Bool :=
   Array.ofFn fun i => decide (p (nth α i))
-
-/-- Mark `i` is set exactly when element `i` has the property. -/
-@[simp] theorem getD_enumMarks (p : α → Prop) [DecidablePred p] (i : Fin (FinEnum.card α)) :
-    (enumMarks α p).getD i false = true ↔ p (nth α i) := by
-  simp [enumMarks, Array.getD_eq_getD_getElem?]
-
-/-- The list of `Fin n` is `0, …, n - 1`. -/
-theorem toList_fin (n : ℕ) : FinEnum.toList (Fin n) = List.finRange n := by
-  have h : (List.finRange n).dedup = List.finRange n := (List.nodup_finRange n).dedup
-  refine List.ext_getElem (by simp) fun i h1 h2 => ?_
-  rw [toList_getElem]
-  exact (List.getElem_of_eq h _)
-
-/-- Element `i` of `Fin n` is `i`. -/
-@[simp] theorem val_nth_fin (n : ℕ) (i : Fin (FinEnum.card (Fin n))) : (nth (Fin n) i : ℕ) = i := by
-  have h := toList_getElem (Fin n) i (by rw [length_toList]; exact i.2)
-  simp only [toList_fin, List.getElem_finRange] at h
-  exact (congrArg Fin.val h).symm
 
 end Nth
 

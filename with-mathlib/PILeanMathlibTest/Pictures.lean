@@ -18,8 +18,8 @@ A program that uses it needs `supportInterpreter := true` in the lakefile, and `
 
 ## Main definitions
 
-* `Drawable`, `Drawable.files`: a picture, a diagram or a plot, and its files, light and dark, as SVG
-  and PNG.
+* `Drawable`, `Drawable.files`: a picture, a diagram or a plot, and its files, light and dark, as
+  SVG and PNG.
 * `pictureLists`: the modules with pictures, each with the constant that lists them.
 * `readPictures`: the pictures of constants of compiled modules.
 * `mathlibPictures`: the pictures of `pictureLists`.
@@ -38,8 +38,8 @@ inductive Drawable where
   /-- A plot. -/
   | plot (f : Plot.Figure)
 
-/-- The files of a picture, a diagram or a plot with the file stem `stem`: light and dark, as SVG and
-PNG. -/
+/-- The files of a picture, a diagram or a plot with the file stem `stem`: light and dark, as SVG
+and PNG. -/
 def Drawable.files (stem : String) (d : Drawable) : Array (String × Except String ByteArray) :=
   #[("", false), ("-dark", true)].flatMap fun (suffix, dark) =>
     let (svg, png) := match d with

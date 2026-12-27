@@ -65,9 +65,8 @@ def polygons : Explorer :=
 ```leanResult explorerEx
 ```
 
-Each frame of the family is the function at its point of the grid, axis-major
-({name}`PILean.Explorer.family₂_frames`). Each point has its frame
-({name}`PILean.Explorer.mem_family₂_frames`).
+Each frame of the family is the function at its point of the grid, axis-major. Each point has its
+frame.
 
 # On a Page
 %%%
@@ -95,31 +94,20 @@ An explorer has {name}`PILean.Explorer.maxFrames` frames or fewer. The SVG of it
 is {name}`PILean.Explorer.maxBytes` bytes or less. A build refuses an explorer that goes past one
 of these limits.
 
-# Two Explorers with Linked Theorems
+# Two Explorers
 %%%
-tag := "explorer-proved"
+tag := "explorer-examples"
 %%%
 
-The standing of an explorer comes from a theorem linked by `figure_links` whose statement names
-the explorer, as for a figure. For a family, the theorem is quantified over the grid. It says
-that the explorer is the family of its frames. It also says that at each point of the grid, the
-figure of the frame is faithful to its object.
+The first explorer has two parameters, the modulus `n` and the generator `a`. The second one has the
+two coordinates of a period of a lattice.
 
-:::figure_explorer PILeanTest.Explorers.cayleyExplorer (label := "cayley-explorer") (alt := "The Cayley graph of the integers modulo n for one generator a. It has n dots on a circle, numbered from 0, with an arrow from each g to g + a modulo n. A slider sets n from 5 to 12, and a plays from 1 to 4. The arrows form gcd(n, a) cycles. When 2a is a multiple of n, they are lines that join pairs.") (links := PILeanTest.Explorers.cayleyExplorer_spec)
+:::figure_explorer PILeanTest.Explorers.cayleyExplorer (label := "cayley-explorer") (alt := "The Cayley graph of the integers modulo n for one generator a. It has n dots on a circle, numbered from 0, with an arrow from each g to g + a modulo n. A slider sets n from 5 to 12, and a plays from 1 to 4. The arrows form gcd(n, a) cycles. When 2a is a multiple of n, they are lines that join pairs.")
 The Cayley graph of `ℤ/n` for the generator `a`.
 :::
 
-{docstring PILeanTest.Explorers.cayleyExplorer_spec}
-
-:::figure_explorer PILeanTest.Explorers.latticeExplorer (label := "lattice-explorer") (alt := "The lattice spanned by (1, 0) and (x, y) in the window from -3 to 3 by -2 to 2. Its points are dots, and its fundamental parallelogram is outlined. A slider sets x from 0 to 3/4, and y plays from 1/2 to 1.") (links := PILeanTest.Explorers.latticeExplorer_spec)
+:::figure_explorer PILeanTest.Explorers.latticeExplorer (label := "lattice-explorer") (alt := "The lattice spanned by (1, 0) and (x, y) in the window from -3 to 3 by -2 to 2. Its points are dots, and its fundamental parallelogram is outlined. A slider sets x from 0 to 3/4, and y plays from 1/2 to 1.")
 The lattice `ℤ (1, 0) + ℤ (x, y)` as its second period moves.
 :::
 
-{docstring PILeanTest.Explorers.latticeExplorer_spec}
 
-The optional package `pilean-mathlib` states the two families in the terms of Mathlib, frame by
-frame (`cayleyExplorer_zmod` and `latticeExplorer_span`, in `PILeanMathlib.Examples`):
-
-* The arrows of the frame of `(n, a)` join `s` to `t` exactly when `t = s + a` in `ZMod n`.
-* The dots of the frame of `(x, y)` are exactly the points of `Submodule.span ℤ {(1, 0), (x, y)}`
-  in the window, each one time.

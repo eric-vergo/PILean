@@ -10,11 +10,10 @@ import PILean.Trust.Attr
 /-!
 # Figures of algebra and Mathlib's objects: the figures
 
-The figures, built from plain data with PILean only (this module imports nothing from Mathlib).
-`PILeanMathlib.Examples.Algebra` proves what each one draws in Mathlib's terms: the Cayley table
-and a Cayley graph of the dihedral group `DihedralGroup 4` of order 8, its lattice of subgroups
-with the normal ones marked, a commutative square of maps in the category of types, and the
-drawing of a short exact sequence.
+The figures, built from plain data with PILean only (this module imports nothing from Mathlib): the
+Cayley table and a Cayley graph of the dihedral group `DihedralGroup 4` of order 8, its lattice of
+subgroups with the normal ones marked, a commutative square of maps in the category of types, and
+the drawing of a short exact sequence.
 
 The elements of `DihedralGroup 4` are numbered `0, …, 7`: `k < 4` is the rotation `r k` and
 `4 + k` the reflection `sr k`.
@@ -78,8 +77,7 @@ def d4SubgroupGens : Array (List Nat) :=
 def genName (gs : List Nat) : String :=
   if gs.isEmpty then "1" else "⟨" ++ ", ".intercalate (gs.map fun g => d4Names.getD g "") ++ "⟩"
 
-/-- For each of them, `true` if it is normal (checked against Mathlib's `Subgroup.Normal` in
-`PILeanMathlib.Examples.Algebra`). -/
+/-- For each of them, `true` if it is normal. -/
 def d4Normal : Array Bool := #[true, false, false, true, false, false, true, true, true, true]
 
 /-- The subgroups ordered by inclusion of their masks, the normal ones marked. -/

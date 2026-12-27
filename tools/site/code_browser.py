@@ -16,9 +16,9 @@ Started, in the light and the dark theme:
   each page is looked at, on the screen.
 
 The colors are read on each of these pages, and on the first `OTHERS` pages of the API, of the
-figures and of the part on trust: in the light and the dark theme of the system, and with each theme
-set on the page against that of the system. Each word of code that the page shows has a contrast of
-at least 4.5 with the color behind it, and the keywords have the color of `KEYWORDS`.
+figures and of the part on theorems: in the light and the dark theme of the system, and with each
+theme set on the page against that of the system. Each word of code that the page shows has a
+contrast of at least 4.5 with the color behind it, and the keywords have the color of `KEYWORDS`.
 
 Last checks: without the style of the edge the look must find nothing, a pale color must fail, and
 in a table with a narrow column a broken word must be found.
@@ -144,9 +144,11 @@ def main(args):
     pages = sorted(os.path.relpath(f, site)[:-len("index.html")]
                    for d in ("Getting-Started", "Guide")
                    for f in glob.glob(os.path.join(site, d, "**", "index.html"), recursive=True))
-    others = [name for d in ("API-Reference", "Figures", "Trust-and-Proofs") for name in sorted(
-        os.path.relpath(f, site)[:-len("index.html")]
-        for f in glob.glob(os.path.join(site, d, "**", "index.html"), recursive=True))[:OTHERS]]
+    others = [name for d in ("API-Reference", "Figures", "Attach-a-Theorem-to-a-Figure")
+              for name in sorted(
+                  os.path.relpath(f, site)[:-len("index.html")]
+                  for f in glob.glob(os.path.join(site, d, "**", "index.html"),
+                                     recursive=True))[:OTHERS]]
     failures, examples, stored, looked, keywords = [], 0, 0, 0, 0
     _, origin = site_browser.serve(site)
     with sync_playwright() as p:

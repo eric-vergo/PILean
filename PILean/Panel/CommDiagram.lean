@@ -28,8 +28,7 @@ def fig : Picture Rat :=
 
 The objects, the ends and the labels of the arrows, the 2-cells and the commutation claims are those
 of the `CommDiagram`. `CDOptions` says how they are drawn, and it cannot change which object an
-arrow joins: so a statement about the maps of the diagram (`FinMaps.Commutes`, or the realization in
-a category of the package `pilean-mathlib`) is about the diagram that is drawn.
+arrow joins.
 
 ## The styles of an arrow
 
@@ -78,8 +77,7 @@ straight arrows, and move or scale any.
 * `CommDiagram.onArrow`: a point of an arrow, for an element beside the diagram.
 * `FinMaps.CDStylesHold`: the marks of the styles are true of the maps.
 
-The statements about the panel are in `PILean.Panel.CommProofs`; rows and columns that size
-themselves are in `PILean.Panel.CommGrid`.
+Rows and columns that size themselves are in `PILean.Panel.CommGrid`.
 -/
 
 namespace PILean.Diagram

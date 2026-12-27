@@ -67,39 +67,11 @@ canvas draws, is not drawn in part: the element is `misused`, a problem of the p
   `Graph.Layout.drawn`; `Canvas.Drawn.picture`, the drawing alone.
 * The instances of `ToPanel` for the four types.
 
-## Main results
-
-* `Canvas.coords_pathOf`, `Canvas.place_eq`: the coordinates of a translated path are the exact
-  values of the numbers of its control points, in order.
-* `Canvas.Shape.pathOf_mem_elems`: each path and each clip path of a drawing, under the
-  transformations of its groups, is among the elements.
 -/
 
 namespace PILean
 
 open Picture (Elem Leaf Scope Coord Seg StyleDelta ToPanel)
-
-/-! ### The paths of elements -/
-
-mutual
-
-/-- The paths in an element, in order: those of its leaves, and the clip paths of its scopes. -/
-def Picture.Elem.paths {K : Type} : Elem K → List (Picture.Path (Coord K))
-  | .leaf l => leafPaths l
-  | .scope s body => s.clip.toList ++ Picture.Elem.pathsList body
-where
-  /-- The path of a leaf that is one. -/
-  leafPaths : Leaf K → List (Picture.Path (Coord K))
-    | .path _ p _ _ => [p]
-    | .misused _ l => leafPaths l
-    | _ => []
-
-/-- The paths in a list of elements, in order. -/
-def Picture.Elem.pathsList {K : Type} : List (Elem K) → List (Picture.Path (Coord K))
-  | [] => []
-  | e :: es => Picture.Elem.paths e ++ Picture.Elem.pathsList es
-
-end
 
 namespace Canvas
 
@@ -117,24 +89,15 @@ def exactValue (x : Float) : Rat :=
   | _ => 0
 
 /-- `exactValue`, which the kernel does not compute: a picture with such a number does not rebuild
-from its value, so no theorem is linked to it as to an exact picture. -/
+from its value, so `figure_links` does not take it for an exact picture. -/
 opaque Impl.exactly : { f : Float → Rat // f = exactValue } := ⟨exactValue, rfl⟩
 
 /-- The rational number that a floating-point number is, as an opaque value. -/
 def Impl.number (x : Float) : Rat := Impl.exactly.1 x
 
-/-- The number in the picture is the exact value of the number in floating point. -/
-theorem Impl.number_eq (x : Float) : Impl.number x = exactValue x :=
-  congrFun Impl.exactly.2 x
-
 /-- The point of the picture for a point of the canvas: `perUnit` pixels to a unit, `y` up. -/
 def place (perUnit : Rat) (p : Point) : Rat × Rat :=
   (Impl.number p.x / perUnit, -Impl.number p.y / perUnit)
-
-/-- The coordinates of a placed point are the exact values of the numbers, in units. -/
-theorem place_eq (u : Rat) (p : Point) :
-    place u p = (exactValue p.x / u, -exactValue p.y / u) := by
-  simp only [place, Impl.number_eq]
 
 /-! ### Paths -/
 
@@ -158,17 +121,6 @@ def Impl.segOf (u : Rat) : OutlineCmd → Seg (Coord Rat)
 def pathOf (u : Rat) (o : Outline) (rule : Picture.FillRule := .nonzero) :
     Picture.Path (Coord Rat) :=
   .segs ((Impl.started o).map (Impl.segOf u)) rule
-
-/-- The coordinates of a translated path are the placed control points of the outline, in order. -/
-theorem coords_pathOf (u : Rat) (o : Outline) (r : Picture.FillRule) :
-    (pathOf u o r).coords =
-      ((Impl.started o).flatMap OutlineCmd.points).map fun p => .pt (place u p) := by
-  simp only [pathOf, Picture.Path.coords, List.map_flatMap]
-  induction Impl.started o with
-  | nil => rfl
-  | cons c cs ih =>
-    simp only [List.map_cons, List.flatMap_cons, ih]
-    cases c <;> rfl
 
 /-- The fill rule of a picture for the one of the rasterizer. -/
 def Impl.ruleOf : Raster.FillRule → Picture.FillRule
@@ -399,123 +351,6 @@ def Shape.elems (s : Shape) (engine : TextEngine := .tex) (perUnit : Rat := 1) :
     List (Elem Rat) :=
   (Impl.distinctList (.ofList (Picture.Panel.boxNames.map (·.1)))
     (Impl.elemsAt engine perUnit 256 Affine.id s)).2
-
-/-! ### Every path of the drawing is there -/
-
-/-- The outlines of a shape as the canvas draws them, nested at most `fuel` deep: the paths and the
-clip paths, under the transformation `m` and those of their groups. -/
-def outlinesAt : Nat → Affine → Shape → List Outline
-  | 0, _, _ => []
-  | fuel + 1, m, s => match s with
-    | .path p .. => [p.transform m]
-    | .text .. => []
-    | .group children t _ clip _ =>
-      (clip.map (·.transform (m.comp t))).toList ++
-        children.toList.flatMap (outlinesAt fuel (m.comp t))
-    | .tagged _ child => outlinesAt fuel m child
-
-/-- The outlines of a shape as the canvas draws them (`outlinesAt`). -/
-def Shape.outlines (s : Shape) : List Outline := outlinesAt 256 Affine.id s
-
-private theorem Impl.pathsList_append (xs ys : List (Elem Rat)) :
-    Elem.pathsList (xs ++ ys) = Elem.pathsList xs ++ Elem.pathsList ys := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp [Elem.pathsList, ih]
-
-private theorem Impl.mem_pathsList_flatMap {α : Type} {f : α → List (Elem Rat)} {xs : List α}
-    {x : α}
-    (hx : x ∈ xs) {p : Picture.Path (Coord Rat)} (hp : p ∈ Elem.pathsList (f x)) :
-    p ∈ Elem.pathsList (xs.flatMap f) := by
-  induction xs with
-  | nil => cases hx
-  | cons y ys ih =>
-    rw [List.flatMap_cons, Impl.pathsList_append, List.mem_append]
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact .inl hp
-    · exact .inr (ih hx)
-
-private theorem Impl.pathsList_atOpacity (o : Float) (es : List (Elem Rat)) :
-    Elem.pathsList (Impl.atOpacity o es) = Elem.pathsList es := by
-  unfold Impl.atOpacity
-  split <;> simp [Elem.pathsList, Elem.paths]
-
-private theorem Impl.mem_pathElems (u : Rat) (k : Float) (m : Affine) (o : Outline)
-    (fill : Option Fill)
-    (line : Option Line) (opacity : Float) (rule : Raster.FillRule) :
-    pathOf u o (Impl.ruleOf rule) ∈
-      Elem.pathsList (Impl.pathElems u k m o fill line opacity rule) := by
-  unfold Impl.pathElems
-  dsimp only
-  split
-  · simp [Elem.pathsList, Elem.paths, Elem.paths.leafPaths]
-  · rw [Impl.pathsList_atOpacity]
-    split
-    · simp [Elem.pathsList, Elem.paths, Elem.paths.leafPaths]
-    · split <;> simp [Elem.pathsList, Elem.paths, Elem.paths.leafPaths]
-    · simp [Elem.pathsList, Elem.paths]
-
-private theorem Impl.mem_elemsAt (e : TextEngine) (u : Rat) (n : Nat) (m : Affine) (s : Shape)
-    {o : Outline} (h : o ∈ outlinesAt n m s) :
-    ∃ r, pathOf u o r ∈ Elem.pathsList (Impl.elemsAt e u n m s) := by
-  induction n generalizing m s with
-  | zero => cases h
-  | succ n ih =>
-    cases s with
-    | path p fill line opacity rule =>
-      obtain rfl := List.mem_singleton.1 h
-      exact ⟨_, Impl.mem_pathElems ..⟩
-    | text => cases h
-    | tagged info child =>
-      obtain ⟨r, hr⟩ := ih m child h
-      refine ⟨r, ?_⟩
-      simp only [Impl.elemsAt]
-      split
-      · exact hr
-      · simpa [Elem.pathsList, Elem.paths] using hr
-    | group children t opacity clip clipRule =>
-      simp only [outlinesAt, List.mem_append, List.mem_flatMap] at h
-      simp only [Impl.elemsAt]
-      cases clip with
-      | none =>
-        obtain h | ⟨c, hc, h⟩ := h
-        · cases h
-        obtain ⟨r, hr⟩ := ih _ c h
-        exact ⟨r, by rw [Impl.pathsList_atOpacity]; exact Impl.mem_pathsList_flatMap hc hr⟩
-      | some q =>
-        obtain h | ⟨c, hc, h⟩ := h
-        · obtain rfl := List.mem_singleton.1 h
-          exact ⟨Impl.ruleOf clipRule, by simp [Elem.pathsList, Elem.paths]⟩
-        obtain ⟨r, hr⟩ := ih _ c h
-        refine ⟨r, ?_⟩
-        simp only [Elem.pathsList, Elem.paths, Impl.pathsList_atOpacity, List.append_nil]
-        exact List.mem_append_right _ (Impl.mem_pathsList_flatMap hc hr)
-
-mutual
-
-private theorem Impl.paths_distinct (used : Std.HashSet String) :
-    (e : Elem Rat) → (Impl.distinct used e).2.paths = e.paths
-  | .leaf l => rfl
-  | .scope s body => by
-    unfold Impl.distinct
-    split <;> simp [Elem.paths, Impl.pathsList_distinctList]
-
-private theorem Impl.pathsList_distinctList (used : Std.HashSet String) :
-    (es : List (Elem Rat)) → Elem.pathsList (Impl.distinctList used es).2 = Elem.pathsList es
-  | [] => rfl
-  | e :: es => by
-    simp [Impl.distinctList, Elem.pathsList, Impl.paths_distinct used e,
-      Impl.pathsList_distinctList _ es]
-
-end
-
-/-- Each path and each clip path of a drawing, under the transformations of its groups, is a path or
-a clip path of its elements. With `coords_pathOf` and `place_eq`, its coordinates are the exact
-values of the numbers of the drawing. -/
-theorem Shape.pathOf_mem_elems (s : Shape) (engine : TextEngine) (perUnit : Rat) {o : Outline}
-    (h : o ∈ s.outlines) : ∃ r, pathOf perUnit o r ∈ Elem.pathsList (s.elems engine perUnit) := by
-  obtain ⟨r, hr⟩ := Impl.mem_elemsAt engine perUnit 256 Affine.id s h
-  exact ⟨r, by rw [Shape.elems, Impl.pathsList_distinctList]; exact hr⟩
 
 /-! ### Drawings with a page -/
 

@@ -10,8 +10,7 @@ import PILeanMathlib.SimplicialComplex
 # Figures of simplicial complexes
 
 `octahedron` is an abstract simplicial complex of Mathlib on a type with six elements, and
-`octahedronFigure` draws it. `band` is a complex with exact points, and
-`PILeanMathlib.Examples.Simplicial` proves that it is a geometric simplicial complex of Mathlib.
+`octahedronFigure` draws it. `band` is a complex with exact points.
 
 ## Main definitions
 

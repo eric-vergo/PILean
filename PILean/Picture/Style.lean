@@ -12,9 +12,8 @@ The choices of drawing that an element of a picture records: inks as roles of a 
 (flat, pattern, shading), dashes, caps and joins, arrow tips, decorations, node shapes, layers,
 shadows, and the change of style `StyleDelta` that elements inherit from their scopes.
 
-Everything here is data. A theorem can state which style, tip, pattern or role an element has. No
-theorem states how a choice looks: the outlines of tips, decorations and patterns and the colors
-of a theme are the work of the renderer.
+Everything here is data. The outlines of tips, decorations and patterns and the colors of a theme
+are the work of the renderer.
 
 Lengths are rationals in points. Angles are turns.
 
@@ -27,11 +26,6 @@ Lengths are rationals in points. Angles are turns.
 * `Marking`, `DecorationKind`, `Decoration`: decorations.
 * `NodeShape`, `BoxPt`, `Layer`, `Shadow`, `TextAlign`.
 * `StyleDelta`, `StyleDelta.over`, `StyleDelta.expand`: changes of style and their inheritance.
-
-## Main results
-
-* `StyleDelta.over_empty`, `StyleDelta.empty_over`, `StyleDelta.over_assoc`: the changes of style
-  are a monoid under `over`.
 -/
 
 namespace PILean
@@ -599,18 +593,6 @@ def over (d base : StyleDelta) : StyleDelta where
   textInk := d.textInk.or base.textInk
   textWidth := d.textWidth.or base.textWidth
   textAlign := d.textAlign.or base.textAlign
-
-/-- A change after the empty change is the change. -/
-@[simp] theorem over_empty (d : StyleDelta) : d.over {} = d := by
-  cases d; simp [over]
-
-/-- The empty change after a change is the change. -/
-@[simp] theorem empty_over (d : StyleDelta) : ({} : StyleDelta).over d = d := by
-  cases d; simp [over]
-
-/-- Changes of style compose in one way. -/
-theorem over_assoc (a b c : StyleDelta) : (a.over b).over c = a.over (b.over c) := by
-  simp [over, Option.or_assoc, List.append_assoc]
 
 /-- The change with the named styles that `styles` defines put in place, to the depth `fuel`. A
 name that `styles` does not define stays in `use`, for the theme. -/

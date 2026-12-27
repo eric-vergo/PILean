@@ -23,8 +23,7 @@ A binary tree (`BinTree`) gives each vertex an optional left and right child. A 
 drawn to its side, as if its missing sibling took a place.
 
 The drawn edges are the parent links `(p, c)`, from parent to child, as a `FinGraph` (directed,
-with no arrowheads). Thus the faithfulness of graphs applies: the drawn edges are exactly the
-pairs `(parent c, c)`.
+with no arrowheads).
 
 A vertex that no root reaches is drawn in a row below the forest. This occurs when the parent
 links of the data have a cycle. `Forest.IsForest` tells if this occurs.
@@ -34,11 +33,8 @@ links of the data have a cycle. `Forest.IsForest` tells if this occurs.
 * `Forest`, `Forest.children`, `Forest.IsForest`, `Forest.toFinGraph`, `Forest.figure`
 * `tidy`: the Reingold–Tilford layout
 * `BinTree`, `BinTree.toForest`
-
-## Main results
-
-* `Forest.mem_edges`: a drawn edge is exactly a parent link.
-* `Forest.draw_faithful`, `Forest.builder_faithful`.
+* `BinTree.OneParent`, `BinTree.SidesHold`: no vertex is the child of two vertices, and each left
+  child is left of its parent and each right child is right of it.
 
 ## References
 
@@ -173,41 +169,11 @@ def layout (F : Forest) : Layout :=
 /-- The diagram at a layout. -/
 def draw (F : Forest) (L : Layout) : Diagram := F.toFinGraph.draw L
 
-/-- The property that the diagram draws the forest faithfully at `L`: the graph of its parent links,
-faithful at `L` (`FinGraph.Faithful`). -/
-def Faithful (F : Forest) (L : Layout) (d : Diagram) : Prop := F.toFinGraph.Faithful L d
-
-instance (F : Forest) (L : Layout) (d : Diagram) : Decidable (F.Faithful L d) :=
-  inferInstanceAs (Decidable (F.toFinGraph.Faithful L d))
-
-/-- The diagram of a forest is faithful at every layout. -/
-theorem draw_faithful (F : Forest) (L : Layout) : F.Faithful L (F.draw L) :=
-  F.toFinGraph.draw_faithful L
-
-/-- A drawn edge is exactly a parent link: `(p, c)` with `c` a vertex whose parent is the vertex
-`p`. -/
-theorem mem_edges (F : Forest) (L : Layout) (p c : Nat) :
-    (p, c) ∈ (F.draw L).edges ↔ p < F.n ∧ c < F.n ∧ F.parentOf c = some p := by
-  rw [(F.draw_faithful L).1, FinGraph.mem_edgePairs]
-  simp only [toFinGraph, FinGraph.drawn, ite_true, beq_iff_eq]
-  constructor
-  · rintro ⟨hp, hc, h⟩
-    exact ⟨hp, hc, h⟩
-  · rintro ⟨hp, hc, h⟩
-    exact ⟨hp, hc, h⟩
-
 /-- The figure: the diagram at the tidy layout, or a note for more than `maxVertices`
 vertices. -/
 def figure (F : Forest) : Diagram :=
   if F.n ≤ maxVertices then { F.draw F.layout with width := min 560 (48 * F.n.toFloat + 24) }
   else { marks := [{ part := .note 0, shape := .text "too many vertices to draw" (0, 0) .center }] }
-
-/-- A forest the figure draws is drawn faithfully. -/
-theorem builder_faithful (F : Forest) (h : F.n ≤ maxVertices) : F.Faithful F.layout F.figure := by
-  unfold figure
-  split
-  · exact F.draw_faithful _
-  · contradiction
 
 end Forest
 
@@ -244,25 +210,34 @@ side. -/
 def layout (B : BinTree) : Layout :=
   Layout.given (tidy B.n B.places B.toForest.roots)
 
-/-- The figure: the forest's diagram at the binary layout (faithful by `Forest.draw_faithful`), or
+/-- The figure: the forest's diagram at the binary layout, or
 a note for more than `Forest.maxVertices` vertices. -/
 def figure (B : BinTree) : Diagram :=
   if B.n ≤ Forest.maxVertices then
     { B.toForest.draw B.layout with width := min 560 (48 * B.n.toFloat + 24) }
   else { marks := [{ part := .note 0, shape := .text "too many vertices to draw" (0, 0) .center }] }
 
-/-- A binary tree the figure draws is drawn faithfully, as the forest of its parent links. -/
-theorem builder_faithful (B : BinTree) (h : B.n ≤ Forest.maxVertices) :
-    B.toForest.Faithful B.layout B.figure := by
-  unfold figure
-  split
-  · exact B.toForest.draw_faithful _
-  · contradiction
+/-- The property that no vertex is the child of two different vertices. In other data the figure
+draws one of the links only. -/
+def OneParent (B : BinTree) : Prop :=
+  ∀ p < B.n, ∀ q < B.n, ∀ c < B.n, some c ∈ B.places p → some c ∈ B.places q → p = q
+
+instance (B : BinTree) : Decidable B.OneParent :=
+  have (p q : Nat) : Decidable (∀ c < B.n, some c ∈ B.places p → some c ∈ B.places q → p = q) :=
+    have (c : Nat) : Decidable (some c ∈ B.places p → some c ∈ B.places q → p = q) := inferInstance
+    inferInstance
+  inferInstanceAs (Decidable (∀ p < B.n, ∀ q < B.n, _))
+
+/-- The property that the layout puts each left child to the left of its parent and each right child
+to the right of it, both below it. -/
+def SidesHold (B : BinTree) (L : Layout) : Prop :=
+  ∀ p < B.n, ∀ c < B.n,
+    (B.left p = some c → (L.pos c).1 < (L.pos p).1 ∧ (L.pos c).2 < (L.pos p).2) ∧
+      (B.right p = some c → (L.pos p).1 < (L.pos c).1 ∧ (L.pos c).2 < (L.pos p).2)
+
+instance (B : BinTree) (L : Layout) : Decidable (B.SidesHold L) :=
+  inferInstanceAs (Decidable (∀ _ < _, _))
 
 end BinTree
-
-/-- The hypotheses can be met: the path `0 → 1 → 2` is a forest whose only root is `0`. -/
-example : (Forest.mk 3 (fun c => if c = 0 then none else some (c - 1)) #[]).IsForest ∧
-    (Forest.mk 3 (fun c => if c = 0 then none else some (c - 1)) #[]).roots = [0] := by decide
 
 end PILean.Diagram

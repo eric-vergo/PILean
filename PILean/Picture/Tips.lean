@@ -21,10 +21,9 @@ On a curve, a tip is set on the chord from the point of the path at the length o
 from its tip end to the tip end (`TipFit.flex`), so that its point and its back are on the path;
 with `TipFit.quick` it is set on the tangent at its tip end.
 
-What a theorem can state about a tip is the data: the `Tip` values of the style of a mark. The
-outline of a tip, its size and the length cut from the line are the renderer's, in floating
-point; they depend on the line width of the theme. A path with a tip still has its exact ends in
-its mark: the mark is not changed by the tip.
+The data of a tip is the `Tip` values of the style of a mark. The outline of a tip, its size and the
+length cut from the line are the renderer's, in floating point; they depend on the line width of the
+theme. A path with a tip still has its exact ends in its mark: the mark is not changed by the tip.
 
 ## Main definitions
 

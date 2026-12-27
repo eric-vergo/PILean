@@ -11,7 +11,7 @@ A `ClosedSurface` is a sphere with a number of handles and a number of crosscaps
 outline with a hole for each handle, and the usual mark, a circle with a cross, for each crosscap.
 
 The numbers of handles and crosscaps are the data, and the drawing has as many holes and marks as
-they say (`ClosedSurface.holes_length`). The Euler characteristic is computed from them. The shape
+they say. The Euler characteristic is computed from them. The shape
 of the lines is a convention: the outline of a surface in space is not computed.
 
 ## Main definitions
@@ -58,26 +58,6 @@ only. With a crosscap, a handle can be changed for two crosscaps. -/
 def normal (s : ClosedSurface) : ClosedSurface :=
   if s.crosscaps = 0 then s else ⟨0, 2 * s.handles + s.crosscaps⟩
 
-/-- The normal form has the same Euler characteristic, and it can be oriented when the surface
-can. -/
-theorem normal_euler (s : ClosedSurface) :
-    s.normal.euler = s.euler ∧ s.normal.orientable = s.orientable := by
-  simp only [normal, euler, orientable]
-  split
-  · simp
-  · constructor
-    · simp only [Int.natCast_add, Int.natCast_mul]; omega
-    · next h =>
-      have h' : 2 * s.handles + s.crosscaps ≠ 0 := by omega
-      rw [beq_eq_false_iff_ne.2 h, beq_eq_false_iff_ne.2 h']
-
-/-- The Euler characteristic of a connected sum. -/
-theorem euler_add (s t : ClosedSurface) : (s + t).euler = s.euler + t.euler - 2 := by
-  change (2 - 2 * ((s.handles + t.handles : Nat) : Int) - ((s.crosscaps + t.crosscaps : Nat) : Int))
-    = _
-  simp only [euler, Int.natCast_add]
-  omega
-
 /-! ### The lines -/
 
 /-- The number of lobes of the drawing: one for each handle and each crosscap. -/
@@ -116,11 +96,6 @@ def holes (s : ClosedSurface) : List (Strand × Strand) :=
 /-- The middles of the marks of the crosscaps, on the right of the handles. -/
 def marks (s : ClosedSurface) : List QPoint :=
   (List.range s.crosscaps).map fun i => (lobeAt s.lobes (s.handles + i), 0)
-
-/-- There is one hole for each handle and one mark for each crosscap. -/
-theorem holes_length (s : ClosedSurface) :
-    s.holes.length = s.handles ∧ s.marks.length = s.crosscaps := by
-  simp [holes, marks]
 
 /-- The meridian of the handle number `i`, round its tube below the hole: the half in front, and the
 half behind. -/

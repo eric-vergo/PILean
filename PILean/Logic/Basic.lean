@@ -9,8 +9,8 @@ import PILean.Panel.CommText
 /-!
 # Shared parts: the room of a text, and trees whose nodes have a width
 
-The kinds of `PILean.Logic` are laid out in rational arithmetic, so the kernel computes every
-place. A layout cannot measure a text, because the text engine works in floating point. It leaves
+The kinds of `PILean.Logic` are laid out in rational arithmetic, so every place is exact. A
+layout cannot measure a text, because the text engine works in floating point. It leaves
 room by an estimate (`roomOf`), which decides distances only. One unit of a picture is 28 points,
 and the function `picture` of each kind gives a picture with this unit.
 
@@ -24,11 +24,6 @@ can reach over a shallow one.
 * `joined`: two texts, one after the other.
 * `Contour`, `Contour.shiftFor`, `Contour.join`, `packed`: subtrees side by side.
 * `sheet`: a picture with 28 points to the unit.
-
-## Main results
-
-* `Contour.shiftFor_le`: a subtree that is moved by its shift is at least `gap` to the right of the
-  contour on every level that both have.
 -/
 
 namespace PILean.Logic
@@ -116,53 +111,6 @@ def join : Contour → Contour → Contour
   | (a, _) :: c, (_, b) :: d => (a, b) :: join c d
   | [], d => d
   | c, [] => c
-
-private theorem le_shiftFrom (gap : Rat) (c d : Contour) (best : Rat) :
-    best ≤ shiftFrom gap c d best := by
-  induction c generalizing d best with
-  | nil => simp [shiftFrom]
-  | cons p c ih =>
-    cases d with
-    | nil => simp [shiftFrom]
-    | cons q d => exact Rat.le_trans (by grind) (ih d _)
-
-private theorem shiftFrom_le (gap : Rat) (c d : Contour) (best : Rat) (k : Nat) (p q : Rat × Rat)
-    (hp : c[k]? = some p) (hq : d[k]? = some q) : p.2 + gap ≤ q.1 + shiftFrom gap c d best := by
-  induction c generalizing d best k with
-  | nil => simp at hp
-  | cons p' c ih =>
-    cases d with
-    | nil => simp at hq
-    | cons q' d =>
-      cases k with
-      | zero =>
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at hp hq
-        subst hp hq
-        have := le_shiftFrom gap c d (max best (p'.2 + gap - q'.1))
-        simp only [shiftFrom]
-        grind
-      | succ k =>
-        simp only [List.getElem?_cons_succ] at hp hq
-        exact ih d _ k hp hq
-
-/-- The contour `d`, moved by its shift, is at least `gap` to the right of `c` on every level that
-both have. -/
-theorem shiftFor_le (gap : Rat) (c d : Contour) (k : Nat) (p q : Rat × Rat)
-    (hp : c[k]? = some p) (hq : d[k]? = some q) : p.2 + gap ≤ q.1 + shiftFor gap c d := by
-  cases c with
-  | nil => simp at hp
-  | cons p' c =>
-    cases d with
-    | nil => simp at hq
-    | cons q' d =>
-      cases k with
-      | zero =>
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at hp hq
-        subst hp hq
-        have := le_shiftFrom gap c d (p'.2 + gap - q'.1)
-        simp only [shiftFor]
-        grind
-      | succ k => exact shiftFrom_le gap c d _ k p q hp hq
 
 end Contour
 

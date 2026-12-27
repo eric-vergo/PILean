@@ -161,16 +161,12 @@ def nameBox (R : Rank2 K) (x y : Nat) (name : String) : TextBox K :=
     let gap := vsmul (Scalar.ofRat (share top (1 / 10))) top
     ⟨vadd (vadd top (TextBox.support top half)) gap, half⟩
 
-/-- The parts that the drawings of weights share, with the marks `marks` of the weights: the hull of
-the orbit of the weight `x ω₁ + y ω₂`, the lines of the reflections, the dominant chamber and the
-name of the weight. -/
-def weightPicture [Reduce K] (R : Rank2 K) (x y : Nat) (marks : List (Elem K))
-    (walls chamber : Bool) (name : String) : Elem K :=
-  withReduced (R.orbitPoints (x, y)) fun corners =>
+/-- The size of the chamber and of the lines of the reflections in the drawings of weights
+(`Rank2.chamber`, `Rank2.walls`): the first of 1/2, 3/4, … for which the region reaches beyond the
+hull of the orbit of `x ω₁ + y ω₂`. If there is a chamber and a name, it is the first one of eight
+such sizes for which the outer edges of the region stay off the name, if there is one. -/
+def weightSize (R : Rank2 K) (x y : Nat) (chamber : Bool) (name : String) : Rat :=
   let top := R.ofWeight ((x : Rat), (y : Rat))
-  let closed := fun (ps : List (K × K)) => (Picture.Path.segs (match ps.map Coord.pt with
-    | p :: ps => .move p :: (ps ++ [p]).map .line
-    | [] => []) : Picture.Path (Coord K))
   -- the sizes for which the region reaches beyond the hull
   let n := vnormSq (R.ofWeight (1, 1))
   let sizes := ((List.range 200).map fun (i : Nat) => 1 / 2 + (i : Rat) / 4).filter fun t =>
@@ -183,7 +179,18 @@ def weightPicture [Reduce K] (R : Rank2 K) (x y : Nat) (marks : List (Elem K))
   let size := if chamber && !name.isEmpty then
       ((sizes.take 8).find? offName).orElse fun _ => sizes.head?
     else sizes.head?
-  withReduced (size.getD 50) fun size =>
+  size.getD 50
+
+/-- The parts that the drawings of weights share, with the marks `marks` of the weights: the hull of
+the orbit of the weight `x ω₁ + y ω₂`, the lines of the reflections, the dominant chamber and the
+name of the weight. -/
+def weightPicture [Reduce K] (R : Rank2 K) (x y : Nat) (marks : List (Elem K))
+    (walls chamber : Bool) (name : String) : Elem K :=
+  withReduced (R.orbitPoints (x, y)) fun corners =>
+  let closed := fun (ps : List (K × K)) => (Picture.Path.segs (match ps.map Coord.pt with
+    | p :: ps => .move p :: (ps ++ [p]).map .line
+    | [] => []) : Picture.Path (Coord K))
+  withReduced (R.weightSize x y chamber name) fun size =>
   withReduced (if chamber then R.chamber size else []) fun chamberCorners =>
   withReduced (if walls then R.walls size else []) fun ends =>
   let region : List (Elem K) := if chamber then
@@ -199,7 +206,8 @@ def weightPicture [Reduce K] (R : Rank2 K) (x y : Nat) (marks : List (Elem K))
 
 /-- The weight diagram of the irreducible representation with the highest weight `x ω₁ + y ω₂`, as
 an element of a picture: the weights, and their hull with the orbit of the highest weight as
-corners.
+corners. The weights are those of the data `R`; that these are a root system is not checked here
+(`Rank2.IsRootSystem`).
 
 * `mult` says how a multiplicity is drawn: with circles while those of two neighbors do not meet,
   and with numbers for a larger representation, unless you choose one.
@@ -223,8 +231,8 @@ def weightDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (mult : WeightMarks := .a
   R.weightPicture x y marks walls chamber name
 
 /-- The orbit of the weight `x ω₁ + y ω₂` under the Weyl group (`Rank2.orbitPoints`), as an
-element of a picture: a dot at each weight of the orbit, and their hull. The parameters are those of
-`Rank2.weightDiagram`. -/
+element of a picture: a dot at each weight of the orbit, and their hull. The parameters, and what is
+not checked, are those of `Rank2.weightDiagram`. -/
 def orbitDiagram [Reduce K] (R : Rank2 K) (x y : Nat) (walls chamber : Bool := true)
     (name : String := "") : Elem K :=
   withReduced (R.orbitPoints (x, y)) fun corners =>

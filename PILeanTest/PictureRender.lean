@@ -26,15 +26,12 @@ drawn where it is resolved, and is not transformed again.
 ## Changes to the library that the checks catch
 
 Each line is one change to a function of the modules that draw a picture (or of a module that
-they changed), made in a copy of the library, with what then fails: the build (a theorem of
-`PILean.Picture.Place` no longer holds), or checks of this module (the golden files are not
-counted). The changes `D` are those of the author, the changes `R` those of the review of the
-drawing, and the changes `N` are for the fixes after the review. Of the 113 changes, 112 are
-caught by the build or by a check; no check catches D42.
+they use), made in a copy of the library, with the number of checks of this module that then fail
+(the golden files are not counted). No check catches D42.
 
 * D01 Layout.place: the offset on the page is dropped: a check
 * D02 Layout.place: the ordinate takes the abscissa of the world point: 24 checks
-* D03 Picture.placed: positions are placed with another unit: the build
+* D03 Picture.placed: positions are placed with another unit: a check
 * D04 OnPage.frame: the steps are composed in the wrong order: 4 checks
 * D05 OnPage.frame: an origin step does not place the scope: 2 checks
 * D06 NodeGeom.border: a rectangle is cut as a square: 2 checks
@@ -509,6 +506,17 @@ def agreementChecks : Array (String × Bool) :=
       same ((⟨10⟩ : Layout).place
         ({ world := ((3 : Rat), (-2 : Rat)), page := (1 / 2, 4) } : Pos Rat))
         ⟨30.5, -16⟩),
+    ("agreement: the placed picture has each node and path at the places of its positions",
+      let L : Layout := ⟨17⟩
+      samples.all fun (_, pic) =>
+        let r := pic.resolve stub
+        let q := pic.placed stub L
+        q.marks.map (·.id) == r.marks.map (·.id) && pic.ids.all fun id =>
+          match r.center? id, q.center? id with
+          | some (.exact p), some (.exact c) => same (L.place p) c
+          | none, none => true
+          | some (.deferred ..), some (.deferred ..) => true
+          | _, _ => false),
     ("agreement: the SVG file of the triangle has the places of its corners",
       let d := triangle.drawing light
       written d [d.layout.place { world := ((0 : Rat), (0 : Rat)) },

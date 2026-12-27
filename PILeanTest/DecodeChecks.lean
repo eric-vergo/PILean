@@ -11,7 +11,7 @@ import PILeanTest.VisibilityChecks
 
 The checks of `PILean.Trust.Decode`, run where this module is compiled:
 
-* **Faithful.** Each picture of the gallery of the render check (`VisibilityChecks.gallery`: the
+* **Rebuilt.** Each picture of the gallery of the render check (`VisibilityChecks.gallery`: the
   sample pictures, the range pictures and the chain of 449 elements), each attack and each picture
   that is partly covered, rebuilt from the kernel's term of the list that holds it, equals the value
   of its compiled code. So do a picture over `ℚ(√2)` and a regular heptagon with two diagonals over

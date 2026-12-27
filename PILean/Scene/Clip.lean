@@ -23,8 +23,6 @@ are constructors of `Clip`. This module adds the changes of a clip: a new durati
 * `Clip.mapLeaves`, `Clip.withDur`, `Clip.stretch`, `Clip.during`, `Clip.speed`, `Clip.rate`,
   `Clip.repeated`.
 * `Act.inverse?`, `CameraAct.inverse?`, `Clip.reverse`.
-
-The statements about these definitions are in `PILean.Scene.Proofs`.
 -/
 
 namespace PILean.Scene

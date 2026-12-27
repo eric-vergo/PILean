@@ -12,8 +12,8 @@ import PILean.CompGeom.Draw
 # Computational geometry over the rationals
 
 Convex hulls, Minkowski sums, Delaunay triangulations, Voronoi cells and Newton polygons of rational
-points. Every result has a certificate, a decidable proposition that the kernel checks for the data
-at hand, and theorems that say what the certificate means. The names are in `PILean.CompGeom`.
+points. Each element of a picture tests its result with a decidable condition, and a result that
+does not pass is a problem of the picture. The names are in `PILean.CompGeom`.
 
 * `PILean.CompGeom.Convex`: polygons, hulls, Minkowski sums.
 * `PILean.CompGeom.Delaunay`: empty circles and triangulations.

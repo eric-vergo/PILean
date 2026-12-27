@@ -8,15 +8,15 @@ import PILean.Trust.Attr
 /-!
 # Panels: exact places, names, numbers and planted defects
 
-* **Places.** The kernel computes where the boxes and the elements of a row, a column, an inset, a
+* **Places.** Where the boxes and the elements of a row, a column, an inset, a
   nested row and a scaled panel are, and that such a picture has no problem, no floating part and
   no feature that can hide a mark. A row over `QSqrt 2` has a rational panel in it.
 * **Boxes.** The box of a circle, of an ellipse, of a Boolean path, of a curve, of a dot and of no
   mark; a text, a named coordinate and a border cut do not count.
 * **Numbers.** An element of each kind, with every kind of coordinate, segment and step, keeps its
   resolved places under `Elem.mapNum Scalar.ofRat`, and `mapNum id` is the identity on it.
-* **Trust.** A theorem about a picture of panels is of the class `linked`, and the kernel's value of
-  the picture is that of its compiled code.
+* **Trust.** An author can link a theorem to a picture of panels, with the class `linked`, and the
+  kernel's value of the picture is that of its compiled code.
 * **Drawing.** Every mark of the sample is seen in both themes. `Picture.crowded` lists panels that
   cross and a text that reaches into the panel beside it, and not panels whose boxes alone overlap.
 * **Planted defects.** Two panels of one name, a second `box`, an inset below a tenth, a reference
@@ -51,7 +51,7 @@ def sample : Picture Rat :=
 def place {K : Type} [Scalar K] (pic : Picture K) (id : String) : Option (K × K) :=
   (pic.plan.center? id).bind SLoc.world?
 
-/-! ### Places, by the kernel -/
+/-! ### Places -/
 
 /-- The example of the documentation of `PILean.Panel.Basic`. -/
 def documented : Picture Rat :=
@@ -60,91 +60,17 @@ def documented : Picture Rat :=
     |>.add [arrow "left.box-e" "right.box-w"]
     |>.picture
 
-theorem documented_clean : documented.problems = [] ∧ documented.inexact = [] ∧
-    documented.hidden = [] ∧ ["left.box-e", "right.box-w"].map (place documented) =
-      [some (2, 1), some (3, 1)] := by decide +kernel
-
-/-- Nothing in the sample is a problem, floating or a feature that can hide a mark. -/
-theorem sample_clean : sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [] := by
-  decide +kernel
-
-/-- The boxes of the sample: the first ends at 2, the second starts at 3, and both have their
-middle at the height `3/2`. -/
-theorem sample_places :
-    ["a.box-sw", "a.box-ne", "a.box-e", "a.n", "b.box-w", "b.box-nw", "b.box-se", "b.X"].map
-      (place sample) =
-    [some (0, 1 / 2), some (2, 5 / 2), some (2, 3 / 2), some (1, 3 / 2), some (3, 3 / 2),
-      some (3, 3), some (7, 0), some (5, 1)] := by decide +kernel
-
-/-- The box of a row, whose panels have the names `a` and `b` below `top` when it has a name. -/
-theorem row_box :
-    let r := Panel.row [panel "a" disc, panel "b" line] (1 / 2)
-    r.lo = (0, 0) ∧ r.hi = (13 / 2, 3) ∧ r.name = "" ∧
-      place (panel "top" r).picture "top.b.X" = some (9 / 2, 1) ∧
-      place (panel "top" r).picture "top.box-ne" = some (13 / 2, 3) := by decide +kernel
-
 /-- A column goes from top to bottom, each panel in the middle of its width. -/
 def stack : Panel Rat := Panel.column [panel "a" disc, panel "b" line, panel "c" disc] 2
-
-theorem stack_places : stack.lo = (0, 0) ∧ stack.hi = (4, 11) ∧
-    stack.picture.problems = [] ∧ stack.picture.hidden = [] ∧
-    ["a.box-sw", "a.n", "b.box-sw", "b.X", "c.box-sw", "c.box-ne"].map (place stack.picture) =
-      [some (1, 9), some (2, 10), some (0, 4), some (2, 5), some (1, 0), some (3, 2)] := by
-  decide +kernel
 
 /-- An inset is scaled by one factor to fit its box and centered in it. -/
 def withInset (lo hi : Rat × Rat) : Picture Rat :=
   (panel "p" line).inset (panel "in" disc) lo hi |>.picture
 
-theorem inset_places : (withInset (1, 0) (3, 1 / 2)).problems = [] ∧
-    (withInset (1, 0) (3, 1 / 2)).hidden = [] ∧
-    ["p.in.box-sw", "p.in.box-ne", "p.in.n", "p.in.box-n"].map
-      (place (withInset (1, 0) (3, 1 / 2))) =
-    [some (7 / 4, 0), some (9 / 4, 1 / 2), some (2, 1 / 4), some (2, 1 / 2)] := by decide +kernel
-
-/-- Scaling a panel scales its elements and its box. -/
-theorem scaled_places :
-    let q := (panel "b" line).scaled 2
-    q.lo = (-2, 0) ∧ q.hi = (6, 6) ∧ q.picture.problems = [] ∧
-      place q.picture "b.X" = some (2, 2) ∧ place q.picture "b.box-ne" = some (6, 6) := by
-  decide +kernel
-
 /-- A panel with a side at `√2` beside a rational panel. -/
 def mixed : Picture (QSqrt 2) :=
   Panel.row [panel "r" [segment at(0, 0) at(⟨0, 1⟩, 1)], panel "b" ((panel "" line).over _)]
     |>.picture
-
-theorem mixed_places : mixed.problems = [] ∧ mixed.inexact = [] ∧
-    ["r.box-e", "b.box-sw", "b.X"].map (place mixed) =
-      [some (⟨0, 1⟩, 3 / 2), some (⟨1, 1⟩, 0), some (⟨3, 1⟩, 1)] := by decide +kernel
-
-/-- Rows and columns of no panel, and the inset of a panel that is a point. -/
-theorem degenerate_boxes :
-    (Panel.row [] : Panel Rat) = ⟨"", [], (0, 0), (0, 0)⟩ ∧
-      (Panel.column [] : Panel Rat) = ⟨"", [], (0, 0), (0, 0)⟩ ∧
-      place ((panel "p" line).inset (panel "d" [dot (K := Rat) at(5, 5) |>.named "o"])
-        (0, 0) (2, 1)).picture "p.d.o" = some (1, 1 / 2) := by decide +kernel
-
-/-- An element of a panel that stays at its place can name an element before the panel. -/
-theorem unmoved_reference :
-    ({ elems := [coord "o" at(1, 2), (panel "a" [segment at(0, 0) at(1, 1), dot "o"]).elem] } :
-      Picture Rat).problems = [] := by decide +kernel
-
-/-! ### Boxes, by the kernel -/
-
-/-- The boxes of single elements. -/
-theorem boxes :
-    Panel.boxOf [circle (K := Rat) at(0, 0) at(3, 4)] = ((-7, -7), (7, 7)) ∧
-    Panel.boxOf [ellipse (K := Rat) at(1, 1) at(3, 1) at(1, 0)] = ((-1, 0), (3, 2)) ∧
-    Panel.boxOf [circle (K := Rat) at(0, 0) at(1, 0) |>.scaleXY 2 1] = ((-2, -1), (2, 1)) ∧
-    Panel.boxOf [fill (K := Rat) (.disk at(0, 0) 1 ∪ .rect at(0, 0) at(5, 1 / 2))] =
-      ((-1, -1), (5, 1)) ∧
-    Panel.boxOf [draw (K := Rat) (Path.start at(0, 0) |>.quadTo at(1, 4) at(2, 0))] =
-      ((0, 0), (2, 4)) ∧
-    Panel.boxOf [dot (K := Rat) at(2, 3)] = ((2, 3), (2, 3)) ∧
-    Panel.boxOf ([] : List (Elem Rat)) = ((0, 0), (0, 0)) ∧
-    Panel.boxOf [node (K := Rat) "a" "$a$", node "b" "$b$" |>.pos at(2, 0), arrow "a" "b",
-      coord "far" at(9, 9)] = ((0, 0), (2, 0)) := by decide +kernel
 
 /-! ### Numbers -/
 
@@ -182,7 +108,7 @@ def points {K : Type} [Scalar K] (es : List (Elem K)) : List (List (Option (K ×
 /-- The sample as a figure. -/
 @[figure] def linkedSample : Picture Rat := sample
 
-/-- The sample, written out. -/
+/-- A statement for the test of the links: the figure is the sample. -/
 theorem linkedSample_spec : linkedSample = sample ∧ figure_pins% linkedSample :=
   ⟨rfl, by figure_pins⟩
 
@@ -214,29 +140,6 @@ def outside : Picture Rat :=
 def toPanelItself : Picture Rat :=
   Panel.row [panel "a" disc, panel "b" line] |>.add [arrow "a" "b"] |>.picture
 
-/-- Two panels of one name are a problem, and so is a second `box`. -/
-theorem planted_names : .duplicateName "a" ∈ twice.problems ∧
-    .duplicateName "a.box" ∈ twice.problems ∧
-    secondBox.problems = [.duplicateName "a.box"] := by decide +kernel
-
-/-- An inset at a tenth of its size is accepted, and one below is not. -/
-theorem planted_inset : (withInset (0, 0) (1 / 5, 1 / 5)).hidden = [] ∧
-    (withInset (0, 0) (19 / 100, 1 / 5)).hidden.any (·.2 == .collapse) = true := by decide +kernel
-
-/-- An inset in a box whose corners are in the other order, or without a height, is refused, and so
-is a scale that is not positive. The box of a flat panel can be flat. -/
-theorem planted_turned :
-    let inset (lo hi : Rat × Rat) (es : List (Elem Rat)) :=
-      ((panel "p" disc).inset (panel "z" es) lo hi).picture.problems
-    let d : List (Elem Rat) := [segment at(0, 0) at(2, 2)]
-    let boxes : List ((Rat × Rat) × (Rat × Rat)) :=
-      [((3, 1), (2, 0)), ((3, 0), (2, 1)), ((2, 1), (3, 0)), ((2, 0), (3, 0))]
-    (boxes.all fun (lo, hi) => inset lo hi d == [.misused "p.z" Panel.insetText]) = true ∧
-      inset (2, 0) (3, 1) d = [] ∧ inset (2, 0) (3, 0) [segment at(0, 0) at(2, 0)] = [] ∧
-      [-1, 0].all (fun k : Rat => ((panel "p" d).scaled k).picture.problems ==
-        [.misused "p.#9" Panel.scaleText]) = true ∧
-      ((panel "p" d).scaled 2).picture.problems = [] := by decide +kernel
-
 /-! ### Drawing -/
 
 /-- Two panels, each two sides of a square, whose boxes overlap and whose ink does not. -/
@@ -255,11 +158,104 @@ def longLabel (gap : Rat) : Picture Rat :=
       |>.pos at(0, 1 / 2) .west], panel "b" [segment at(0, 0) at(0, 1)],
     panel "c" [segment at(0, 0) at(0, 1)]] gap |>.picture
 
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[("panels: documented: no problem, no floating part, nothing that can hide a mark",
+      decide (documented.problems = [] ∧ documented.inexact = [] ∧
+        documented.hidden = [] ∧ ["left.box-e", "right.box-w"].map (place documented) =
+          [some (2, 1), some (3, 1)])),
+    -- Nothing in the sample is a problem, floating or a feature that can hide a mark.
+    ("panels: sample: no problem, no floating part, nothing that can hide a mark",
+      decide (sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [])),
+    -- The boxes of the sample: the first ends at 2, the second starts at 3, and both have their
+    -- middle at the height `3/2`.
+    ("panels: sample places",
+      decide (
+        ["a.box-sw", "a.box-ne", "a.box-e", "a.n", "b.box-w", "b.box-nw", "b.box-se", "b.X"].map
+          (place sample) =
+        [some (0, 1 / 2), some (2, 5 / 2), some (2, 3 / 2), some (1, 3 / 2), some (3, 3 / 2),
+          some (3, 3), some (7, 0), some (5, 1)])),
+    -- The box of a row, whose panels have the names `a` and `b` below `top` when it has a name.
+    ("panels: row box",
+      decide (
+        let r := Panel.row [panel "a" disc, panel "b" line] (1 / 2)
+        r.lo = (0, 0) ∧ r.hi = (13 / 2, 3) ∧ r.name = "" ∧
+          place (panel "top" r).picture "top.b.X" = some (9 / 2, 1) ∧
+          place (panel "top" r).picture "top.box-ne" = some (13 / 2, 3))),
+    ("panels: stack places",
+      decide (stack.lo = (0, 0) ∧ stack.hi = (4, 11) ∧
+        stack.picture.problems = [] ∧ stack.picture.hidden = [] ∧
+        ["a.box-sw", "a.n", "b.box-sw", "b.X", "c.box-sw", "c.box-ne"].map (place stack.picture) =
+          [some (1, 9), some (2, 10), some (0, 4), some (2, 5), some (1, 0), some (3, 2)])),
+    ("panels: inset places",
+      decide ((withInset (1, 0) (3, 1 / 2)).problems = [] ∧
+        (withInset (1, 0) (3, 1 / 2)).hidden = [] ∧
+        ["p.in.box-sw", "p.in.box-ne", "p.in.n", "p.in.box-n"].map
+          (place (withInset (1, 0) (3, 1 / 2))) =
+        [some (7 / 4, 0), some (9 / 4, 1 / 2), some (2, 1 / 4), some (2, 1 / 2)])),
+    -- Scaling a panel scales its elements and its box.
+    ("panels: scaled places",
+      decide (
+        let q := (panel "b" line).scaled 2
+        q.lo = (-2, 0) ∧ q.hi = (6, 6) ∧ q.picture.problems = [] ∧
+          place q.picture "b.X" = some (2, 2) ∧ place q.picture "b.box-ne" = some (6, 6))),
+    ("panels: mixed places",
+      decide (mixed.problems = [] ∧ mixed.inexact = [] ∧
+        ["r.box-e", "b.box-sw", "b.X"].map (place mixed) =
+          [some (⟨0, 1⟩, 3 / 2), some (⟨1, 1⟩, 0), some (⟨3, 1⟩, 1)])),
+    -- Rows and columns of no panel, and the inset of a panel that is a point.
+    ("panels: degenerate boxes",
+      decide ((Panel.row [] : Panel Rat) = ⟨"", [], (0, 0), (0, 0)⟩ ∧
+          (Panel.column [] : Panel Rat) = ⟨"", [], (0, 0), (0, 0)⟩ ∧
+          place ((panel "p" line).inset (panel "d" [dot (K := Rat) at(5, 5) |>.named "o"])
+            (0, 0) (2, 1)).picture "p.d.o" = some (1, 1 / 2))),
+    -- An element of a panel that stays at its place can name an element before the panel.
+    ("panels: unmoved reference",
+      decide (
+        ({ elems := [coord "o" at(1, 2), (panel "a" [segment at(0, 0) at(1, 1), dot "o"]).elem] } :
+          Picture Rat).problems = [])),
+    -- The boxes of single elements.
+    ("panels: boxes",
+      decide (Panel.boxOf [circle (K := Rat) at(0, 0) at(3, 4)] = ((-7, -7), (7, 7)) ∧
+        Panel.boxOf [ellipse (K := Rat) at(1, 1) at(3, 1) at(1, 0)] = ((-1, 0), (3, 2)) ∧
+        Panel.boxOf [circle (K := Rat) at(0, 0) at(1, 0) |>.scaleXY 2 1] = ((-2, -1), (2, 1)) ∧
+        Panel.boxOf [fill (K := Rat) (.disk at(0, 0) 1 ∪ .rect at(0, 0) at(5, 1 / 2))] =
+          ((-1, -1), (5, 1)) ∧
+        Panel.boxOf [draw (K := Rat) (Path.start at(0, 0) |>.quadTo at(1, 4) at(2, 0))] =
+          ((0, 0), (2, 4)) ∧
+        Panel.boxOf [dot (K := Rat) at(2, 3)] = ((2, 3), (2, 3)) ∧
+        Panel.boxOf ([] : List (Elem Rat)) = ((0, 0), (0, 0)) ∧
+        Panel.boxOf [node (K := Rat) "a" "$a$", node "b" "$b$" |>.pos at(2, 0), arrow "a" "b",
+          coord "far" at(9, 9)] = ((0, 0), (2, 0)))),
+    -- Two panels of one name are a problem, and so is a second `box`.
+    ("panels: planted names",
+      decide (.duplicateName "a" ∈ twice.problems ∧
+        .duplicateName "a.box" ∈ twice.problems ∧
+        secondBox.problems = [.duplicateName "a.box"])),
+    -- An inset at a tenth of its size is accepted, and one below is not.
+    ("panels: planted inset",
+      decide ((withInset (0, 0) (1 / 5, 1 / 5)).hidden = [] ∧
+        (withInset (0, 0) (19 / 100, 1 / 5)).hidden.any (·.2 == .collapse) = true)),
+    -- An inset in a box whose corners are in the other order, or without a height, is refused, and
+    -- so is a scale that is not positive. The box of a flat panel can be flat.
+    ("panels: planted turned",
+      decide (
+        let inset (lo hi : Rat × Rat) (es : List (Elem Rat)) :=
+          ((panel "p" disc).inset (panel "z" es) lo hi).picture.problems
+        let d : List (Elem Rat) := [segment at(0, 0) at(2, 2)]
+        let boxes : List ((Rat × Rat) × (Rat × Rat)) :=
+          [((3, 1), (2, 0)), ((3, 0), (2, 1)), ((2, 1), (3, 0)), ((2, 0), (3, 0))]
+        (boxes.all fun (lo, hi) => inset lo hi d == [.misused "p.z" Panel.insetText]) = true ∧
+          inset (2, 0) (3, 1) d = [] ∧ inset (2, 0) (3, 0) [segment at(0, 0) at(2, 0)] = [] ∧
+          [-1, 0].all (fun k : Rat => ((panel "p" d).scaled k).picture.problems ==
+            [.misused "p.#9" Panel.scaleText]) = true ∧
+          ((panel "p" d).scaled 2).picture.problems = []))]
+
 /-- The checks that run in compiled code. -/
 def checks : Array (String × Bool) :=
   let built : DrawOptions := { engine := .lettering }
   let q (es : List (Elem Rat)) := Elem.mapNumList (Scalar.ofRat (K := QSqrt 2)) es
-  #[("panels: an element of a moved panel cannot name an element outside it",
+  dataChecks ++ #[("panels: an element of a moved panel cannot name an element outside it",
       outside.problems.any fun | .misused _ m => m == Impl.scopeName | _ => false),
     ("panels: an arrow to a whole panel is a problem",
       toPanelItself.problems.any fun | .wrongKind .. => true | _ => false),

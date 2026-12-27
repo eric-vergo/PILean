@@ -3,7 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Std.Data.HashMap
-import PILean.Picture.Faithful
+import PILean.Picture.Marks
 import PILean.Picture.Boolean
 import PILean.Picture.Region
 import PILean.Picture.Theme
@@ -19,23 +19,14 @@ of a world unit in points, and `Layout.place` gives the point of the page of an 
 
 The page has its lengths in points and `y` up, as the offsets of a position have.
 
-**The agreement of the drawing with the resolution.** `Picture.placed` is the resolved picture
-with every exact position mapped by `Layout.place`, and with nothing else changed
-(`ResolvedOf.map`). The modules that draw a picture read only this value. So:
-
-* every exact location of a mark is drawn at `Layout.place` of its resolved position
-  (`Picture.placed_marks`, `Picture.placed_locs`, `Picture.placed_center?`,
-  `Picture.placed_pathOf?`);
-* the transformation of the scopes of a mark (`Mark.frame`) is not applied to an exact location:
-  `Layout.place` does not have it (`Picture.placed_frame` states that the frame is kept as it is,
-  for the locations that are left to the renderer).
-
-These statements are about the places that the drawing starts from. That the written file has an
-outline through those places is tested (`PILeanTest.PictureRender`), not proved.
+`Picture.placed` is the resolved picture with every exact position mapped by `Layout.place`
+(`ResolvedOf.map`). The modules that draw a picture read only this value. The transformation of the
+scopes of a mark (`Mark.frame`) is not applied to an exact location, whose position has it; the
+frame is kept for the locations that are left to the renderer. `PILeanTest.PictureRender` tests the
+outlines in the written files.
 
 A location that is left to the renderer (`LocOf.deferred`) is evaluated in floating point by
-`OnPage.coord`, in the transformation of its frame, by the rules of `Coord.run`. No theorem speaks
-about such a point.
+`OnPage.coord`, in the transformation of its frame, by the rules of `Coord.run`.
 
 ## Main definitions
 
@@ -45,11 +36,6 @@ about such a point.
 * `OnPage`, `OnPage.coord`, `OnPage.loc`, `OnPage.frame`: the evaluation of the locations that
   are left to the renderer.
 * `Impl.segCmds`, `OnPage.outline`: the outline on the page of a resolved path.
-
-## Main results
-
-* `Picture.placed_marks`, `Picture.placed_locs`, `Picture.placed_frame`,
-  `Picture.placed_center?`, `Picture.placed_pathOf?`.
 -/
 
 namespace PILean.Picture
@@ -93,50 +79,6 @@ abbrev Placed (K : Type) := ResolvedOf Point NodeBox K
 every exact position mapped by `Layout.place`. -/
 def placed {K : Type} [Scalar K] [Approx K] (pic : Picture K) (m : Measure)
     (L : Layout) : Placed K := (pic.resolve m).map L.place id
-
-section Agreement
-
-variable {K : Type}
-
-/-- The marks of the placed picture are the marks of the resolved picture, in order, each with
-its exact positions mapped by `Layout.place` and nothing else changed. -/
-theorem placed_marks [Scalar K] [Approx K] (pic : Picture K) (m : Measure) (L : Layout) :
-    (pic.placed m L).marks = (pic.resolve m).marks.map (·.map L.place id) := rfl
-
-/-- The locations of a placed mark are the locations of the resolved mark, each exact position
-at its place on the page: an exact location `p` is `Layout.place p`, and a location left to the
-renderer is as resolution left it. -/
-theorem placed_locs [Approx K] (L : Layout) (mk : Mark K) :
-    (mk.map L.place id).shape.locs = mk.shape.locs.map (LocOf.map L.place) :=
-  Mark.ShapeOf.locs_map ..
-
-/-- The place of an exact location is `Layout.place` of its position. -/
-theorem placed_exact [Approx K] (L : Layout) (p : Pos K) :
-    (LocOf.exact p : Loc K).map L.place = .exact (L.place p) := rfl
-
-/-- A placed mark keeps the transformation of its scopes as resolution gave it, with its id, its
-style and its groups: placement applies the transformation to nothing. -/
-theorem placed_frame [Approx K] (L : Layout) (mk : Mark K) :
-    (mk.map L.place id).frame = mk.frame ∧ (mk.map L.place id).id = mk.id ∧
-      (mk.map L.place id).style = mk.style ∧ (mk.map L.place id).groups = mk.groups :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
-/-- The center of a node or the point of a coordinate, read back from the placed picture, is its
-resolved location at its place. -/
-theorem placed_center? [Scalar K] [Approx K] (pic : Picture K) (m : Measure) (L : Layout)
-    (id : String) :
-    (pic.placed m L).center? id = ((pic.resolve m).center? id).map (LocOf.map L.place) :=
-  ResolvedOf.center?_map ..
-
-/-- A named path, read back from the placed picture, is its resolved path with each exact
-position at its place. -/
-theorem placed_pathOf? [Scalar K] [Approx K] (pic : Picture K) (m : Measure) (L : Layout)
-    (id : String) :
-    (pic.placed m L).pathOf? id =
-      ((pic.resolve m).pathOf? id).map (·.map (LocOf.map L.place)) :=
-  ResolvedOf.pathOf?_map ..
-
-end Agreement
 
 /-! ### Paths of points of the page -/
 

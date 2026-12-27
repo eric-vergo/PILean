@@ -28,7 +28,7 @@ is in `PILean.Graph.Layered`. `Graph.circularLayout` and `Graph.treeLayout` are 
 * `LayeredOptions`, `Direction`, `Routing`.
 * `BundleStyle`: the look of bundled routes.
 * `NodeBox`, `RoutedEdge`, `EdgeLabel`, `PortMark`, `ClusterBox`, `Layout`.
-* `nodeSize`, `arrowPath`, `splinePath`, `roundedPolyline`, `loopGeometry`, `clipToNode`.
+* `nodeSize`, `arrowPath`, `roundedPolyline`, `loopGeometry`, `clipToNode`.
 -/
 
 namespace PILean.Graph

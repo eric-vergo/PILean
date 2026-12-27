@@ -20,6 +20,11 @@ IndexLattice.of [
   ("\\mathbb{Q}(i)", 2, "\\mathbb{Q}")]
 ```
 
+`L.picture` is the picture of the lattice `L`, with 28 points to the unit, for which the texts have
+their room. In a picture of your own `L.draw` is an element, and `unit := some 28` gives it the same
+size: a picture without `unit` is as wide as its `width`, so a wide lattice gets small distances,
+and there its texts, which keep their size, run into each other.
+
 The subgroups of a finite group are computed (`PILean.Diagram.FinMagma.subgroupLattice`). The
 fields of a Galois extension are the dual lattice with other names (`IndexLattice.dual`).
 
@@ -27,11 +32,9 @@ fields of a Galois extension are the dual lattice with other names (`IndexLattic
 
 `IndexLattice.Valid` decides that the covers are covers: nothing is above itself, and no cover is
 the composite of others. `IndexLattice.IsLattice` decides that each two members have a join and a
-meet.
-`IndexLattice.TowerLaw` decides that the degrees multiply along the towers, and
-`IndexLattice.TowerLaw.prod_eq` proves from it that two towers between the same members have the
-same product of degrees. That a field in the picture has the degree that is written, or that all
-fields are there, is not checked: the names are text.
+meet. `IndexLattice.TowerLaw` decides that the degrees multiply along the towers. That a field in
+the picture has the degree that is written, or that all fields are there, is not checked: the names
+are text.
 
 A lower member is drawn below. The heights and the order in a row are chosen for few crossings and
 are illustration. A cover that passes a row goes straight when its line is off the names there, and
@@ -43,12 +46,8 @@ else round them. A degree that has no free place at its line is left out of the 
 * `IndexLattice`, `IndexLattice.of`, `IndexLattice.dual`.
 * `IndexLattice.Valid`, `IndexLattice.IsLattice`, `IndexLattice.TowerLaw`, `IndexLattice.problems`.
 * `IndexLattice.Tower`: a chain of covers, with the product of its degrees.
-* `IndexLattice.draw`: the picture. `IndexLattice.omittedDegrees`: the degrees that it leaves out.
-
-## Main results
-
-* `IndexLattice.dual_dual`: the dual of the dual is the lattice.
-* `IndexLattice.TowerLaw.prod_eq`: the product of the degrees does not depend on the tower.
+* `IndexLattice.picture`: the picture. `IndexLattice.draw`: the lattice as an element of a picture.
+* `IndexLattice.omittedDegrees`: the degrees that the drawing leaves out.
 -/
 
 namespace PILean.Algebra
@@ -84,10 +83,6 @@ def size (L : IndexLattice) : Nat := L.names.length
 same order. Without names the old ones are kept. -/
 def dual (L : IndexLattice) (names : List String := L.names) : IndexLattice :=
   { L with names, covers := L.covers.map fun (a, b, d) => (b, a, d) }
-
-/-- The dual of the dual is the lattice. -/
-theorem dual_dual (L : IndexLattice) (names : List String) : (L.dual names).dual L.names = L := by
-  simp [dual, Function.comp_def]
 
 /-- The members below `a`, with `a`, that at most `fuel` covers reach. -/
 def down (L : IndexLattice) : Nat → List Nat → List Nat
@@ -163,31 +158,6 @@ inductive Tower (L : IndexLattice) : Nat → Nat → Type where
 def Tower.prod {L : IndexLattice} : {a b : Nat} → L.Tower a b → Nat
   | _, _, .nil _ => 1
   | _, _, @Tower.cons _ _ _ _ d _ t => d * t.prod
-
-/-- Along a tower the numbers of `sizes` grow by the product of the degrees. -/
-theorem TowerLaw.sizes_eq {L : IndexLattice} (h : L.TowerLaw) {a b : Nat} (t : L.Tower a b) :
-    L.sizes.getD b 0 = L.sizes.getD a 0 * (t.prod : Rat) := by
-  induction t with
-  | nil a => simp [Tower.prod, Rat.mul_one]
-  | cons hc t ih => rw [ih, (h _ hc).2, Tower.prod, Rat.natCast_mul, Rat.mul_assoc]
-
-/-- A positive factor can be cancelled. -/
-theorem cancel {x a b : Rat} (hx : 0 < x) (h : x * a = x * b) : a = b := by
-  have h0 : x ≠ 0 := fun e => by rw [e] at hx; exact absurd hx (by decide)
-  have := congrArg (x⁻¹ * ·) h
-  simpa [← Rat.mul_assoc, Rat.inv_mul_cancel x h0, Rat.one_mul] using this
-
-/-- **The product of the degrees does not depend on the tower.** -/
-theorem TowerLaw.prod_eq {L : IndexLattice} (h : L.TowerLaw) {a b : Nat} (s t : L.Tower a b) :
-    s.prod = t.prod := by
-  have key : 0 < L.sizes.getD a 0 → s.prod = t.prod := fun h₁ =>
-    Rat.natCast_inj.1 (cancel h₁ ((h.sizes_eq s).symm.trans (h.sizes_eq t)))
-  cases s with
-  | nil =>
-    cases t with
-    | nil => rfl
-    | cons hc t => exact key (h _ hc).1
-  | cons hc s => exact key (h _ hc).1
 
 /-- What is wrong with the lattice, in words; nothing for a lattice whose degrees multiply. -/
 def problems (L : IndexLattice) : List String :=
@@ -371,8 +341,8 @@ def nameBoxes (L : IndexLattice) (ps : List (Nat × QPoint)) : List (Nat × Text
   (ps.filter (·.1 < L.size)).map fun (v, p) => (v, ⟨p, textHalf (L.names.getD v "") ⟩)
 
 /-- The points of each cover from its lower end to its upper end. A cover whose straight line meets
-the name of another member goes through its places in the rows that it passes, or it leaves or reaches a
-name from above or below. -/
+the name of another member goes through its places in the rows that it passes, or it leaves or
+reaches a name from above or below. -/
 def routes (L : IndexLattice) (ps : List (Nat × QPoint)) : List (List QPoint) :=
   let boxes := L.nameBoxes ps
   (L.covers.zip L.passing).map fun ((a, b, _), vs) =>
@@ -451,6 +421,10 @@ def omittedDegrees (L : IndexLattice) (rows : Option (List (List Nat)) := none)
   that `IndexLattice.arrange` finds.
 * `rise` is the distance of two rows.
 
+The texts need about 28 points for one unit, as `IndexLattice.picture` has: write `unit := some 28`
+in a picture of your own. A picture without `unit` makes a wide lattice as narrow as its `width`,
+and then names and degrees can run into each other.
+
 For a lattice with a fault (`IndexLattice.fault`) it is a problem of the picture. -/
 def draw {K : Type} [Scalar K] (L : IndexLattice) (degrees : Bool := true)
     (rows : Option (List (List Nat)) := none) (rise : Rat := 3 / 2) (name : String := "lattice") :
@@ -480,6 +454,13 @@ def draw {K : Type} [Scalar K] (L : IndexLattice) (degrees : Bool := true)
   let numbers : List (Elem K) := (L.covers.zip boxes).filterMap fun ((_, _, d), box) =>
     box.map fun b => (node "" s!"${d}$" |>.pos (at_ b.center)).textSize 8
   .scope { name } (nodes ++ frames ++ lines ++ numbers)
+
+/-- The picture of the lattice alone, with 28 points to the unit, so that its texts have their room.
+The other parameters are those of `IndexLattice.draw`. -/
+def picture {K : Type} [Scalar K] (L : IndexLattice) (degrees : Bool := true)
+    (rows : Option (List (List Nat)) := none) (rise : Rat := 3 / 2) (title : String := "")
+    (description : String := "") : Picture K :=
+  { elems := [L.draw degrees rows rise], unit := some 28, title, description }
 
 end IndexLattice
 

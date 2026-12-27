@@ -8,7 +8,7 @@ import Lake
 # PILean's manual
 
 The library `PILeanManual` is PILean's manual, a document of Verso's Manual genre: the getting
-started page, the guide, trust and proofs, and the API reference (one page per module of the
+started page, the guide, the reference pages and the API reference (one page per module of the
 core, its declarations listed from the environment with their docstrings). Its figures are drawn
 by PILean when the manual is generated, through the `figure` directive of `pilean-verso-manual`.
 

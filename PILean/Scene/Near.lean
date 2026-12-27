@@ -14,8 +14,8 @@ module give a rational number near it, and the value that they give is marked (`
 that the scene lists it as an illustration.
 
 Every function uses the arithmetic of the field and of the rationals only: no floating point, and
-the same result on every machine. No theorem states a bound of the errors; the checks of
-`PILeanTest.SceneCamera` measure them.
+the same result on every machine. The checks of `PILeanTest.SceneCamera` measure the
+errors.
 
 ## Main definitions
 

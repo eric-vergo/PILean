@@ -3,22 +3,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Lean
-import PILeanTest.SpecMutations
+import PILeanTest.Bounds
 
 /-!
 # The examples of the manual compile as a reader copies them
 
 The chapter "Drawing Mathlib Objects" of the manual says with which lines a file with its code
-starts. They are the first lines of `PILeanMathlibTest.ChapterCalls`. `chapterChecks` puts the objects
-and the figure of each example after these lines and compiles the file. The code of an example is that
-of the source files, at the places that `examples/code/` names.
-
-The theorems are not in this file. They use more names and are proved with lemmas of their modules.
+starts. They are the first lines of `PILeanMathlibTest.ChapterCalls`. `chapterChecks` puts the
+objects and the figure of each example after these lines and compiles the file. The code of an
+example is that of the source files, at the places that `examples/code/` names.
 -/
 
 namespace PILeanMathlibTest
 
-open Lean PILeanTest.SpecMutations
+open Lean
 
 /-- The first lines of `ChapterCalls.lean`: from the first `import` to the last line before the
 calls, without the docstring of the module. -/
@@ -36,7 +34,6 @@ def exampleCode (file : System.FilePath) : IO String := do
   let sources ← IO.ofExcept (json.getObjValAs? (Array Json) "sources")
   let mut code := s!"\nnamespace {file.fileStem.getD ""|>.replace "-" "_"}\n"
   for part in ← IO.ofExcept (json.getObjValAs? (Array Json) "parts") do
-    if (← IO.ofExcept (part.getObjValAs? String "role")) == "theorem" then continue
     let source := sources[← IO.ofExcept (part.getObjValAs? Nat "source")]!
     let module ← IO.ofExcept (source.getObjValAs? String "module")
     let text ← IO.FS.readFile (modToFilePath "." module.toName "lean")
@@ -44,6 +41,12 @@ def exampleCode (file : System.FilePath) : IO String := do
     let stop ← IO.ofExcept (part.getObjValAs? Nat "stop")
     code := code ++ "\n" ++ String.Pos.Raw.extract text ⟨start⟩ ⟨stop⟩ ++ "\n"
   return code ++ s!"\nend {file.fileStem.getD ""|>.replace "-" "_"}\n"
+
+/-- Runs the `lean` of the build on a file; its exit code and its output. -/
+def compile (lean : String) (path : System.FilePath) : IO (UInt32 × String) := do
+  let r ← IO.Process.output
+    { cmd := lean, args := (← PILeanTest.Bounds.leantexDynlibArgs) ++ #[path.toString] }
+  return (r.exitCode, r.stdout ++ r.stderr)
 
 /-- The objects and the figures of the chapter's examples compile after the lines that the chapter
 gives, and they do not compile without its `open` lines. -/
@@ -64,7 +67,7 @@ def chapterChecks : IO (Array (String × Bool)) := do
   IO.FS.writeFile file (bare ++ "\n" ++ code)
   let (exit', _) ← compile lean file
   IO.FS.removeDirAll scratch
-  return #[(s!"the code of the {files.size} examples of the manual's chapter compiles after its lines",
+  return #[(s!"the code of the {files.size} examples of the manual's chapter compiles",
       exit == 0 && !files.isEmpty),
     ("this code does not compile without the `open` lines", exit' != 0)]
 

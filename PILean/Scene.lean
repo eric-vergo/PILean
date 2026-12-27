@@ -30,7 +30,7 @@ gives all of it with one import.
 * `Clip.dur`, `Clip.cues`, `Clip.reverse`, `Clip.during`, `Clip.rate`: times and combinators
   (`PILean.Scene.Clip`).
 * `Scene.at`, `Scene.stateAt`, `Scene.poseAt`, `Scene.problems`, `Scene.table`,
-  `Scene.standingAt`: the denotation and what it claims (`PILean.Scene.Semantics`).
+  `Scene.standingAt`: the denotation, and what is exact in it (`PILean.Scene.Semantics`).
 * `Scene.cameraAt`, `Scene.centerAt`, `Scene.Trail`: the camera, the center of an object, and trails
   (`PILean.Scene.Semantics`, `Basic`); `Scene.Near`: rational values near numbers that the field
   does not hold; `Scene.Effect`: what an effect draws (`PILean.Scene.Effect`).
@@ -42,5 +42,4 @@ gives all of it with one import.
 * `Scene.toGif`, `Scene.toApng`, `Scene.writePngs`, `Scene.toMov`, `Scene.toMp4`,
   `Scene.toSlides`: the files of a scene (`PILean.Scene.Bake`, `Video`, `Slides`), written from
   `Scene.at` at the frame times or at the pause points.
-* `PILean.Scene.Proofs`: what is proved of every scene.
 -/

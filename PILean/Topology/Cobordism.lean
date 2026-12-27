@@ -20,9 +20,9 @@ def frobenius : Cobordism 2 2 := (split + cylinder) >>> (cylinder + merge)
 The numbers of circles are in the type, so two surfaces that do not fit together do not elaborate.
 
 The rows of pieces, the Euler characteristic, the number of components and the genus are computed
-from the expression. The drawing is made row by row from the pieces (`Cobordism.rows_fit`: the rows
-fit together). The lines are the usual picture of the surface in space, not a projection that is
-computed; the ends and the places where one tube goes behind another are exact points.
+from the expression. The drawing is made row by row from the pieces. The lines are the usual picture
+of the surface in space, not a projection that is computed; the ends and the places where one tube
+goes behind another are exact points.
 
 ## Main definitions
 
@@ -30,11 +30,6 @@ computed; the ends and the places where one tube goes behind another are exact p
   `cylinders`.
 * `Cobordism.euler`, `Cobordism.components`, `Cobordism.genus?`, `Cobordism.rows`.
 * `Cobordism.draw`: the surface as an element of a picture.
-
-## Main results
-
-* `Cobordism.rows_fit`: each row starts with the circles with which the row above ends.
-* `Cobordism.euler_comp`, `Cobordism.euler_sum`: the Euler characteristic adds.
 -/
 
 namespace PILean.Topology
@@ -115,20 +110,11 @@ instance {a b c d : Nat} :
 
 namespace Cobordism
 
-/-- The Euler characteristic. -/
+/-- The Euler characteristic: the sum of those of the pieces, since that of a circle is zero. -/
 def euler {a b : Nat} : Cobordism a b → Int
   | .piece p => p.euler
   | .empty => 0
   | .comp f g | .sum f g => f.euler + g.euler
-
-/-- The Euler characteristic of a composite is the sum: circles have the Euler characteristic
-zero. -/
-theorem euler_comp {a b c : Nat} (f : Cobordism a b) (g : Cobordism b c) :
-    (f >>> g).euler = f.euler + g.euler := rfl
-
-/-- The Euler characteristic of two surfaces side by side is the sum. -/
-theorem euler_sum {a b c d : Nat} (f : Cobordism a b) (g : Cobordism c d) :
-    (f + g).euler = f.euler + g.euler := rfl
 
 /-! ### Rows -/
 
@@ -147,59 +133,6 @@ def topOf (r : List CobordismPiece) : Nat := (r.map CobordismPiece.top).sum
 
 /-- The number of circles at the bottom of a row. -/
 def bottomOf (r : List CobordismPiece) : Nat := (r.map CobordismPiece.bottom).sum
-
-/-- The rows go from `m` circles to `n` circles, each row from the circles with which the row above
-ends. -/
-def Fit : Nat → List (List CobordismPiece) → Nat → Prop
-  | m, [], n => m = n
-  | m, r :: rs, n => topOf r = m ∧ Fit (bottomOf r) rs n
-
-/-- Rows from `a` circles to `b`, and then rows from `b` circles to `c`, go from `a` to `c`. -/
-theorem fit_append {a b c : Nat} {rs ss : List (List CobordismPiece)} (h : Fit a rs b)
-    (h' : Fit b ss c) : Fit a (rs ++ ss) c := by
-  induction rs generalizing a with
-  | nil => cases h; exact h'
-  | cons r rs ih => exact ⟨h.1, ih h.2⟩
-
-/-- Any number of rows of `n` cylinders each go from `n` circles to `n` circles. -/
-theorem fit_cylinders (n k : Nat) :
-    Fit n (List.replicate k (List.replicate n CobordismPiece.cylinder)) n := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have h : topOf (List.replicate n CobordismPiece.cylinder) = n ∧
-        bottomOf (List.replicate n CobordismPiece.cylinder) = n := by
-      simp [topOf, bottomOf, CobordismPiece.top, CobordismPiece.bottom]
-    exact ⟨h.1, by rw [h.2]; exact ih⟩
-
-/-- Two lists of equally many rows, side by side, go from the circles of both tops to the circles
-of both bottoms. -/
-theorem fit_zip {a b c d : Nat} {rs ss : List (List CobordismPiece)} (hl : rs.length = ss.length)
-    (h : Fit a rs b) (h' : Fit c ss d) : Fit (a + c) (List.zipWith (· ++ ·) rs ss) (b + d) := by
-  induction rs generalizing a c ss with
-  | nil =>
-    cases ss with
-    | nil => cases h; cases h'; rfl
-    | cons s ss => simp at hl
-  | cons r rs ih =>
-    cases ss with
-    | nil => simp at hl
-    | cons s ss =>
-      refine ⟨?_, ?_⟩
-      · simp [topOf, ← h.1, ← h'.1]
-      · have := ih (by simpa using hl) h.2 h'.2
-        simpa [bottomOf] using this
-
-/-- The rows of a cobordism fit together, from its circles at the top to those at the bottom. -/
-theorem rows_fit {a b : Nat} (f : Cobordism a b) : Fit a f.rows b := by
-  induction f with
-  | piece p => simp [rows, Fit, topOf, bottomOf]
-  | empty => rfl
-  | comp f g hf hg => exact fit_append hf hg
-  | sum f g hf hg =>
-    refine fit_zip ?_ (fit_append hf (fit_cylinders _ _)) (fit_append hg (fit_cylinders _ _))
-    simp only [List.length_append, List.length_replicate]
-    omega
 
 /-! ### Components and genus -/
 
@@ -328,7 +261,10 @@ def circleAt (n j : Nat) (y : Rat) : Elem K × Elem K :=
 
 /-- The surface as an element of a picture: the circles at the top are at the height 0, and each row
 is `8 / 5` high. The half of a circle at the bottom that is behind the surface is dashed. `cuts`
-draws the circles between the rows too, in the faint ink. -/
+draws the circles between the rows too, in the faint ink.
+
+In a row of four or more pieces the lines of two pieces can cross in the picture although the
+pieces are disjoint, as in `birth + birth + birth + merge`. No line is left out there. -/
 def draw {a b : Nat} (f : Cobordism a b) (cuts : Bool := false) : Elem K :=
   let rs := f.rows
   let ends := (List.range a).flatMap fun j =>

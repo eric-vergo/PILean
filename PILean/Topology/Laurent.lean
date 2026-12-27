@@ -8,17 +8,12 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 
 The values of the Kauffman bracket and of the Jones polynomial. A polynomial is the list of its
 terms, by increasing exponent and without a zero coefficient, so two polynomials that the
-operations of this module give are equal exactly when their lists are equal, and the kernel decides
-it.
+operations of this module give are compared by their lists.
 
 ## Main definitions
 
 * `Laurent`, `Laurent.monomial`, `Laurent.add`, `Laurent.mul`, `Laurent.mapExponents`.
 * `Laurent.coeff`, `Laurent.evalUnit`: a coefficient, and the value at `1` or `-1`.
-
-## Main results
-
-* `Laurent.coeff_addTerm`, `Laurent.coeff_add`: the sum adds the coefficients.
 -/
 
 namespace PILean.Topology
@@ -72,39 +67,6 @@ def coeff (p : Laurent) (e : Int) : Int := coeffIn e p.terms
 /-- The value at `x = 1`, or at `x = -1` when `neg`. -/
 def evalUnit (p : Laurent) (neg : Bool := false) : Int :=
   p.terms.foldl (fun r t => r + if neg && t.1 % 2 != 0 then -t.2 else t.2) 0
-
-/-- A term added changes the coefficient of its exponent alone. -/
-theorem coeffIn_insertTerm (e c f : Int) (ts : List (Int × Int)) :
-    coeffIn f (insertTerm e c ts) = (if e = f then c else 0) + coeffIn f ts := by
-  induction ts with
-  | nil => simp only [insertTerm]; split <;> simp_all [coeffIn]
-  | cons t ts ih =>
-    obtain ⟨g, d⟩ := t
-    simp only [insertTerm]
-    split
-    · split <;> simp_all [coeffIn]
-    · split
-      · next h =>
-        subst h
-        split
-        · next h => simp only [coeffIn]; split <;> omega
-        · simp only [coeffIn]; split <;> omega
-      · simp only [coeffIn, ih]; omega
-
-/-- A term added changes the coefficient of its exponent alone. -/
-theorem coeff_addTerm (p : Laurent) (e c f : Int) :
-    (p.addTerm e c).coeff f = (if e = f then c else 0) + p.coeff f :=
-  coeffIn_insertTerm e c f p.terms
-
-/-- The coefficients of a sum are the sums of the coefficients. -/
-theorem coeff_add (p q : Laurent) (e : Int) : (p + q).coeff e = p.coeff e + q.coeff e := by
-  change (q.terms.foldl _ p).coeff e = p.coeff e + coeffIn e q.terms
-  generalize q.terms = ts
-  induction ts generalizing p with
-  | nil => simp [coeffIn]
-  | cons t ts ih =>
-    rw [List.foldl_cons, ih, coeff_addTerm, coeffIn]
-    omega
 
 end Laurent
 

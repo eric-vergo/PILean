@@ -7,10 +7,9 @@ import PILeanTest.GeometrySamples
 /-!
 # Checks of the constructions, of computational geometry and of the hyperbolic plane
 
-The theorems of `PILean.Euclid`, `PILean.CompGeom` and `PILean.Hyperbolic` hold for all data. The
-checks here run the definitions on many data and compare the results with a second way to the same
-answer. For each certificate and for each mark that the data must satisfy, a check gives wrong data
-and holds when they are refused.
+The checks run the definitions of `PILean.Euclid`, `PILean.CompGeom` and `PILean.Hyperbolic` on many
+data and compare the results with a second way to the same answer. For each test of an answer and
+for each mark that the data must satisfy, a check gives wrong data and holds when they are refused.
 
 ## Main definitions
 
@@ -129,9 +128,9 @@ def constructionChecks (_ : Unit) : List (String × Bool) :=
       atDistance? ((0, 0) : QPoint) (1, 1) 1 == none),
     ("circles: the circumcircle, the nine-point circle", each fun a b c =>
       [a, b, c].all (circumcircle a b c).contains &&
-        (ninePoints a b c).all (ninePointCircle a b c).contains),
+        (GeometrySamples.ninePoints a b c).all (ninePointCircle a b c).contains),
     ("circles: four circles touch the three sides", eachRational fun a b c =>
-      let l := sides a b c
+      let l := GeometrySamples.sides a b c
       l.all fun s => s.touches (incircle a b c) && s.touches (excircle a b c) &&
         s.touches (excircle b c a) && s.touches (excircle c a b)),
     ("circles: the nine-point circle touches the incircle and the excircles",
@@ -254,6 +253,59 @@ def constructionChecks (_ : Unit) : List (String × Bool) :=
           let tips := ps.flatMap fun q => q.head?.toList ++ q.getLast?.toList
           ps.all (·.all inside) &&
             (tips.filter fun x => !onSide x).all (· == p) && (tips.filter onSide).length == ends),
+    ("conics: from each start point, every branch of a hyperbola goes to the sides of the box",
+      let box : Option (QPoint × QPoint) := some ((-10, -10), (10, 10))
+      let onSide := fun (x : QPoint) => x.1 == -10 || x.1 == 10 || x.2 == -10 || x.2 == 10
+      -- the equation, points of it, and the two ends of each of the two branches are four
+      [((⟨1, 0, -2, 0, 0, -1⟩ : Conic Rat), ([(1, 0), (3, 2), (-3, 2), (17, 12), (577, 408)] :
+          List QPoint)),
+        (⟨0, 1, 0, 0, 0, -1⟩, [(1, 1), (5, 1 / 5), (2, 1 / 2), (-1 / 7, -7), (1000, 1 / 1000)]),
+        (⟨1, 0, -1, 0, 0, -1⟩, [(1, 0), (5 / 3, 4 / 3), (-13 / 5, 12 / 5)])].all fun (q, ps) =>
+        ps.all fun p => [24, 96].all fun n =>
+          let e := q.draw p box n
+          let tips := (polylines e).flatMap fun l => l.head?.toList ++ l.getLast?.toList
+          -- the curve can start and end at one point inside the box
+          let inner := tips.filter fun x => !onSide x
+          ({ elems := [e] } : Picture Rat).problems.isEmpty &&
+            (tips.filter onSide).length == 4 && inner.eraseDups.length ≤ 1),
+    ("conics: a part that goes a little way into the box is drawn",
+      -- the left branch of `x² - y² = 1` goes `d` into the box
+      let q : Conic Rat := ⟨1, 0, -1, 0, 0, -1⟩
+      [(1 / 20 : Rat), 1 / 500, 1 / 1000000].all fun d => [2, 24, 96].all fun n =>
+        let e := q.draw (13 / 5, 12 / 5) (some ((-1 - d, -3), (3, 3))) n
+        ({ elems := [e] } : Picture Rat).problems.isEmpty &&
+          (polylines e).any fun l => l.all fun x => x.1 < 0),
+    ("conics: a side or a corner of the box can touch the curve",
+      let drawn := fun (q : Conic Rat) (p lo hi : QPoint) => [24, 96].all fun n =>
+        ({ elems := [q.draw p (some (lo, hi)) n] } : Picture Rat).problems.isEmpty
+      let circle : Conic Rat := ⟨1, 0, 1, 0, 0, -25⟩
+      drawn ⟨1, 0, -1, 0, 0, -1⟩ (13 / 5, 12 / 5) (-1, -3) (3, 3) &&
+        drawn ⟨0, 1, 0, 0, 0, -1⟩ (-1 / 2, -2) (-5, -5) (1, 1) &&
+        drawn circle (5, 0) (-3, -4) (3, 5) && drawn circle (3, 4) (-5, -5) (5, 5) &&
+        drawn circle (3, 4) (-6, 0) (5, 7)),
+    ("conics: a parabola from a far point is as near to its points as from its vertex",
+      let q : Conic Rat := ⟨1, 0, 0, 0, -1, 0⟩
+      [(0 : Rat), 10, 400, 1000, 1000000].all fun t =>
+        let ls := polylines (q.draw (t, t * t) (some ((-10, -10), (10, 10))))
+        -- `y - x²` is the vertical distance from the curve, and the curve is at most 7 times steep
+        !ls.isEmpty && ls.all fun l => (l.zip (l.drop 1)).all fun (a, b) =>
+          let m := midpoint a b
+          let h := m.2 - m.1 * m.1
+          0 ≤ h && h ≤ 1 / 3),
+    ("conics: thin ellipses reach their two ends, also with few lines",
+      -- the ellipse with the half axes `r` and 1, from its point for the parameter `s`
+      [(30 : Rat), 100, 300].all fun r => [(0 : Rat), 1 / 10, 1 / 2, 1, 3].all fun s =>
+        [24, 48, 96].all fun n =>
+          let p : QPoint := (r * (1 - s * s) / (1 + s * s), 2 * s / (1 + s * s))
+          let xs := (polylines ((⟨1, 0, r * r, 0, 0, -(r * r)⟩ : Conic Rat).draw p none n)).flatten
+          let near := 1 - 40 / ((n * n : Nat) : Rat)
+          (xs.any fun x => near * r ≤ x.1) && xs.any fun x => x.1 ≤ -(near * r)),
+    ("conics: a thin ellipse from the end of its long axis is round at its other end",
+      let q : Conic Rat := ⟨1, 0, 100, 0, 0, -100⟩
+      let far := fun (ps : List QPoint) => (ps.filter fun x => x.1 < -9).length
+      -- lines at equal steps have one point there, and the curve would have a corner
+      far ((q.points (10, 0) 96).filterMap id) == 1 &&
+        3 ≤ far (polylines (q.draw (10, 0))).flatten),
     ("conics: a circle is a conic", (c.around 3).all (Conic.ofCirc c).contains)]
 
 /-! ### Marks that the data do not satisfy -/
@@ -342,6 +394,9 @@ def markChecks (_ : Unit) : List (String × Bool) :=
         refused (tilted.draw (q (1 / 2) (1 / 2)) none 24) "without a box" &&
         refused ((Conic.ofFocus o l 1).draw (q (-3 / 2) 0) far) "go through its box" &&
         refused ((Conic.ofFocus o l 1).draw (q 0 0) box) "not on it" &&
+        refused ((⟨1, 0, -1, 0, 0, 0⟩ : Conic Rat).draw (q 1 1) box) "two lines" &&
+        refused ((⟨1, 0, -1, 0, 0, 0⟩ : Conic Rat).draw (q 0 0) box) "two lines" &&
+        refused ((⟨1, 0, 1, 0, 0, 0⟩ : Conic Rat).draw (q 0 0)) "one point" &&
         accepted ((Conic.ofFocus o l 1).draw (q (-3 / 2) 0) box) &&
         accepted ((Conic.ofFocus o l 2).draw (q (-2) 0) box) &&
         accepted ((Conic.ofFocus o l (1 / 2)).draw (q (-1) 0))),
@@ -360,13 +415,13 @@ def markChecks (_ : Unit) : List (String × Bool) :=
 /-- The orientation of a list of points turned the other way. -/
 def flip (vs : List Pt) : List Pt := vs.reverse
 
-/-- The checks of the algorithms on all sets of points, and of the certificates on wrong data. -/
-def certificateChecks (_ : Unit) : List (String × Bool) :=
+/-- The checks of the algorithms on all sets of points, and of their tests on wrong data. -/
+def algorithmChecks (_ : Unit) : List (String × Bool) :=
   let box : Pt × Pt := ((-10, -10), (40, 40))
   let sq : List Pt := [(0, 0), (2, 0), (2, 2), (0, 2)]
   let kite : List Pt := [(0, 0), (4, 0), (5, 3), (1, 3)]
   let sum := fun (l : List Rat) => l.foldl (· + ·) 0
-  [("hull: the certificate holds on every set",
+  [("hull: the test holds on every set",
       pointSets.all fun ps => decide (IsHull ps (hull ps))),
     ("hull: a missing vertex is refused",
       pointSets.all fun ps => !decide (IsHull ps ((hull ps).drop 1))),
@@ -376,19 +431,26 @@ def certificateChecks (_ : Unit) : List (String × Bool) :=
       !decide (IsHull sq [(0, 0), (3, 0), (2, 2), (0, 2)])),
     ("hull: a point in the middle of a side is refused",
       !decide (IsHull ((1, 0) :: sq) [(0, 0), (1, 0), (2, 0), (2, 2), (0, 2)])),
+    ("hull: the corners in an order whose sides cross are refused, with the same convex hull",
+      let bowtie : List Pt := [(0, 0), (1, 1), (1, 0), (0, 1)]
+      decide (IsHull bowtie [(0, 0), (1, 0), (1, 1), (0, 1)]) && !decide (IsHull bowtie bowtie) &&
+        !decide (IsConvex bowtie)),
+    ("conics: four points on one line give an equation that is zero everywhere",
+      !(Conic.through ((0, 0) : QPoint) (1, 0) (2, 0) (3, 0) (0, 1)).ok &&
+        (Conic.through ((0, 0) : QPoint) (1, 0) (2, 1) (0, 1) (3, 4)).ok),
     ("hull: a star polygon is refused",
       let c : Circ Rat := ⟨(0, 0), (5, 0)⟩
       let ps := [c.at_ 0, c.at_ (1 / 2), c.at_ 2, c.at_ (-2), c.at_ (-1 / 2)]
       decide (IsHull ps (hull ps)) &&
         !decide (IsHull ps [ps[0]!, ps[2]!, ps[4]!, ps[1]!, ps[3]!])),
-    ("Minkowski: the certificate holds, and the mixed areas are not negative",
+    ("Minkowski: the test holds, and the mixed areas are not negative",
       ((pointSets.take 8).zip ((pointSets.take 8).drop 1)).all fun (ps, qs) =>
         let s := minkowski ps qs
         decide (IsHull (sums ps qs) s) &&
           polygonArea2 (hull ps) + polygonArea2 (hull qs) ≤ polygonArea2 s),
     ("Minkowski: twice a polygon is the polygon scaled by two", pointSets.all fun ps =>
       minkowski ps ps == (hull ps).map fun p => (2 * p.1, 2 * p.2)),
-    ("Delaunay: the certificate holds on every set",
+    ("Delaunay: the test holds on every set",
       pointSets.all fun ps => decide (IsDelaunay ps (delaunay ps))),
     ("Delaunay: the triangles cover the hull", pointSets.all fun ps =>
       sum ((delaunay ps).map Triangle.area) == polygonArea2 (hull ps)),
@@ -409,7 +471,7 @@ def certificateChecks (_ : Unit) : List (String × Bool) :=
       let line : List Pt := [(0, 0), (1, 1), (3, 3)]
       refused (drawDelaunay line) "no triangle" && refused (drawEmptyCircles line) "no triangle" &&
         accepted (drawDelaunay kite) && accepted (drawEmptyCircles kite)),
-    ("Voronoi: the certificate holds on every set", (pointSets.drop 4).all fun ps =>
+    ("Voronoi: the test holds on every set", (pointSets.drop 4).all fun ps =>
       decide (IsVoronoi box.1 box.2 ps (voronoi box.1 box.2 ps))),
     ("Voronoi: the cells cover the box", pointSets.all fun ps =>
       sum ((voronoi box.1 box.2 ps).map fun c => polygonArea2 c.2) == 2 * 50 * 50),
@@ -454,7 +516,7 @@ def newtonChecks (_ : Unit) : List (String × Bool) :=
       newtonPolytope (productExponents p q) == minkowski (newtonPolytope p) (newtonPolytope q)),
     ("Newton: valuations", valuation 2 12 == 2 && valuation 2 (3 / 8) == -3 &&
       valuation 3 18 == 2 && valuation 5 7 == 0),
-    ("Newton: the lower hull is certified", roots.all fun rs => [2, 3, 5].all fun ℓ =>
+    ("Newton: the lower hull passes its test", roots.all fun rs => [2, 3, 5].all fun ℓ =>
       let pts := newtonPoints ℓ (ofRoots rs)
       decide (IsLowerHull pts (newtonPolygon ℓ (ofRoots rs)))),
     ("Newton: the slopes are the valuations of the roots with the other sign",
@@ -464,7 +526,9 @@ def newtonChecks (_ : Unit) : List (String × Bool) :=
     ("Newton: a hull above a point is refused",
       !decide (IsLowerHull [(0, 2), (1, 0), (2, 2)] [(0, 2), (2, 2)])),
     ("Newton: a hull that ends early is refused",
-      !decide (IsLowerHull [(0, 2), (1, 0), (2, 2)] [(0, 2), (1, 0)]))]
+      !decide (IsLowerHull [(0, 2), (1, 0), (2, 2)] [(0, 2), (1, 0)])),
+    ("Newton: a chain that turns back is refused",
+      !decide (IsLowerHull [(0, 0), (1, 0), (0, 1)] [(0, 0), (1, 0), (0, 1)]))]
 
 /-! ### The hyperbolic plane -/
 
@@ -557,8 +621,9 @@ def hyperbolicChecks (_ : Unit) : List (String × Bool) :=
 /-- The checks of this file and of the sample pictures: no picture has a problem or an error in its
 drawing. -/
 def checks (_ : Unit) : List (String × Bool) :=
-  constructionChecks () ++ markChecks () ++ certificateChecks () ++ newtonChecks () ++
+  constructionChecks () ++ markChecks () ++ algorithmChecks () ++ newtonChecks () ++
     hyperbolicChecks () ++
+    (GeometrySamples.dataChecks ()).map (fun (n, b) => ("geometry " ++ n, b)) ++
     GeometrySamples.rational.map (fun (n, p) => (s!"geometry {n}: drawn without an error",
       (p.drawing {}).errors.isEmpty)) ++
     [("geometry golden: drawn without an error",

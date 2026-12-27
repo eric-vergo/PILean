@@ -5,15 +5,15 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean
 import PILean.Panel.CommGrid
 import PILean.Trust.Attr
+import PILeanTest.PanelReaders
 
 /-!
 # Commutative diagrams as panels: exact places, styles, gaps and planted defects
 
-* **Objects and arrows.** The kernel computes what the panels of a square, of a pullback, of a cube
-  and of a quiver draw, and that they have no problem and nothing that can hide a mark. The general
-  statements are in `PILean.Panel.CommProofs`.
-* **Beside other elements.** A square beside a list of elements, joined by an arrow, in one picture;
-  a theorem about it is of the class `linked`.
+* **Objects and arrows.** What the panels of a square, of a pullback, of a cube and of a quiver
+  draw. They have no problem and nothing that can hide a mark.
+* **Beside other elements.** A square beside a list of elements, joined by an arrow, in one picture.
+  An author can link a theorem to it, with the class `linked`.
 * **Styles.** A chart of all arrow styles, with a golden file. Its marks are seen in both themes.
 * **Gaps.** Which arrow has a gap at a crossing, and where; that the two shafts of an arrow and its
   pieces are one arrow; that no arrow is cut so near to an object that its end turns around.
@@ -31,6 +31,7 @@ import PILean.Trust.Attr
 namespace PILeanTest.PanelCommDiagrams
 
 open Lean Meta PILean PILean.Diagram PILean.Exact PILean.Picture PILean.Trust
+open PILeanTest.PanelReaders (drawnArrows)
 
 /-! ### A square beside other elements -/
 
@@ -50,39 +51,17 @@ def beside : Picture Rat :=
     |>.add [arrow "cd.v1" "disk.b" |>.dashed |>.named "link"]
     |>.picture
 
-theorem beside_clean :
-    beside.problems = [] ∧ beside.inexact = [] ∧ beside.hidden = [] := by
-  decide +kernel
-
 /-- The world point of a named element of a picture. -/
 def place (pic : Picture Rat) (id : String) : Option (Rat × Rat) :=
   (pic.plan.center? id).bind SLoc.world?
 
-/-- The objects of the panel are at `3/2` times their positions. -/
-theorem beside_places :
-    ["cd.v0", "cd.v1", "cd.v2", "cd.v3"].map (place beside) =
-      [some (0, 3 / 2 + 1 / 4), some (3 / 2, 3 / 2 + 1 / 4), some (0, 1 / 4),
-        some (3 / 2, 1 / 4)] := by
-  decide +kernel
-
-/-- The edges of the panel, computed. `CommDiagram.drawnArrows_panelWith` says it for all diagrams.
--/
-theorem square_arrows :
-    square.panel.drawnArrows =
-      [(("a0", "v0"), "a0", "v1"), (("a1", "v0"), "a1", "v2"), (("a2", "v1"), "a2", "v3"),
-        (("a3", "v2"), "a3", "v3")] := by
-  decide +kernel
-
 /-- The picture of the square that a theorem is linked to. -/
 @[figure] def linkedSquare : Picture Rat := square.panel.picture
 
-/-- The picture is that of the square: its objects are at their positions, its arrows join them, and
-its two paths have the same ends. -/
+/-- A statement for the test of the links: the figure is the picture of the square. -/
 theorem linkedSquare_spec :
-    linkedSquare = square.panel.picture ∧ square.panel.drawnArrows.map (fun a => (a.1.2, a.2.2)) =
-      [("v0", "v1"), ("v0", "v2"), ("v1", "v3"), ("v2", "v3")] ∧
-      square.pathEnd [0, 2] 0 = square.pathEnd [1, 3] 0 ∧ figure_pins% linkedSquare :=
-  ⟨rfl, by decide +kernel, by decide +kernel, by figure_pins⟩
+    linkedSquare = square.panel.picture ∧ figure_pins% linkedSquare :=
+  ⟨rfl, by figure_pins⟩
 
 figure_links linkedSquare linkedSquare_spec
 
@@ -102,10 +81,6 @@ def onArrows : Picture Rat :=
     |>.add [coord "p" (square.onArrow 0 (1 / 3) "one"), coord "q" (square.onArrow 2 (1 / 3) "two"),
       arrow "p" "q" |>.bend (1 / 5)]
     |>.picture
-
-theorem onArrows_places : onArrows.problems = [] ∧
-    (place onArrows "p", place onArrows "q") = (some (1 / 2, 3 / 2), some (4, 1)) := by
-  decide +kernel
 
 /-! ### Diagrams with more marks -/
 
@@ -211,80 +186,7 @@ def quiver : FinQuiver where
   pos := #[(0, 0), (1, 0), (2, 0)]
   arrows := [(0, 1, "a"), (1, 2, "b"), (1, 1, "c")]
 
-theorem more_clean :
-    [pullback.picture, pushout.picture, (cube.panelWith cubeOptions).picture, snake.picture,
-        (loops.panelWith loopOptions).picture].all
-      (fun p => p.problems = [] ∧ p.inexact = [] ∧ p.hidden = []) = true ∧
-    ((cells.panelWith cellOptions).picture.problems = [] ∧
-      (cells.panelWith cellOptions).picture.hidden = []) := by
-  decide +kernel
-
-/-- The corner marks: in the pullback at its first object and open toward the opposite one, and in the
-pushout at the last object and open toward the first. -/
-theorem corner_marks :
-    let corners (g : CDGrid) := g.panel.body.filterMap fun
-      | .leaf (.annot n (.corner p q)) => some (n, p, q)
-      | _ => none
-    corners pullback = [("corner0", .anchor "v1", .anchor "v4")] ∧
-    corners pushout = [("corner0", .anchor "v3", .anchor "v0")] := by
-  decide +kernel
-
-/-- The 2-cell from `F` to `G` goes straight down from a quarter to three quarters of the way between
-the middles of the two arrows, in two lines on the two sides of that way, and its tip is there. -/
-theorem cell_places :
-    (cells.arrowPoint cellOptions 0 (1 / 2), cells.arrowPoint cellOptions 1 (1 / 2)) =
-      ((9 / 8, 27 / 32), (9 / 8, -27 / 32)) ∧
-    (cells.panel.body.filterMap fun
-        | .leaf (.path "cell0" (.segs ss) ..) => some ss
-        | _ => none) =
-      [[.move (.nudge (.pt (9 / 8, 27 / 64)) (7 / 5, 0)),
-        .line (.nudge (.pt (9 / 8, -27 / 64)) (7 / 5, 9 / 4)),
-        .move (.nudge (.pt (9 / 8, 27 / 64)) (-7 / 5, 0)),
-        .line (.nudge (.pt (9 / 8, -27 / 64)) (-7 / 5, 9 / 4))]] := by
-  decide +kernel
-
-/-- A style without a path keeps the bend and the loop of the data, and a loop is never drawn
-between two objects. -/
-theorem kept_paths :
-    (loops.styleOf loopOptions 2).path = .loop .below (3 / 2) ∧
-    (cells.styleOf { styles := [(0, .mono)] } 0).path = .bend (3 / 8) ∧
-    (square.styleOf { styles := [(0, { path := .loop })] } 0).path = .straight ∧
-    (loops.styleOf { styles := [(0, { path := .bend 1 })] } 0).path = .loop .above 1 := by
-  decide +kernel
-
-/-- Straight arrows between the same two objects stand 6 points apart, in both directions, and an
-arrow with a shift of its own or on another path does not count. -/
-theorem parallel_shifts :
-    [5, 6, 7, 8, 9].map (fun k => loops.shiftOf loopOptions k (loops.arrows.getD k default)) =
-      [3, 3, 6, 0, -6] ∧
-    loops.shiftOf { styles := [(8, { shift := some 1 })] } 7 (loops.arrows.getD 7 default) = 3 := by
-  decide +kernel
-
 /-! ### Gaps -/
-
-/-- Two arrows go over two others in the cube, each with a gap. -/
-theorem cube_crossings :
-    cube.crossings cubeOptions = [(4, 1, true), (6, 3, true)] ∧ cube.crossings = [] := by
-  decide +kernel
-
-/-- The arrow under another one has two pieces with exact places: the gap is about the middle of the
-segment between the two centers, 3 points and half a shaft to each side. -/
-theorem cube_gap :
-    ((cube.panelWith cubeOptions).body.filterMap fun
-        | .leaf (.path n (.segs ss) ..) => if (n.startsWith "a1") && n.length < 5 then some (n, ss)
-          else none
-        | _ => none).take 2 =
-      [("a1", [.move (.border "v4" (.anchor "v6")),
-          .line (.nudge (.between (.anchor "v4") (.anchor "v6") (1 / 2)) (0, 3))]),
-        ("a1-1", [.move (.nudge (.between (.anchor "v4") (.anchor "v6") (1 / 2)) (0, -3)),
-          .line (.border "v6" (.anchor "v4"))])] := by
-  decide +kernel
-
-/-- The connecting map of the snake lemma goes over three arrows. -/
-theorem snake_crossings :
-    snake.toCommDiagram.crossings snake.drawOptions =
-      [(19, 13, true), (19, 14, true), (19, 15, true)] := by
-  decide +kernel
 
 /-- Two diagonals and a third arrow that crosses one of them close to its target. -/
 def close : CommDiagram where
@@ -296,42 +198,7 @@ def close : CommDiagram where
 def closeOptions : CDOptions where
   styles := [(1, { over := true }), (2, { over := true, path := .through [(19 / 20, 1 / 10)] })]
 
-/-- Where a gap would leave no end of an arrow there is none, and the list of the crossings says so.
-So no tip of an arrow turns around. With a unit three times as large there is room for both. -/
-theorem close_crossings :
-    close.crossings closeOptions = [(1, 0, true), (2, 0, false), (2, 1, false)].filter (·.2.1 = 0) ∧
-    close.crossings { closeOptions with unit := 9 / 2, scale := 60 } =
-      [(1, 0, true), (2, 0, true)] := by
-  decide +kernel
-
-/-- Of two arrows that are both marked to go over, the later one does. -/
-theorem both_over :
-    close.crossings { styles := [(0, { over := true }), (1, { over := true })] } =
-      [(1, 0, true)] := by
-  decide +kernel
-
-/-! ### Grids -/
-
-/-- The columns of the pullback, in points, and its objects: empty cells have none. -/
-theorem pullback_layout :
-    pullback.filled.map (·.1) = [(0, 0), (1, 1), (1, 2), (2, 1), (2, 2)] ∧
-    pullback.colAt 1 - pullback.colAt 0 =
-      (cdTextSize "$T$").1 / 2 + 36 + (cdTextSize "$X \\times_Z Y$").1 / 2 ∧
-    pullback.toCommDiagram.Valid = true ∧
-    (pushout.colGap 0, pushout.rowGap 0) = (53, 30) ∧
-    { pushout with origins := true }.colAt 1 = 53 := by
-  decide +kernel
-
 /-! ### All styles -/
-
-/-- The hooks and the harpoons at both ends, by the half of the tip that is drawn: seen from the source,
-the left one is on the left at the target, and the tips at the source are set on the path turned
-around. -/
-theorem halves :
-    ([CDEnd.hook, .hook true, .harpoon, .harpoon true].map fun e =>
-      ((e.tips .single true).map (·.half), (e.tips .single false).map (·.half))) =
-      [([.right], [.left]), ([.left], [.right]), ([.right], [.left]), ([.left], [.right])] := by
-  decide +kernel
 
 /-- The styles of the chart, by name. -/
 def styles : List (String × CDStyle) :=
@@ -389,14 +256,6 @@ def chart : Picture Rat where
     [(panel s!"p{i}" (one st)).elem |>.shift (x, y),
       node s!"t{i}" name |>.pos (.pt (x + 3 / 4, y - 1 / 2)) |>.textSize 7]
 
-theorem chart_clean : chart.problems = [] ∧ chart.inexact = [] ∧ chart.hidden = [] := by
-  decide +kernel
-
-/-- Every style but the phantom draws one arrow, from its source to its target. -/
-theorem styles_drawn : styles.all (fun (_, st) => (one st).drawnArrows =
-    if st.phantom then [] else [(("a0", "v0"), "a0", "v1")]) = true := by
-  decide +kernel
-
 /-! ### Claims -/
 
 /-- Maps for the square: `ℤ/4 → ℤ/2` and two maps to it. -/
@@ -407,24 +266,6 @@ def maps : FinMaps where
 /-- The styles that the maps of the square have: two are onto and one is a bijection. -/
 def honest : CDOptions where
   styles := [(0, .epi), (1, { source := .hook, target := .twoHeads }), (2, .mono)]
-
-theorem claims : maps.Commutes square = true ∧ maps.CDStylesHold square honest = true ∧
-    maps.CDStylesHold square { styles := [(0, .mono)] } = false ∧
-    maps.CDStylesHold square { styles := [(0, .inclusion)] } = false ∧
-    maps.CDStylesHold square { styles := [(1, .equality)] } = false ∧
-    maps.CDStylesHold square
-      { styles := [(3, { labels := [{ text := "\\cong" }] })] } = false := by
-  decide +kernel
-
-/-- The label of an isomorphism is known in each way to write it: arrow 3 is not a bijection, and
-arrow 1 is one. Another label states nothing. -/
-theorem iso_labels :
-    let holds (k : Nat) (s : String) : Bool :=
-      maps.CDStylesHold square { styles := [(k, { labels := [{ text := s }] })] }
-    ["\\cong", "$\\cong$", " $ \\cong $ ", "{\\cong}", "≅", "$≅$", "\\simeq", "$\\simeq$", "≃"].all
-        (fun s => !holds 3 s && holds 1 s) = true ∧
-      holds 3 "f" = true ∧ holds 3 "\\sim" = true := by
-  decide +kernel
 
 /-! ### Planted defects -/
 
@@ -447,15 +288,6 @@ def wrongLine : Panel Rat :=
         .leaf (.path "a2" (.segs [.move (.border "v1" (.anchor "v2")),
           .line (.border "v2" (.anchor "v1"))]) st ls)
       | e => e }
-
-/-- An arrow to a wrong object is seen in what the panel draws, in the data or in a line of the
-panel; and a diagram with an arrow to no object is not valid. -/
-theorem planted :
-    wrongObject.panel.drawnArrows ≠ square.panel.drawnArrows ∧
-    wrongLine.drawnArrows ≠ square.panel.drawnArrows ∧
-    maps.Commutes wrongObject = false ∧
-    noObject.Valid = false ∧ emptyCell.Valid = false := by
-  decide +kernel
 
 /-! ### Checks in compiled code -/
 
@@ -481,9 +313,147 @@ def pictures : List (String × Picture Rat) :=
     ("quiver", (panel "" quiver).picture),
     ("chart", chart)]
 
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[("commutative diagrams: beside: no problem, no floating part, nothing hidden",
+      decide (beside.problems = [] ∧ beside.inexact = [] ∧ beside.hidden = [])),
+    -- The objects of the panel are at `3/2` times their positions.
+    ("commutative diagrams: beside places",
+      decide (["cd.v0", "cd.v1", "cd.v2", "cd.v3"].map (place beside) =
+          [some (0, 3 / 2 + 1 / 4), some (3 / 2, 3 / 2 + 1 / 4), some (0, 1 / 4),
+            some (3 / 2, 1 / 4)])),
+    -- The edges of the panel.
+    ("commutative diagrams: square arrows",
+      decide (drawnArrows square.panel =
+          [(("a0", "v0"), "a0", "v1"), (("a1", "v0"), "a1", "v2"), (("a2", "v1"), "a2", "v3"),
+            (("a3", "v2"), "a3", "v3")])),
+    ("commutative diagrams: onArrows places",
+      decide (onArrows.problems = [] ∧
+        (place onArrows "p", place onArrows "q") = (some (1 / 2, 3 / 2), some (4, 1)))),
+    ("commutative diagrams: more: no problem, no floating part, nothing that can hide a mark",
+      decide (
+        [pullback.picture, pushout.picture, (cube.panelWith cubeOptions).picture, snake.picture,
+            (loops.panelWith loopOptions).picture].all
+          (fun p => p.problems = [] ∧ p.inexact = [] ∧ p.hidden = []) = true ∧
+        ((cells.panelWith cellOptions).picture.problems = [] ∧
+          (cells.panelWith cellOptions).picture.hidden = []))),
+    -- The corner marks: in the pullback at its first object and open toward the opposite one, and
+    -- in the pushout at the last object and open toward the first.
+    ("commutative diagrams: corner marks",
+      decide (
+        let corners (g : CDGrid) := g.panel.body.filterMap fun
+          | .leaf (.annot n (.corner p q)) => some (n, p, q)
+          | _ => none
+        corners pullback = [("corner0", .anchor "v1", .anchor "v4")] ∧
+        corners pushout = [("corner0", .anchor "v3", .anchor "v0")])),
+    -- The 2-cell from `F` to `G` goes straight down from a quarter to three quarters of the way
+    -- between the middles of the two arrows, in two lines on the two sides of that way, and its
+    -- tip is there.
+    ("commutative diagrams: cell places",
+      decide ((cells.arrowPoint cellOptions 0 (1 / 2), cells.arrowPoint cellOptions 1 (1 / 2)) =
+          ((9 / 8, 27 / 32), (9 / 8, -27 / 32)) ∧
+        (cells.panel.body.filterMap fun
+            | .leaf (.path "cell0" (.segs ss) ..) => some ss
+            | _ => none) =
+          [[.move (.nudge (.pt (9 / 8, 27 / 64)) (7 / 5, 0)),
+            .line (.nudge (.pt (9 / 8, -27 / 64)) (7 / 5, 9 / 4)),
+            .move (.nudge (.pt (9 / 8, 27 / 64)) (-7 / 5, 0)),
+            .line (.nudge (.pt (9 / 8, -27 / 64)) (-7 / 5, 9 / 4))]])),
+    -- A style without a path keeps the bend and the loop of the data, and a loop is never drawn
+    -- between two objects.
+    ("commutative diagrams: kept paths",
+      decide ((loops.styleOf loopOptions 2).path = .loop .below (3 / 2) ∧
+        (cells.styleOf { styles := [(0, .mono)] } 0).path = .bend (3 / 8) ∧
+        (square.styleOf { styles := [(0, { path := .loop })] } 0).path = .straight ∧
+        (loops.styleOf { styles := [(0, { path := .bend 1 })] } 0).path = .loop .above 1)),
+    -- Straight arrows between the same two objects stand 6 points apart, in both directions, and
+    -- an arrow with a shift of its own or on another path does not count.
+    ("commutative diagrams: parallel shifts",
+      decide (
+        [5, 6, 7, 8, 9].map (fun k => loops.shiftOf loopOptions k (loops.arrows.getD k default)) =
+          [3, 3, 6, 0, -6] ∧
+        loops.shiftOf { styles := [(8, { shift := some 1 })] } 7
+          (loops.arrows.getD 7 default) = 3)),
+    -- Two arrows go over two others in the cube, each with a gap.
+    ("commutative diagrams: cube crossings",
+      decide (cube.crossings cubeOptions = [(4, 1, true), (6, 3, true)] ∧ cube.crossings = [])),
+    -- The arrow under another one has two pieces with exact places: the gap is about the middle of
+    -- the segment between the two centers, 3 points and half a shaft to each side.
+    ("commutative diagrams: cube gap",
+      decide (((cube.panelWith cubeOptions).body.filterMap fun
+            | .leaf (.path n (.segs ss) ..) =>
+              if n.startsWith "a1" && n.length < 5 then some (n, ss) else none
+            | _ => none).take 2 =
+          [("a1", [.move (.border "v4" (.anchor "v6")),
+              .line (.nudge (.between (.anchor "v4") (.anchor "v6") (1 / 2)) (0, 3))]),
+            ("a1-1", [.move (.nudge (.between (.anchor "v4") (.anchor "v6") (1 / 2)) (0, -3)),
+              .line (.border "v6" (.anchor "v4"))])])),
+    -- The connecting map of the snake lemma goes over three arrows.
+    ("commutative diagrams: snake crossings",
+      decide (snake.toCommDiagram.crossings snake.drawOptions =
+          [(19, 13, true), (19, 14, true), (19, 15, true)])),
+    -- Where a gap would leave no end of an arrow there is none, and the list of the crossings says
+    -- so. So no tip of an arrow turns around. With a unit three times as large there is room for
+    -- both.
+    ("commutative diagrams: close crossings",
+      decide (
+        close.crossings closeOptions =
+          [(1, 0, true), (2, 0, false), (2, 1, false)].filter (·.2.1 = 0) ∧
+        close.crossings { closeOptions with unit := 9 / 2, scale := 60 } =
+          [(1, 0, true), (2, 0, true)])),
+    -- Of two arrows that are both marked to go over, the later one does.
+    ("commutative diagrams: both over",
+      decide (close.crossings { styles := [(0, { over := true }), (1, { over := true })] } =
+          [(1, 0, true)])),
+    -- The columns of the pullback, in points, and its objects: empty cells have none.
+    ("commutative diagrams: pullback layout",
+      decide (pullback.filled.map (·.1) = [(0, 0), (1, 1), (1, 2), (2, 1), (2, 2)] ∧
+        pullback.colAt 1 - pullback.colAt 0 =
+          (cdTextSize "$T$").1 / 2 + 36 + (cdTextSize "$X \\times_Z Y$").1 / 2 ∧
+        pullback.toCommDiagram.Valid = true ∧
+        (pushout.colGap 0, pushout.rowGap 0) = (53, 30) ∧
+        { pushout with origins := true }.colAt 1 = 53)),
+    -- The hooks and the harpoons at both ends, by the half of the tip that is drawn: seen from the
+    -- source, the left one is on the left at the target, and the tips at the source are set on the
+    -- path turned around.
+    ("commutative diagrams: halves",
+      decide (([CDEnd.hook, .hook true, .harpoon, .harpoon true].map fun e =>
+          ((e.tips .single true).map (·.half), (e.tips .single false).map (·.half))) =
+          [([.right], [.left]), ([.left], [.right]), ([.right], [.left]), ([.left], [.right])])),
+    ("commutative diagrams: chart: no problem, no floating part, nothing hidden",
+      decide (chart.problems = [] ∧ chart.inexact = [] ∧ chart.hidden = [])),
+    -- Every style but the phantom draws one arrow, from its source to its target.
+    ("commutative diagrams: styles drawn",
+      decide (styles.all (fun (_, st) => drawnArrows (one st) =
+        if st.phantom then [] else [(("a0", "v0"), "a0", "v1")]) = true)),
+    ("commutative diagrams: the claims of the maps",
+      decide (maps.Commutes square = true ∧ maps.CDStylesHold square honest = true ∧
+        maps.CDStylesHold square { styles := [(0, .mono)] } = false ∧
+        maps.CDStylesHold square { styles := [(0, .inclusion)] } = false ∧
+        maps.CDStylesHold square { styles := [(1, .equality)] } = false ∧
+        maps.CDStylesHold square
+          { styles := [(3, { labels := [{ text := "\\cong" }] })] } = false)),
+    -- The label of an isomorphism is known in each way to write it: arrow 3 is not a bijection,
+    -- and arrow 1 is one. Another label states nothing.
+    ("commutative diagrams: iso labels",
+      decide (
+        let holds (k : Nat) (s : String) : Bool :=
+          maps.CDStylesHold square { styles := [(k, { labels := [{ text := s }] })] }
+        ["\\cong", "$\\cong$", " $ \\cong $ ", "{\\cong}", "≅", "$≅$", "\\simeq", "$\\simeq$",
+            "≃"].all
+            (fun s => !holds 3 s && holds 1 s) = true ∧
+          holds 3 "f" = true ∧ holds 3 "\\sim" = true)),
+    -- An arrow to a wrong object is seen in what the panel draws, in the data or in a line of the
+    -- panel; and a diagram with an arrow to no object is not valid.
+    ("commutative diagrams: planted",
+      decide (drawnArrows wrongObject.panel ≠ drawnArrows square.panel ∧
+        drawnArrows wrongLine ≠ drawnArrows square.panel ∧
+        maps.Commutes wrongObject = false ∧
+        noObject.Valid = false ∧ emptyCell.Valid = false))]
+
 /-- The checks that need compiled code. -/
 def checks : Array (String × Bool) :=
-  (pictures.map fun (name, pic) =>
+  dataChecks ++ (pictures.map fun (name, pic) =>
       (s!"commutative diagrams: every mark of `{name}` is seen, in both themes",
         pic.visibility.isEmpty)).toArray ++
     (texts.map fun s =>
@@ -499,8 +469,8 @@ def checks : Array (String × Bool) :=
       ("commutative diagrams: the columns of a measured grid are as wide as their texts",
         let g := pullback.measured measure
         let b := measure.text "$X \\times_Z Y$" none none
-        g.colWidth 1 == b.width + 2 * measure.innerSep && g.panel.drawnArrows ==
-          pullback.panel.drawnArrows && g.picture.problems.isEmpty)]
+        g.colWidth 1 == b.width + 2 * measure.innerSep && drawnArrows g.panel ==
+          drawnArrows pullback.panel && g.picture.problems.isEmpty)]
 
 /-- The golden files of the chart of the styles and of the snake lemma in `examples/`: the SVG of
 each in the light and in the dark theme, and a PNG in the light one. `update` writes them. -/

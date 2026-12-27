@@ -62,7 +62,7 @@ def niceStep (lo hi : Float) (target : Nat := 5) : Float := Id.run do
   return best
 
 /-- The integers from `a` to `b`, ascending (none when `b < a`): the multipliers of the step at
-the ticks of an axis. `PILean.Plot.Proofs` proves they ascend strictly and lie in `[a, b]`. -/
+the ticks of an axis. -/
 def tickMultipliers (a b : Int) : List Int :=
   (List.range (b - a + 1).toNat).map fun (i : Nat) => a + (i : Int)
 

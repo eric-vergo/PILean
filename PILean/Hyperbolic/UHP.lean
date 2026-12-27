@@ -18,7 +18,7 @@ circle with another center, and its center and a point of it are in the field.
 
 An invertible real matrix with a positive determinant acts on the model by
 `z ↦ (a z + b) / (c z + d)` (`Mob.act`). The action takes geodesics to geodesics and circles to
-circles, and `PILean.Hyperbolic.Proofs` has the theorems.
+circles.
 
 ## Vertices at infinity
 

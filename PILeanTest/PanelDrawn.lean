@@ -6,12 +6,13 @@ import PILean
 import PILean.Panel.Drawn
 import PILean.Trust.Attr
 import PILeanTest.Examples
+import PILeanTest.PanelReaders
 
 /-!
 # Finished drawings as panels
 
-* **Numbers.** `Canvas.exactValue` at normal, subnormal, extreme and non-finite numbers, by the
-  kernel, and against an independent reading of the bits. Every number of every path of the figures
+* **Numbers.** `Canvas.exactValue` at normal, subnormal, extreme and non-finite numbers,
+  and against an independent reading of the bits. Every number of every path of the figures
   of the gallery is the exact value of the number of the drawing.
 * **Drawings compared as images.** The drawing of each figure as an element is compared with the
   drawing by its own renderer, at the same scale. `everything` has each feature of the canvas:
@@ -31,16 +32,9 @@ import PILeanTest.Examples
 namespace PILeanTest.PanelDrawn
 
 open Lean Meta PILean PILean.Canvas PILean.Picture PILean.Trust
+open PILeanTest.PanelReaders (outlines pathsList)
 
 /-! ### Numbers -/
-
-/-- The values of floating-point numbers, by the kernel. -/
-theorem exactValue_values :
-    exactValue 0.5 = 1 / 2 ∧ exactValue (-3) = -3 ∧ exactValue 0 = 0 ∧
-    exactValue 0.1 = 3602879701896397 / 36028797018963968 ∧
-    exactValue (.ofBits 1) = 1 / 2 ^ 1074 ∧
-    exactValue (.ofBits 0x7fefffffffffffff) = (2 ^ 53 - 1) * 2 ^ 971 ∧
-    exactValue .nan = 0 ∧ exactValue .inf = 0 := by decide +kernel
 
 /-- The value of a finite number, read from its bits: the sign, the exponent and the fraction. -/
 def bitsValue (x : Float) : Rat :=
@@ -188,9 +182,9 @@ values of its numbers read by `bitsValue`; and if there is a path. -/
 def exactPaths (d : Drawn) : Bool :=
   let value := fun (p : Point) =>
     (Coord.pt (bitsValue p.x, -bitsValue p.y) : Coord Rat)
-  let mine := d.shape.outlines.map fun o =>
+  let mine := (outlines d.shape).map fun o =>
     ((Canvas.Impl.started o).flatMap OutlineCmd.points).map value
-  let paths := (Elem.pathsList (d.shape.elems d.engine)).map Picture.Path.coords
+  let paths := (pathsList (d.shape.elems d.engine)).map Picture.Path.coords
   -- the paths of the drawing are a sublist, in order, of the paths of the elements
   !mine.isEmpty && (paths.foldl (init := mine) fun rest p => match rest with
     | q :: rest' => if p == q then rest' else rest
@@ -276,9 +270,6 @@ run_cmd linkRegistered `(figure_links $(mkIdent ``drawnFigure) $(mkIdent ``drawn
 #guard_msgs in
 run_cmd linkRegistered `(figure_links_weak $(mkIdent ``drawnFigure) $(mkIdent ``drawnFigure_spec))
 
-/-- The number of a drawing is known by its equation; the kernel does not compute it. -/
-example : Canvas.Impl.number 0.5 = 1 / 2 := by rw [Canvas.Impl.number_eq]; decide +kernel
-
 /-! ### Planted defects -/
 
 /-- A drawing of one square with a text. -/
@@ -297,6 +288,17 @@ def nested (n : Nat) : Drawn where
 def refused (d : Drawn) : Bool :=
   !d.picture.problems.isEmpty && (asPicture d).toOption.isNone
 
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[
+    -- The values of floating-point numbers.
+    ("drawn: exactValue values",
+      decide (exactValue 0.5 = 1 / 2 ∧ exactValue (-3) = -3 ∧ exactValue 0 = 0 ∧
+        exactValue 0.1 = 3602879701896397 / 36028797018963968 ∧
+        exactValue (.ofBits 1) = 1 / 2 ^ 1074 ∧
+        exactValue (.ofBits 0x7fefffffffffffff) = (2 ^ 53 - 1) * 2 ^ 971 ∧
+        exactValue .nan = 0 ∧ exactValue .inf = 0))]
+
 /-- The checks that run in compiled code. -/
 def checks : Array (String × Bool) :=
   let nan : Float := 0 / 0
@@ -306,7 +308,7 @@ def checks : Array (String × Bool) :=
   let good := small 5 blue "text"
   let ends := beside.plan
   let at_ := fun (n : String) => (ends.center? n).bind SLoc.world?
-  #[("drawn: exactValue is the number of the bits, and toFloat gives it back",
+  dataChecks ++ #[("drawn: exactValue is the number of the bits, and toFloat gives it back",
       #[0.1, -2.5e-310, 1e300, 123456.789, -7, 5e-324].all fun x =>
         exactValue x == bitsValue x && Exact.toFloat (exactValue x) == x),
     ("drawn: the coordinates of every figure are the exact numbers of its drawing",

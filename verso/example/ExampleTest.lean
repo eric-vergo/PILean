@@ -50,8 +50,8 @@ def notATheorem : Nat := 3
 /-- A statement about a declaration the figure does not use. -/
 theorem aboutDivisors : Example.divisors24.length = 8 := rfl
 
-/-- A true statement about a series the plot uses, which does not name the plot. -/
-theorem aboutSeries : Example.cubicSeries.points.size = 33 := PILean.Plot.Series.ofExact_size ..
+/-- A true statement about a definition the plot uses, which does not name the plot. -/
+theorem aboutSeries : Example.steps = 32 := rfl
 
 -- The theorem of each example figure is accepted.
 #guard_msgs in
@@ -92,10 +92,10 @@ run_meta do
   docCodeRef.set (docCodes (%doc ExampleBlueprint.Blocks))
   for (n, fig, start, head) in [
       (``Example.blockYoung_spec, ``Example.blockYoung,
-        "/-- The figure draws exactly the cells of the shape `(2, 2, 1)`",
+        "/-- The figure `blockYoung` written out",
         "theorem blockYoung_spec :"),
       (``Example.blockHook_spec, ``Example.blockHook,
-        "/-- The figure draws exactly the cells of the hook `(3, 1)`",
+        "/-- The figure `blockHook` written out",
         "theorem Example.blockHook_spec :")] do
     let d ← codeDecl n 0
     let some fm ← moduleSource? d.module.toName | throwError "{n}: no source"
@@ -234,7 +234,7 @@ def checks : Array (String × Bool) := #[
     table.all fun e => (pageOf e.decl).isSome),
   ("pages: the square's page shows the definitions of its object and of its theorem's statement",
     ((pageOf "Example.reductionSquare").map fun p => p.related.map (·.name)) ==
-      some #["Example.reductions", "Example.reductionMaps", "Example.reduction"]),
+      some #["Example.reductions"]),
   ("pages: nothing of other packages is shown in full, only named",
     table.all fun e => match pageOf e.decl with
       | some p => p.related.all (·.module.startsWith "PictureExample") &&

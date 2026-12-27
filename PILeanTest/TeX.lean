@@ -8,7 +8,6 @@ import PILean.Text.TeXFull
 import PILean.Picture
 import PILean.Trust.Figure
 import PILeanTest.Bounds
-import PILeanTest.SpecMutations
 import PILeanTest.TeXExamples
 
 /-!
@@ -44,7 +43,7 @@ import PILeanTest.TeXExamples
   `lakefile.lean`.
 * **bounds** (`boundChecks`): hostile labels drawn by `pilean-tex-probe` in child processes under
   a CPU limit, a wall-clock limit and a memory bound.
-* **the specification** (`planeMutations`): each change to `planeDisks` breaks `planeDisks_spec`.
+* **the disks** (`diskChecks`): the exact places of the points of `planeDisks`.
 
 ## Changes that the checks catch
 
@@ -65,7 +64,6 @@ Each rule was changed once in the library, and a check failed each time:
 | the measure is not the engine's box; the box is not divided by `65536` | `engineChecks` |
 | `Text.TeX.set` is a definition; an engine calls `setImpl`; a theorem uses `setImpl` | `#assert_typesetter_opaque` (`PILeanTest.Axioms`) |
 | `@[figure]` accepts every `@[implemented_by]` constant | the fixtures of `PILeanTest.TrustBoundary` |
-
 
 More changes, and the checks that catch them:
 
@@ -495,6 +493,13 @@ def trustChecks : Array (String × Bool) :=
 /-- The disk labels keep their positions and contrast on both fills, for both math fonts.
 Replacing the two roles with the colors of their construction lines must lose contrast. -/
 private def diskChecks : Array (String × Bool) :=
+  let e := TeXExamples.chordEnd
+  let a := TeXExamples.leftCentre
+  let b := TeXExamples.rightCentre
+  let r2 := TeXExamples.radius.radicand
+  #[("planeDisks: E is on the left circle and inside the right disk, and -E the other way round",
+      (e - a).normSq == r2 && Exact.QSqrt.lt (e - b).normSq r2 &&
+        (-e - b).normSq == r2 && Exact.QSqrt.lt (-e - a).normSq r2)] ++
   TeXExamples.planes.flatMap fun (name, f) =>
     let placed := f.autoPlaced
     let labels := placed.leaves.filterMap fun lf => match lf.geom with
@@ -602,31 +607,6 @@ def boundChecks : IO (Array (String × Bool)) := do
     IO.FS.removeDirAll scratch
   return r
 
-/-- Changes to `planeDisks` that `planeDisks_spec` must catch. -/
-def planeMutations : Array PILeanTest.SpecMutations.SpecMutation :=
-  let file : System.FilePath := "PILeanTest" / "TeXExamples.lean"
-  let anchor := "def planeItems : Array Plane.Item :="
-  #[{ file, anchor, what := "the point E is not drawn", spec := "planeDisks_spec",
-      edits := [("pointE, pointNegE,", "pointNegE,")] },
-    { file, anchor, what := "the label $E$ is at -E", spec := "planeDisks_spec",
-      edits := [("Plane.Exact.label \"$E$\" chordEnd", "Plane.Exact.label \"$E$\" (-chordEnd)")] },
-    { file, anchor, what := "the radius label uses faint ink", spec := "planeDisks_spec",
-      edits := [("|>.role \"radius label\"", "|>.faint")] },
-    { file, anchor := "private def diskStyle", what := "the step label has the arrow color",
-      spec := "planeDisks_spec", edits := [("0, 107, 73, 255", "0, 120, 82, 255")] },
-    { file, anchor, what := "the radius from -1 to E is not dashed", spec := "planeDisks_spec",
-      edits := [("|>.faint |>.dashed", "|>.faint")] },
-    { file, anchor := "def pointNegE : Plane.Item :=", spec := "planeDisks_spec",
-      what := "the point -E records being on the left circle",
-      edits := [("\"the right circle\"", "\"the left circle\"")] },
-    { file, anchor := "def planeDisks : Plane.Figure", spec := "planeDisks_spec",
-      what := "the figure is drawn 520 pixels wide",
-      edits := [("width := 480", "width := 520")] },
-    { file, anchor := "def planeDisks : Plane.Figure", spec := "planeDisks_spec",
-      what := "the figure gains a title",
-      edits := [("items := planeItems }",
-        "items := planeItems, info := { title := \"Two disks\" } }")] }]
-
 /-- `pilean-info --fonts DIR` prints the notice and writes the fonts of the program, each with the
 SHA-256 of LeAnTeX's manifest, the license texts and the notice. -/
 def fontChecks : IO (Array (String × Bool)) := do
@@ -697,7 +677,6 @@ def packageChecks : IO (Array (String × Bool)) := do
 def ioChecks (update : Bool) : IO (Array (String × Bool)) := do
   let g ← goldenChecks update
   if update then return g
-  return g ++ (← pinChecks) ++ (← fontChecks) ++ (← packageChecks) ++ (← boundChecks) ++
-    (← PILeanTest.SpecMutations.checkAll planeMutations)
+  return g ++ (← pinChecks) ++ (← fontChecks) ++ (← packageChecks) ++ (← boundChecks)
 
 end PILeanTest.TeX

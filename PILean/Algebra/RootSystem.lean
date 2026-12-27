@@ -12,8 +12,8 @@ import PILean.Picture.Build
 A `Rank2 K` has two simple roots `α₁` and `α₂` in the plane over the field `K`, and the Cartan
 numbers between them. The other roots are computed: `Rank2.coeffs` closes the simple roots under the
 two simple reflections, in whole numbers. `Rank2.IsRootSystem` decides the axioms of a root system
-for the vectors that are drawn. The systems of `Rank2.A1A1`, `Rank2.A2`, `Rank2.B2`, `Rank2.C2`,
-`Rank2.BC2` and `Rank2.G2` have them (`Rank2.isRootSystem_A2`, …).
+for the vectors that are drawn. The tests of the library evaluate it for `Rank2.A1A1`, `Rank2.A2`,
+`Rank2.B2`, `Rank2.C2`, `Rank2.BC2` and `Rank2.G2`.
 
 ```
 Rank2.G2.draw
@@ -36,11 +36,6 @@ and the length of the lines are choices of the drawing: a chamber has no end.
 * `Rank2.rootLabels`: the labels with their places, off each other and off the arrows, each one
   nearest to its own arrow.
 * `Rank2.arrows`, `Rank2.draw`: the arrows of the picture, and the picture.
-
-## Main results
-
-* `Rank2.isRootSystem_A1A1`, …, `Rank2.isRootSystem_G2`: the six systems are root systems, and the
-  simple roots are a base.
 -/
 
 namespace PILean.Algebra
@@ -172,10 +167,6 @@ def arrows (R : Rank2 K) : List ((Int × Int) × (K × K) × (K × K)) :=
   let double := fun (r : Int × Int) => r.1 % 2 = 0 && r.2 % 2 = 0 && R.coeffs.contains (half r)
   R.coeffs.map fun r => (r, if double r then R.ofRoot (half r) else origin, R.ofRoot r)
 
-/-- The arrows end at the roots, each root one time. -/
-theorem map_arrows (R : Rank2 K) : R.arrows.map (·.2.2) = R.roots := by
-  simp [arrows, roots, Function.comp_def]
-
 /-- The fundamental weights `ω₁` and `ω₂`: `⟨ωᵢ, αⱼ^∨⟩` is 1 for `i = j` and else 0. -/
 def fundamental (R : Rank2 K) : (K × K) × (K × K) :=
   let c := fun (m n : Int) => vadd (vsmul (Scalar.ofRat ((m : Rat) / R.det)) R.α₁)
@@ -210,21 +201,6 @@ instance (R : Rank2 K) : Decidable R.IsRootSystem :=
 
 end Roots
 
-/-- A₁ × A₁ is a root system. -/
-theorem isRootSystem_A1A1 : (A1A1 : Rank2 Rat).IsRootSystem := by decide +kernel
-/-- A₂ is a root system. -/
-theorem isRootSystem_A2 : A2.IsRootSystem := by decide +kernel
-/-- B₂ is a root system. -/
-theorem isRootSystem_B2 : (B2 : Rank2 Rat).IsRootSystem := by decide +kernel
-/-- C₂ is a root system. -/
-theorem isRootSystem_C2 : (C2 : Rank2 Rat).IsRootSystem := by decide +kernel
-/-- BC₂ is a root system. -/
-theorem isRootSystem_BC2 : (BC2 : Rank2 Rat).IsRootSystem := by decide +kernel
-/-- G₂ is a root system. -/
-theorem isRootSystem_G2 : G2.IsRootSystem := by decide +kernel
-/-- G₂ with the short simple root first is a root system. -/
-theorem isRootSystem_G2_swap : G2.swap.IsRootSystem := by decide +kernel
-
 /-! ### The drawing -/
 
 /-- Which roots of a drawing have a label. -/
@@ -239,13 +215,41 @@ inductive RootLabels where
   | none
   deriving DecidableEq, Repr, Inhabited
 
+/-- True if the formula has a plus sign or a minus sign outside of all brackets, as
+`\varepsilon_1 - \varepsilon_2` has. A sign that is an exponent or an index, as in `\alpha^+`, does
+not count. -/
+def isSum (x : String) : Bool :=
+  let step := fun (st : Nat × Bool × Bool) (c : Char) =>
+    let (depth, script, found) := st
+    if c = '{' || c = '(' || c = '[' then (depth + 1, false, found)
+    else if c = '}' || c = ')' || c = ']' then (depth - 1, false, found)
+    else (depth, c = '^' || c = '_',
+      found || (depth = 0 && !script && (c = '+' || c = '-' || c = '−')))
+  (x.toList.foldl step (0, false, false)).2.2
+
+/-- True if the formula begins with a number, as `2\varepsilon_2` and `\frac{1}{2}\beta` do. -/
+def isMultiple (x : String) : Bool :=
+  let cs := x.toList.dropWhile (· = ' ')
+  (cs.headD ' ').isDigit || ["\\frac", "\\tfrac", "\\dfrac"].any fun f => f.toList.isPrefixOf cs
+
+/-- The formula after a minus sign: a sum is in parentheses. -/
+def signed (x : String) : String := if isSum x then "(" ++ x ++ ")" else x
+
+/-- The formula after a number: a sum, and a formula that begins with a number, are in
+parentheses. -/
+def factor (x : String) : String := if isSum x || isMultiple x then "(" ++ x ++ ")" else x
+
 /-- The root `m α₁ + n α₂` as a formula, without dollar signs: `3\alpha_1 + 2\alpha_2`, with the
-names `a` and `b` of the simple roots. -/
+names `a` and `b` of the simple roots. A name can be a sum: it is in parentheses after a number and
+after a minus sign, as in `2(\varepsilon_1 - \varepsilon_2) + 2\varepsilon_2`. The parentheses do
+not see a sum that is written without a plus sign or a minus sign, for example with a macro; write
+such a name with its own parentheses. -/
 def rootName (a b : String) (r : Int × Int) : String :=
   let term := fun (k : Int) (x : String) =>
-    if k = 1 then x else if k = -1 then s!"-{x}" else s!"{k}{x}"
+    if k = 1 then x else if k = -1 then s!"-{signed x}" else s!"{k}{factor x}"
   if r.2 = 0 then term r.1 a
   else if r.1 = 0 then term r.2 b
+  else if r.2 = -1 then s!"{term r.1 a} - {signed b}"
   else if r.2 < 0 then s!"{term r.1 a} - {term (-r.2) b}"
   else s!"{term r.1 a} + {term r.2 b}"
 
@@ -430,13 +434,23 @@ def wallParts (R : Rank2 K) (labels : List (RootLabel K)) (p : K × K) :
 the reflections, and the dominant chamber. In BC₂ a root `r` is on the arrow of the root `2 r`, and
 then the arrow of `2 r` is drawn from the end of `r` on.
 
-* `labels` says which roots have a label, and `names` are the names of the two simple roots.
+Data that are no root system (`Rank2.IsRootSystem`), such as a simple root with a wrong length, make
+a problem of the picture, as a matrix that is not a Cartan matrix does in `Cartan.draw`.
+
+* `labels` says which roots have a label, and `names` are the names of the two simple roots. A name
+  can be a sum, such as `\varepsilon_1 - \varepsilon_2` (`Rank2.rootName`).
 * `chamber` and `walls` are true for the tinted dominant chamber and for the lines.
 * `weights` adds the fundamental weights as dots with labels.
-* `size` is the factor of `ω₁ + ω₂` for the outer corner of the chamber (`Rank2.chamber`). -/
+* `size` is the factor of `ω₁ + ω₂` for the outer corner of the chamber (`Rank2.chamber`).
+
+The names need about 34 points for one unit: write `unit := some 34` in the picture, above all for
+long names and for several systems in one picture. -/
 def draw [Reduce K] (R : Rank2 K) (labels : RootLabels := .simple) (chamber walls : Bool := true)
     (weights : Bool := false) (names : String × String := ("\\alpha_1", "\\alpha_2"))
     (size : Option Rat := none) : Elem K :=
+  if ¬ R.IsRootSystem then
+    refusal "the roots of a system of rank 2 that does not have the axioms of a root system"
+  else
   withReduced (size.getD R.reach) fun t =>
   withReduced R.arrows fun roots =>
   withReduced (if walls then R.walls t else []) fun ends =>

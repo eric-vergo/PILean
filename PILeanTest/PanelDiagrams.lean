@@ -7,6 +7,7 @@ import PILean.Trust.Attr
 import PILeanTest.AlgebraDiagrams
 import PILeanTest.ComplexDiagrams
 import PILeanTest.NumberDiagrams
+import PILeanTest.PanelReaders
 
 /-!
 # Diagrams as panels: exact shapes, names and planted defects
@@ -18,9 +19,9 @@ import PILeanTest.NumberDiagrams
   are the shapes of the marks, and each mark is at its exact points, moved with the panel.
 * **What can hide a mark.** The diagrams whose filled cells or circles touch, or that have a double
   line, are listed by name with the routes. Without the insides only the double line is left.
-* **Names.** The kernel computes the names of a commutative square, a two-cell and a tableau.
-* **Trust.** A theorem about a picture of two diagrams with an arrow between them, by names, is of
-  the class `linked`.
+* **Names.** The names of the marks of a commutative square, a two-cell and a tableau.
+* **Trust.** An author can link a theorem to a picture of two diagrams with an arrow between them,
+  by names, with the class `linked`.
 * **Drawing.** Every mark of an order beside a tree is seen in both themes. Marks that draw one line
   twice are reported by `Picture.visibility`: the middle cell of a row of a tableau, whose sides are
   those of its neighbors, and an arrowhead, which is drawn on the end of its arrow.
@@ -35,7 +36,7 @@ import PILeanTest.NumberDiagrams
 
 namespace PILeanTest.PanelDiagrams
 
-open Lean Meta PILean PILean.Diagram PILean.Picture PILean.Trust
+open Lean Meta PILean PILean.Diagram PILean.Picture PILean.Trust PILeanTest.PanelReaders
 
 /-! ### Fixtures -/
 
@@ -66,46 +67,12 @@ def joined : Picture Rat :=
     |>.add [arrow "order.v7" "tree.v0" |>.dashed]
     |>.picture
 
-/-! ### By the kernel -/
-
-theorem sample_clean : sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [] := by
-  decide +kernel
-
-/-- The entry and the root are at the places of the tableau and of the tree, moved. -/
-theorem sample_places :
-    (sample.plan.center? "shape.t0-2").bind SLoc.world? = some (5 / 2, 3 / 2) ∧
-      (sample.plan.center? "tree.v0").bind SLoc.world? = some (9 / 2, 3 / 2) := by
-  decide +kernel
-
-theorem square_names : AlgebraDiagrams.square.names =
-    ["a0", "a0-tip", "a0-tip-1", "a0-label", "a1", "a1-tip", "a1-tip-1", "a1-label",
-      "a2", "a2-tip", "a2-tip-1", "a2-label", "a3", "a3-tip", "a3-tip-1", "a3-label",
-      "v0", "v1", "v2", "v3"] := by
-  decide +kernel
-
-theorem twoCell_names : AlgebraDiagrams.twoCell.names =
-    ["a0", "a0-tip", "a0-label", "a1", "a1-tip", "a1-label", "a2", "a2-tip", "a2-tail", "a2-label",
-      "a3", "a3-tip", "a3-label", "cell0", "cell0-tip", "cell0-label", "v0", "v1", "v2"] := by
-  decide +kernel
-
-theorem fillings_names : fillings.figure.names =
-    ["c0-0", "c0-1", "c0-2", "c1-0", "c1-1", "t0-0", "t0-1", "t0-2", "t1-0", "t1-1"] := by
-  decide +kernel
-
-/-- The shapes of a square, read back from its elements, are those of its marks. -/
-theorem square_shapes : shapes? AlgebraDiagrams.square.elems =
-    some (AlgebraDiagrams.square.marks.map (·.shape.drawn)) := by
-  decide +kernel
-
-/-- Two arrows of one number and other ends have one key: the key has the number only. -/
-theorem arrow_key : (Part.arrow 1 0 2).key = (Part.arrow 1 3 4).key := by decide +kernel
-
 /-! ### Trust -/
 
 /-- The sample as a figure. -/
 @[figure] def linkedSample : Picture Rat := sample
 
-/-- The sample, written out. -/
+/-- A statement for the test of the links: the figure is the sample. -/
 theorem linkedSample_spec : linkedSample = sample ∧ figure_pins% linkedSample :=
   ⟨rfl, by figure_pins⟩
 
@@ -148,18 +115,47 @@ def moves (d : Diagram) : List (Option Diagram.QPoint) :=
 /-- What the elements of a diagram tell after `f` has changed its marks. -/
 def sees (f : List Mark → List Mark) (d : Diagram) : Bool :=
   let d' := { d with marks := f d.marks }
-  (shapes? d'.elems).isSome && shapes? d'.elems != some (d.marks.map (·.shape.drawn))
+  (shapes? d'.elems).isSome && shapes? d'.elems != some (d.marks.map (drawnShape ·.shape))
+
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[("panel diagrams: sample: no problem, no floating part, nothing that can hide a mark",
+      decide (sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [])),
+    -- The entry and the root are at the places of the tableau and of the tree, moved.
+    ("panel diagrams: sample places",
+      decide ((sample.plan.center? "shape.t0-2").bind SLoc.world? = some (5 / 2, 3 / 2) ∧
+          (sample.plan.center? "tree.v0").bind SLoc.world? = some (9 / 2, 3 / 2))),
+    ("panel diagrams: square names",
+      decide (AlgebraDiagrams.square.names =
+        ["a0", "a0-tip", "a0-tip-1", "a0-label", "a1", "a1-tip", "a1-tip-1", "a1-label",
+          "a2", "a2-tip", "a2-tip-1", "a2-label", "a3", "a3-tip", "a3-tip-1", "a3-label",
+          "v0", "v1", "v2", "v3"])),
+    ("panel diagrams: twoCell names",
+      decide (AlgebraDiagrams.twoCell.names =
+        ["a0", "a0-tip", "a0-label", "a1", "a1-tip", "a1-label", "a2", "a2-tip", "a2-tail",
+          "a2-label",
+          "a3", "a3-tip", "a3-label", "cell0", "cell0-tip", "cell0-label", "v0", "v1", "v2"])),
+    ("panel diagrams: fillings names",
+      decide (fillings.figure.names =
+        ["c0-0", "c0-1", "c0-2", "c1-0", "c1-1", "t0-0", "t0-1", "t0-2", "t1-0", "t1-1"])),
+    -- The shapes of a square, read back from its elements, are those of its marks.
+    ("panel diagrams: square shapes",
+      decide (shapes? AlgebraDiagrams.square.elems =
+        some (AlgebraDiagrams.square.marks.map (drawnShape ·.shape)))),
+    -- Two arrows of one number and other ends have one key: the key has the number only.
+    ("panel diagrams: arrow key",
+      decide ((Part.arrow 1 0 2).key = (Part.arrow 1 3 4).key))]
 
 /-- The checks of diagrams as panels. -/
 def checks : Array (String × Bool) :=
   let sq := AlgebraDiagrams.square
   let at_ (k : Nat) (f : Shape → Shape) := (List.modify · k fun m => { m with shape := f m.shape })
   let rect := Shape.toLeaf "r" (.rect (0, 0) (1, 1))
-  every.flatMap (fun (n, d) =>
+  dataChecks ++ every.flatMap (fun (n, d) =>
     #[(s!"panel diagrams: {n}: no problem and no floating part",
         (beside d).problems.isEmpty && (beside d).inexact.isEmpty),
       (s!"panel diagrams: {n}: the elements read back are the marks",
-        shapes? d.elems == some (d.marks.map (·.shape.drawn))),
+        shapes? d.elems == some (d.marks.map (drawnShape ·.shape))),
       (s!"panel diagrams: {n}: a name for each mark, no two alike",
         d.names.length == d.marks.length && d.names.eraseDups.length == d.names.length),
       (s!"panel diagrams: {n}: every mark at its points, moved with the panel",
@@ -182,15 +178,15 @@ def checks : Array (String × Bool) :=
       | s => s) sq),
     ("panel diagrams: a dropped mark is seen", sees (·.eraseIdx 5) sq),
     ("panel diagrams: the unchanged square is not", !sees id sq),
-    ("panel diagrams: a rectangle is a shape", (Shape.ofLeaf? rect).isSome),
+    ("panel diagrams: a rectangle is a shape", (shapeOfLeaf? rect).isSome),
     ("panel diagrams: a rectangle with a moved corner is not a rectangle",
       match rect with
       | .path n (.segs ss r) st ls =>
-        Shape.ofLeaf? (.path n (.segs (ss.set 1 (.line (.pt (2, 0)))) r) st ls) !=
+        shapeOfLeaf? (.path n (.segs (ss.set 1 (.line (.pt (2, 0)))) r) st ls) !=
           some (.rect (0, 0) (1, 1))
       | _ => false),
     ("panel diagrams: a node at a named coordinate is no shape",
-      (Shape.ofLeaf? (.node "n" (.anchor "a") "$x$" .center {} [] [])).isNone),
+      (shapeOfLeaf? (.node "n" (.anchor "a") "$x$" .center {} [] [])).isNone),
     ("panel diagrams: the circles of a set system are translucent",
       let fills := Diagrams.venn.elems.filterMap fun
         | .leaf (.path _ (.segs [.circle ..] _) st _) => some st.fillOpacity

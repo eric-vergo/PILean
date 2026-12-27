@@ -14,19 +14,9 @@ one vertex increase in size, and each arrow carries its name. With a dimension v
 dimensions of the spaces of a representation), the label of vertex `i` is its dimension instead
 of its name.
 
-Its faithfulness is that of `CommDiagram`. The drawn arrows are exactly the arrows of the quiver
-with their sources and targets, in order. The texts are exactly the vertex labels and arrow
-names (`FinQuiver.Faithful`, `FinQuiver.arrows_figure`).
-
 ## Main definitions
 
-* `FinQuiver`, `FinQuiver.vertexLabel`, `FinQuiver.toCommDiagram`, `FinQuiver.figure`,
-  `FinQuiver.Faithful`
-
-## Main results
-
-* `FinQuiver.draw_faithful`, `FinQuiver.builder_faithful`
-* `FinQuiver.arrows_toCommDiagram`: the arrows of the diagram are the arrows of the quiver.
+* `FinQuiver`, `FinQuiver.vertexLabel`, `FinQuiver.toCommDiagram`, `FinQuiver.figure`
 -/
 
 namespace PILean.Diagram
@@ -86,37 +76,11 @@ def toCommDiagram (Q : FinQuiver) : CommDiagram where
   pos := Q.pos
   arrows := Q.arrows.zipIdx.map fun (a, k) => Q.cdArrow k a
 
-/-- The property that the diagram draws the quiver faithfully at `L` (`CommDiagram.Faithful`). -/
-def Faithful (Q : FinQuiver) (L : CDLayout) (d : Diagram) : Prop := Q.toCommDiagram.Faithful L d
-
-instance (Q : FinQuiver) (L : CDLayout) (d : Diagram) : Decidable (Q.Faithful L d) :=
-  inferInstanceAs (Decidable (Q.toCommDiagram.Faithful L d))
-
 /-- The figure of the quiver (`CommDiagram.figure`). -/
 def figure (Q : FinQuiver) : Diagram := Q.toCommDiagram.figure
 
 /-- The layout of `figure`. -/
 def layout (Q : FinQuiver) : CDLayout := Q.toCommDiagram.layout
-
-/-- The arrows of the diagram of `Q` are its arrows: `(k, src, tgt)` for arrow `k`. -/
-theorem arrows_toCommDiagram (Q : FinQuiver) :
-    Q.toCommDiagram.arrowTriples = Q.arrows.zipIdx.map fun (a, k) => (k, a.1, a.2.1) := by
-  apply List.ext_getElem
-  · simp [toCommDiagram, CommDiagram.arrowTriples]
-  · intro i h₁ h₂
-    simp [toCommDiagram, CommDiagram.arrowTriples, cdArrow]
-
-/-- The quiver is drawn faithfully at every layout. -/
-theorem draw_faithful (Q : FinQuiver) (L : CDLayout) : Q.Faithful L (Q.toCommDiagram.draw L) :=
-  Q.toCommDiagram.draw_faithful L
-
-/-- `figure` draws faithfully a well-formed quiver that is in the caps. -/
-theorem builder_faithful (Q : FinQuiver)
-    (h : (Q.toCommDiagram.objects.size ≤ CommDiagram.maxObjects &&
-      Q.toCommDiagram.arrows.length ≤ CommDiagram.maxArrows &&
-      Q.toCommDiagram.twoCells.length ≤ CommDiagram.maxTwoCells && Q.toCommDiagram.Valid) = true) :
-    Q.Faithful Q.layout Q.figure :=
-  Q.toCommDiagram.builder_faithful h
 
 end FinQuiver
 

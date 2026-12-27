@@ -37,8 +37,8 @@ import PILean.Trust.Attr
 open PILean PILean.Plane PILean.Anim
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 PILean writes the motion as an animated SVG that the browser plays without help (SMIL, no
 script). Next to it, PILean writes one still for each key frame. The still is the key frame,
@@ -195,7 +195,7 @@ tag := "motions-pacing"
 
 The timing is exact. Durations are rational numbers of seconds ({name}`PILean.Anim.Pacing`,
 {name}`PILean.Anim.Timeline`). Thus the cycle, the start of each segment and the boundaries as
-fractions of the cycle are exact. You can state facts about them as theorems about rationals.
+fractions of the cycle are exact.
 
 A cycle rests on key `0` for `firstHold`. Then, for each step, it moves for the duration of the
 step. Then it rests on the next key for `hold` (`lastHold` after the last step). A key can set its
@@ -585,32 +585,19 @@ reader gives to the picture. The description of the animated SVG is this descrip
 by the captions. A motion with an empty title, or with no description and no caption, is
 reported. This is an error under the default level of checks, and a note at other levels.
 
-# Standing
+# Between the Key Frames
 %%%
-tag := "motions-standing"
+tag := "motions-between"
 %%%
 
-A motion is a figure of the build as all figures are, with a standing
-({ref "trust-check"}[what the answers establish]). A motion without a linked theorem is marked
-as an illustration, `@[figure illustration]`, as `tour` is. `pilean-build --require-standing`
-refuses a motion that is not marked.
+The stills are the key figures. The arrival check compares the declared moves with the keys in a
+tolerance, in floating point. What occurs between the keys is the drawing of the browser. The tests
+of the library examine it in a browser.
 
-`figure_links` links a theorem to a motion, and the rule is the same as for all figures. The
-theorem is proved from the standard axioms, and its statement names the constant of the motion.
-It has no hypothesis, and it states the motion as an unconditional equation
-({ref "proofs-link"}[Linking a Theorem to a Picture]).
-
-Such a theorem can state the key figures and the declared moves. These are the actors, the
-centers and exact fractions of the turns, and the vectors of the slides. They are also the
-captions, the pacing and the level of checks. It cannot state the frames that the browser draws
-between the keys, for these reasons:
-
-* The stills are the key figures.
-* The arrival check compares the moves with the keys in a tolerance, in floating point.
-* What occurs between the keys is the drawing of the browser. It is checked in a browser
-  (below), and it is not part of a statement.
-
-The page of a figure tells this in words.
+A build records a motion as all figures ({ref "trust-build"}[Builds, Fingerprints and Checks]).
+`@[figure illustration]`, as `tour` has it, marks a motion openly as an illustration, and
+`pilean-build --require-standing` refuses a motion without this mark and without a theorem of its
+author ({ref "trust"}[Attach a Theorem to a Figure]).
 
 # The Files a Build Writes
 %%%

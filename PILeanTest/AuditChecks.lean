@@ -2209,24 +2209,30 @@ def galleryCommand : IO (Option (Array String)) := do
   return some ((line.splitOn " ").filter (!·.isEmpty)).toArray
 
 /-- The gallery's audit, run from the repository's root as `docs/TRUST.md` writes it: every figure
-that `pilean-build` renders is classified again, and every standing with a theorem is
-established. -/
+that `pilean-build` renders is classified again. They are illustrations, with no theorem. The same
+command on `PILeanTest.LinkedMotion` establishes the standing of its linked figure. -/
 def galleryChecks : IO (Array (String × Bool)) := do
   let some cmd ← galleryCommand | return #[("audit: docs/TRUST.md gives the gallery's command",
     false)]
   let o ← IO.Process.output { cmd := cmd[0]!, args := cmd.extract 1 cmd.size }
   let figures := linesStarting o.stdout "figure: \"PILeanTest."
-  let established := linesStarting o.stdout "  established: "
   let lines := (o.stdout.splitOn "\n").toArray
   let ok := o.exitCode == 0 && has o.stdout "probes: checked inside the confined process" &&
-    figures.length == 86 && established.length == 72 && streamsOk o &&
+    figures.length == 85 && (linesStarting o.stdout "  established: ").isEmpty && streamsOk o &&
     lines[1]? == some s!"self-check: {selfCheckGivenText}" &&
     lines[lines.size - 3]? == some s!"self-check: {selfCheckEndText}" &&
-    has o.stdout "summary: figures=86 ok=86 established=72 not-established=0 differences=0 \
+    has o.stdout "summary: figures=85 ok=85 established=0 not-established=0 differences=0 \
       not-registered=0 not-listed=0 refused-links=0 not-classified=0 refusals=0 subset=yes \
       self-check=yes exit=0"
   unless ok do IO.eprintln s!"{cmd}: exit {o.exitCode}\n{o.stdout}{o.stderr}"
-  return #[(s!"audit: the gallery's command of docs/TRUST.md classifies its 86 figures again and \
-    establishes the 72 standings with a theorem ({" ".intercalate cmd.toList})", ok)]
+  let l ← IO.Process.output { cmd := cmd[0]!, args := (cmd.extract 1 cmd.size).map fun a =>
+    if a == "PILeanTest.Build" then "PILeanTest.LinkedMotion" else a }
+  let linkedOk := l.exitCode == 0 && streamsOk l &&
+    (linesStarting l.stdout "  established: ").length == 1 &&
+    has l.stdout "summary: figures=1 ok=1 established=1 not-established=0 differences=0"
+  unless linkedOk do IO.eprintln s!"the linked motion: exit {l.exitCode}\n{l.stdout}{l.stderr}"
+  return #[(s!"audit: the gallery's command of docs/TRUST.md classifies its 85 figures again \
+    ({" ".intercalate cmd.toList})", ok),
+    ("audit: the same command establishes the standing of the linked motion", linkedOk)]
 
 end PILeanTest.AuditChecks

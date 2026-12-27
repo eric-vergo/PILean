@@ -8,15 +8,14 @@ import PILeanTest.Examples
 # Checks of the exact layers
 
 Values and edge cases of the exact rationals and sample grids (`PILean.Exact`), the exact series
-(`PILean.Plot.Exact`), the graph of a relation (`PILean.Graph.Spec`) and the exact frame times
-(`PILean.Anim.Proofs`), and the hypotheses of their theorems on the gallery's pictures: that
-every converted point has a position on its panel, so that the theorems about the drawing
-apply.
+(`PILean.Plot.Exact`), the graph of a relation and the exact frame times. On the gallery's pictures,
+every converted point has a position on its panel, and the drawn polyline goes through these
+positions.
 -/
 
 namespace PILeanTest.ExactChecks
 
-open PILean PILean.Plot PILeanTest.ProvedExamples
+open PILean PILean.Plot PILeanTest.ExactExamples
 
 /-- A rational number as `(numerator, denominator)`, in lowest terms. -/
 def reduced (q : Rat) : Int × Nat := (q.num, q.den)
@@ -57,15 +56,15 @@ def checks : Array (String × Bool) :=
   let zero : Rat := 0
   let one : Rat := 1
   let third : Rat := 1 / 3
-  let l := (layoutsOf provedFunction)[0]!
-  let st := provedFunction.style
+  let l := (layoutsOf exactFunction)[0]!
+  let st := exactFunction.style
   let cubicDraw := drawSeries st l cubicSeries 0
   let dataLine := Series.ofIntPoints "line" residues
   let dataDots := Series.scatterOfIntPoints "points" residues
   let rel := Graph.ofRelation [1, 2, 3] (fun _ _ => false) toString
   let refl := Graph.ofRelation [1, 2] (fun a b => a == b) toString
   let cyc := Graph.ofRelation [1, 2] (fun a b => a != b) toString
-  let noFps : Animation := { provedClock with fps := 0 }
+  let noFps : Animation := { exactClock with fps := 0 }
   #[("grid: four steps on [0, 1]",
       gridOf zero one 4 == [(0, 1), (1, 4), (1, 2), (3, 4), (1, 1)]),
     ("grid: one step is its two ends", gridOf zero one 1 == [(0, 1), (1, 1)]),
@@ -106,6 +105,12 @@ def checks : Array (String × Bool) :=
         Exact.toFloat (Exact.gridPoint lo hi steps k) == quotient a 96 &&
         Exact.toFloat (cubic ((a : Rat) / 96)) ==
           quotient (a * a * a * 96 - a * 884736) 84934656),
+    ("grid: the first points of the gallery's grid, and its two ends",
+      Exact.gridStep lo hi steps == 1 / 8 &&
+        (Exact.grid lo hi steps).take 3 == [-3 / 2, -11 / 8, -5 / 4] &&
+        Exact.gridPoint lo hi steps 0 == lo && Exact.gridPoint lo hi steps steps == hi),
+    ("data: the first points of the gallery's data",
+      residues.take 3 == [(0, -8), (1, -7), (2, -4)]),
     ("ofExact: 25 points from -1.5 to 1.5 in equal steps",
       cubicSeries.points.size == 25 && (cubicSeries.points[0]?.map (·.x)) == some (-1.5) &&
       (cubicSeries.points[24]?.map (·.x)) == some 1.5 &&
@@ -121,11 +126,11 @@ def checks : Array (String × Bool) :=
       (drawSeries st l (Series.ofExact "p" cubic lo hi 0) 0).size == 0 &&
       cubicDraw.size == 1),
     ("ofExact: the polyline is the conversion of the exact samples, pixel by pixel",
-      allPositioned provedFunction cubicSeries &&
-      l.polylines cubicSeries.points == #[pixels provedFunction cubicSeries]),
+      allPositioned exactFunction cubicSeries &&
+      l.polylines cubicSeries.points == #[pixels exactFunction cubicSeries]),
     ("ofExact: the figure draws the pixels of the samples on its axes (first and last)",
-      (pixels provedFunction cubicSeries).size == 25 &&
-      (match (pixels provedFunction cubicSeries)[0]?, (pixels provedFunction cubicSeries)[24]? with
+      (pixels exactFunction cubicSeries).size == 25 &&
+      (match (pixels exactFunction cubicSeries)[0]?, (pixels exactFunction cubicSeries)[24]? with
        | some a, some b => a.x < b.x && a.x ≥ l.area.x0 - 0.5 && b.x ≤ l.area.x1 + 0.5
        | _, _ => false)),
     ("data: the integer list is converted point for point",
@@ -133,18 +138,18 @@ def checks : Array (String × Bool) :=
       (dataLine.points.toList.zip residues).all fun (p, (a, b)) =>
         p.x == Float.ofInt a && p.y == Float.ofInt b),
     ("data: every point has a position; the line is one polyline of all 25 pixels",
-      allPositioned provedData dataLine && allPositioned provedData dataDots &&
-      (layoutsOf provedData)[0]!.polylines dataLine.points ==
-        #[pixels provedData dataLine]),
+      allPositioned exactData dataLine && allPositioned exactData dataDots &&
+      (layoutsOf exactData)[0]!.polylines dataLine.points ==
+        #[pixels exactData dataLine]),
     ("data: one marker per point",
-      (drawSeries provedData.style (layoutsOf provedData)[0]! dataDots 1).size == 25),
+      (drawSeries exactData.style (layoutsOf exactData)[0]! dataDots 1).size == 25),
     ("data: empty list", (Series.ofIntPoints "e" []).points.size == 0 &&
       (drawSeries st l (Series.ofIntPoints "e" []) 0).size == 0 &&
       (drawSeries st l (Series.scatterOfIntPoints "e" []) 0).size == 0),
     ("data: one point is a marker and no line",
-      (drawSeries provedData.style (layoutsOf provedData)[0]! (.ofIntPoints "one" [(3, 4)]) 0).size
+      (drawSeries exactData.style (layoutsOf exactData)[0]! (.ofIntPoints "one" [(3, 4)]) 0).size
         == 0 &&
-      (drawSeries provedData.style (layoutsOf provedData)[0]! (.scatterOfIntPoints "one" [(3, 4)])
+      (drawSeries exactData.style (layoutsOf exactData)[0]! (.scatterOfIntPoints "one" [(3, 4)])
         0).size == 1),
     ("data: a figure of an empty data series draws",
       ({ panels := #[{ series := #[.ofIntPoints "e" []] }] } : Figure).toSvg.length > 0),
@@ -171,27 +176,27 @@ def checks : Array (String × Bool) :=
       Graph.relationPairs [1, 1] (fun a b => a == b) == [(0, 0), (0, 1), (1, 0), (1, 1)]),
     ("graph: divisibility has 23 edges and each is one route, in order",
       (Graph.relationPairs numbers properDivisor).length == 23 &&
-      (provedGraph.layout {} {}).edges.toList.map (fun e => (e.src, e.dst)) ==
+      (exactGraph.layout {} {}).edges.toList.map (fun e => (e.src, e.dst)) ==
         Graph.relationPairs numbers properDivisor &&
-      (provedGraph.layout {} {}).edges.toList.map (·.index) == List.range 23),
+      (exactGraph.layout {} {}).edges.toList.map (·.index) == List.range 23),
     ("graph: labels are the nodes' texts",
-      provedGraph.nodes.toList.map (·.label) == (List.range 12).map (fun i => toString (i + 1))),
+      exactGraph.nodes.toList.map (·.label) == (List.range 12).map (fun i => toString (i + 1))),
     ("graph: ofNames edges are the pairs and are all routed",
       ((Graph.ofNames #["a", "b", "c"] [(0, 1), (1, 2), (0, 2)]).layout {} {}).edges.toList.map
         (fun e => (e.index, e.src, e.dst)) == [(0, 0, 1), (1, 1, 2), (2, 0, 2)]),
     ("animation: ten frames at the times 0, 1/10, …, 9/10",
-      provedClock.frameSeq.frames.size == 10 && provedClock.frameCount == 10 &&
-      provedClock.time 3 == 0.3 && provedClock.time 0 == 0 &&
-      provedClock.exactTime 3 == 3 / 10 && provedClock.exactTime 5 == 1 / 2),
+      exactClock.frameSeq.frames.size == 10 && exactClock.frameCount == 10 &&
+      exactClock.time 3 == 0.3 && exactClock.time 0 == 0 &&
+      exactClock.exactTime 3 == 3 / 10 && exactClock.exactTime 5 == 1 / 2),
     ("animation: a frame rate of zero counts as one",
       noFps.exactTime 5 == 5 && noFps.time 5 == 5),
     ("animation: the time of a frame is the quotient of its number and the frame rate",
       [1, 7, 10, 24, 25, 30, 50, 60, 90, 120, 144, 1000].all fun fps =>
         (List.range 2000).all fun i =>
-          ({ provedClock with fps := fps } : Animation).time i == i.toFloat / fps.toFloat),
+          ({ exactClock with fps := fps } : Animation).time i == i.toFloat / fps.toFloat),
     ("animation: the frames are the drawings at those times",
-      (provedClock.frameSeq.frames[3]?.map (·.data)) ==
-        some ((clockFrame (provedClock.time 3)).toImage 200 200 Style.light.text
+      (exactClock.frameSeq.frames[3]?.map (·.data)) ==
+        some ((clockFrame (exactClock.time 3)).toImage 200 200 Style.light.text
           ⟨255, 255, 255, 255⟩).data)]
 
 end PILeanTest.ExactChecks

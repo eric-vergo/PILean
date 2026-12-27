@@ -22,8 +22,7 @@ returns a new image.
 
 ## Implementation notes
 
-* Everything except `resize` is built with `Image.generate`, whose size is correct by construction
-  (`Image.generate_wellFormed`). A malformed input reads as 0 where samples are missing.
+* Everything except `resize` is built with `Image.generate`, whose size is correct by construction. A malformed input reads as 0 where samples are missing.
 * `crop` and `paste` take `Int` coordinates. `crop` fills outside areas with 0 in every channel
   (transparent black in RGBA, black in L and RGB), as Pillow does.
 * A masked `paste` blends every channel (alpha included) as

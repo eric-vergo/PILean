@@ -242,6 +242,16 @@ def figures : Array (String × Bool) :=
       | _, _ => false),
     ("histogram: empty and non-finite input", (histogramBins #[] none).isEmpty &&
       (histogramBins #[0 / 0, 1 / 0] none).isEmpty),
+    ("histogram: decimal values on the edges of the bins are in the bin on their right",
+      [0, 11, 12340].all fun a => [1, -1].all fun sign =>
+        let vs := (List.range 10).toArray.map fun k => sign * ((a + k).toFloat / 10)
+        (histogramBins vs (some 10)).map (·.2.2) == Array.replicate 10 1),
+    ("histogram: uniform decimal data has bars of one height by default",
+      let vs := (List.range 120).toArray.map fun k => (k % 10).toFloat / 10
+      (histogramBins vs none).map (·.2.2) == Array.replicate 10 12),
+    ("histogram: a value near an edge and not on it stays in its bin",
+      (histogramBins #[0, 0.2999999999, 0.3, 0.3000000001, 0.9] (some 10)).map (·.2.2) ==
+        #[1, 0, 1, 2, 0, 0, 0, 0, 0, 1]),
     ("figure: non-finite data shows the note", has nanFig.toSvg "No data"),
     ("figure: huge values give finite output", !has huge.toSvg "NaN" && !has huge.toSvg "inf"),
     ("figure: one series has no legend", !one.showsLegend && functions.showsLegend),

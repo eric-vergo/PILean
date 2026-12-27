@@ -33,8 +33,8 @@ import PILean.Trust.Attr
 open PILean PILean.Diagram
 ```
 
-The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
-about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 # Diagrams Built from the Object
 %%%
@@ -59,22 +59,9 @@ A diagram is drawn as a plane figure ({name}`PILean.Diagram.Diagram.toPlane`), w
 item for each mark, in order, from the exact points of the mark. Thus the diagram has the same
 house style, themes, labels from the text engine, SVG and PNG as plane figures.
 
-Each kind has a decidable predicate `Faithful`. It reads the diagram back
-({name}`PILean.Diagram.Diagram.edges`, {name}`PILean.Diagram.Diagram.cells`,
-{name}`PILean.Diagram.Diagram.entries`, …) and compares what it draws with the data, as full
-lists and mark by mark. Each kind also has a theorem that the diagram of the builder satisfies
-the predicate.
-
-The theorems are about the exact marks: which parts are drawn, in which order, and at which
-exact positions. These parts are not in any theorem: text rendering, the conversion of rationals
-to floating point, the fitting of the frame, rasterization, colors and style. They are the
-tested code of plane figures.
-
-A figure with a linked theorem that is an unconditional equation of the figure is *linked*. A
-figure with only other linked theorems has a weaker standing
-({ref "proofs-link"}[Linking a Theorem to a Picture]). A figure with no linked theorem is an
-*illustration*. `@[figure illustration]` marks an illustration openly, and
-`pilean-build --require-standing` refuses a figure that has no linked theorem and no marking.
+The functions {name}`PILean.Diagram.Diagram.edges`, {name}`PILean.Diagram.Diagram.cells` and
+{name}`PILean.Diagram.Diagram.entries` list the parts of a diagram. You can use them in a test of
+your own picture. The code below has an example.
 
 # Graphs
 %%%
@@ -86,15 +73,6 @@ that it draws are {name}`PILean.Diagram.FinGraph.edgePairs`:
 
 * for a directed graph, each `(i, j)` with `adj i j`. An arrow goes to `j`, also for a loop.
 * for an undirected graph, each `(i, j)` with `i ≤ j`, and `adj i j` or `adj j i`.
-
-* {name}`PILean.Diagram.FinGraph.mem_edgePairs`: `(i, j)` is drawn exactly when `i < n`, `j < n`
-  and the relation draws the pair. {name}`PILean.Diagram.FinGraph.edgePairs_nodup`: it is drawn
-  one time.
-* {name}`PILean.Diagram.FinGraph.draw_faithful`: at each layout, the edges of the diagram are
-  `edgePairs` in order, and its vertex dots are `0, …, n - 1`. Each dot, name and edge is where
-  the layout puts it.
-* {name}`PILean.Diagram.FinGraph.toGraph_layout_edges`: the layered layout of `PILean.Graph` has
-  one route for each drawn pair, in order.
 
 A loop is a narrow curve on a free side of its vertex, and the name of the vertex is on another
 side. On a circle, a loop points away from the center. The field `loopDir` of a
@@ -117,26 +95,6 @@ def cycle7Diagram : Diagram := cycle7.figure
 /-- The diagram as a plane figure. -/
 @[figure]
 def heptagon : Plane.Figure := cycle7Diagram.toPlane
-
-/-- The figure is the diagram of `cycle7`, which draws exactly its seven
-edges.
-The statement begins with the figure written out, with the definitions it is
-built from, so that it determines the whole figure
-(`PILean.Trust.figurePinProblem?`). -/
-theorem heptagon_spec :
-    cycle7Diagram = (cycle7.figure : Diagram) ∧
-    cycle7 = ({
-      n := 7
-      adj := fun i j =>
-        (i.val + 1) % 7 == j.val ||
-          (j.val + 1) % 7 == i.val } : FinGraph) ∧
-    (heptagon = cycle7Diagram.toPlane ∧
-    cycle7Diagram.edges =
-      [(0, 1), (0, 6), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6)]) := by
-  refine ⟨rfl, rfl, ?_⟩
-  exact ⟨rfl, by decide +kernel⟩
-
-figure_links heptagon heptagon_spec
 ```
 
 :::figure PILeanManual.CombinatoricsGuide.heptagon (alt := "Seven dots on a circle, labeled 0 to 6. Gray segments join each dot to its two neighbors, so they form a heptagon.")
@@ -175,12 +133,9 @@ The eight subsets of `{1, 2, 3}` ordered by inclusion: each line joins a set to 
 element.
 :::
 
-* {name}`PILean.Diagram.FinPoset.mem_coverPairs`: a pair is drawn exactly when it is a cover.
-* {name}`PILean.Diagram.FinPoset.draw_faithful`: the drawn edges are the covering pairs, in order.
-* {name}`PILean.Diagram.FinPoset.transGen_covers_iff`: for a partial order, `i < j` exactly when a
-  chain of drawn edges goes from `i` to `j`. Thus the diagram gives the order.
-
-That each edge goes up the page is a property of the layout. It is tested, not proved.
+For a partial order, `i < j` exactly when a chain of covers goes from `i` to `j`. Thus the covers
+are sufficient to give the order. That each edge goes up the page is a property of the layout, and
+it is tested.
 
 # Young Diagrams and Tableaux
 %%%
@@ -220,13 +175,16 @@ A semistandard tableau of shape `(4, 3, 1)` in the French convention: the entrie
 along a row, and increase up a column.
 :::
 
-* {name}`PILean.Diagram.mem_cellList`: cell `(i, j)` is drawn exactly when `j < λᵢ`.
-  {name}`PILean.Diagram.cellList_nodup`: it is drawn one time.
-* {name}`PILean.Diagram.YoungShape.draw_faithful`, {name}`PILean.Diagram.Tableau.draw_faithful`:
-  the drawn cells are exactly those cells, in order. Each cell is the unit square of its
-  convention. The written entries of a tableau are its filling, cell by cell.
-* {name}`PILean.Diagram.Tableau.IsSemistandard`, {name}`PILean.Diagram.Tableau.IsStandard` are
-  decidable.
+{name}`PILean.Diagram.Tableau.IsSemistandard` and {name}`PILean.Diagram.Tableau.IsStandard` check a
+filling:
+
+```lean (name := tableauCheck)
+#eval decide filling.IsSemistandard
+#eval decide filling.IsStandard
+```
+
+```leanResult tableauCheck
+```
 
 # Permutations
 %%%
@@ -264,15 +222,6 @@ inversions.
 The cycles of the permutation 42513: 1 and 4 change places, 3 and 5 change places, and 2 is fixed.
 :::
 
-These statements are proved:
-
-* {name}`PILean.Diagram.FinPerm.matrix_faithful`: the marked cells are exactly `(i, σ i)`.
-* {name}`PILean.Diagram.FinPerm.mem_cycles_edges`: an arrow `i → j` is drawn exactly when
-  `σ i = j`.
-* {name}`PILean.Diagram.FinPerm.wiring_crossings`: the pairs of strands that cross, read from
-  their drawn ends, are exactly the inversions. Thus the number of crossings is the number of
-  inversions ({name}`PILean.Diagram.FinPerm.wiring_crossings_length`).
-
 # Trees
 %%%
 tag := "diagram-trees"
@@ -305,11 +254,6 @@ def tree : Diagram := { rooted.figure with title := "A rooted tree" }
 A rooted tree with twelve vertices, where each edge joins a parent to its child.
 :::
 
-This statement is proved:
-
-* {name}`PILean.Diagram.Forest.mem_edges`: an edge `(p, c)` is drawn exactly when `p` is the parent
-  of `c`.
-
 # Set Systems
 %%%
 tag := "diagram-sets"
@@ -336,11 +280,8 @@ def venn : Diagram :=
 The numbers 1 to 12, sorted by whether 2, 3 or 5 divides them.
 :::
 
-* {name}`PILean.Diagram.SetSystem.venn_inside`: for each set `s`, the name of an element is
-  inside the circle of `s` exactly when the element belongs to `s`. This is
-  decided in exact rational arithmetic, `|p - c|² < r²`.
-* {name}`PILean.Diagram.SetSystem.incidence_edges`: an edge from element `x` to set `s` is drawn
-  exactly when `x ∈ s`.
+The place of a name in a Venn diagram is a point in exactly the circles of the sets that have the
+element. In an incidence drawing, a line goes from an element to each set that has it.
 
 # Lattice Paths and Boards
 %%%
@@ -367,30 +308,19 @@ A Dyck path with five up steps and five down steps: it ends at the level where i
 goes below it.
 :::
 
-* {name}`PILean.Diagram.LatticePath.draw_faithful`: step `k` is drawn from point `k` to point
-  `k + 1`. {name}`PILean.Diagram.LatticePath.point_succ`: point `k + 1` is point `k` plus step
-  `k`.
-* {name}`PILean.Diagram.LatticePath.ofDyck_step_rises`: step `k` of a Dyck path rises exactly when
-  letter `k` is an up step.
-* {name}`PILean.Diagram.Polyomino.draw_faithful`: the drawn cells are exactly the cells of the
-  polyomino.
-
 # Mathlib's Objects
 %%%
 tag := "diagram-mathlib"
 %%%
 
-The package `pilean-mathlib` connects each kind to the object of Mathlib. It does this with a
-theorem stated in the definitions of Mathlib:
+The package `pilean-mathlib` draws the objects of Mathlib with these kinds:
 
-* The drawn pairs of a simple graph are its edges (`SimpleGraph.Adj`). The drawn pairs of a
-  digraph are its arcs.
-* The drawn edges of a partial order are its covers (`CovBy`, `⋖`).
-* The drawn cells of a Young diagram are its cells (`YoungDiagram.cells`).
-* The written entries of a semistandard tableau are its entries.
-* The arrows of a permutation are `a → σ a`, and its crossings are its inversions.
-* The rising steps of a Dyck word are its `U`s.
-* The members of a finset are written inside its circle.
+* a simple graph (`SimpleGraph`) and a digraph (`Digraph`)
+* a finite partial order, with its covers (`⋖`)
+* a Young diagram (`YoungDiagram`) and a semistandard tableau
+* a permutation (`Equiv.Perm`)
+* a Dyck word (`DyckWord`)
+* finsets, as sets of a Venn diagram.
 
 The gallery of the package has a figure of each kind.
 {ref "mathlib-objects-graphs"}[Drawing Mathlib Objects] shows how to draw your own object.

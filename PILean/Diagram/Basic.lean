@@ -21,30 +21,20 @@ systems, lattice paths) share one pattern. Later kinds follow it too:
   list)
 * a pure `layout`, the exact positions
 * `draw data layout : Diagram` and `figure data := draw data (layout data)`
-* a decidable predicate `Faithful data layout diagram`. It reads the diagram back
-  (`Diagram.edges`, `Diagram.cells`, …) and compares what it draws with the data. It compares
-  full lists: each drawn part, in order, against the canonical list of the parts of the data. It
-  also compares mark by mark: each mark is placed where the layout puts the part that it shows.
-* `draw_faithful : Faithful data L (draw data L)` for each layout `L`, and `builder_faithful`,
-  its instance for `layout`.
 
-Thus a theorem about a kind is a theorem about the exact marks of the figure. The steps after the
-marks are the tested code of plane figures, and no theorem is about them. These steps are the
-conversion of rationals to floating point, the fitting of the frame, text, the rasterizer, colors
-and style.
+The marks of a diagram are data. `Diagram.edges`, `Diagram.cells` and similar functions list the
+parts that the marks show, so that a test can compare them with the data. The conversion of
+rationals to floating point, the fitting of the frame, text, the rasterizer, colors and style are
+the code of plane figures.
 
 ## Main definitions
 
 * `QPoint`, `Part`, `Side`, `Shape`, `Ink`, `Mark`, `Diagram`
 * `Diagram.edges`, `Diagram.vertices`, `Diagram.cells`, `Diagram.entries`, `Diagram.steps`:
-  read-backs
+  the parts that the marks of a diagram show
 * `Mark.toItem`, `Mark.toItemIn`, `Diagram.toPlane`: the drawing as a plane figure
 * `circlesThrough`, `axesThrough`: the incidences that a dot records
 * `maxMarks`: the largest number of marks that a diagram is drawn with
-
-## Main results
-
-* `Diagram.toPlane_items`: the items of the plane figure are the items of the marks, in order.
 -/
 
 namespace PILean.Diagram
@@ -228,23 +218,7 @@ structure Diagram where
 data whose drawing has more marks. Each kind states its own cap on the data, below this one. -/
 def maxMarks : Nat := 20000
 
-/-- If every element maps to nothing, the result is nothing (a lemma for the read-backs). -/
-@[simp] theorem filterMap_none {α β : Type} (l : List α) :
-    l.filterMap (fun _ => (none : Option β)) = [] := by
-  induction l <;> simp_all
-
-/-- A filter that keeps each element gives the list (a lemma for `Diagram.marksWhere`). -/
-@[simp] theorem filter_const_true {α : Type} (l : List α) : l.filter (fun _ => true) = l := by
-  induction l <;> simp_all
-
-/-- A filter that keeps no element gives the empty list (a lemma for `Diagram.marksWhere`). -/
-@[simp] theorem filter_const_false {α : Type} (l : List α) : l.filter (fun _ => false) = [] := by
-  induction l <;> simp_all
-
 namespace Diagram
-
-/-- The parts the diagram depicts, in the order of its marks. -/
-def parts (d : Diagram) : List Part := d.marks.map (·.part)
 
 /-- The edges the diagram draws, `(i, j)` for each mark of the part `edge i j`, in order. -/
 def edges (d : Diagram) : List (Nat × Nat) :=
@@ -278,18 +252,6 @@ def steps (d : Diagram) : List (Nat × QPoint × QPoint) :=
     | .step k, .segment p q => some (k, p, q)
     | _, _ => none
 
-/-- The decorations that the diagram draws, in order. These are the pairs `(part, shape)` for
-each mark whose part is a `guide`, a `note` or an `axis`. Such a part shows nothing of the
-object. The `Faithful` of each kind makes the marks of these parts exactly those of the
-builder (`marksWhere Part.isDecoration`). Thus nothing is drawn under the part of a decoration.
--/
-def decorations (d : Diagram) : List (Part × Shape) :=
-  d.marks.filterMap fun m => match m.part with
-    | .guide => some (m.part, m.shape)
-    | .axis _ => some (m.part, m.shape)
-    | .note _ => some (m.part, m.shape)
-    | _ => none
-
 /-- The arrows that the diagram draws, in order. These are the triples `(k, i, j)` for each mark
 of the part `arrow k i j` that is a path. The path is the body of the arrow. Its tips, tail and
 label are other marks of the same part. -/
@@ -300,13 +262,6 @@ def arrows (d : Diagram) : List (Nat × Nat × Nat) :=
 
 /-- The marks of the diagram whose part satisfies `p`, in order. -/
 def marksWhere (d : Diagram) (p : Part → Bool) : List Mark := d.marks.filter fun m => p m.part
-
-/-- The texts the diagram writes: `(part, s, p)` for each mark that is the text `s` at `p`, in
-order. -/
-def texts (d : Diagram) : List (Part × String × QPoint) :=
-  d.marks.filterMap fun m => match m.shape with
-    | .text s p _ => some (m.part, s, p)
-    | _ => none
 
 end Diagram
 
@@ -323,48 +278,6 @@ def Part.isArrow : Part → Bool
 /-- True if a part is a 2-cell. -/
 def Part.isTwoCell : Part → Bool
   | .twoCell _ => true
-  | _ => false
-
-/-- True if a part is a cell. -/
-def Part.isCell : Part → Bool
-  | .cell .. => true
-  | _ => false
-
-/-- True if a part is an entry. -/
-def Part.isEntry : Part → Bool
-  | .entry .. => true
-  | _ => false
-
-/-- True if a part is a heading. -/
-def Part.isHeader : Part → Bool
-  | .header .. => true
-  | _ => false
-
-/-- True if a part is a set of a set system. -/
-def Part.isSet : Part → Bool
-  | .set _ => true
-  | _ => false
-
-/-- True if a part is an element written in a region. -/
-def Part.isMember : Part → Bool
-  | .member .. => true
-  | _ => false
-
-/-- True if a part is a strand. -/
-def Part.isStrand : Part → Bool
-  | .strand _ => true
-  | _ => false
-
-/-- True if a part is a step of a path. -/
-def Part.isStep : Part → Bool
-  | .step _ => true
-  | _ => false
-
-/-- True if a part is a decoration (a guide, an axis or a note). -/
-def Part.isDecoration : Part → Bool
-  | .guide => true
-  | .axis _ => true
-  | .note _ => true
   | _ => false
 
 /-- The title a mark's item carries (its accessible name in SVG): the part in words. -/
@@ -504,22 +417,11 @@ def toPlane (d : Diagram) : Plane.Figure where
   info := { title := d.title, description := d.description }
   narrowWidth := d.narrowWidth
 
-/-- The plane figure's items are the marks' items, in order. -/
-theorem toPlane_items (d : Diagram) :
-    d.toPlane.items =
-      (d.marks.map fun m => d.sized m (Mark.toItemIn d.headGap d.marks m)).toArray :=
-  rfl
-
 /-- The diagram `d ()` when `ok`, or else a diagram with only the note `what`. This is how a
 builder refuses data beyond its caps, so that the work on hostile input stays bounded. The
 diagram is a function of `Unit`, so that it is not computed when `ok` is false. -/
 def capped (ok : Bool) (what : String) (d : Unit → Diagram) : Diagram :=
   if ok then d () else { marks := [{ part := .note 0, shape := .text what (0, 0) .center }] }
-
-/-- In its caps, a builder draws the diagram itself. -/
-theorem capped_of {ok : Bool} (h : ok = true) (what : String) (d : Unit → Diagram) :
-    capped ok what d = d () := by
-  simp [capped, h]
 
 /-- The diagram in the dark style. -/
 def dark (d : Diagram) : Diagram := { d with style := Style.dark }

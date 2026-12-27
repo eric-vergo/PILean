@@ -7,16 +7,17 @@ import PILeanVersoManual
 import PILeanManual.Meta
 import PILeanManual.GettingStarted
 import PILeanManual.Guide
-import PILeanManual.Trust
 import PILeanManual.Api
 import PILeanManual.Range
+import PILeanManual.Trust
 import PILeanManual.Licences
 
 /-!
 # PILean's manual
 
-The root of the manual: getting started, the guide, trust and proofs, the API reference, the
-checklist of the TikZ and Manim range and the list of figures. `Main.lean` generates it.
+The root of the manual: getting started, the guide, the API reference, the checklist of the TikZ and
+Manim range, the page about the tool that attaches a theorem to a figure, the licences and the list
+of figures. `Main.lean` generates it.
 -/
 
 open Verso.Genre Manual
@@ -62,9 +63,8 @@ A theorem as an animation ({ref "getting-started"}[Getting Started])
 
 ::::
 
-Coordinates can be exact. Thus Lean can check what a picture says. For example, a theorem can say
-that a point is on a circle, or that a drawing has exactly the edges of a graph. An optional package
-draws the objects of Mathlib ({ref "mathlib-objects"}[Drawing Mathlib Objects]).
+Coordinates can be exact: rational numbers, or numbers with square roots. An optional package draws
+the objects of Mathlib ({ref "mathlib-objects"}[Drawing Mathlib Objects]).
 
 # What Can I Draw?
 %%%
@@ -92,7 +92,7 @@ tag := "what-can-i-draw"
   ({ref "logic-pictures"}[Matrices, Proofs and Machines]).
 * *Animations*: {ref "scenes"}[scenes] for all these pictures.
 * *Objects of Mathlib*: a Cartan matrix, a `SimpleGraph`, the subgroups of a group, a `DFA`, a triangle
-  and many others, in one call and with a theorem ({ref "mathlib-objects"}[Drawing Mathlib Objects]).
+  and many others, in one call ({ref "mathlib-objects"}[Drawing Mathlib Objects]).
 
 # What Is Not There
 %%%
@@ -129,11 +129,11 @@ text do not change.
 
 {include 1 PILeanManual.Guide}
 
-{include 1 PILeanManual.Trust}
-
 {include 1 PILeanManual.Api}
 
 {include 1 PILeanManual.Range}
+
+{include 1 PILeanManual.Trust}
 
 {include 1 PILeanManual.Licences}
 

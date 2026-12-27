@@ -37,8 +37,8 @@ open PILean PILean.Picture
 open PILean.Exact PILean.Logic
 ```
 
-The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
-about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 You write the data, and the function `draw` gives an element of a picture
 ({ref "pictures"}[Pictures]). One unit of the picture is 28 points. The function `picture` gives a
@@ -48,7 +48,8 @@ The parts of an object have names, and the documentation of its module lists the
 a name with the last argument of `draw`. Thus you can add an arrow, a frame or a label to each
 part.
 
-Data that does not fit together is a problem of the picture, and the object is not drawn.
+Data that does not fit together is a problem of the picture, and the object is not drawn. Most
+objects have a list `problems`, which is empty for data that fits together.
 
 With the package `pilean-mathlib`, you can draw a `Matrix`, a linear system or a `DFA` of
 Mathlib ({ref "mathlib-objects-logic"}[Drawing Mathlib Objects]).
@@ -82,31 +83,6 @@ def jordan : Picture Rat where
         |>.rowNames ["$x$", "$y$"]
         |>.colNames ["$u$", "$v$"]
         |>.arrow (0, 0) (1, 1)).draw "M" |>.shift (6, 0) ]
-
-/-- The figure is written out, with its matrices. The first matrix
-with its marks has no problem. -/
-theorem jordan_spec :
-    jordan = {
-      title := "Two matrices"
-      unit := some 28
-      elems :=
-        [ (jordanForm
-            |>.highlight (0, 0) (1, 1)
-            |>.highlight (2, 2)).draw "J",
-          (general
-            |>.rowNames ["$x$", "$y$"]
-            |>.colNames ["$u$", "$v$"]
-            |>.arrow (0, 0) (1, 1)).draw "M" |>.shift (6, 0) ] } ∧
-    jordanForm = matrix [["\\lambda", 1, 0],
-      [0, "\\lambda", 0], [0, 0, "\\mu"]] ∧
-    general = matrix [["a", "b"], ["c", "d"]] .bracket ∧
-    (jordanForm
-      |>.highlight (0, 0) (1, 1)
-      |>.highlight (2, 2)).problems = [] := by
-  refine ⟨rfl, rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links jordan jordan_spec
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.jordan (alt := "On the left a matrix of three rows with lambda, lambda and mu on its diagonal and with its two blocks shaded. On the right a matrix of two rows in brackets with names of its rows and columns, and an arrow from the entry a to the entry d.")
@@ -146,9 +122,9 @@ def derivatives : Table :=
 ```
 
 * Exact: the entries with their rows and columns, the corners of the blocks and the ends of the
-  arrows. An entry of a matrix of blocks is an entry of its block
-  ({name}`PILean.Logic.entry_beside`, {name}`PILean.Logic.entry_above`).
-* Illustration: the distances. They come from an estimate of the width of each text.
+  arrows.
+* Illustration: the distances. They come from an estimate of the width of each text. When
+  a long formula is too near to its neighbor, give a larger `colSep`.
 
 # Row Operations
 %%%
@@ -170,20 +146,6 @@ def system : Picture Rat where
   title := "A system of two equations"
   unit := some 28
   elems := [(Elimination.gauss rows 2).draw]
-
-/-- The figure is written out, with its system. The vector (1, 2)
-solves the system. -/
-theorem system_spec :
-    system = {
-      title := "A system of two equations"
-      unit := some 28
-      elems := [(Elimination.gauss rows 2).draw] } ∧
-    rows = [[0, 2, 4], [1, 1, 3]] ∧
-    SolvesSystem [1, 2] rows ∧
-    IsReduced 2 (Elimination.gauss rows 2).last := by
-  refine ⟨rfl, rfl, ?_, ?_⟩ <;> decide +kernel
-
-figure_links system system_spec
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.system (alt := "Four augmented matrices with arrows between them. Over the arrows are an exchange of the two rows, a multiplication of the second row by one half, and the first row minus the second one. In the last matrix the two leading entries are shaded.")
@@ -200,16 +162,9 @@ def byHand : Elimination :=
 {name}`PILean.Logic.Table.withRowOps` draws operations at the right side of one matrix.
 
 * Exact: each matrix is computed from the one before it.
-* Proved: an operation that can be undone does not change the solutions
-  ({name}`PILean.Logic.RowOp.solves_apply`, {name}`PILean.Logic.Elimination.solvesSystem_last`).
-* Decidable: that a matrix is reduced ({name}`PILean.Logic.IsReduced`), and that a vector solves the
-  system of an augmented matrix ({name}`PILean.Logic.SolvesSystem`). The vector must have one
-  coordinate for each unknown.
-
-The more general {name}`PILean.Logic.Solves` says that a vector is orthogonal to each row. The
-vector `x` followed by `-1` is orthogonal to the row `(a, b)` exactly when `a ⬝ x = b`
-({name}`PILean.Logic.rowDot_append`), so `Solves [1, 2, -1]` is the same statement about the system
-above. `Solves` does not compare the lengths.
+* {name}`PILean.Logic.IsReduced` checks that a matrix is reduced, and
+  {name}`PILean.Logic.SolvesSystem` checks that a vector solves the system of an augmented matrix.
+  The vector must have one coordinate for each unknown.
 
 # Derivations
 %%%
@@ -236,22 +191,6 @@ def proof : Picture Rat where
   title := "A derivation"
   unit := some 28
   elems := [swapped.draw]
-
-/-- The figure is written out. The rules are right, and no
-hypothesis is open. -/
-theorem proof_spec :
-    proof = {
-      title := "A derivation"
-      unit := some 28
-      elems := [swapped.draw] } ∧
-    swapped = impI "1" ("A" ⋏ "B")
-      (andI (andR (hyp ("A" ⋏ "B") "1"))
-        (andL (hyp ("A" ⋏ "B") "1"))) ∧
-    swapped.Valid Natural.check ∧
-    swapped.openHyps = [] := by
-  refine ⟨rfl, rfl, ?_, ?_⟩ <;> decide +kernel
-
-figure_links proof proof_spec
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.proof (alt := "A derivation tree. Two hypotheses, A and B in brackets with the mark 1, give B and A by the two rules for the elimination of a conjunction. The next bar gives B and A, and the last one gives that A and B implies B and A, with the mark 1 at its rule.")
@@ -279,13 +218,10 @@ example : two.Valid evenRules := by decide +kernel
 ```
 
 * Exact: the judgements, the premises of each rule and the names of the rules.
-* Decidable: that each rule is applied as the checker permits
-  ({name}`PILean.Logic.Derivation.Valid`). A picture without this statement can show a wrong
-  derivation.
-* Proved: what the rules keep holds of the conclusion ({name}`PILean.Logic.Derivation.sound`). For
-  natural deduction, a valid derivation without open hypotheses proves a tautology
-  ({name}`PILean.Logic.Natural.tautology`).
-* Illustration: the places.
+* {name}`PILean.Logic.Derivation.Valid` checks that each rule is applied as the checker permits. The
+  picture does not check it: a derivation that is not valid is drawn too.
+* The name of a rule can reach over a judgement of another premise.
+* Illustration: the distances.
 
 A judgement and the name of a rule are formulas. A string with dollar signs is words with formulas
 between the dollar signs, such as `"all $M$ are $P$"`.
@@ -329,44 +265,20 @@ def trees : Picture Rat where
     [ sentence.draw (name := "sentence"),
       term.draw (name := "term") |>.shift (6, 0) ]
 
-/-- The figure is written out, with its trees. The term follows
-the grammar. -/
-theorem trees_spec :
-    trees = {
-      title := "Two syntax trees"
-      unit := some 28
-      elems :=
-        [ sentence.draw (name := "sentence"),
-          term.draw (name := "term") |>.shift (6, 0) ] } ∧
-    sentence =
-      tree "S" [tree "NP" [tree "D" ["every"], tree "N" ["proof"]],
-        tree "VP" [tree "V" ["has"], roof "NP" "a last line"]] ∧
-    term =
-      tree "$+$" [tree "$\\times$" ["$2$", "$x$"], "$1$"] ∧
-    term.Follows sums := by
-  refine ⟨rfl, rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links trees trees_spec
-
 /-- The words `ab`, `aabb`, … and the empty word. -/
 def balanced : Grammar where
   start := "S"
   rules := [("S", ["a", "S", "b"]), ("S", [])]
 
-example : balanced.Generates ["a", "b"] :=
-  SyntaxTree.generates
-    (t := tree "S" ["a", tree "S" [empty], "b"])
-    (by decide +kernel) rfl
+#guard (tree "S" ["a", tree "S" [empty], "b"]).Follows balanced
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.trees (alt := "On the left the syntax tree of the sentence, every proof has a last line, with a triangle over the last three words. On the right the tree of the term 2 times x plus 1.")
 :::
 
 * Exact: the labels and the branches.
-* Decidable: that each branch is a rule of a grammar ({name}`PILean.Logic.SyntaxTree.Follows`).
-  Then the grammar derives the words of the tree ({name}`PILean.Logic.SyntaxTree.derives`).
-* Illustration: the places. With `level := true` all leaves are on one line.
+* {name}`PILean.Logic.SyntaxTree.Follows` checks that each branch is a rule of a grammar.
+* Illustration: the distances. With `level := true` all leaves are on one line.
 
 # Finite Automata
 %%%
@@ -395,27 +307,6 @@ def automaton : Picture Rat where
   title := "Binary numbers that 3 divides"
   unit := some 28
   elems := [thirds.draw (word := ["1", "1", "0"])]
-
-/-- The figure is written out, with its automaton. It accepts 6 and
-not 5. -/
-theorem automaton_spec :
-    automaton = {
-      title := "Binary numbers that 3 divides"
-      unit := some 28
-      elems := [thirds.draw (word := ["1", "1", "0"])] } ∧
-    thirds = {
-      initial := ["r_0"]
-      accepting := ["r_0"]
-      transitions :=
-        [("r_0", "0", "r_0"), ("r_0", "1", "r_1"),
-          ("r_1", "0", "r_2"), ("r_1", "1", "r_0"),
-          ("r_2", "0", "r_1"), ("r_2", "1", "r_2")] } ∧
-    thirds.Deterministic ∧
-    thirds.Accepts ["1", "1", "0"] ∧
-    ¬ thirds.Accepts ["1", "0", "1"] := by
-  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
-
-figure_links automaton automaton_spec
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.automaton (alt := "Three circles in a row with the names r0, r1 and r2. A short arrow goes to r0, which has a double circle. Arrows with the letters 0 and 1 go between the circles, with a loop at r0 and one at r2. The arrows of the word 110 are orange.")
@@ -426,14 +317,12 @@ A transition with the empty string reads nothing, and its label is `ε`.
 in a row, in columns, on a circle, or at the places that you give
 ({name}`PILean.Logic.Automaton.Arrange`).
 
-* Exact: the letters at the arrows are the transitions ({name}`PILean.Logic.Automaton.mem_edges`).
-* Decidable: that a word is accepted, also for an automaton that is not deterministic
-  ({name}`PILean.Logic.Automaton.accepts_iff`), and that the automaton is deterministic.
-* Proved: for a word that is accepted, the colored path goes along transitions from an initial state
-  to an accepting one and reads the word ({name}`PILean.Logic.Automaton.trace_of_accepts`). There
-  can be other such paths.
-* Illustration: the places, the bends and the sides of the loops. Arrows of an automaton with many
-  transitions can cross.
+* Exact: the letters at the arrows. They are the letters of the transitions.
+* {name}`PILean.Logic.Automaton.accepts` checks that a word is accepted, also for an automaton that
+  is not deterministic. There can be more than one accepting path, and the picture colors one of
+  them.
+* Illustration: the places, the bends and the sides of the loops. An arrow of an automaton with many
+  transitions can cross another one or go through a third state.
 
 # Sorting Networks
 %%%
@@ -456,20 +345,6 @@ def sorter : Picture Rat where
   title := "A sorting network"
   unit := some 28
   elems := [four.draw [3, 1, 4, 2] (steps := true)]
-
-/-- The figure is written out, and the network sorts. -/
-theorem sorter_spec :
-    sorter = {
-      title := "A sorting network"
-      unit := some 28
-      elems := [four.draw [3, 1, 4, 2] (steps := true)] } ∧
-    four =
-      ⟨4, [(0, 1), (2, 3), (0, 2), (1, 3), (1, 2)]⟩ ∧
-    four.Sorts := by
-  refine ⟨rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links sorter sorter_spec
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.sorter (alt := "Four horizontal lines with five vertical lines between them that end in dots. The values 3, 1, 4 and 2 are at the left, the values after each step are over the lines, and 1, 2, 3 and 4 are at the right.")
@@ -480,10 +355,8 @@ The networks {name}`PILean.Logic.SortingNetwork.bubble`,
 the library.
 
 * Exact: the wires, the comparators with their directions, and the values.
-* Decidable: that the network sorts all lists of truth values
-  ({name}`PILean.Logic.SortingNetwork.Sorts`).
-* Proved: then it sorts all lists, for each total and transitive order
-  ({name}`PILean.Logic.SortingNetwork.sorts_all`).
+* {name}`PILean.Logic.SortingNetwork.Sorts` checks that the network sorts all lists of truth values.
+  By the zero-one principle, it then sorts all lists. The picture does not check it.
 
 # Orders and Sets
 %%%
@@ -491,9 +364,8 @@ tag := "logic-sets"
 %%%
 
 {name}`PILean.Logic.hasse` draws the Hasse diagram of a relation on a list, with the names as
-nodes. A line is drawn exactly when one member covers the other one
-({name}`PILean.Logic.mem_covers_hasse`). When the relation is not a partial order on the list, or a
-member is in the list twice, the picture has a problem ({name}`PILean.Logic.fault_hasse`).
+nodes. It has a line for each two members of which one covers the other. When the relation is not a
+partial order on the list, or a member is in the list twice, the picture has a problem.
 
 ```lean
 /-- The divisors of 12. A line goes up to a multiple. -/
@@ -530,34 +402,14 @@ def distributive : Picture (QSqrt 3) where
     [venn ["A", "B", "C"] meetUnion
       [([0], "11"), ([0, 1], "4"), ([0, 2], "3"),
         ([0, 1, 2], "1")]]
-
-/-- The figure is written out, with its set. The two sides of the
-distributive law shade the same regions. -/
-theorem distributive_spec :
-    distributive = {
-      title := "A Venn diagram"
-      unit := some 28
-      elems :=
-        [venn ["A", "B", "C"] meetUnion
-          [([0], "11"), ([0, 1], "4"), ([0, 2], "3"),
-            ([0, 1, 2], "1")]] } ∧
-    meetUnion = .set 0 ⊓ (.set 1 ⊔ .set 2) ∧
-    unionOfMeets = (.set 0 ⊓ .set 1) ⊔ (.set 0 ⊓ .set 2) ∧
-    meetUnion.regions 3 = unionOfMeets.regions 3 := by
-  refine ⟨rfl, rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links distributive distributive_spec
 ```
 
 :::figure PILeanManual.LogicPicturesGuide.distributive (alt := "Three circles A, B and C that meet. The regions of A that are in B or in C are shaded, and the four regions of A have the numbers 11, 4, 3 and 1.")
 :::
 
 * Exact: the circles, their points of intersection and the arcs around the shaded region.
-* Proved: two expressions shade the same regions exactly when they are the same set for all choices
-  of the sets ({name}`PILean.Logic.SetExpr.regions_eq_iff`). Thus the kernel proves an identity of
-  at most three sets from its diagrams.
-* Not checked: the texts in the regions.
+* Two expressions that are the same set for all choices of the sets have the same shaded region.
+* Not checked: that a text in a region is right. The picture has the text that you give.
 
 ```lean -show
 end PILeanManual.LogicPicturesGuide

@@ -82,7 +82,7 @@ def Effect.problem? : Effect → Option String
 /-! ### Acts -/
 
 /-- What an object does in a clip. An act is data with no function inside, so a writer can
-compile it and a theorem can state it. At the progress `p` of its clip, an act is done to the
+compile it. At the progress `p` of its clip, an act is done to the
 fraction `p`. -/
 inductive Act (K : Type) where
   /-- A turn by `by_` of a full turn about `about`, counterclockwise. `none` is the center of the
@@ -199,8 +199,8 @@ def Act.kind {K : Type} : Act K → String
   | .become _ => "become" | .appear => "appear" | .vanish => "vanish" | .write => "write"
   | .unwrite => "unwrite" | .matchTo .. => "matching morph"
 
-/-- Why a clip is an illustration: the picture between its start and its end is not a value that
-a theorem about the scene can state from the parameters of the clip. -/
+/-- Why a clip is an illustration: the picture between its start and its end is not an exact
+value of the parameters of the clip. -/
 inductive Why where
   /-- A rate with a spline piece: the progress is a rational approximation. -/
   | spline
@@ -347,7 +347,7 @@ structure Trail (K : Type) where
 drawing at each time, and the reasons that its drawing between its key frames is an
 illustration. Like a custom clip, a motion is a function of time: the picture at `t` is
 `draw t`, and with no reason (`between = []`) it is exact at every time. The key-frame motions of
-`PILean.Plane` give this value with their key frames, steps and proofs as they are, and with the
+`PILean.Plane` give this value with their key frames and steps as they are, and with the
 reason `keyFrames` when their pictures between the key frames are drawn by an easing that is not
 exact. Reasons can only take exactness away, so the key times of a motion claim nothing that its
 drawing does not give. -/

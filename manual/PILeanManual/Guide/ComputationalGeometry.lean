@@ -36,13 +36,12 @@ import PILean.Trust.Attr
 open PILean PILean.Picture PILean.CompGeom
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
-An algorithm gives a result, and a *certificate* is a decidable proposition that states that the
-result is correct. The kernel of Lean decides the certificate for your data. Thus you do not trust
-the algorithm. The elements that draw a result also decide its certificate: if the certificate is
-false, the picture has a problem.
+An algorithm gives a result, and a *check* examines this result for your data with exact arithmetic.
+The elements that draw a result do this check: if it fails, the picture has a problem and is not
+drawn.
 
 With the package `pilean-mathlib`, you can draw the convex hull of a `Finset` of points, and the
 Newton polygon of a polynomial of Mathlib
@@ -54,7 +53,7 @@ tag := "compgeom-hulls"
 %%%
 
 {name}`PILean.CompGeom.hull` gives the vertices of the convex hull of a list of points,
-counterclockwise. {name}`PILean.CompGeom.IsHull` is the certificate: each vertex is a point of
+counterclockwise. {name}`PILean.CompGeom.IsHull` is the check: each vertex is a point of
 the list, the polygon is convex with a left turn at each vertex, and each point of the list is
 on the left of each side or on it. {name}`PILean.CompGeom.minkowski` gives the Minkowski sum of
 two sets of points.
@@ -80,12 +79,12 @@ def convexHull : Picture Rat where
 :::figure CompGeomGuide.convexHull (alt := "Thirteen points and a blue polygon with eight sides around them. The vertices of the polygon are points of the set. One more point is on a side, and the other four are in the inside.")
 :::
 
-```lean
-theorem hullPoints_certified :
-    IsHull hullPoints
-      [(0, 1), (3, 1 / 2), (6, 1), (7, 2), (13 / 2, 7 / 2), (5, 5),
-        (5 / 2, 5), (1, 4)] := by
-  decide +kernel
+```lean (name := hullOfPoints)
+#eval hull hullPoints
+#eval decide (IsHull hullPoints (hull hullPoints))
+```
+
+```PILeanManual.leanResult hullOfPoints
 ```
 
 A point on a side of the hull is not a vertex. The next picture shows the Minkowski sum of two
@@ -116,33 +115,32 @@ def hullSum : Picture Rat where
 :::figure CompGeomGuide.hullSum (alt := "An orange square Q, a blue triangle P, and the gray polygon P + Q with six sides. The twelve sums of a vertex of P and a vertex of Q are dots, and the dashed copy of P is in the lower left corner of the sum.")
 :::
 
-```lean
-theorem hullSum_certified :
-    IsHull (sums P Q)
-      [(0, 0), (4, 0), (4, 1), (2, 3), (1, 3), (0, 1)] := by
-  decide +kernel
+```lean (name := hullOfSum)
+#eval minkowski P Q
+#eval decide (IsHull (sums P Q) (minkowski P Q))
 ```
 
-The theorem {name}`PILean.CompGeom.IsHull.halfPlane_iff` gives the certificate its meaning: a
-half-plane contains all points of the list if and only if it contains all vertices of the hull.
-{name}`PILean.CompGeom.IsHull.halfPlane_minkowski` is the same statement for a sum.
+```PILeanManual.leanResult hullOfSum
+```
 
 # Delaunay Triangulations and Voronoi Cells
 %%%
 tag := "compgeom-delaunay"
 %%%
 
-{name}`PILean.CompGeom.delaunay` gives a Delaunay triangulation. The certificate
-{name}`PILean.CompGeom.IsDelaunay` states these conditions:
+{name}`PILean.CompGeom.delaunay` gives a Delaunay triangulation. The check
+{name}`PILean.CompGeom.IsDelaunay` has these conditions:
 
 * The vertices of each triangle are points of the list, and each triangle is counterclockwise.
 * No point of the list is in the inside of the circle of a triangle.
 * If two triangles are on one circle, a line divides them.
-* The sum of the areas of the triangles is the area of the convex hull.
+* The sum of the areas of the triangles is the area of the convex hull, and the corners that
+  {name}`PILean.CompGeom.hull` gives are the convex hull.
 
-{name}`PILean.CompGeom.voronoiCell` gives the cell of a point in a box. The certificate
-{name}`PILean.CompGeom.IsVoronoi` states that each cell is the intersection of the box and of
-one half-plane for each different point: the points that are not nearer to the different point.
+{name}`PILean.CompGeom.voronoiCell` gives the cell of a point in a box. The check
+{name}`PILean.CompGeom.IsVoronoi` has the condition that each cell is the intersection of the box
+and of one half-plane for each different point: the points that are not nearer to the different
+point.
 
 ```lean
 /-- Nine points. -/
@@ -168,21 +166,14 @@ def delaunayVoronoi : Picture Rat where
 :::figure CompGeomGuide.delaunayVoronoi (alt := "Nine points in a box. Gray lines divide the box into the cells of the points, and one cell is orange. Blue segments connect the points whose cells have a common side, and make triangles.")
 :::
 
-```lean
-theorem sites_certified :
-    IsDelaunay sites (delaunay sites) ∧
-      IsVoronoi (-1, -1) (10, 7) sites
-        (voronoi (-1, -1) (10, 7) sites) := by
-  decide +kernel
+```lean (name := checksOfSites)
+#eval decide (IsDelaunay sites (delaunay sites))
+#eval decide (IsVoronoi (-1, -1) (10, 7) sites
+  (voronoi (-1, -1) (10, 7) sites))
 ```
 
-These theorems give the certificates their meaning:
-
-* {name}`PILean.CompGeom.IsDelaunay.empty`: a point of the list is not nearer to the center of
-  the circle of a triangle than the vertices are.
-* {name}`PILean.CompGeom.IsDelaunay.disjoint`: no point is in the inside of two triangles.
-* {name}`PILean.CompGeom.IsVoronoiCell.mem_iff`: a point of the box is in the cell if and only
-  if no other point of the list is nearer to it.
+```PILeanManual.leanResult checksOfSites
+```
 
 A Delaunay triangulation is not always unique. If four points of the list are on one circle and the
 circle is empty, the function selects one of the diagonals.
@@ -268,8 +259,11 @@ def newton : Picture Rat where
 ```PILeanManual.leanResult newtonSlopes
 ```
 
-The theorem {name}`PILean.CompGeom.IsLowerHull.le` states that no point is below a side. The
-library has no proof that the slopes give the valuations of the roots. This is a theorem of
+A picture without a point, or a Delaunay picture without a triangle, is not drawn. For example,
+points on one line have no Delaunay picture. A Newton polygon also needs a prime number and a
+coefficient that is not zero.
+
+The slopes of a Newton polygon give the valuations of the roots of the polynomial. This is a fact of
 number theory, and the tests compare the two for polynomials with known roots.
 
 ```lean -show

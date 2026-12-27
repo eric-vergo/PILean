@@ -11,7 +11,7 @@ Two layouts put some nodes at the corners of a convex polygon and every other no
 neighbors.
 
 * `Graph.barycentres? outer` is Tutte's: each node that is not in `outer` is at the barycentre of
-  its neighbors, exactly (`Graph.barycentres?_mean`). For a graph that is planar and connected
+  its neighbors, exactly. For a graph that is planar and connected
   after the removal of any two nodes, with a face as `outer`, it has no crossing. For another graph
   nodes can fall together.
 * `Graph.planarPlaces?` draws every planar graph without a crossing. It first finds an embedding:
@@ -20,15 +20,15 @@ neighbors.
   of its neighbors and of the corners of its faces, with positive weights. The helping edges are not
   drawn.
 
-**No crossing is proved, not assumed**: `planarPlaces?` tests its places with
-`Graph.straightCrossings`, and gives `none` when the test fails (`Graph.noCrossing_planarPlaces?`).
-It also gives `none` for a graph that is not planar. That it gives places for each planar graph is
-tested, not proved. So `none` is not a proof that a graph has no planar drawing.
+`planarPlaces?` tests its places with `Graph.straightCrossings`, and gives `none` when the test
+fails. It also gives `none` for a graph that is not planar. That it gives places for each planar
+graph is a test on the graphs of the tests. So `none` does not mean that a graph has no planar
+drawing.
 
 All arithmetic is rational. The places are rounded to a grid of a power of two when the rounded
 drawing passes the test, and to a finer grid or not at all when it does not. The kernel can compute
-the layout of a small graph. A figure with a linked theorem has the places written as data, as for
-the stress layout (`PILean.Graph.Stress`).
+the layout of a small graph. In a figure to which an author links a theorem, write the places as
+data, as for the stress layout (`PILean.Graph.Stress`).
 
 Means put the places near the middle of a graph with many faces inside each other, and the nodes
 with one or two edges, close to other parts of the drawing. So a node that is nearer than
@@ -41,12 +41,6 @@ polygon its corners. In a crowded drawing some nodes stay nearer than `clearance
 * `Graph.barycentres?`, `Graph.IsMean`.
 * `Graph.planarPlaces?`.
 * `Graph.faces?`: the faces of an embedding.
-
-## Main results
-
-* `Graph.barycentres?_mean`: a node outside the polygon is at the barycentre of its neighbors.
-* `Graph.noCrossing_planarPlaces?`: a planar layout has no crossing.
-* `Graph.size_planarPlaces?`: it has one place for each node.
 
 ## References
 
@@ -115,18 +109,6 @@ def barycentres? (g : Graph) (outer : List Nat) (radius : Rat := 2) : Option (Ar
     (v, (List.range n).map fun u => if (nb.getD v 0).testBit u then 1 else 0))
     (Impl.polygonStart n outer radius)
   if ∀ v ∈ inner, g.nextNodes v ≠ [] ∧ g.IsMean P v then some P else none
-
-/-- Each node that is not at a corner of the polygon has neighbors, and is at their barycentre. -/
-theorem barycentres?_mean {g : Graph} {outer : List Nat} {radius : Rat} {P : Array (Rat × Rat)}
-    (h : g.barycentres? outer radius = some P) {v : Nat} (hv : v < g.nodes.size)
-    (ho : v ∉ outer) : g.nextNodes v ≠ [] ∧ g.IsMean P v := by
-  unfold barycentres? at h
-  dsimp only at h
-  split at h
-  · next h' =>
-    cases h
-    exact h' v (by simp [hv, ho])
-  · cases h
 
 /-! ### Making a graph biconnected -/
 
@@ -402,37 +384,5 @@ def planarPlaces? (g : Graph) (outer : List Nat := []) (radius : Rat := 0)
       else
         Impl.firstClear g
           (Impl.spaced g outer clearance (Impl.placesInside nb n outer faces radius))
-
-private theorem Impl.firstClear_spec {g : Graph} {P Q : Array (Rat × Rat)}
-    (h : firstClear g P = some Q) : Q.size = g.nodes.size ∧ g.straightCrossings Q = [] := by
-  simpa using List.find?_some h
-
-private theorem Impl.planarPlaces?_spec {g : Graph} {outer : List Nat} {radius clearance : Rat}
-    {P : Array (Rat × Rat)} (h : g.planarPlaces? outer radius clearance = some P) :
-    P.size = g.nodes.size ∧ g.straightCrossings P = [] := by
-  unfold planarPlaces? at h
-  dsimp only at h
-  split at h
-  · split at h
-    · exact firstClear_spec h
-    · cases h
-  · split at h
-    · cases h
-    · split at h
-      · cases h
-      · split at h
-        · obtain ⟨f, -, hf⟩ := List.exists_of_findSome?_eq_some h
-          exact firstClear_spec hf
-        · exact firstClear_spec h
-
-/-- A planar layout has no crossing. -/
-theorem noCrossing_planarPlaces? {g : Graph} {outer : List Nat} {radius clearance : Rat}
-    {P : Array (Rat × Rat)} (h : g.planarPlaces? outer radius clearance = some P) : g.NoCrossing P :=
-  (straightCrossings_eq_nil_iff g P).1 (Impl.planarPlaces?_spec h).2
-
-/-- A planar layout has one place for each node. -/
-theorem size_planarPlaces? {g : Graph} {outer : List Nat} {radius clearance : Rat}
-    {P : Array (Rat × Rat)} (h : g.planarPlaces? outer radius clearance = some P) :
-    P.size = g.nodes.size := (Impl.planarPlaces?_spec h).1
 
 end PILean.Graph

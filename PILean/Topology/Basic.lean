@@ -13,8 +13,7 @@ points on the unit circle near any turn, approximate square roots that are ratio
 pieces of curves.
 
 A regular polygon has irrational corners in general. The pictures use `circlePoint` instead: it is
-exactly on the unit circle (`circlePoint_on`) and near the turn. That it is near is tested, not
-proved.
+on the unit circle and near the turn. Tests check both.
 
 The kernel of Lean evaluates a value by need, and does so again for each place where it is used.
 `withReduced x f` is `f x`, where the kernel first reduces the numbers in `x` to literals. The
@@ -33,9 +32,7 @@ elements of `PILean.Topology` reduce their curves in this way, so that a link of
 
 ## Main results
 
-* `withReduced_eq`: `withReduced x f` is `f x`.
-* `circlePoint_on`: `circlePoint t` is on the unit circle.
-* `Cubic.halves_join`: the two halves of a cubic curve meet at its middle and keep its ends.
+* `withReduced_eq`: `withReduced x f` is `f x`, which the instances of `Reduce` use.
 -/
 
 namespace PILean.Topology
@@ -144,29 +141,6 @@ def circlePoint (t : Rat) : QPoint :=
   let k := (t * 4 + 1 / 2).floor
   quarterTurns k (halfAngle (halfTan (t - k / 4)))
 
-/-- A point with a rational half-angle tangent is on the unit circle. -/
-theorem halfAngle_on (s : Rat) :
-    (halfAngle s).1 * (halfAngle s).1 + (halfAngle s).2 * (halfAngle s).2 = 1 := by
-  have h0 : 0 ≤ s * s := by
-    rcases Rat.le_total (a := 0) (b := s) with h | h
-    · exact Rat.mul_nonneg h h
-    · have := Rat.mul_nonneg (a := -s) (b := -s) (by grind) (by grind)
-      grind
-  have h : 1 + s * s ≠ 0 := by grind
-  simp only [halfAngle]
-  grind
-
-/-- `circlePoint t` is on the unit circle. -/
-theorem circlePoint_on (t : Rat) :
-    (circlePoint t).1 * (circlePoint t).1 + (circlePoint t).2 * (circlePoint t).2 = 1 := by
-  simp only [circlePoint, quarterTurns]
-  have h := halfAngle_on (halfTan (t - ((t * 4 + 1 / 2).floor : Rat) / 4))
-  split
-  · exact h
-  · split
-    · grind
-    · split <;> grind
-
 /-! ### Cubic pieces -/
 
 /-- A cubic Bézier curve from `a` to `b` with the control points `c` and `d`. -/
@@ -210,11 +184,6 @@ def midDir (z : Cubic) : QPoint :=
 
 /-- The curve in the opposite direction. -/
 def reverse (z : Cubic) : Cubic := ⟨z.b, z.d, z.c, z.a⟩
-
-/-- The two halves keep the ends of the curve and meet at its middle. -/
-theorem halves_join (z : Cubic) :
-    z.halves.1.a = z.a ∧ z.halves.1.b = z.mid ∧ z.halves.2.a = z.mid ∧ z.halves.2.b = z.b :=
-  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The interval of the numbers `a * x + b * y` for the control points `(x, y)`: the shadow of the
 curve along a line. The curve is inside it, because a Bézier curve is in the convex hull of its

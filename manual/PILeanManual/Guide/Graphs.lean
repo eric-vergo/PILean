@@ -34,8 +34,8 @@ import PILean.Trust.Attr
 open PILean PILean.Trust
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 With the package `pilean-mathlib`, you can draw a `SimpleGraph` or a `Quiver` of Mathlib
 ({ref "mathlib-objects-graphs"}[Drawing Mathlib Objects]).
@@ -247,37 +247,23 @@ Two checks on the finished geometry list all violations:
 ```leanResult checksEx
 ```
 
-## Proved and Tested
+## What the Layout Keeps
 %%%
-tag := "graph-proved"
+tag := "graph-tested"
 %%%
 
-These facts are proved, from only the three standard axioms of Lean:
+After cycle removal, each edge between two different nodes points to a deeper layer: the layering
+ends with the repair pass. The layout has one route for each valid edge of the input, in the order
+of the edges.
 
-* After cycle removal, each edge between two different nodes points to a deeper layer
-  ({name}`PILean.Graph.assignLayers_lt`). A self-loop is drawn separately. For the layers of
-  graphs with clusters and of graphs with split wide layers, the theorems are
-  {name}`PILean.Graph.assignNested_lt` and {name}`PILean.Graph.assignWide_lt`. This fact is true
-  by construction, because the layering ends with the repair pass. The theorems are about that
-  pass.
-* The routed edges of {name}`PILean.Graph.layout` are exactly the valid input edges, in order,
-  each one time ({name}`PILean.Graph.layout_edges_complete`). Each route has the ends of its own
-  edge ({name}`PILean.Graph.layout_edge_endpoints`).
-
-These properties are tested, not proved:
+The tests of the library examine these properties on random cases and on all measured graphs:
 
 * the positions of the nodes, and how the routes run
 * that a route stays in its space and is the shortest
 * that the curve of a route stays in its zones
-* that no edge turns back across the layers. These checks run on random cases and on all
-  measured graphs. Each check has a planted fault that it must report.
-* that the repair pass does not change the layers from network simplex and balancing. A test
-  checks this on random graphs, the fixtures and the import graphs. Nothing checks that network
-  simplex got its least total span.
-* the sifting and the seeded starts, the packing of components, mirrored layouts and the SVG for
-  web pages.
+* that no edge turns back across the layers.
 
-The coordinates are floating point.
+Nothing checks that network simplex got its least total span. The coordinates are floating point.
 
 ## Limits and Bounds
 %%%
@@ -451,4 +437,4 @@ a page and give it a style there. The element has these parts:
 The output escapes all values from the caller, as text or as attribute values. The output has no
 script, link, style attribute or event handler. {name}`PILean.Svg.isInert` refuses
 `javascript:` and `data:` in all attribute values. Thus an `id` that contains one of them makes
-the check fail, although the escaped text is not dangerous. This function is tested, not proved.
+the check fail, although the escaped text is not dangerous.

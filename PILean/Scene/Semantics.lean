@@ -12,8 +12,7 @@ import PILean.Scene.Effect
 `Scene.at : Scene K → Rat → Picture K` is the picture of the scene at each rational time, in
 seconds. Every output of a scene (a web file, baked frames, a video, slides) is this function at
 some times, drawn by the picture core. The definition uses the arithmetic of the field and of the
-rationals only: no floating point, no well-founded recursion. So the kernel evaluates it, and a
-theorem can state the picture of a scene at a time.
+rationals only: no floating point, no well-founded recursion. So the kernel evaluates it.
 
 ## How the picture at a time is made
 
@@ -64,7 +63,8 @@ where they are, so an element drawn from them does not move when the object exit
 * `Scene.Row`, `Scene.table`, `Scene.inexact`, `Scene.Standing`, `Scene.standingAt`: what is
   exact and what is an illustration, clip by clip and time by time; `Scene.lengthsHeld` and
   `Scene.lengths` for parts of outlines and places on paths.
-* `Scene.exactMoves`, `Scene.turnsHeldAt`: the scenes and the times of `Scene.at_inexact_nil`.
+* `Scene.exactMoves`, `Scene.turnsHeldAt`: the scenes and the times whose pictures have no
+  floating part.
 -/
 
 namespace PILean
@@ -399,12 +399,6 @@ structure ActCue (K : Type) where
   /-- The rate. -/
   rate : Rate
   deriving DecidableEq, Repr
-
-/-- The cue as an act on an object, when it is one. -/
-def Cue.act? (c : Cue K) : Option (ActCue K) :=
-  match c.clip with
-  | .act m a d r => some ⟨c.start, m, a, d, r⟩
-  | _ => none
 
 /-- The cue of an act on an object. -/
 def ActCue.cue (a : ActCue K) : Cue K := ⟨a.start, .act a.target a.act a.dur a.rate⟩
@@ -2449,7 +2443,7 @@ structure Row where
   deriving DecidableEq, Repr
 
 /-- True if the clip is exact: at every rational time, what it has done is a value with
-parameters in the field that a theorem can state. -/
+parameters in the field. -/
 def Row.exact (r : Row) : Bool := r.whys.isEmpty
 
 /-- True if the clip of the row is an illustration at the time `t`: it has a reason, and `t` is

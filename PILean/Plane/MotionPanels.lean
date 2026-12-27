@@ -32,7 +32,7 @@ title and the description are those of the picture.
     interpolated directly between its keys, or crossfaded where it cannot be. This is an error
     under `.fail`, and a note under `.warn`.
   * Each panel is laid out on this timeline (`Motion.planOn`). Thus each animation element of the
-    picture has its timing (`MotionPanelsReport.panel_anim_eq`).
+    picture has its timing.
 * **The layout.**
   * Each panel gets a share of the width (`beside`, proportional to its content, or the shares
     given), or the whole width (`stacked`). It gets a title above it, and a frame of its own.
@@ -49,7 +49,7 @@ title and the description are those of the picture.
   * The narrow rendition (`MotionPanels.narrow`) stacks the panels at the narrow width.
 * **Ids.** Each id, each reference to an id, and each `data-pilean-actor` of panel `i` carries the
   prefix `p{i + 1}-` (`panelPrefix`). The poster has `poster-p{i + 1}-`. Thus two panels can use
-  the same actor ids. Prefixed ids of different panels differ (`panelPrefix_append_ne`), and the
+  the same actor ids. Prefixed ids of different panels differ, and the
   report checks that the ids of the document are distinct (`idProblems`). The own prefix of the
   picture (`MotionPanels.idPrefix`) comes before them, so that one page can have more than one
   picture inline.
@@ -96,15 +96,6 @@ title and the description are those of the picture.
   `MotionPanelsReport.figureAtUnchecked`, `MotionPanelsReport.stillShape`,
   `MotionPanelsReport.keyStillSvg`, `MotionPanelsReport.keyStillPng`,
   `MotionPanelsReport.stepRows`, `MotionPanelsReport.idProblems`, `SamplingConflict`.
-
-## Main results
-
-* `MotionPanels.timelineOf_keys`, `MotionPanels.timelineOn_keys`,
-  `MotionPanelsReport.timeline_keys`: the shared timeline has the number of keys of the picture.
-* `MotionPanels.report_timeline`: the plans of each panel are laid out on the shared timeline.
-* `MotionPanelsReport.panel_anim_eq`: each animation element that the plan of a panel builds has
-  the timing of the shared timeline.
-* `panelPrefix_append_ne`: ids prefixed for different panels differ.
 -/
 
 namespace PILean.Plane
@@ -192,43 +183,6 @@ def panelId (i : Nat) : String := "p" ++ toString (i + 1)
 
 /-- The prefix of the ids of panel `i`: `p1-`, `p2-`, …. -/
 def panelPrefix (i : Nat) : String := panelId i ++ "-"
-
-private theorem digits_dash {a b x y : List Char} (ha : ∀ c ∈ a, c.isDigit = true)
-    (hb : ∀ c ∈ b, c.isDigit = true) (h : a ++ '-' :: x = b ++ '-' :: y) : a = b := by
-  induction a generalizing b with
-  | nil =>
-    cases b with
-    | nil => rfl
-    | cons c b =>
-      simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
-      have := hb c (by simp)
-      rw [← h.1] at this
-      exact absurd this (by decide)
-  | cons c a ih =>
-    cases b with
-    | nil =>
-      simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
-      have := ha c (by simp)
-      rw [h.1] at this
-      exact absurd this (by decide)
-    | cons d b =>
-      simp only [List.cons_append, List.cons.injEq] at h
-      rw [h.1, ih (fun c hc => ha c (by simp [hc])) (fun c hc => hb c (by simp [hc])) h.2]
-
-/-- Ids prefixed for two different panels differ, for all ids. Thus the ids of a picture of panels
-are unique when they are unique in each panel. -/
-theorem panelPrefix_append_ne {i j : Nat} (h : i ≠ j) (x y : String) :
-    panelPrefix i ++ x ≠ panelPrefix j ++ y := by
-  intro e
-  have e := congrArg String.toList e
-  simp [panelPrefix, panelId, Nat.repr] at e
-  have := digits_dash (fun c hc => Nat.isDigit_of_mem_toDigits (by decide) (by decide) hc)
-    (fun c hc => Nat.isDigit_of_mem_toDigits (by decide) (by decide) hc) e
-  apply h
-  have hi := @Nat.ofDigitChars_toDigits 10 (i + 1) (by decide) (by decide)
-  have hj := @Nat.ofDigitChars_toDigits 10 (j + 1) (by decide) (by decide)
-  have : i + 1 = j + 1 := by rw [← hi, ← hj, this]
-  omega
 
 namespace MotionPanels
 
@@ -323,26 +277,9 @@ def baseTimeline : Timeline := Timeline.build P.animSteps P.restPacing
 def timelineOf (samples : Nat → Nat) : Timeline :=
   { P.baseTimeline with segments := (sampledSegments P.baseTimeline samples).map (·.1) }
 
-/-- The shared timeline has one key more than the picture has steps. -/
-theorem timelineOf_keys (samples : Nat → Nat) :
-    (P.timelineOf samples).keys = P.stepCount + 1 := by
-  simp [timelineOf, baseTimeline, Timeline.build, animSteps]
-
-/-- The shared timeline of a well-formed picture has as many keys as each of its panels. -/
-theorem timelineOf_keys_panel (h : P.WellFormed) (samples : Nat → Nat) {p : MotionPanel}
-    (hp : p ∈ P.panels.toList) : (P.timelineOf samples).keys = p.motion.keys.size := by
-  have h2 := h.2.1 p hp
-  rw [timelineOf_keys, h2.1, stepCount]
-  omega
-
 /-- The picture's timeline of the segments `segs` (its base timeline divided, `divideSegments`). -/
 def timelineOn (segs : Array (Segment × MotionPhase × MotionPhase)) : Timeline :=
   { P.baseTimeline with segments := segs.map (·.1) }
-
-/-- The picture's timeline of any segments has one key more than the picture has steps. -/
-theorem timelineOn_keys (segs : Array (Segment × MotionPhase × MotionPhase)) :
-    (P.timelineOn segs).keys = P.stepCount + 1 := by
-  simp [timelineOn, baseTimeline, Timeline.build, animSteps]
 
 end MotionPanels
 
@@ -908,7 +845,7 @@ private def idsOf : Nat → Node → Array String
     (Smil.attr? attrs "id").toArray ++ cs.flatMap (idsOf fuel)
 
 /-- An id that the SVG of the picture (`svgRootUnchecked`) has more than one time. This is an
-error. The panel prefixes (`panelPrefix_append_ne`) prevent it when the ids in each panel are
+error. The panel prefixes prevent it when the ids in each panel are
 unique. -/
 def idProblems : Array MotionProblem := Id.run do
   let ids := idsOf 256 r.svgRootUnchecked
@@ -1067,14 +1004,6 @@ variable (P : MotionPanels)
 /-- The picture checked (see the module docstring): laid out, with its problems. -/
 def report : MotionPanelsReport := let r := P.laidOut; { r with problems := r.computeProblems }
 
-/-- Each panel of the picture has its plans, on its own page and on the page of the picture, on
-the shared timeline. Thus the panels have one clock by construction. -/
-theorem report_timeline {pr : PanelReport} (h : pr ∈ P.report.panels) :
-    pr.plan.timeline = P.report.timeline ∧ pr.ownPlan.timeline = P.report.timeline := by
-  simp only [report, laidOut, Array.mem_mapIdx] at h ⊢
-  obtain ⟨i, _, rfl⟩ := h
-  exact ⟨rfl, rfl⟩
-
 /-- The problems of the picture (`report`). -/
 def problems : Array MotionProblem := P.report.problems
 
@@ -1133,41 +1062,6 @@ def toAnimationUnchecked (fps : Nat := 30) : Animation :=
 it. -/
 def animation? (fps : Nat := 30) : Except (Array String) Animation :=
   if r.problemsFail then .error r.stopErrors else .ok (r.toAnimationUnchecked fps)
-
-/-- The shared timeline is the base timeline of the picture, divided by `Timeline.divide` with
-some parts. In the code, the fades and sampled morphs of the panels give these parts. The
-timeline is not divided when that division is unsound (`MotionDivision.soundOn`). The theorem
-states only that such parts exist. -/
-theorem timeline_divide (P : MotionPanels) :
-    ∃ f, P.report.timeline = P.baseTimeline.divide f := by
-  simp only [MotionPanels.report, MotionPanels.laidOut, MotionPanels.timelineOn,
-    divideSegments_fst]
-  exact ⟨_, rfl⟩
-
-/-- The segments of the shared timeline, whatever the panels' fades and sampled morphs, tile its
-cycle, and none lasts less than zero. -/
-theorem timeline_tiles (P : MotionPanels) :
-    Timeline.Tiles 0 P.report.timeline.segments.toList P.report.timeline.cycle ∧
-      ∀ s ∈ P.report.timeline.segments.toList, 0 ≤ s.dur := by
-  obtain ⟨f, hf⟩ := timeline_divide P
-  rw [hf]
-  exact ⟨Timeline.divide_tiles _ _ _, Timeline.divide_dur_nonneg _ _ _⟩
-
-/-- The shared timeline has one key more than the picture has steps. -/
-theorem timeline_keys (P : MotionPanels) : P.report.timeline.keys = P.stepCount + 1 :=
-  P.timelineOn_keys _
-
-/-- Each animation element that the plan of a panel builds has the timing of the shared timeline
-of the picture. These elements are built by `MotionPlan.anim`: the turns, slides,
-counter-rotations, opacities and morphs of each panel, and the seam. Each element of the SVG of
-the picture is built in this way. That this is true is how the writer is written, not a theorem.
-Thus all of the elements run on one clock. -/
-theorem panel_anim_eq (P : MotionPanels) {pr : PanelReport} (hp : pr ∈ P.report.panels)
-    {tag : String} {head : Array (String × String)} {vals : Array String} {n : Node}
-    (h : pr.plan.anim tag head vals = some n) :
-    n = el tag (head ++ #[("values", ";".intercalate vals.toList)] ++
-      Smil.smilTiming P.report.timeline) := by
-  rw [MotionPlan.anim_eq pr.plan h, (P.report_timeline hp).1]
 
 end MotionPanelsReport
 

@@ -6,11 +6,11 @@ import PILean.Anim.Smil
 import PILean.Anim.TimelineProofs
 
 /-!
-# Theorems about the SMIL tracks
+# Lemmas on the numbers of the SMIL tracks
 
-These theorems state what the builders of `PILean/Anim/Smil.lean` write. They hold for a
-timeline built from any steps and any pacing (`Timeline.build steps p`, written `B` below), and
-for any options `o`:
+These lemmas are about the arrays of key times, values and easings that the functions of
+`PILean/Anim/Smil.lean` compute, and not about a picture. They hold for a timeline built from any
+steps and any pacing (`Timeline.build steps p`, written `B` below), and for any options `o`:
 
 * `times_size`, `times_mono`, `times_zero`, `times_last`, `times_mem`, `times_strict`: there is
   one more written key time (`Smil.times`) than segments, and the key times never decrease. When

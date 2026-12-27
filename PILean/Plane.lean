@@ -27,6 +27,6 @@ arrowheads and labels keep their sizes in pixels at every scale. Colors are role
   (`Figure.autoPlaced`).
 * `PILean.Plane.Render`: the outputs (`Figure.toSvg`, `Figure.toPng`).
 
-Exact points (rationals, or any type with certified rational enclosures) are in
+Exact points (rationals, or any type with rational enclosures) are in
 `PILean.Exact.Plane`.
 -/

@@ -4,7 +4,6 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture.Scalar
 import PILean.Picture.Geometry
-import PILean.Picture.Lawful
 import PILean.Picture.Name
 import PILean.Picture.Style
 import PILean.Picture.Basic
@@ -14,7 +13,6 @@ import PILean.Picture.Meet
 import PILean.Picture.Length
 import PILean.Picture.Resolve
 import PILean.Picture.Marks
-import PILean.Picture.Faithful
 import PILean.Picture.Boolean
 import PILean.Picture.Curve
 import PILean.Picture.Intersect
@@ -39,7 +37,6 @@ its resolution, its exact marks and its drawing. This module gives all of it wit
 * `Picture`, `Picture.Elem`, `Picture.Coord`, `Picture.Path`: the authored picture.
 * `Picture.plan`, `Picture.resolve`, `Picture.marks`, `Picture.problems`, `Picture.inexact`:
   resolution.
-* `PILean.Picture.Faithful`: what is proved of every picture.
 * `PILean.Picture.Geometry`, `Meet`, `Length`, `Boolean`: exact geometry in the field.
 * `Picture.placed`, `Picture.drawing`, `Picture.toSvg`, `Picture.toPdf`, `Picture.toPng`: the
   drawing (`PILean.Picture.Place`, `Render`), with `Theme`, `Tips`, `Decorate`, `Pattern`,

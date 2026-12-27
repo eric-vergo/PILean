@@ -18,28 +18,37 @@ with a planted defect, and the check that names the defect must find it.
 ## Changes to the library that the checks catch
 
 * `RowOp.rowAfter` that adds the row without its factor, and `Elimination.gaussFrom` that clears
-  only the rows below: the build (`elimination_spec`).
-* `RowOp.Valid` that permits the factor 0: the build (`RowOp.solves_apply`).
-* `Natural.check` that lets the rule for an implication close each hypothesis: the build
-  (`Natural.sound`).
-* `Derivation.marked` that closes no hypothesis: the build (`naturalDeduction_spec`).
-* `Automaton.next` for the transitions with each letter: the build (`Automaton.accepts_iff`).
+  only the rows below: "the elimination ends in the reduced matrix".
+* `RowOp.Valid` that permits the factor 0: "a row operation that cannot be undone is found".
+* `RowOp.turns` that is always false: "a multiplication beside another operation has a small arrow
+  back to its row".
+* `Natural.check` that lets the rule for an implication close each hypothesis: "a rule that closes
+  another formula is found".
+* `Derivation.marked` that closes no hypothesis: "a hypothesis is open until its rule".
+* `Automaton.next` for the transitions with each letter: "the words of an automaton with silent
+  transitions in a circle".
 * `Automaton.loopTracks` with the side above only: "a loop is off the arrows".
 * `Automaton.onStates` that is zero: "an arrow goes round the states in its way".
 * `Automaton.tagClash`, `Automaton.tagOnCurve` or `Automaton.curveClash` that is zero, and
-  `Automaton.tagCost` without the states: "the labels of small automata are off the states, the arrows and each other".
-* `SortingNetwork.compare` that never exchanges: the build (`SortingNetwork.run_perm`).
+  `Automaton.tagCost` without the states: "the labels of small automata are
+  off the states, the arrows and each other".
+* `SortingNetwork.compare` that never exchanges: "the values of a network".
 * `SortingNetwork.columns` with one column: "comparators whose lines overlap are in two columns".
 * `Venn.sides` with the whole circles: "the boundary has an arc for each change of the shading".
-* `SyntaxTree.follows` that permits every leaf: the build (`SyntaxTree.derives`).
-* `SyntaxTree.words` with the empty word: the build (`SyntaxTree.derives`).
+* `SyntaxTree.follows` that permits every leaf, and `SyntaxTree.words` with the empty word: "the
+  empty word is a leaf without a word".
 * `Automaton.along` that takes a transition with another letter, and `Automaton.traceFrom` that does
-  not look for an accepting state: the build (`Automaton.trace_of_accepts`).
+  not look for an accepting state: "the path of a word is an accepting one when there is one".
 * `SortingNetwork.elems` with a line for each comparator: "a comparator that puts the greater value
   up is an arrow".
 * `blocksFit` without the widths of the columns, or without those of the rows of a block: "blocks of
   different widths, and a block that is no rectangle, are problems".
-* `Derivation.hypText` that puts words into a formula: "a closed hypothesis in words stays in words".
+* `Derivation.under` that packs the premises by their contours only: "the bar over a long premise is
+  off the hypothesis beside its conclusion".
+* `Elimination.layoutFrom` with the height of the first matrix of a line only: "matrices of
+  different heights on two lines do not overlap".
+* `Derivation.hypText` that puts words into a formula: "a closed hypothesis in words stays in
+  words".
 * `Places.block` that grows by the room between the columns: "a block stays between the delimiters".
 * `Table.labelPlace` with the middle for each arrow: "the labels of arrows that cross are off the
   crossing".
@@ -59,57 +68,27 @@ def fine (p : Picture Rat) : Bool := p.problems.isEmpty && p.inexact.isEmpty
 /-- True if the element is a problem of its picture. -/
 def refused (e : Elem Rat) : Bool := !({ elems := [e] } : Picture Rat).problems.isEmpty
 
-/-! ### Theorems for given data -/
-
-/-- Peirce's law, from its derivation. -/
-theorem peirce (v : String → Prop) : ((("A" ➝ "B") ➝ "A") ➝ "A" : Formula).eval v :=
-  Natural.tautology
-    (D := impI "2" (("A" ➝ "B") ➝ "A") (raa "1" "A" (impE (hyp ∼"A" "1")
-      (impE (hyp (("A" ➝ "B") ➝ "A") "2")
-        (impI "3" "A" (botE "B" (impE (hyp ∼"A" "1") (hyp "A" "3"))))))))
-    (by decide +kernel) (by decide +kernel) v
-
-/-- The network of Batcher on four wires sorts each list of four integers. -/
-theorem batcher_sorts (xs : List Int) (h : xs.length = 4) :
-    SortingNetwork.Sorted (fun a b => decide (a ≤ b))
-      ((SortingNetwork.batcher 2).run (fun a b => decide (a ≤ b)) xs) :=
-  SortingNetwork.sorts_all (by decide +kernel) _ (by grind) (by grind) xs h
-
-/-- De Morgan's law for the sets of each type, from its two Venn diagrams. -/
-theorem deMorgan (α : Type) (S : Nat → α → Prop) (x : α) :
-    (SetExpr.compl (.set 0 ⊓ .set 1)).Mem S x ↔
-      (SetExpr.compl (.set 0) ⊔ .compl (.set 1)).Mem S x :=
-  (SetExpr.regions_eq_iff (n := 2) (by decide) (by decide)).1 (by decide +kernel) α S x
-
-/-- A system and its reduced matrix have the same solutions. -/
-theorem system_solutions (x y : Rat) :
-    SolvesSystem [x, y] (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).last ↔
-      SolvesSystem [x, y] [[0, 2, 4], [1, 1, 3]] :=
-  Elimination.solvesSystem_last (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2) [x, y]
-    (by simp only [List.length_cons, List.length_nil]; decide +kernel) (by decide +kernel)
-
 /-- The words `aⁿbⁿ`. -/
 def anbn : Grammar := ⟨"S", [("S", ["a", "S", "b"]), ("S", [])]⟩
 
-/-- The grammar with the empty word generates `aabb`, by a tree that uses the empty rule. -/
-theorem anbn_generates : anbn.Generates ["a", "a", "b", "b"] :=
-  SyntaxTree.generates (t := tree "S" ["a", tree "S" ["a", tree "S" [empty], "b"], "b"])
-    (by decide +kernel) rfl
-
-/-- The solution of a system is that of its reduced matrix. -/
-theorem system (v : List Rat) :
-    Solves v [[1, 0, 1], [0, 1, 2]] ↔ Solves v [[0, 2, 4], [1, 1, 3]] := by
-  have h : (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2).last = [[1, 0, 1], [0, 1, 2]] := by
-    decide +kernel
-  rw [← h]
-  exact Elimination.solves_last (Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2) 3 v
-    (by decide +kernel) (by decide +kernel)
-
 /-! ### Matrices -/
+
+/-- The text that a table writes for the entry, or `none` when it writes nothing. -/
+def written (e : Entry) : Option String := if e.isEmpty then none else some e.text
 
 /-- The checks of matrices, tables and row operations. -/
 def matrixChecks : List (String × Bool) :=
-  [("the elimination ends in the reduced matrix",
+  [("the negative of a sum has parentheses, also when bars, braces, a font or words hold the terms",
+      ["a+b", "a \\pm b", "P(A|B)+P(A|C)", "|a|-|b|", "(a+b)c-d", "\\mathbf{a+b}", "-x",
+        "\\left.f\\right|_a-\\left.f\\right|_b"].all
+          (fun s => written (-(Entry.tex s)) == some s!"$-({s})$") &&
+        written (-(Entry.words "profit - cost")) == some "$-(\\text{profit - cost})$"),
+    ("the negative of a formula without a sign outside of its delimiters has none",
+      ["B", "(a+b)c", "\\frac{a+b}{c}", "|a-b|", "P(A-B|C)", "\\sqrt{a+b}", "A^{-1}", "A^+"].all
+          (fun s => written (-(Entry.tex s)) == some s!"$-{s}$") &&
+        written (-(Entry.words "well-known")) == some "$-\\text{well-known}$" &&
+        written (-(3 : Entry)) == some "$-3$" && written (-("" : Entry)) == none),
+    ("the elimination ends in the reduced matrix",
       (Elimination.gauss [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]] 3).last ==
         [[1, 0, 0, 2], [0, 1, 0, 3], [0, 0, 1, -1]]),
     ("a matrix of rank 1 has one leading entry",
@@ -129,6 +108,22 @@ def matrixChecks : List (String × Bool) :=
         !decide ((RowOp.swap 0 2).Valid 2) &&
         refused (Elimination.of [[1, 2]] [[.scale 0 0]]).draw &&
         refused ((matrix [[1, 2]]).withRowOps [.add 0 1 2])),
+    ("a multiplication beside another operation has a small arrow back to its row",
+      let t := matrix [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+      let y := fun (i : Nat) => (t.places.row i).1
+      -- the numbers of the operations with a small arrow, by the function and in the picture
+      let turned := fun (ops : List RowOp) =>
+        (List.range ops.length).filter fun k => (ops[k]?.map (·.turns y ops k)).getD false
+      let drawn := fun (ops : List RowOp) =>
+        let pic : Picture Rat := { elems := [t.withRowOps ops] }
+        let ids := pic.plan.marks.map (·.id)
+        (List.range ops.length).filter fun k => pic.problems.isEmpty && ids.contains s!"back{k}"
+      let cases : List (List RowOp × List Nat) :=
+        [([.add 2 0 3, .scale 1 2], [1]), ([.swap 0 2, .scale 1 2], [1]),
+          ([.add 0 2 (-7), .scale 0 5, .scale 1 (-1 / 3)], [2]),
+          ([.scale 1 2, .add 2 0 3], []), ([.add 1 0 3, .scale 1 2, .scale 2 5], []),
+          ([.scale 1 3, .scale 1 2], [])]
+      cases.all fun (ops, ks) => turned ops == ks && drawn ops == ks),
     ("rows of different lengths, and a mark outside of the matrix, are problems",
       refused (matrix [[1, 2], [3]]).draw && refused ((matrix [[1, 2]]).highlight (1, 0)).draw &&
         refused ((matrix [[1, 2]]).arrow (0, 0) (0, 2)).draw),
@@ -166,7 +161,22 @@ def matrixChecks : List (String × Bool) :=
     ("an elimination of five steps has two rows of matrices",
       let E := Elimination.gauss [[2, 1, -1, 8], [-3, -1, 2, -11], [-2, 1, 2, -3]] 3
       let ys := E.layout.map fun (_, _, v, _) => v.2
-      ys.eraseDups.length ≥ 2 && fine (E.picture))]
+      ys.eraseDups.length ≥ 2 && fine (E.picture)),
+    ("matrices of different heights on two lines do not overlap",
+      let diagonal := fun (q : Rat) =>
+        (List.range 9).map fun i => (List.range 9).map fun j => if i = j then q else 0
+      let scaled := fun (q : Rat) => (List.range 9).map (RowOp.scale · q)
+      -- the bounds of each matrix, and whether it is above or on the left of each later one
+      let apart := fun (E : Elimination) =>
+        let bounds := E.layout.map fun (t, _, v, _) =>
+          ((t.box.1.1 + v.1, t.box.1.2 + v.2), (t.box.2.1 + v.1, t.box.2.2 + v.2))
+        bounds.zipIdx.all fun (a, i) => (bounds.drop (i + 1)).all fun b =>
+          decide (a.2.1 < b.1.1) || decide (b.2.2 < a.1.2)
+      [{ Elimination.gauss (diagonal (1 / 2)) with perRow := 1 },
+        { Elimination.gauss (diagonal (1 / 2)) with perRow := 9 },
+        { Elimination.of (diagonal (1 / 2)) [scaled 2] with perRow := 1 },
+        { Elimination.of (diagonal 1) [[.swap 0 1], [.swap 0 1], scaled (1 / 2)]
+          with perRow := 2 }].all fun E => apart E && fine E.picture)]
 
 /-! ### Derivations and trees -/
 
@@ -231,7 +241,29 @@ def treeChecks : List (String × Bool) :=
       labels.all fun a => labels.all fun b => a.place == b.place || a.level != b.level ||
         !(a.x ≤ b.x) || a.x + roomOf a.text / 2 < b.x - roomOf b.text / 2),
     ("a premise can be as wide as a word",
-      fine (Derivation.infer "r" [.assume "a", .assume "a\\,long\\,judgement"] "b").picture)]
+      fine (Derivation.infer "r" [.assume "a", .assume "a\\,long\\,judgement"] "b").picture),
+    ("the bar over a long premise is off the hypothesis beside its conclusion",
+      let long : Derivation String := .infer "r" [.assume "a very long premise of the rule"] "B"
+      -- the middle of a text and the ends of a bar, from the elements of the picture
+      let text := fun (D : Derivation String) (name : String) =>
+        (D.elems : List (Elem Rat)).findSome? fun
+          | .leaf (.node n (.pt p) _ _ _ _ _) => if n == name then some p.1 else none
+          | _ => none
+      let bar := fun (D : Derivation String) (name : String) =>
+        (D.elems : List (Elem Rat)).findSome? fun
+          | .leaf (.path n (.segment (.pt p) (.pt q)) _ _) =>
+            if n == name then some (p.1, q.1) else none
+          | _ => none
+      let left : Derivation String := .infer "" [.assume "A", long] "C"
+      let right : Derivation String := .infer "" [long, .assume "A"] "C"
+      let half := roomOf "$A$" / 2
+      fine left.picture && fine right.picture &&
+        (match text left "v-0", bar left "bar-1" with
+        | some x, some (a, _) => decide (x + half < a)
+        | _, _ => false) &&
+        (match text right "v-1", bar right "bar-0" with
+        | some x, some (_, b) => decide (b < x - half)
+        | _, _ => false))]
 
 /-! ### Machines -/
 
@@ -410,6 +442,68 @@ def setChecks : List (String × Bool) :=
         !(vennPicture ["A"] (.set 1)).problems.isEmpty &&
         (vennPicture ["A", "B"] (.set 1)).problems.isEmpty)]
 
+/-- The checks of the data of the gallery, and of facts that hold for many data. -/
+def dataChecks : List (String × Bool) :=
+  let words := fun (n : Nat) => (List.range n).foldl (init := [[]]) fun ws _ =>
+    ws ++ ws.flatMap fun w => [w ++ ["0"], w ++ ["1"]]
+  let thirds := remainders 3
+  let silent : Automaton :=
+    { transitions := [("s", "", "a_1"), ("s", "", "b_1"), ("a_1", "0", "a_2"),
+        ("a_2", "1", "a_1"), ("a_2", "0", "c"), ("b_1", "1", "b_2"), ("b_2", "0", "b_1"),
+        ("b_2", "1", "c"), ("c", "0", "c"), ("c", "1", "c")]
+      initial := ["s"], accepting := ["b_2", "c"] }
+  let peirce := impI "2" (("A" ➝ "B") ➝ "A") (raa "1" "A" (impE (hyp ∼"A" "1")
+    (impE (hyp (("A" ➝ "B") ➝ "A") "2")
+      (impI "3" "A" (botE "B" (impE (hyp ∼"A" "1") (hyp "A" "3")))))))
+  [("the matrix of blocks has the numbers of its blocks",
+      (blocks [[[[1, 2], [3, 4]], [[5], [6]]], [[[0, 0]], [[7]]]]).numbers? ==
+        some [[1, 2, 5], [3, 4, 6], [0, 0, 7]]),
+    ("the row operations of an elimination keep the solution",
+      let E := Elimination.gauss [[0, 2, 4], [1, 1, 3]] 2
+      E.last == [[1, 0, 1], [0, 1, 2]] && decide (IsReduced 2 E.last) && E.problems.isEmpty &&
+        decide (SolvesSystem [1, 2] E.start) && decide (SolvesSystem [1, 2] E.last) &&
+        [RowOp.swap 0 1, .scale 1 (-2 / 3), .add 1 0 5].all fun op =>
+          decide (SolvesSystem [1, 2] (op.apply E.start)) &&
+            !decide (SolvesSystem [2, 1] (op.apply E.start))),
+    ("the law of Peirce has a derivation without open hypotheses",
+      decide (peirce.Valid Natural.check) && peirce.openHyps.isEmpty &&
+        peirce.concl == ((("A" ➝ "B") ➝ "A") ➝ "A")),
+    ("a derivation with a part left out is not valid",
+      !decide ((Derivation.infer "\\mathrm{cut}" [.omitted "\\mathcal{D}" "A"] "B").Valid
+        fun _ _ _ => true)),
+    ("an automaton accepts the binary numbers that 3 divides",
+      decide thirds.Deterministic && (words 6).all fun w => thirds.accepts w ==
+        ((w.foldl (fun n d => 2 * n + if d = "1" then 1 else 0) 0) % 3 == 0)),
+    ("the path of an accepted word reads the word and ends in an accepting state",
+      !decide silent.Deterministic && silent.accepts ["0", "0"] && silent.accepts ["1"] &&
+        !silent.accepts ["0", "1", "0"] && [thirds, silent].all fun A => (words 5).all fun w =>
+          let p := A.trace w
+          !A.accepts w || w.isEmpty || ((p.map (·.2.1)).filter (· != "") == w &&
+            (p.head?.any fun t => A.initial.contains t.1) &&
+            (p.getLast?.any fun t => A.accepting.contains t.2.2) &&
+            p.all A.transitions.contains && (p.zip (p.drop 1)).all fun (s, t) => s.2.2 == t.1)),
+    ("a network that sorts zeros and ones sorts integers and keeps the values",
+      let values : List Int := [3, -1, 4, 1]
+      let inputs := values.flatMap fun a => values.flatMap fun b => values.flatMap fun c =>
+        values.map fun d => [a, b, c, d]
+      [SortingNetwork.batcher 2, ⟨4, [(0, 1), (3, 2), (0, 2), (1, 3), (0, 1), (2, 3)]⟩].all fun M =>
+        decide M.Sorts && inputs.all fun xs =>
+          M.run (fun a b => decide (a ≤ b)) xs == xs.mergeSort fun a b => decide (a ≤ b)),
+    ("the divisors of 60 have twenty covers, each by a prime number",
+      let ds := [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]
+      let L := hasse ds fun a b => b % a = 0
+      decide L.Valid && decide L.IsLattice && L.covers.length == 20 && L.covers.all fun e =>
+        [2, 3, 5].any fun p => ds.getD e.2.1 0 == p * ds.getD e.1 0),
+    ("the regions of a distributive law and of a law of De Morgan",
+      (SetExpr.set 0 ⊓ (.set 1 ⊔ .set 2)).regions 3 ==
+          [[true, false, true], [true, true, false], [true, true, true]] &&
+        (SetExpr.set 0 ⊓ (.set 1 ⊔ .set 2)).regions 3 ==
+          ((SetExpr.set 0 ⊓ .set 1) ⊔ (.set 0 ⊓ .set 2)).regions 3 &&
+        (SetExpr.compl (.set 0 ⊓ .set 1)).regions 2 ==
+          [[false, false], [false, true], [true, false]] &&
+        (SetExpr.compl (.set 0 ⊓ .set 1)).regions 2 ==
+          (SetExpr.compl (.set 0) ⊔ .compl (.set 1)).regions 2)]
+
 /-- The checks of the gallery. -/
 def galleryChecks : List (String × Bool) :=
   LogicPictures.pictures.map (fun (n, p) => (s!"the picture {n} is exact", fine p)) ++
@@ -418,7 +512,8 @@ def galleryChecks : List (String × Bool) :=
 
 /-- The checks, by name. -/
 def checks : Array (String × Bool) :=
-  (matrixChecks ++ treeChecks ++ machineChecks ++ setChecks ++ galleryChecks).toArray.map
+  (matrixChecks ++ treeChecks ++ machineChecks ++ setChecks ++ dataChecks ++
+    galleryChecks).toArray.map
     fun (n, b) => ("logic: " ++ n, b)
 
 /-- The golden files of the gallery over ℚ(√3), as `PictureRender.goldenChecks` does it over ℚ. -/

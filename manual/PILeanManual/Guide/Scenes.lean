@@ -39,13 +39,12 @@ import PILeanVersoManual
 open PILean PILean.Picture PILean.Scene
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). The
-third import is for the last example only, which writes a page. It is in the optional package
-`pilean-verso-manual` ({ref "packages"}[Optional Packages]). You do not need these two for a scene
-alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). The third import is for the last example
+only, which writes a page. It is in the optional package `pilean-verso-manual`
+({ref "packages"}[Optional Packages]). You do not need these two for a scene alone.
 
-All times of a scene are rational numbers. A turn is a rational fraction of a full turn. Thus a
-theorem can state the picture of a scene at a time, and the kernel can check it.
+All times of a scene are rational numbers. A turn is a rational fraction of a full turn.
 
 # A Scene
 %%%
@@ -404,20 +403,19 @@ problem. These are problems:
 ```leanResult scenesProblems
 ```
 
-# What a Theorem Can State
+# The Scene at a Time
 %%%
-tag := "scenes-claims"
+tag := "scenes-at-a-time"
 %%%
 
-A theorem can state the scene as a value: its clips, their times, the pose and the opacity of an
-object at a rational time, the tracked values and the frame. The theorems of
-`PILean.Scene.Proofs` hold for every scene. For example, the clips of a play tile its time, and
-the picture does not change where no clip runs.
+You can calculate the values of a scene at a rational time: the pose of an object, its opacity, the
+tracked values and the frame. The picture does not change where no clip runs.
 
-```lean
-example : movingAround.poseAt "square" (7 / 2) =
-    [.shift (-3, 0), .scale (3 / 10) (-3, 0), .turn (1 / 20) (-3, 0)] := by
-  decide +kernel
+```lean (name := scenesPose)
+#eval (movingAround.poseAt "square" (7 / 2)).length
+```
+
+```leanResult scenesPose
 ```
 
 Some clips are illustrations between their ends: a clip under a CSS rate, a morph, writing, and
@@ -429,10 +427,10 @@ picture at a time is exact when the picture core finds no floating part in the v
 example no turn that the field does not hold. A key-frame motion that gives a reason for its
 pictures between its key frames is exact at its key frames only.
 {name}`PILean.Scene.table` lists each clip with its times and its reasons.
-{name}`PILean.Scene.standingAt` tells if the picture at a time is exact. The scene does not claim
-an exact picture while an illustration runs.
+{name}`PILean.Scene.standingAt` tells if the picture at a time is exact. While an illustration runs,
+the picture is not exact.
 
-```lean (name := scenesClaims)
+```lean (name := scenesExact)
 @[figure illustration]
 def squareToCircle : Scene Rat where
   title := "A square becomes a circle"
@@ -448,17 +446,15 @@ def squareToCircle : Scene Rat where
 #eval (squareToCircle.standingAt 2).exact
 ```
 
-```leanResult scenesClaims
+```leanResult scenesExact
 ```
 
 :::figure PILeanManual.Scenes.squareToCircle (alt := "The outline of a square is drawn from one point around to that point. The square changes to a circle, and the circle fades out. Then the scene starts again.")
 The outline of a square is drawn, changes to a circle and fades out.
 :::
 
-A statement about a value does not tell what a reader sees. An object can be at opacity 0, in
-the color of the page, under another object or outside the view, and a statement about its pose
-is still true. A page that links a theorem to a scene must also show that the object is visible
-at those times.
+The pose of an object does not tell if a reader sees it. An object can be at opacity 0, in the color
+of the page, under another object or outside the view. Look at the frames of your scene.
 
 # Outputs
 %%%

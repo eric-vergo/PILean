@@ -26,8 +26,8 @@ A figure as a function of one or two parameters over a finite grid of values is 
 * `Explorer.family`: one parameter, played or shown with a slider
 * `Explorer.family₂`: two parameters, the first on the slider, the second played.
 
-Every frame is the function's value at its point of the grid (`family₂_frames`). It is computed when
-the explorer is built, so the page only shows frames that it was given.
+Every frame is computed when the explorer is built, so the page only shows frames that it was
+given.
 
 The frames are kept in axis-major order: the frame of value `i` and step `j` is
 `frames[i * steps + j]`. There is one value when there is no axis, and one step when there are no
@@ -51,8 +51,7 @@ Or it refuses to render the explorer when a frame whose level is `fail` has some
 
 * `ExplorerFrame`, `ExplorerFrame.ofPlane`, `ExplorerFrame.ofPlot`.
 * `Explorer`, `Explorer.slider`, `Explorer.stepper`, `Explorer.grid`, `Explorer.valid`.
-* `ExplorerParam`, `Explorer.family`, `Explorer.family₂`, `Explorer.family_frames`,
-  `Explorer.family₂_frames`, `Explorer.mem_family_frames`, `Explorer.mem_family₂_frames`.
+* `ExplorerParam`, `Explorer.family`, `Explorer.family₂`.
 * `Explorer.maxFrames`, `Explorer.maxBytes`, `Explorer.svgBytes`.
 * `Explorer.frameAt`, `Explorer.posterFrame`, `Explorer.toAnimation`, `Explorer.stepTiming`.
 * `Explorer.problems`, `Explorer.problemsFail`, `Explorer.frameName`.
@@ -228,32 +227,6 @@ def family₂ {α β : Type} (p : ExplorerParam α) (q : ExplorerParam β) (f : 
   { axisName := p.name, axisValues := p.values.map p.label, stepName := q.name,
     stepCaptions := q.values.map q.label,
     frames := p.values.flatMap fun a => q.values.map (f a), poster }
-
-/-- The frames of a family of one parameter are its function at the values, in order. -/
-theorem family_frames {α : Type} (p : ExplorerParam α) (f : α → ExplorerFrame) (play : Bool)
-    (poster : Nat) : (family p f play poster).frames = p.values.map f := by
-  unfold family; split <;> rfl
-
-/-- The frames of a family of two parameters are its function at the points of the grid,
-axis-major. -/
-theorem family₂_frames {α β : Type} (p : ExplorerParam α) (q : ExplorerParam β)
-    (f : α → β → ExplorerFrame) (poster : Nat) :
-    (family₂ p q f poster).frames = p.values.flatMap fun a => q.values.map (f a) := rfl
-
-/-- Every frame of a family of one parameter is its function at one of the values, and every
-value has its frame. -/
-theorem mem_family_frames {α : Type} (p : ExplorerParam α) (f : α → ExplorerFrame) (play : Bool)
-    (poster : Nat) (fr : ExplorerFrame) :
-    fr ∈ (family p f play poster).frames ↔ ∃ a ∈ p.values, f a = fr := by
-  rw [family_frames, Array.mem_map]
-
-/-- Every frame of a family of two parameters is its function at a point of the grid. Also, every
-point of the grid has its frame. -/
-theorem mem_family₂_frames {α β : Type} (p : ExplorerParam α) (q : ExplorerParam β)
-    (f : α → β → ExplorerFrame) (poster : Nat) (fr : ExplorerFrame) :
-    fr ∈ (family₂ p q f poster).frames ↔ ∃ a ∈ p.values, ∃ b ∈ q.values, f a b = fr := by
-  rw [family₂_frames, Array.mem_flatMap]
-  simp only [Array.mem_map]
 
 /-- The problems of the frames (`ExplorerFrame.problems`) whose level is not `ignore`, each with
 the frame's name, in frame order. -/

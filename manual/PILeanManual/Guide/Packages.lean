@@ -59,10 +59,8 @@ Lean version. After `lake update`, `lake exe cache get` downloads the compiled f
   * `pilean-mathlib`
   * {sourceFile}`with-mathlib`
   * Mathlib
-  * Pictures of objects of Mathlib, each with a theorem
-    ({ref "mathlib-objects"}[Drawing Mathlib Objects]). It also has a general theorem about exact plots
-    of real functions, and certified plots with their bounds
-    ({ref "proofs-real"}[Plots Against the Real Numbers]).
+  * Pictures of objects of Mathlib ({ref "mathlib-objects"}[Drawing Mathlib Objects]), and plots of
+    real functions ({ref "number-theory-real"}[Plots of Real Functions]).
 :::
 
 The `README.md` of each folder tells how to use the package and what its tests check.
@@ -89,10 +87,8 @@ The options are:
 * `format`: `svg` by default, `png`, `apng` or `gif`
 * `width`, a CSS length
 * `backdrop`, a picture of the site that the figure is drawn over
-* `links`, a theorem about the figure. The theorem must name the figure
-  ({ref "proofs-link"}[Linking a Theorem to a Picture]). A `figure_links` or a
-  `figure_links_weak` command must link the two. `proves` is the same option. The
-  caption shows the theorem with the words of the figure's standing.
+* `links`, a theorem that you attached to the figure
+  ({ref "trust"}[Attach a Theorem to a Figure]). The caption then shows the name of the theorem.
 
 An empty body uses the docstring of the declaration as the caption. The generator wraps
 `manualMain`, and renders the document that it gets, with the pages of the figures added:
@@ -117,22 +113,9 @@ Each figure has its own page, below the page that lists the figures. The page ha
 
 * the picture at full size, with its files to download
 * its number, its caption and the places that show it
-* its standing, which is one of five:
-  * "Linked theorem, an unconditional equation of the figure: T", for a theorem that is an
-    unconditional equation of the figure
-  * "Linked theorem with floating parts: an unconditional equation of the figure, and the renderer
-    places some parts in floating point: T", for such a theorem of a picture that has parts that
-    the renderer places in floating point. The page names these parts.
-  * "Partial statement about the figure, linked by the author: T", for a theorem with nothing in
-    front of its statement that is not such an equation
-  * "Theorem under hypotheses, linked by the author: T", for a theorem with a hypothesis in front
-    of its statement
-  * "Illustration: it has no theorem".
-
-  PILean gives the standing, not the author. The two weaker standings have a dashed rule and
-  their words in italics. For a theorem T, the page also shows the statement of T as Lean, the
-  axioms that it uses and what PILean checked of it. The generator gets the standing when it is
-  built, from the links that PILean examines again there.
+* its standing, which tells if a theorem is attached to it. A figure without a theorem has the words
+  "Illustration: it has no theorem". For a theorem, the page shows the statement and the axioms that
+  the proof uses.
 * the declaration of the figure in full. Also the definitions of the code of the manual that its
   value and the statements of the theorems use. They are highlighted, with their hovers and links
   to their source. For a declaration in a code block of a document, the page shows only the

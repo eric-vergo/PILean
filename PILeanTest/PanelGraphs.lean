@@ -4,13 +4,15 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean
 import PILean.Trust.Attr
+import PILeanTest.PanelReaders
 
 /-!
 # Graphs as panels, and the stress and planar layouts
 
-* **Panels.** The kernel computes that a graph beside another panel, a graph with loops, parallel
+* **Panels.** A graph beside another panel, a graph with loops, parallel
   edges and clusters, and a planar drawing have no problem, no floating part and no feature that can
-  hide a mark, and where their nodes are. A theorem about such a picture is of the class `linked`.
+  hide a mark, and their nodes are at the given places. An author can link a theorem to such a
+  picture, with the class `linked`.
 * **Layered layout.** Each node of `Graph.layered` is where the old layout has it, and each edge
   ends at the border of its nodes.
 * **Crossings.** Planted defects: two edges that cross, a node on an edge, two nodes at one place,
@@ -30,7 +32,7 @@ import PILean.Trust.Attr
 
 namespace PILeanTest.PanelGraphs
 
-open Lean Meta PILean PILean.Exact PILean.Picture PILean.Trust
+open Lean Meta PILean PILean.Exact PILean.Picture PILean.Trust PILeanTest.PanelReaders
 
 /-! ### Fixtures -/
 
@@ -100,101 +102,17 @@ def cubePicture : Picture Rat := panel "g" (cube.at (.given cubePlaces)) |>.pict
 def place (pic : Picture Rat) (id : String) : Option (Rat × Rat) :=
   (pic.plan.center? id).bind SLoc.world?
 
-/-! ### Panels, by the kernel -/
-
-theorem sample_clean : sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [] := by
-  decide +kernel
-
-theorem sample_places : ["g.v0", "g.v1", "g.v2", "g.v3", "g.box", "s.m"].map (place sample) =
-    [some (0, 0), some (0, 2), some (1, 1), some (2, 1), some (1, 1), some (7 / 2, 1)] := by
-  decide +kernel
-
-theorem chain_clean : (panel "m" chainPanel).picture.problems = [] ∧
-    (panel "m" chainPanel).picture.inexact = [] ∧ (panel "m" chainPanel).picture.hidden = [] := by
-  decide +kernel
-
-/-- The edge to a node outside the graph is not drawn; the others are, with their directions. -/
-theorem chain_edges : Graph.drawnEdges chainPanel.body =
-    [("v0", "v1", true), ("v1", "v0", true), ("v1", "v2", true), ("v1", "v2", true),
-      ("v1", "v2", false), ("v0", "v0", true), ("v2", "v2", true)] := by decide +kernel
-
-/-- The names of the elements of the chain: the inner cluster comes before the outer one, and the
-empty one is not drawn. -/
-theorem chain_names : chainPanel.body.map Elem.name =
-    ["v0", "v1", "v2", "cluster1", "cluster1-title", "cluster0", "cluster0-title", "e0-1", "e1-0",
-      "e1-2", "e1-2-1", "e1-2-2", "e0-0", "e2-2"] := by decide +kernel
-
-theorem cube_clean : cubePicture.problems = [] ∧ cubePicture.inexact = [] ∧
-    cubePicture.hidden = [] := by decide +kernel
-
-/-- The kernel computes the planar layout of the cube: the places are those written as data. -/
-theorem cube_planar : cube.planarPlaces? [0, 1, 2, 3] = some cubePlaces := by decide +kernel
-
-/-- So they have no crossing, by the theorem about each planar layout. -/
-theorem cube_noCrossing : cube.NoCrossing cubePlaces := Graph.noCrossing_planarPlaces? cube_planar
-
-/-- The unit of the options scales the places. -/
-theorem unit_places :
-    let p := tail.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)]) { unit := 3 / 2 }
-    p.lo = (0, 0) ∧ p.hi = (3, 3) ∧ place p.picture "v3" = some (3, 3 / 2) := by decide +kernel
-
-/-! ### Crossings, by the kernel -/
+/-! ### Crossings -/
 
 /-- The unit square, in order. -/
 def square : Array (Rat × Rat) := #[(0, 0), (1, 0), (1, 1), (0, 1)]
-
-/-- Two edges that cross, a node on an edge, two nodes at one place, and an edge along another. -/
-theorem planted_crossings :
-    (complete 4).straightCrossings square = [.edges (0, 2) (1, 3)] ∧
-    (onNodes 3 [(0, 1)]).straightCrossings #[(0, 0), (2, 2), (1, 1)] = [.node 2 (0, 1)] ∧
-    (onNodes 2 []).straightCrossings #[(1, 1), (1, 1)] = [.places 0 1] ∧
-    (onNodes 3 [(0, 1), (0, 2)]).straightCrossings #[(0, 0), (2, 0), (1, 0)] =
-      [.node 2 (0, 1)] ∧
-    (onNodes 4 [(0, 1), (2, 3)]).straightCrossings #[(0, 0), (2, 0), (1, 0), (3, 0)] =
-      [.node 2 (0, 1), .node 1 (2, 3)] ∧
-    (onNodes 4 [(0, 1), (2, 3)]).straightCrossings #[(0, 0), (1, 0), (2, 0), (3, 0)] = [] := by
-  decide +kernel
-
-/-- `K₄` has a drawing without a crossing, and the square is not one. -/
-theorem four : ¬ (complete 4).NoCrossing square ∧
-    (complete 4).NoCrossing #[(0, 0), (3, 0), (0, 3), (1, 1)] := by decide +kernel
-
-/-- Loops and parallel edges are not segments of their own. -/
-theorem chain_segments : chain.segments = [(0, 1), (1, 2)] := by decide +kernel
-
-/-- The kernel computes a stress layout: a path is straight, and its steps have the length 1. -/
-theorem path_stress : (onNodes 3 [(0, 1), (1, 2)]).stressPlaces = #[(-1, 0), (0, 0), (1, 0)] := by
-  decide +kernel
-
-/-- The nodes inside the square of the cube are at the barycentres of their neighbors. -/
-theorem cube_means : ((cube.barycentres? [0, 1, 2, 3]).map fun P =>
-    [4, 5, 6, 7].all (fun v => decide (cube.IsMean P v)) && decide (cube.NoCrossing P)) =
-      some true := by
-  decide +kernel
-
-/-- Places that are missing put the nodes on the origin, and two nodes at one place are a problem,
-which tells both; the nodes and the edges read back stay those of the graph. -/
-theorem planted_places :
-    let few := (panel "g" (tail.at (.given #[(1, 0), (0, 1)]))).picture
-    few.problemTexts.length = 1 ∧
-      few.problems = [.misused "g.#17" (Graph.Impl.samePlaceText 2 3)] ∧
-      ((panel "g" (tail.at (.given #[]))).picture.problems.length = 3) ∧
-      (Graph.drawnNodes (tail.at (.given #[])).body).length = 4 := by decide +kernel
-
-/-- The nodes near an edge that is not theirs, by the distance. -/
-theorem near_edges :
-    let P : Array (Rat × Rat) := #[(0, 0), (2, 0), (1, 1 / 5), (3, 0)]
-    (onNodes 4 [(0, 1)]).nearEdges P = [(2, (0, 1))] ∧
-      (onNodes 4 [(0, 1)]).nearEdges P (1 / 5) = [] ∧
-      (onNodes 4 [(0, 1)]).nearEdges P (11 / 10) = [(2, (0, 1)), (3, (0, 1))] ∧
-      (onNodes 4 [(0, 2)]).nearEdges P 3 = [(1, (0, 2)), (3, (0, 2))] := by decide +kernel
 
 /-! ### Trust -/
 
 /-- The sample as a figure. -/
 @[figure] def linkedSample : Picture Rat := sample
 
-/-- The sample, written out. -/
+/-- A statement for the test of the links: the figure is the sample. -/
 theorem linkedSample_spec : linkedSample = sample ∧ figure_pins% linkedSample :=
   ⟨rfl, by figure_pins⟩
 
@@ -284,18 +202,96 @@ def flow : Graph where
     { src := 0, dst := 4 }, { src := 3, dst := 3 }]
   clusters := #[{ name := "loop", members := #[1, 2, 3] }]
 
+/-- Facts that are computed: places, names and lists. -/
+def dataChecks : Array (String × Bool) :=
+  #[("panel graphs: sample: no problem, no floating part, nothing that can hide a mark",
+      decide (sample.problems = [] ∧ sample.inexact = [] ∧ sample.hidden = [])),
+    ("panel graphs: sample places",
+      decide (["g.v0", "g.v1", "g.v2", "g.v3", "g.box", "s.m"].map (place sample) =
+        [some (0, 0), some (0, 2), some (1, 1), some (2, 1), some (1, 1), some (7 / 2, 1)])),
+    ("panel graphs: chain: no problem, no floating part, nothing that can hide a mark",
+      decide ((panel "m" chainPanel).picture.problems = [] ∧
+        (panel "m" chainPanel).picture.inexact = [] ∧ (panel "m" chainPanel).picture.hidden = [])),
+    -- The edge to a node outside the graph is not drawn; the others are, with their directions.
+    ("panel graphs: chain edges",
+      decide (drawnEdges chainPanel.body =
+        [("v0", "v1", true), ("v1", "v0", true), ("v1", "v2", true), ("v1", "v2", true),
+          ("v1", "v2", false), ("v0", "v0", true), ("v2", "v2", true)])),
+    -- The names of the elements of the chain: the inner cluster comes before the outer one, and
+    -- the empty one is not drawn.
+    ("panel graphs: chain names",
+      decide (chainPanel.body.map Elem.name =
+        ["v0", "v1", "v2", "cluster1", "cluster1-title", "cluster0", "cluster0-title", "e0-1",
+          "e1-0", "e1-2", "e1-2-1", "e1-2-2", "e0-0", "e2-2"])),
+    ("panel graphs: cube: no problem, no floating part, nothing that can hide a mark",
+      decide (cubePicture.problems = [] ∧ cubePicture.inexact = [] ∧
+        cubePicture.hidden = [])),
+    -- The planar layout of the cube: the places are those written as data.
+    ("panel graphs: cube planar",
+      decide (cube.planarPlaces? [0, 1, 2, 3] = some cubePlaces)),
+    -- They have no crossing.
+    ("panel graphs: cube noCrossing",
+      cube.straightCrossings cubePlaces == []),
+    -- The unit of the options scales the places.
+    ("panel graphs: unit places",
+      decide (
+        let p := tail.at (.given #[(0, 0), (0, 2), (1, 1), (2, 1)]) { unit := 3 / 2 }
+        p.lo = (0, 0) ∧ p.hi = (3, 3) ∧ place p.picture "v3" = some (3, 3 / 2))),
+    -- Two edges that cross, a node on an edge, two nodes at one place, and an edge along another.
+    ("panel graphs: planted crossings",
+      decide ((complete 4).straightCrossings square = [.edges (0, 2) (1, 3)] ∧
+        (onNodes 3 [(0, 1)]).straightCrossings #[(0, 0), (2, 2), (1, 1)] = [.node 2 (0, 1)] ∧
+        (onNodes 2 []).straightCrossings #[(1, 1), (1, 1)] = [.places 0 1] ∧
+        (onNodes 3 [(0, 1), (0, 2)]).straightCrossings #[(0, 0), (2, 0), (1, 0)] =
+          [.node 2 (0, 1)] ∧
+        (onNodes 4 [(0, 1), (2, 3)]).straightCrossings #[(0, 0), (2, 0), (1, 0), (3, 0)] =
+          [.node 2 (0, 1), .node 1 (2, 3)] ∧
+        (onNodes 4 [(0, 1), (2, 3)]).straightCrossings #[(0, 0), (1, 0), (2, 0), (3, 0)] = [])),
+    -- The complete graph on four nodes has a drawing without a crossing, and the square is not one.
+    ("panel graphs: complete graph on four nodes",
+      (complete 4).straightCrossings square != [] &&
+        (complete 4).straightCrossings #[(0, 0), (3, 0), (0, 3), (1, 1)] == []),
+    -- Loops and parallel edges are not segments of their own.
+    ("panel graphs: chain segments",
+      decide (chain.segments = [(0, 1), (1, 2)])),
+    -- A stress layout: a path is straight, and its steps have the length 1.
+    ("panel graphs: path stress",
+      decide ((onNodes 3 [(0, 1), (1, 2)]).stressPlaces = #[(-1, 0), (0, 0), (1, 0)])),
+    -- The nodes inside the square of the cube are at the barycentres of their neighbors.
+    ("panel graphs: cube means",
+      (cube.barycentres? [0, 1, 2, 3]).any fun P =>
+        [4, 5, 6, 7].all (fun v => decide (cube.IsMean P v)) && cube.straightCrossings P == []),
+    -- Places that are missing put the nodes on the origin, and two nodes at one place are a
+    -- problem, which tells both; the nodes and the edges read back stay those of the graph.
+    ("panel graphs: planted places",
+      decide (
+        let few := (panel "g" (tail.at (.given #[(1, 0), (0, 1)]))).picture
+        few.problemTexts.length = 1 ∧
+          few.problems = [.misused "g.#17" (Graph.Impl.samePlaceText 2 3)] ∧
+          ((panel "g" (tail.at (.given #[]))).picture.problems.length = 3) ∧
+          (drawnNodes (tail.at (.given #[])).body).length = 4)),
+    -- The nodes near an edge that is not theirs, by the distance.
+    ("panel graphs: near edges",
+      decide (
+        let P : Array (Rat × Rat) := #[(0, 0), (2, 0), (1, 1 / 5), (3, 0)]
+        (onNodes 4 [(0, 1)]).nearEdges P = [(2, (0, 1))] ∧
+          (onNodes 4 [(0, 1)]).nearEdges P (1 / 5) = [] ∧
+          (onNodes 4 [(0, 1)]).nearEdges P (11 / 10) = [(2, (0, 1)), (3, (0, 1))] ∧
+          (onNodes 4 [(0, 2)]).nearEdges P 3 = [(1, (0, 2)), (3, (0, 2))]))]
+
 /-- The checks that run in compiled code. -/
 def checks : Array (String × Bool) :=
   let at4 := Diagram.Layout.given square
   let read (g : Graph) (L : Diagram.Layout) :=
     let p := g.at L
-    (Graph.drawnNodes p.body, Graph.drawnEdges p.body)
+    (drawnNodes p.body, drawnEdges p.body)
   let fewer := { tail with edges := tail.edges.pop }
   let turned := onNodes 4 [(1, 0), (1, 2), (2, 0), (2, 3)]
   let stressBelow (g : Graph) (s : Float) := decide (g.stressOf g.stressPlaces < s)
   let clear (g : Graph) (P : Option (Array (Rat × Rat))) :=
     P.any fun P => P.size == g.nodes.size && g.straightCrossings P == []
-  #[("panel graphs: planted, a dropped edge is seen", read fewer at4 != read tail at4),
+  dataChecks ++ #[
+    ("panel graphs: planted, a dropped edge is seen", read fewer at4 != read tail at4),
     ("panel graphs: planted, a turned edge is seen", read turned at4 != read tail at4),
     ("panel graphs: planted, a moved node is seen",
       read tail (.given (square.setIfInBounds 2 (1, 2))) != read tail at4),
@@ -304,7 +300,7 @@ def checks : Array (String × Bool) :=
       (panel "m" chainPanel).picture.visibility.isEmpty),
     ("panel graphs: a graph has the same names in a panel of a relation",
       let g : Diagram.FinGraph := { n := 3, adj := fun i j => i != j }
-      (Graph.drawnEdges (g.toGraph.at at4).body).map (fun e => (e.1, e.2.1)) ==
+      (drawnEdges (g.toGraph.at at4).body).map (fun e => (e.1, e.2.1)) ==
         [("v0", "v1"), ("v0", "v2"), ("v1", "v2")]),
     ("panel graphs: layered places are those of the layout", layeredAgrees flow),
     ("panel graphs: layered places, from left to right",

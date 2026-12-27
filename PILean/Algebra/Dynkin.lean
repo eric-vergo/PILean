@@ -18,23 +18,28 @@ Dynkin.E 8 |>.draw
 Cartan.draw ⟨[[2, -2], [-1, 2]]⟩
 ```
 
-What is drawn between two vertices is `Cartan.bonds`, so the diagram determines the matrix
-(`Cartan.ofBonds_bonds`). An arrow points to the shorter root. The vertices of a connected part
-whose type is known (`Cartan.type?`) have the usual places (`DynkinType.place`). Another tree is
-drawn along a longest path, and the rest with its vertices on a circle.
+What is drawn between two vertices is `Cartan.bonds`. An arrow points to the shorter root. The
+vertices of a connected part whose type is known (`Cartan.type?`) have the usual places
+(`DynkinType.place`). Another tree is drawn along a longest path, and the rest with its vertices on
+a circle.
 
 Data that is not of a Dynkin diagram is refused: a matrix that is not a Cartan matrix
 (`Cartan.problems`) and a name that is not the name of a type (`DynkinType.valid`) are a problem of
 the picture, which is then not written.
 
-The circles, the places and the ends of the lines are rational, one unit between two neighbors. A
-picture with `unit := some 34` has the usual size. The places and the shape of the arrows are
-conventions of the drawing.
+`M.picture` and `t.picture` are the pictures with 34 points to the unit, the usual size. `M.draw`
+and `t.draw` are elements, for which a picture of your own needs `unit := some 34`.
+
+The circles, the places and the ends of the lines are rational, one unit between two neighbors. The
+places and the shape of the arrows are conventions of the drawing.
 
 ## Main definitions
 
 * `DynkinType.place`, `Cartan.places`: the places of the vertices.
 * `DynkinLabels`: what is written at the vertices.
+* `Cartan.stops`, `Cartan.pairPlace`, `Cartan.diagramPlaces`: the places of the numbers of a wide
+  line, and the diagram enlarged for them.
+* `Cartan.picture`, `DynkinType.picture`: the picture of the diagram alone.
 * `Cartan.draw`, `DynkinType.draw`: the diagram as an element of a picture, with a coordinate at
   each vertex when it has a name.
 -/
@@ -195,6 +200,82 @@ def labelSide (ds : List QPoint) : Side :=
   let free := fun (limit : Rat) (s : Side) => ds.all fun d => vdot d s.dir < limit
   ((sides.find? (free (2 / 5))).orElse fun _ => sides.find? (free (7 / 10))).getD .below
 
+/-! ### The places of the numbers -/
+
+/-- The square of the distance of two points. -/
+def distSq (p q : QPoint) : Rat := (q.1 - p.1) * (q.1 - p.1) + (q.2 - p.2) * (q.2 - p.2)
+
+/-- The point at the part `t` of the way from `p` to `q`: for `t` from 0 to 1 the points of the
+segment. -/
+def onBond (p q : QPoint) (t : Rat) : QPoint := vadd p (vsmul t (vsub q p))
+
+/-- The square of the distance of the point `x` to the segment from `p` to `q`. -/
+def bondDistSq (p q x : QPoint) : Rat :=
+  let d := vsub q p
+  distSq x (onBond p q (max 0 (min 1 (vdot (vsub x p) d / vnormSq d))))
+
+/-- The stops of a number on its bond, as parts of the way from one end to the other, in the order
+in which they are tried. -/
+def stops : List Rat := [1 / 2, 2 / 5, 3 / 5, 1 / 3, 2 / 3, 3 / 10, 7 / 10, 1 / 4, 3 / 4]
+
+/-- The first stop of a number at which it is nearer to its own bond, from `p` to `q`, than to each
+one of the `others`. At the stop `t` the center of the number is moved by `w` from the point `t` of
+the bond. -/
+def stop? (others : List (QPoint × QPoint)) (p q w : QPoint) : Option Rat :=
+  stops.find? fun t =>
+    let x := vadd (onBond p q t) w
+    others.all fun b => decide (bondDistSq p q x < bondDistSq b.1 b.2 x)
+
+/-- The place of a number: at its first free stop, and in the middle when no stop is free. -/
+def besideBond (others : List (QPoint × QPoint)) (p q w : QPoint) : QPoint :=
+  vadd (onBond p q ((stop? others p q w).getD (1 / 2))) w
+
+/-- The bonds between the vertices `0, …, n - 1` at the places `ps`, without the one from `i` to
+`j`; `joined` says which vertices are joined. -/
+def otherBonds (n : Nat) (joined : Nat → Nat → Bool) (ps : List QPoint) (i j : Nat) :
+    List (QPoint × QPoint) :=
+  (pairs n).filterMap fun (k, l) =>
+    if (k, l) ≠ (i, j) ∧ joined k l = true then some (ps.getD k (0, 0), ps.getD l (0, 0)) else none
+
+/-- The factors by which a diagram can be enlarged to give its numbers their room. -/
+def enlargements : List Rat := [1, 3 / 2, 2, 5 / 2, 3, 4]
+
+/-- The places `ps` enlarged by the first one of the `enlargements` that is good for `ok`, and `ps`
+itself when none is. The kernel reduces the places before it tests them. -/
+def enlarge (ps : List QPoint) (ok : List QPoint → Bool) : List QPoint :=
+  withReduced ps fun ps => withReduced
+    (((enlargements.map fun f => ps.map (vsmul f)).find? fun qs => withReduced qs ok).getD ps) id
+
+/-- True if the entries `a` and `b` of two joined vertices are drawn by lines and arrows alone: one
+is -1 and the other is not below -4, or both are -2. -/
+def isPlain (a b : Int) : Bool := (a = -1 && -4 ≤ b) || (b = -1 && -4 ≤ a) || (a = -2 && b = -2)
+
+/-- The way from a bond to the center of its two numbers: up, or to the left of a vertical line. -/
+def pairOffset (p q : QPoint) : QPoint :=
+  let u := vperp (direction p q)
+  vsmul (3 / 10) (if u.2 < 0 then vneg u else u)
+
+/-- The bonds of the matrix other than that between the vertices `i` and `j`. -/
+def others (M : Cartan) (ps : List QPoint) (i j : Nat) : List (QPoint × QPoint) :=
+  otherBonds M.size (fun k l => M.entry k l != 0) ps i j
+
+/-- The place of the two numbers of a bond that is not plain: beside the middle of its line, or,
+where another bond is nearer there, beside another one of the `stops`. -/
+def pairPlace (M : Cartan) (ps : List QPoint) (i j : Nat) : QPoint :=
+  let (p, q) := (ps.getD i (0, 0), ps.getD j (0, 0))
+  besideBond (M.others ps i j) p q (pairOffset p q)
+
+/-- True if the numbers of each bond that is not plain have a free stop. -/
+def pairsFree (M : Cartan) (ps : List QPoint) : Bool :=
+  (pairs M.size).all fun (i, j) => M.entry i j == 0 || isPlain (M.entry i j) (M.entry j i) ||
+    let (p, q) := (ps.getD i (0, 0), ps.getD j (0, 0))
+    (stop? (M.others ps i j) p q (pairOffset p q)).isSome
+
+/-- The places of the vertices in the drawing: `Cartan.places`, enlarged when the numbers of a bond
+have no free stop there. -/
+def diagramPlaces (M : Cartan) : List QPoint :=
+  withReduced M.rows fun rows => enlarge (places ⟨rows⟩) (pairsFree ⟨rows⟩)
+
 section Draw
 
 variable {K : Type} [Scalar K]
@@ -212,8 +293,7 @@ def ring (c : QPoint) (r : Rat) : List Cubic :=
   Cubic.half c (r, 0) (0, r) ++ Cubic.half c (-r, 0) (0, -r)
 
 /-- A filled vertex: a disk, and round it a wide line whose outer edge is that of an open vertex. The
-box of the disk contains no end of a line at the vertex, so a theorem about the picture sees that the
-disk covers nothing. -/
+box of the disk contains no end of a line at the vertex. -/
 def solid (c : QPoint) (ink : Ink) : List (Elem K) :=
   [fill (Cubic.path (ring c (radius * (7 / 10)))) ink |>.style
       { fill := some (.flat ink true), stroked := some false },
@@ -241,10 +321,7 @@ def drawAt (M : Cartan) (ps : List QPoint) (texts : List String) (filled crossed
         | _ => line a c) ++
         (heads b p q).map fun cs => withReduced cs fun cs => polyline (cs.map pt)
     let pairs : List (Elem K) := bonds.filterMap fun ((i, j), b) => match b with
-      | .pair x y =>
-        let up := vperp (direction (at_ i) (at_ j))
-        let up := if up.2 < 0 then vneg up else up
-        some (withReduced (vadd (midpoint (at_ i) (at_ j)) (vsmul (3 / 10) up)) fun p =>
+      | .pair x y => some (withReduced (M.pairPlace ps i j) fun p =>
           node "" s!"$({x}, {y})$" |>.pos (pt p))
       | _ => none
     let labels : List (Elem K) := (texts.zip (List.range M.size)).map fun (s, i) =>
@@ -258,6 +335,15 @@ def drawAt (M : Cartan) (ps : List QPoint) (texts : List String) (filled crossed
 
 /-- The Dynkin diagram of the matrix as an element of a picture, one unit between two neighbors. For
 a matrix that is not a Cartan matrix the picture has a problem, the first one of `Cartan.problems`.
+The picture needs about 34 points for one unit, as `Cartan.picture` has: write `unit := some 34` in
+a picture of your own.
+
+Two numbers beside a bond stand at its middle. Where another bond is as near there, they slide along
+their own bond to the first one of the `Cartan.stops` at which their center is nearer to it than to
+all others, and when some numbers have no such stop, the whole diagram is enlarged by up to a factor
+of 4 (`Cartan.enlargements`). With many crossing bonds no factor can be enough; then the numbers
+without a free stop stand at the middle, in the size of one unit. That a number is off the labels of
+the vertices and off the other numbers is not checked.
 
 * `name` names the diagram: with `name := "E"`, `E.v3` is the center of the vertex number 3, from 0.
 * `labels` says what is written at the vertices.
@@ -268,8 +354,14 @@ def draw (M : Cartan) (labels : DynkinLabels := .numbers) (filled crossed : List
   withReduced M.rows fun rows =>
   let M : Cartan := ⟨rows⟩
   match M.problems with
-  | [] => M.drawAt M.places (M.labelTexts 1 labels) filled crossed none name
+  | [] => M.drawAt M.diagramPlaces (M.labelTexts 1 labels) filled crossed none name
   | p :: _ => refusal s!"the Dynkin diagram of a matrix that is not a Cartan matrix: {p}"
+
+/-- The picture of the diagram alone, with 34 points to the unit. The other parameters are those of
+`Cartan.draw`. -/
+def picture (M : Cartan) (labels : DynkinLabels := .numbers) (filled crossed : List Nat := [])
+    (title : String := "") (description : String := "") : Picture K :=
+  { elems := [M.draw labels filled crossed], unit := some 34, title, description }
 
 end Draw
 
@@ -278,7 +370,8 @@ end Cartan
 /-- The Dynkin diagram of the type as an element of a picture (`Cartan.draw`). The vertex number `i`
 of an affine type is the affine root for `i = 0`, and it is filled with the first accent. `filled`
 adds vertices, by the numbers from 0. For a name that is not `DynkinType.valid`, such as the affine
-type of E₉, the picture has a problem. -/
+type of E₉, the picture has a problem. The picture needs about 34 points for one unit, as
+`DynkinType.picture` has. -/
 def DynkinType.draw {K : Type} [Scalar K] (t : DynkinType) (labels : DynkinLabels := .numbers)
     (filled crossed : List Nat := []) (name : String := "") : Elem K :=
   if !t.valid then refusal s!"the Dynkin diagram of {t.tex} (this is not the name of a type)"
@@ -287,5 +380,12 @@ def DynkinType.draw {K : Type} [Scalar K] (t : DynkinType) (labels : DynkinLabel
     M.drawAt ((List.range t.size).map t.place) (M.labelTexts t.first labels)
     (if t.twist = 0 then filled else 0 :: filled) crossed
     (if t.twist = 0 then none else some (.accent 0)) name
+
+/-- The picture of the diagram of the type alone, with 34 points to the unit. The other parameters
+are those of `DynkinType.draw`. -/
+def DynkinType.picture {K : Type} [Scalar K] (t : DynkinType) (labels : DynkinLabels := .numbers)
+    (filled crossed : List Nat := []) (title : String := "") (description : String := "") :
+    Picture K :=
+  { elems := [t.draw labels filled crossed], unit := some 34, title, description }
 
 end PILean.Algebra

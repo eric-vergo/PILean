@@ -22,14 +22,13 @@ the bottom. A cup `∪` and a cap `∩` join a wire with its dual.
 
 ## What is exact
 
-`StringDiagram.rows` is the diagram as rows of pieces, and `StringDiagram.rows_fit` proves that the
-rows fit together from `A` to `B`. `StringDiagram.wiring` says which ends each strand of the drawing
-joins: it is computed from the same strands that `StringDiagram.draw` draws. The curves have
-rational control points.
+`StringDiagram.rows` is the diagram as rows of pieces. `StringDiagram.wiring` says which ends each
+strand of the drawing joins: it is computed from the same strands that `StringDiagram.draw` draws.
+The curves have rational control points.
 
-Two diagrams with equal wirings are not claimed to be isotopic, and an equation of diagrams that is
-drawn is not claimed to hold: that is the content of a theorem about a category. The columns, the
-height of the rows and the shape of the curves are illustration.
+Equal wirings do not mean that two diagrams are isotopic, and PILean does not check that an equation
+of diagrams that it draws holds in a category. The columns, the height of the rows and the shape of
+the curves are illustration.
 
 ## Main definitions
 
@@ -37,13 +36,10 @@ height of the rows and the shape of the curves are illustration.
   `⊗` of the namespace `StringDiagram`.
 * `StringDiagram.box`, `spider`, `cup`, `cap`, `braid`, `braidInv`, `swap`: the pieces.
 * `StringDiagram.rows`, `StringDiagram.strands`, `StringDiagram.wiring`, `StringDiagram.loops`.
-* `StringDiagram.draw`, `StringDiagram.equation`: the pictures.
-
-## Main results
-
-* `StringDiagram.rows_fit`: the rows of a diagram fit.
-* `StringDiagram.zigzag_left`, `StringDiagram.zigzag_right`: the two sides of the zig-zag identities
-  have the wiring of a straight wire.
+* `StringDiagram.picture`, `StringDiagram.equationPicture`: the pictures, with 34 points to the
+  unit.
+* `StringDiagram.draw`, `StringDiagram.equation`: the elements of a picture.
+  `StringDiagram.nextSide` is the place of a side of an equation and of the sign before it.
 -/
 
 namespace PILean.Algebra
@@ -166,76 +162,6 @@ def rows : {A B : List Wire} → StringDiagram A B → List (List StringPiece)
   | _, _, @tensor A B C D f g =>
     let n := max f.rows.length g.rows.length
     List.zipWith (· ++ ·) (pad n A B f.rows) (pad n C D g.rows)
-
-/-- The rows `rs` fit together from the wires `A` to the wires `B`: the wires above the pieces of
-the first row are `A`, those below a row are those above the next one, and those below the last row
-are
-`B`. -/
-def Fits : List Wire → List (List StringPiece) → List Wire → Prop
-  | A, [], B => A = B
-  | A, r :: rs, B => r.flatMap (·.dom) = A ∧ Fits (r.flatMap (·.cod)) rs B
-
-/-- Rows that fit from `A` to `B`, and then rows that fit from `B` to `C`, fit from `A` to `C`. -/
-theorem Fits.append {A B C : List Wire} {rs ss : List (List StringPiece)} (h : Fits A rs B)
-    (h' : Fits B ss C) : Fits A (rs ++ ss) C := by
-  induction rs generalizing A with
-  | nil => cases h; exact h'
-  | cons r rs ih => exact ⟨h.1, ih h.2⟩
-
-/-- The wires above straight wires are the wires. -/
-@[simp] theorem straight_dom (A : List Wire) : (straight A).flatMap (·.dom) = A := by
-  induction A with
-  | nil => rfl
-  | cons a A ih => simpa [straight] using ih
-
-/-- The wires below straight wires are the wires. -/
-@[simp] theorem straight_cod (A : List Wire) : (straight A).flatMap (·.cod) = A := by
-  induction A with
-  | nil => rfl
-  | cons a A ih => simpa [straight] using ih
-
-/-- Rows of straight wires fit. -/
-theorem fits_replicate (n : Nat) (A : List Wire) : Fits A (List.replicate n (straight A)) A := by
-  induction n with
-  | zero => rfl
-  | succ n ih => exact ⟨straight_dom A, by simpa using ih⟩
-
-/-- Rows with straight wires above and below fit. -/
-theorem Fits.pad {A B : List Wire} {rs : List (List StringPiece)} (h : Fits A rs B) (n : Nat) :
-    Fits A (StringDiagram.pad n A B rs) B :=
-  ((fits_replicate _ A).append h).append (fits_replicate _ B)
-
-/-- The number of the rows of `pad`. -/
-theorem length_pad {n : Nat} {A B : List Wire} {rs : List (List StringPiece)} (h : rs.length ≤ n) :
-    (pad n A B rs).length = n := by
-  simp only [pad, List.length_append, List.length_replicate]
-  omega
-
-/-- Equally many rows beside each other fit when each of the two fits. -/
-theorem Fits.zip {A B C D : List Wire} {rs ss : List (List StringPiece)} (h : Fits A rs B)
-    (h' : Fits C ss D) (hl : rs.length = ss.length) :
-    Fits (A ++ C) (List.zipWith (· ++ ·) rs ss) (B ++ D) := by
-  induction rs generalizing A C ss with
-  | nil =>
-    cases ss with
-    | nil => cases h; cases h'; rfl
-    | cons => cases hl
-  | cons r rs ih =>
-    cases ss with
-    | nil => cases hl
-    | cons s ss =>
-      refine ⟨by simp [h.1, h'.1], ?_⟩
-      simpa using ih h.2 h'.2 (by simpa using hl)
-
-/-- **The rows of a diagram from `A` to `B` fit together from `A` to `B`.** -/
-theorem rows_fit {A B : List Wire} (f : StringDiagram A B) : Fits A f.rows B := by
-  induction f with
-  | id A => rfl
-  | piece p => exact ⟨by simp, by simp [Fits]⟩
-  | comp f g hf hg => exact hf.append hg
-  | tensor f g hf hg =>
-    exact (hf.pad _).zip (hg.pad _)
-      ((length_pad (Nat.le_max_left ..)).trans (length_pad (Nat.le_max_right ..)).symm)
 
 /-! ### Columns -/
 
@@ -410,12 +336,13 @@ def boxHalf : Rat := 5 / 16
 /-- The radius of a hollow spider. -/
 def spiderRadius : Rat := 1 / 9
 
-/-- The abscissa of a spider: that of its single wire below or above, and else the middle. -/
-def spiderAt (is os : List Rat) : Rat :=
+/-- The abscissa of a spider: that of its single wire below or above, and else the middle; `alone`
+for a spider without wires. -/
+def spiderAt (is os : List Rat) (alone : Rat := 0) : Rat :=
   match is, os with
   | _, [o] => o
   | [i], _ => i
-  | [], [] => 0
+  | [], [] => alone
   | _, _ => mean (is ++ os)
 
 /-- The parts of the strands inside the piece, where `ins` and `outs` are the abscissas of its
@@ -551,7 +478,8 @@ def Joint.isEnd (n : Nat) : Joint → Bool
   | _ => true
 
 /-- The ends that the strands of the diagram join, one pair for each strand that is not closed. The
-pieces are numbered in the reading order. -/
+pieces are numbered in the reading order. The wiring does not say which strand of a crossing goes
+over the other one: a crossing and the opposite crossing have one wiring. -/
 def wiring {A B : List Wire} (f : StringDiagram A B) : List (Terminal × Terminal) :=
   let n := max 1 f.rows.length
   f.strands.filterMap fun s =>
@@ -560,41 +488,6 @@ def wiring {A B : List Wire} (f : StringDiagram A B) : List (Terminal × Termina
 /-- The number of closed strands. -/
 def loops {A B : List Wire} (f : StringDiagram A B) : Nat :=
   (f.strands.filter fun s => !s.start.isEnd (max 1 f.rows.length)).length
-
-/-- The ends that strands join, for any abscissas `xs` of the columns. -/
-def wiringAt (xs : List Rat) (A : List Wire) (rs : List (List StringPiece)) :
-    List (Terminal × Terminal) :=
-  let n := max 1 rs.length
-  let parts := allParts (placeRows 0 (if rs.isEmpty then [straight A] else rs)
-    (List.range A.length) A.length 0).1 xs
-  (assemble (if rs.isEmpty then [straight A] else rs).length parts.length parts).filterMap fun s =>
-    if s.start.isEnd n then some (terminal n s.start, terminal n s.stop) else none
-
-/-- The wiring is that of some abscissas. -/
-theorem wiring_eq {A B : List Wire} (f : StringDiagram A B) :
-    ∃ xs, f.wiring = wiringAt xs A f.rows :=
-  ⟨(layout A (if f.rows.isEmpty then [straight A] else f.rows)).2.1, by
-    simp only [wiring, strands, strandsOf, layout, withReduced_eq, wiringAt]⟩
-
-/-- The side `(∩ ⊗ 1) ≫ (1 ⊗ ∪)` of a zig-zag identity joins the top with the bottom, as a straight
-wire does. That the two sides are equal is an axiom of a category with duals. -/
-theorem zigzag_left (A : String) :
-    ((cap A ⊗ .id [(A : Wire)]) ≫ (.id [(A : Wire)] ⊗ cup ⟨A, true⟩)).wiring =
-      (id [(A : Wire)]).wiring := by
-  obtain ⟨xs, h⟩ := wiring_eq ((cap A ⊗ .id [(A : Wire)]) ≫ (.id [(A : Wire)] ⊗ cup ⟨A, true⟩))
-  obtain ⟨ys, h'⟩ := wiring_eq (id [(A : Wire)])
-  rw [h, h']
-  cbv
-
-/-- The side `(1 ⊗ ∩) ≫ (∪ ⊗ 1)` of a zig-zag identity joins the top with the bottom, as a straight
-wire does. -/
-theorem zigzag_right (A : String) :
-    ((.id [(A : Wire)] ⊗ cap ⟨A, true⟩) ≫ (cup A ⊗ .id [(A : Wire)])).wiring =
-      (id [(A : Wire)]).wiring := by
-  obtain ⟨xs, h⟩ := wiring_eq ((.id [(A : Wire)] ⊗ cap ⟨A, true⟩) ≫ (cup A ⊗ .id [(A : Wire)]))
-  obtain ⟨ys, h'⟩ := wiring_eq (id [(A : Wire)])
-  rw [h, h']
-  cbv
 
 /-! ### Drawing -/
 
@@ -623,10 +516,33 @@ def strandPath {K : Type} [Scalar K] (zs : List Cubic) : Picture.Path (Coord K) 
     | z :: _ => .segs (.move (pt z.a) :: zs.map fun z =>
         if isLine z then .line (pt z.b) else .cubic (pt z.c) (pt z.d) (pt z.b))
 
-/-- The drawing of rows from `A` to `B`, with the left side at the abscissa 0, and its width. -/
+/-- How far a drawing of rows reaches, as abscissas. -/
+structure Reach where
+  /-- The left end of the pieces and of the names beside strands, or 0 if nothing is left of it. -/
+  left : Rat
+  /-- The right end of the pieces, or 0. -/
+  pieces : Rat
+  /-- The right end of the pieces and of the names beside strands, or 0. -/
+  right : Rat
+  /-- The left end of the names at the top and at the bottom, or 0. -/
+  nameLeft : Rat
+  /-- The right end of these names. -/
+  nameRight : Rat
+  deriving Repr, Inhabited
+
+/-- How far the intervals of the pieces (`rooms`), of the names `beside` strands and of the `names`
+at the top and at the bottom reach: from the least of their left ends, or 0, to the greatest of
+their right ends, or 0. -/
+def reachOf (rooms beside names : List (Rat × Rat)) : Reach :=
+  ⟨((rooms ++ beside).map (·.1)).foldl min 0, (rooms.map (·.2)).foldl max 0,
+    ((rooms ++ beside).map (·.2)).foldl max 0,
+    (names.map (·.1)).foldl min 0, (names.map (·.2)).foldl max 0⟩
+
+/-- The drawing of rows from `A` to `B`, with the left side at the abscissa 0, and how far it
+reaches. All names count, also those that `labels` leaves out. -/
 def drawRows {K : Type} [Scalar K] (A B : List Wire) (rs : List (List StringPiece))
     (labels : WireLabels) (directed : Bool) (accents : List (String × Nat)) :
-    List (Elem K) × Rat :=
+    List (Elem K) × Reach :=
   let rs := if rs.isEmpty then [straight A] else rs
   let n := rs.length
   let (parts, xs, rows, levels) := layout A rs
@@ -671,7 +587,8 @@ def drawRows {K : Type} [Scalar K] (A B : List Wire) (rs : List (List StringPiec
           QPoint × QPoint × QPoint) fun (lo, hi, c) =>
         [rect (pt lo) (pt hi), node "" s!"${name}$" |>.pos (pt c)]
     | .spider hollow =>
-      withReduced (spiderAt (p.ins.map x) (p.outs.map x), m) fun (c : QPoint) =>
+      withReduced (spiderAt (p.ins.map x) (p.outs.map x) ((p.alone.map x).headD 0), m)
+          fun (c : QPoint) =>
         if hollow then [circle (pt c) (pt (c.1 + spiderRadius, c.2))] else [dot (pt c)]
     | _ => []
   let wireAt := fun (j : Joint) => match j with
@@ -706,36 +623,105 @@ def drawRows {K : Type} [Scalar K] (A B : List Wire) (rs : List (List StringPiec
     | .all => ends ++ inner
     | .ends => ends
     | .none => []
-  let right := (rows.flatten.map fun p =>
-    (p.columns.map x).foldl max 0 + (p.overhang : Rat) / 8).foldl max 0
-  (lines ++ shapes ++ marks ++ names, right)
+  let rooms := rows.flatten.map fun p =>
+    let ps := p.columns.map x
+    (ps.foldl min (ps.headD 0) - (p.overhang : Rat) / 8,
+      ps.foldl max (ps.headD 0) + (p.overhang : Rat) / 8)
+  let beside := (whole.filter fun s => (pointOf s.start).isNone && (pointOf s.stop).isNone ||
+      !s.start.isEnd n).filterMap fun s => do
+    let j ← middle s
+    let p ← pointOf j
+    let w := wireAt j
+    if w.tex.isEmpty then none
+    else some (p.1 + 3 / 20, p.1 + 3 / 20 + (nameWidth w.tex : Rat) / 8)
+  let outer := (tops ++ bottoms).map fun (w, p, _) =>
+    (p.1 - (nameWidth w.tex : Rat) / 16, p.1 + (nameWidth w.tex : Rat) / 16)
+  (lines ++ shapes ++ marks ++ names, reachOf rooms beside outer)
 
 /-- The string diagram as an element of a picture. A row is one unit high, and the first line is at
 the ordinate 0.
 
 * `labels` says which wires have a name.
 * `directed` marks each wire with an arrow: down for an object, and up for a dual.
-* `accents` gives colors to the wires by their names: `[("A", 0), ("B", 1)]`. -/
+* `accents` gives colors to the wires by their names: `[("A", 0), ("B", 1)]`.
+
+The texts need about 34 points for one unit, as `StringDiagram.picture` has: write
+`unit := some 34` in a picture of your own. -/
 def draw {K : Type} [Scalar K] {A B : List Wire} (f : StringDiagram A B)
     (labels : WireLabels := .all) (directed : Bool := false) (accents : List (String × Nat) := []) :
     Elem K :=
   .scope {} (drawRows A B f.rows labels directed accents).1
 
+/-- The number of rows of each side of an equation. -/
+def sideRows {A B : List Wire} (sides : List (StringDiagram A B)) : Nat :=
+  (sides.map fun f => max 1 f.rows.length).foldl max 1
+
+/-- The least distance of the center of the sign of an equation to the diagrams beside it: half of
+the width of the sign (`nameWidth`) and 3/32 of a unit. -/
+def signRoom (sign : String) : Rat := (nameWidth sign : Rat) / 16 + 3 / 32
+
+/-- The abscissa of the left side of the next diagram of an equation, and that of the sign before
+it. The pieces of the diagram before it reach to `pieces`, these and the names beside its strands to
+`right`, and the names at its top and bottom to `names`. The sign needs `room` on both sides, and
+the next diagram reaches as far as `r` says. The diagram stands one and a half units after `pieces`
+when the sign and the names have their room there and the diagram is 3/8 of a unit off the sign.
+Else it stands as far on the right as they need, with the sign in the middle between the two
+diagrams. -/
+def nextSide (room pieces right names : Rat) (r : Reach) : Rat × Rat :=
+  if right + room ≤ pieces + 5 / 8 ∧ max room (3 / 8) ≤ 7 / 8 + r.left ∧
+      names + 1 / 4 ≤ pieces + 3 / 2 + r.nameLeft then
+    (pieces + 3 / 2, pieces + 5 / 8)
+  else
+    let x := max (pieces + 3 / 2)
+      (max (right - r.left + 2 * max room (1 / 2)) (names - r.nameLeft + 1 / 4))
+    (x, (right + (x + r.left)) / 2)
+
+/-- The diagrams of an equation after the first one, each with the sign before it. The part on the
+left reaches to `pieces`, `right` and `names`, as in `nextSide`. -/
+def sidesFrom {K : Type} [Scalar K] {A B : List Wire} (n : Nat) (sign : String)
+    (labels : WireLabels) (directed : Bool) (accents : List (String × Nat)) :
+    List (StringDiagram A B) → Rat → Rat → Rat → List (Elem K)
+  | [], _, _, _ => []
+  | f :: fs, pieces, right, names =>
+    let d := drawRows (K := K) A B (pad n A B f.rows) labels directed accents
+    withReduced (nextSide (signRoom sign) pieces right names d.2) fun z =>
+      (node "" s!"${sign}$" |>.pos (pt (z.2, -(n : Rat) / 2))) ::
+        .scope { xform := ⟨[.shift (Scalar.ofRat z.1, Scalar.ofRat 0)]⟩ } d.1 ::
+          withReduced ((z.1 + d.2.pieces, z.1 + d.2.right, z.1 + d.2.nameRight) : Rat × Rat × Rat)
+            fun e => sidesFrom n sign labels directed accents fs e.1 e.2.1 e.2.2
+
 /-- Diagrams with the same wires at the top and at the bottom, beside each other with the sign
-`sign` between them. That they are equal in some category is not claimed. -/
+`sign` between them. That they are equal in some category is not claimed. The sign stands between
+the right end of one diagram and the left end of the next one, clear of both: a wide box and a wide
+sign move the diagrams apart. The texts need about 34 points for one unit, as
+`StringDiagram.equationPicture` has: write `unit := some 34` in a picture of your own. A picture
+without `unit` makes a long equation as narrow as its `width`, and then its texts can collide. -/
 def equation {K : Type} [Scalar K] {A B : List Wire} (sides : List (StringDiagram A B))
     (sign : String := "=") (labels : WireLabels := .all) (directed : Bool := false)
     (accents : List (String × Nat) := []) : Elem K :=
-  let n := (sides.map fun f => max 1 f.rows.length).foldl max 1
-  let (es, _) := sides.foldl (init := (([] : List (Elem K)), (0 : Rat))) fun (done, x) f =>
-    let (body, w) := drawRows A B (pad n A B f.rows) labels directed accents
-    let first := done.isEmpty
-    let x := if first then x else x + 3 / 2
-    withReduced (((x, 0), (x - 3 / 4 - 1 / 8, -(n : Rat) / 2), x + w) : QPoint × QPoint × Rat)
-      fun (o, c, next) =>
-        let e : Elem K := .scope { xform := ⟨[.shift (Scalar.ofRat o.1, Scalar.ofRat o.2)]⟩ } body
-        (done ++ (if first then [e] else [node "" s!"${sign}$" |>.pos (pt c), e]), next)
-  .scope {} es
+  match sides with
+  | [] => .scope {} []
+  | f :: fs =>
+    let n := sideRows (f :: fs)
+    let d := drawRows (K := K) A B (pad n A B f.rows) labels directed accents
+    .scope {} (.scope { xform := ⟨[.shift (Scalar.ofRat 0, Scalar.ofRat 0)]⟩ } d.1 ::
+      withReduced ((d.2.pieces, d.2.right, d.2.nameRight) : Rat × Rat × Rat) fun e =>
+        sidesFrom n sign labels directed accents fs e.1 e.2.1 e.2.2)
+
+/-- The picture of the diagram alone, with 34 points to the unit, so that its texts have their room.
+The other parameters are those of `StringDiagram.draw`. -/
+def picture {K : Type} [Scalar K] {A B : List Wire} (f : StringDiagram A B)
+    (labels : WireLabels := .all) (directed : Bool := false) (accents : List (String × Nat) := [])
+    (title : String := "") (description : String := "") : Picture K :=
+  { elems := [f.draw labels directed accents], unit := some 34, title, description }
+
+/-- The picture of the equation alone, with 34 points to the unit, so that its texts have their
+room. The other parameters are those of `StringDiagram.equation`. -/
+def equationPicture {K : Type} [Scalar K] {A B : List Wire} (sides : List (StringDiagram A B))
+    (sign : String := "=") (labels : WireLabels := .all) (directed : Bool := false)
+    (accents : List (String × Nat) := []) (title : String := "") (description : String := "") :
+    Picture K :=
+  { elems := [equation sides sign labels directed accents], unit := some 34, title, description }
 
 end StringDiagram
 

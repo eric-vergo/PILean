@@ -21,7 +21,7 @@ Each check plants the fault a figure check is there to find and requires the che
   lettering, steps of one length, every frame a file;
 * the frame of a figure with a label wider than the page, an arrowhead on a sweep of more than a
   turn, and the builders and helpers no other check exercises;
-* the mathematics of the gallery's disks, in floating point beside the exact specification;
+* the mathematics of the gallery's disks, in floating point;
 * `pilean-build`'s exit status on a figure whose checks level is `fail`.
 -/
 
@@ -306,6 +306,45 @@ def plotChecks : Array (String × Bool) :=
         == 1 &&
       (ToOutputs.outputs ({ big with checks := .fail } : Plot.Figure)).all
         (fun o => match o.bytes () with | .error _ => true | .ok _ => false)),
+    ("plots: bars, a histogram and an area from 0 on a logarithmic axis are reported under every \
+      level, and on a linear axis, or with a positive base, they are not",
+      let on := fun (scale : Plot.ScaleKind) (s : Plot.Series) =>
+        let f := plot "x" "y" #[s]
+        { f with panels := f.panels.map fun p => { p with y := { p.y with scale } } }
+      let bars := Plot.Series.bars #["a", "b", "c"] #[("n", #[10, 100, 1000])]
+      let area := fun base => Plot.Series.area "a" #[⟨0, 10⟩, ⟨1, 100⟩] base
+      let bad := [bars, .histogram "h" #[1, 2, 2, 3], area 0, area (-1)]
+      bad.all (fun s => plotKinds (on .log s) == #[.baseOffAxis] &&
+        ({ on .log s with checks := .ignore } : Plot.Figure).checkMessages.size == 1 &&
+        !(plotKinds (on .linear s)).contains .baseOffAxis) &&
+      (plotKinds (on .log (area 1))).isEmpty &&
+      (plotKinds (on .log (.line "l" #[⟨0, 10⟩, ⟨1, 100⟩]))).isEmpty),
+    ("plots: on a logarithmic vertical axis the lowest bar of a stack, a band that goes down to 0 \
+      and a point whose error bar goes down to 0 are missing, and each is reported once; the same \
+      data above 0 are complete and have no message",
+      let on := fun (scale : Plot.ScaleKind) (s : Plot.Series) =>
+        let f := plot "x" "y" #[s]
+        { f with panels := f.panels.map fun p => { p with y := { p.y with scale } } }
+      let marks := fun (f : Plot.Figure) (s : Plot.Series) =>
+        (f.layout[0]?.map fun l => (Plot.drawSeries f.style l s 0).size).getD 0
+      let stack := Plot.Series.bars #["a", "b"] #[("n", #[10, 100]), ("m", #[20, 200])] true
+      let band := fun low => Plot.Series.band "b" #[0, 1, 2] #[low, low, low] #[10, 20, 30]
+      let err := fun d => Plot.Series.errorBars "e" #[⟨0, 10⟩, ⟨1, 100⟩] #[(d, 5), (5, 5)]
+      [(stack, 2, 4), (band 0, 0, 1), (err 10, 2, 4)].all (fun (s, log, linear) =>
+        marks (on .log s) s == log && marks (on .linear s) s == linear &&
+        plotKinds (on .log s) == #[.baseOffAxis] && (plotKinds (on .linear s)).isEmpty &&
+        ({ on .log s with checks := .ignore } : Plot.Figure).checkMessages.size == 1) &&
+      ((on .log stack).checkMessages[0]!.splitOn "the lowest bar of a stack").length == 2 &&
+      [(band 1, 1), (err 9, 4)].all fun (s, log) =>
+        marks (on .log s) s == log && (plotKinds (on .log s)).isEmpty),
+    ("plots: a histogram whose first bin starts at 0 loses this bar on a logarithmic horizontal \
+      axis, which is reported; with bins above 0 it is complete",
+      let on := fun (scale : Plot.ScaleKind) (vs : Array Float) =>
+        let f := plot "x" "y" #[.histogram "h" vs]
+        { f with panels := f.panels.map fun p => { p with x := { p.x with scale } } }
+      let low := #[0.5, 1.5, 2.5, 3.5, 4.5]
+      plotKinds (on .log low) == #[.baseOffAxis] && (plotKinds (on .linear low)).isEmpty &&
+      (plotKinds (on .log (low.map (· + 10)))).isEmpty),
     ("plots: the gallery's plots have no problem, and the plots its animations are drawn from \
       are labelled (an animation is never put inline, so the dark theme of a page cannot \
       restyle its colours)",

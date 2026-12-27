@@ -14,10 +14,9 @@ outlines of a drawing, for any two outlines: each is made polygons within a tole
 outline of the result is a set of closed polygons.
 
 This is the floating operation of the renderer. The exact outlines are those of
-`PILean.Picture.Boolean` (`Path.outline?`: two disks, two convex polygons), which are paths over
-the field of the picture. For every other pair of operands, the mark of a picture keeps the
-operation and its two resolved operands, which is what a theorem can state; the outline that is
-drawn comes from this module, and no theorem speaks about it.
+`PILean.Picture.Boolean` (`Path.outline?`: two disks, two convex polygons), which are paths over the
+field of the picture. For every other pair of operands, the mark of a picture keeps the operation
+and its two resolved operands; the outline that is drawn comes from this module.
 
 ## Method
 

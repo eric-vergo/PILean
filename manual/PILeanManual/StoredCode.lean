@@ -11,10 +11,10 @@ import SubVerso.Highlighting
 /-!
 # Code of `pilean-mathlib` in a file
 
-The manual shows examples whose theorems need Mathlib, and it does not build Mathlib. So the program
+The manual shows examples whose objects need Mathlib, and it does not build Mathlib. So the program
 `pilean-mathlib-export` (`with-mathlib/export`) writes the code of each example into a file, with
-the kinds of its words, and the manual reads this file. An example has some objects, one figure that
-draws them, and one theorem about the figure. The file `with-mathlib/examples/code/NAME.json` holds:
+the kinds of its words, and the manual reads this file. An example has some objects and one figure
+that draws them. The file `with-mathlib/examples/code/NAME.json` holds:
 
 * the name of the example, which is also the name of its pictures `with-mathlib/examples/NAME.svg`
   and `NAME-dark.svg`, with the SHA-256 of the two pictures
@@ -29,16 +29,14 @@ path itself from names that it checks, and stops at the first problem. It accept
 * the source files, the pictures and the commit of Mathlib in `with-mathlib/` are those of the file
 * the text of each part is the text of its range in its source file, and declares the name of the
   part
-* the statement of the theorem ends where its proof starts, and the source file links the figure to
-  the theorem with `figure_links`
 * the pictures run no script and load nothing (`PILean.Svg.isInert`).
 
 Thus a file can only be wrong about the kinds and the hovers of the words. The reader has no
 docstrings and no nested data for a hover, so the hover is plain text.
 
-`load` does not run Lean. That the theorem is proved is checked by the build of `pilean-mathlib`.
-That the kinds and the hovers are those that Lean gives is checked by `lake test` in
-`with-mathlib/`, which writes the files again and compares them.
+`load` does not run Lean. That the code compiles is checked by the build of `pilean-mathlib`. That
+the kinds and the hovers are those that Lean gives is checked by `lake test` in `with-mathlib/`,
+which writes the files again and compares them.
 
 ## Main definitions
 
@@ -68,19 +66,16 @@ inductive Role where
   | object
   /-- The figure that draws the object. -/
   | figure
-  /-- The statement of the theorem about the figure, without its docstring and its proof. -/
-  | theorem
 deriving Repr, BEq, Inhabited
 
 /-- The word for a role in a file. -/
 def Role.word : Role → String
   | .object => "object"
   | .figure => "figure"
-  | .theorem => "theorem"
 
 /-- The role of a word. -/
 def Role.ofWord? (s : String) : Option Role :=
-  [Role.object, .figure, .theorem].find? (·.word == s)
+  [Role.object, .figure].find? (·.word == s)
 
 /-- A source file: a module of `pilean-mathlib` and the SHA-256 of its file. -/
 structure Source where
@@ -90,7 +85,7 @@ structure Source where
   sha256 : String
 deriving Repr, BEq, Inhabited
 
-/-- A declaration, or the statement of a theorem. -/
+/-- A declaration. -/
 structure Part where
   /-- What the part is. -/
   role : Role
@@ -271,7 +266,6 @@ def Example.toText (e : Example) : String := Id.run do
 /-- True if `text` has a line of code that declares `name` with one of the words of the role. -/
 def declares (role : Role) (name text : String) : Bool :=
   let keywords := match role with
-    | .theorem => ["theorem", "lemma"]
     | .figure => ["def"]
     | .object => ["def", "abbrev", "instance", "structure", "inductive"]
   (text.splitOn "\n").any fun line =>
@@ -282,16 +276,8 @@ def declares (role : Role) (name text : String) : Bool :=
       keywords.contains keyword && !word.isEmpty && (word == name || name.endsWith ("." ++ word))
     | _ => false
 
-/-- True if the source `text` has a line `figure_links FIGURE THEOREM` for the two names. The line can
-end with a clause `trusting` that names Mathlib and Batteries. -/
-def links (figure theorem' text : String) : Bool :=
-  let last (s : String) : String := (s.splitOn ".").getLast?.getD ""
-  let line := s!"figure_links {last figure} {last theorem'}"
-  let clauses := ["", " trusting Mathlib", " trusting Mathlib, Batteries"]
-  (text.splitOn "\n").any fun l => clauses.any fun c => l == line ++ c
-
-/-- Checks the parts of `e` against the texts `sources` of its source files, and that `e` has an
-object, one figure and one theorem, in this order. -/
+/-- Checks the parts of `e` against the texts `sources` of its source files, and that `e` has at
+least one object and then one figure. -/
 def Example.check (e : Example) (sources : Array ByteArray) : Except String Unit := do
   for p in e.parts do
     let some bytes := sources[p.source]? | throw s!"{p.name} has no source file"
@@ -299,21 +285,9 @@ def Example.check (e : Example) (sources : Array ByteArray) : Except String Unit
     unless bytes.extract p.start p.stop == p.text.toUTF8 do
       throw s!"the text of {p.name} is not the text in its source file"
     unless declares p.role p.name p.text do throw s!"the text of {p.name} does not declare it"
-    if p.role == .theorem then
-      let some rest := String.fromUTF8? (bytes.extract p.stop bytes.size)
-        | throw s!"{p.name} has a wrong range"
-      unless rest.trimAsciiStart.startsWith ":=" do
-        throw s!"the statement of {p.name} does not end at its proof"
   let roles := (e.parts.map (·.role)).toList
-  unless roles.head? == some .object &&
-      roles.dropWhile (· == .object) == [.figure, .theorem] do
-    throw "an example has its objects, then one figure and then one theorem"
-  let some figure := e.parts.find? (·.role == .figure) | throw "the example has no figure"
-  let some theorem' := e.parts.find? (·.role == .theorem) | throw "the example has no theorem"
-  let some text := sources[theorem'.source]? >>= (String.fromUTF8? ·)
-    | throw s!"{theorem'.name} has no source file"
-  unless links figure.name theorem'.name text do
-    throw s!"the source file does not link {figure.name} to {theorem'.name} with `figure_links`"
+  unless roles.head? == some .object && roles.dropWhile (· == .object) == [.figure] do
+    throw "an example has its objects and then one figure"
 
 /-- The member `key` of an object, which must be a string. -/
 private def string (json : Json) (key : String) : Except String String :=

@@ -10,14 +10,11 @@ import PILean.Trust.Attr
 # Figures of number theory and Mathlib's objects: the figures
 
 The figures, built with PILean only from plain functions on the natural numbers and the
-integers (this module imports nothing from Mathlib). `PILeanMathlib.Examples.NumberTheory` proves
-that each draws Mathlib's object: Euler's totient `Nat.totient` and the number of divisors
-`(Nat.divisors n).card` (`σ₀`) on `1, …, 100`, the prime-counting function `Nat.primeCounting`
-on `2, …, 100` against the comparison curve `n / (Hₙ - 1)` (`harmonic`), the primes
-(`Nat.Prime`) on an Ulam spiral of `1, …, 441`, the quadratic residues modulo the primes
-`3, 5, 7, 11, 13` with their Legendre symbols (`IsSquare`, `legendreSym`), and the Gaussian
-primes (`Prime` in `GaussianInt`) among the Gaussian integers `a + b i` with `|a|, |b| ≤ 7`, and
-the points of a lattice `ℤ ω₁ + ℤ ω₂` (`Submodule.span ℤ {ω₁, ω₂}`) in a window.
+integers (this module imports nothing from Mathlib): Euler's totient and the number of divisors on
+`1, …, 100`, the prime-counting function on `2, …, 100` with the curve `n / (Hₙ - 1)`, the primes on
+an Ulam spiral of `1, …, 441`, the quadratic residues modulo the primes `3, 5, 7, 11, 13`, the
+Gaussian primes among the Gaussian integers `a + b i` with `|a|, |b| ≤ 7`, and the points of a
+lattice `ℤ ω₁ + ℤ ω₂` in a window.
 -/
 
 namespace PILeanMathlib.Examples
@@ -129,7 +126,8 @@ def gaussianFigure : Diagram :=
 
 /-- The lattice `ℤ (1, 0) + ℤ (1/2, 7/8)` (nearly the hexagonal lattice `ℤ + ℤ e^{iπ/3}`, whose
 second period `(1/2, √3/2)` is not rational) in the window `[-3, 3] × [-2, 2]`. -/
-def hexLattice : PlaneLattice := { w1 := (1, 0), w2 := (1 / 2, 7 / 8), lo := (-3, -2), hi := (3, 2) }
+def hexLattice : PlaneLattice :=
+  { w1 := (1, 0), w2 := (1 / 2, 7 / 8), lo := (-3, -2), hi := (3, 2) }
 
 /-- A lattice and its fundamental parallelogram. -/
 @[figure]
@@ -139,6 +137,7 @@ def latticeFigure : Diagram :=
 /-- The figures by file stem. -/
 def numberTheoryFigures : Array (String × Diagram) :=
   #[("totient", totientFigure), ("divisor-count", divisorFigure), ("prime-count", primeCountFigure),
-    ("ulam", ulamFigure), ("residues", residueFigure), ("gaussian-primes", gaussianFigure), ("lattice", latticeFigure)]
+    ("ulam", ulamFigure), ("residues", residueFigure), ("gaussian-primes", gaussianFigure),
+    ("lattice", latticeFigure)]
 
 end PILeanMathlib.Examples

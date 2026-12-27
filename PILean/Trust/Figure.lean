@@ -132,7 +132,7 @@ figure with theorems of the class `linked` is `linkedFloating` when it has float
 `linked` otherwise. A figure takes the first
 standing of this order that one of its theorems has, and it records the theorems of that standing
 only. The standing says that such a theorem exists, not all that it states. What a theorem says is
-in its statement, and its reader must judge it (`docs/PROOFS.md`). -/
+in its statement, and its reader must judge it (`docs/TRUST.md`). -/
 inductive Standing where
   /-- The theorems that are unconditional equations of the figure, by full name. Never empty for a
   figure that `figures%` makes. -/
@@ -314,7 +314,9 @@ def rendererWords (any : Bool) : String :=
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `linked`, and what it did
 not check. `named` is true when the author chose to trust libraries (`trustedLibrariesText`). The
-picture is the build's claim: the audit does not draw it again yet. -/
+picture is the build's claim. For a `PILean.Picture` the audit rebuilds the picture from the
+kernel's term and checks its ink; it does not draw other figures again, and it compares no file and
+no page with the statement. -/
 def linkedCheckedText (t : String) (named : Bool := false) : String :=
   s!"PILean checked that {t} has a proof from the standard axioms and no hypothesis in front of \
     its statement. Each variable in front of its statement ranges over a type with an element. \
@@ -324,7 +326,9 @@ def linkedCheckedText (t : String) (named : Bool := false) : String :=
     trusted libraries are {builtinLibrariesWords}\
     {if named then ", and the libraries that the author chose to trust" else ""}. Definitions \
     that Lean makes from a declaration need no statement. The build claims that \
-    {rendererWords named} drew the picture from that value. PILean did not check the rest of \
+    {rendererWords named} drew the picture from that value. If this figure is not a \
+    PILean.Picture, its value can hold numbers that are computed in floating point, such as the \
+    samples of a plot, and this label does not tell it. PILean did not check the rest of \
     {t}. {claimLimitText}"
 
 /-- What PILean checked of the theorem `t` of a figure whose standing is `linked-floating`, and what

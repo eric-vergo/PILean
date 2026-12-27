@@ -30,8 +30,7 @@ path of straight segments is what the rules about hidden marks read. A histogram
 mark, so it costs far less to check
 than bars do.
 
-`Axes.cut` gives the parts of a polyline inside the axes, with exact ends (`Axes.cut_mem`, in
-`PILean.Axes.Proofs`).
+`Axes.cut` gives the parts of a polyline inside the axes, with exact ends.
 -/
 
 namespace PILean.Picture

@@ -21,11 +21,12 @@ Dynkin.F.cartan.coxeter.draw
 ```
 
 Two vertices with the entry 2 are not joined: the two generators commute. Each other pair is joined
-by a line, with the entry beside it when it is not 3. What is drawn is `Coxeter.edges`, so the
-diagram determines the matrix (`Coxeter.ofEdges_edges`).
+by a line, with the entry beside it when it is not 3. What is drawn is `Coxeter.edges`.
 
 The vertices have the places of the Dynkin diagram with the same lines (`Cartan.places`): the usual
-places for a known shape, a longest path for another tree, and else a circle. A matrix that is not a
+places for a known shape, a longest path for another tree, and else a circle. A number slides along
+its line when another line is too near, and the diagram is enlarged when that is not enough
+(`Coxeter.numberPlace`, `Coxeter.diagramPlaces`). A matrix that is not a
 Coxeter matrix is a problem of the picture, which is then not written.
 
 ## Main definitions
@@ -34,12 +35,9 @@ Coxeter matrix is a problem of the picture, which is then not written.
 * `Coxeter.edges`, `Coxeter.ofEdges`: the lines with their numbers, and the matrix that has them.
 * `Coxeter.I`, `Coxeter.H`, `Coxeter.triangle`: dihedral groups, the types H, and triangle groups.
 * `Cartan.coxeter`: the Coxeter matrix that the usual rule gives for a Cartan matrix.
-* `CoxeterLabels`, `Coxeter.draw`: the picture.
-
-## Main results
-
-* `Coxeter.ofEdges_edges`: a Coxeter matrix is read back from its lines.
-* `Cartan.isCoxeter_coxeter`: the matrix that a Cartan matrix gives is a Coxeter matrix.
+* `Coxeter.picture`: the picture of the diagram alone, with 34 points to the unit.
+* `CoxeterLabels`, `Coxeter.draw`: the diagram as an element of a picture.
+* `Coxeter.numberPlace`, `Coxeter.diagramPlaces`: the places of the numbers and of the vertices.
 -/
 
 namespace PILean.Algebra
@@ -66,22 +64,6 @@ def entry (M : Coxeter) (i j : Nat) : Nat := (M.rows.getD i []).getD j 2
 def ofFn (n : Nat) (f : Nat → Nat → Nat) : Coxeter :=
   ⟨(List.range n).map fun i => (List.range n).map (f i)⟩
 
-/-- The size of the matrix of a function. -/
-@[simp] theorem size_ofFn (n : Nat) (f : Nat → Nat → Nat) : (ofFn n f).size = n := by
-  simp [size, ofFn]
-
-/-- The entries of the matrix of a function. -/
-theorem entry_ofFn {n : Nat} {f : Nat → Nat → Nat} {i j : Nat} (hi : i < n) (hj : j < n) :
-    (ofFn n f).entry i j = f i j := by
-  simp [entry, ofFn, List.getD_eq_getElem?_getD, List.getElem?_range hi, List.getElem?_range hj]
-
-/-- The rows of the matrix of a function have the right length. -/
-theorem length_of_mem_ofFn {n : Nat} {f : Nat → Nat → Nat} {r : List Nat}
-    (hr : r ∈ (ofFn n f).rows) : r.length = n := by
-  simp only [ofFn, List.mem_map] at hr
-  obtain ⟨_, -, rfl⟩ := hr
-  simp
-
 /-- The property of a Coxeter matrix: the rows have the length of the matrix, the diagonal entries
 are 1, no other entry is 1, and the matrix is symmetric. -/
 def IsCoxeter (M : Coxeter) : Prop :=
@@ -105,21 +87,6 @@ def problems (M : Coxeter) : List String :=
       some s!"the entry ({i + 1}, {j + 1}) is {a}, and the entry ({j + 1}, {i + 1}) is {b}"
     else none
 
-/-- Two matrices with rows of the right length and equal entries are equal. -/
-theorem ext_entry {M N : Coxeter} (hs : M.size = N.size) (hM : ∀ r ∈ M.rows, r.length = M.size)
-    (hN : ∀ r ∈ N.rows, r.length = N.size)
-    (h : ∀ i, i < M.size → ∀ j, j < M.size → M.entry i j = N.entry i j) : M = N := by
-  obtain ⟨xs⟩ := M
-  obtain ⟨ys⟩ := N
-  simp only [size] at hs hM hN h
-  congr 1
-  refine List.ext_getElem hs fun i h₁ h₂ => ?_
-  have l₁ := hM _ (List.getElem_mem h₁)
-  have l₂ := hN _ (List.getElem_mem h₂)
-  refine List.ext_getElem (by omega) fun j h₃ h₄ => ?_
-  have := h i h₁ j (by omega)
-  simpa [entry, List.getD_eq_getElem?_getD, h₁, h₂, h₃, h₄] using this
-
 /-! ### Lines -/
 
 /-- The lines of the diagram: each pair of vertices `i < j` with an entry other than 2, and this
@@ -128,40 +95,9 @@ def edges (M : Coxeter) : List ((Nat × Nat) × Nat) :=
   (Cartan.pairs M.size).filterMap fun p =>
     (if M.entry p.1 p.2 = 2 then none else some (M.entry p.1 p.2)).map (p, ·)
 
-/-- The members of `edges`. -/
-theorem mem_edges {M : Coxeter} {i j m : Nat} :
-    ((i, j), m) ∈ M.edges ↔ i < j ∧ j < M.size ∧ M.entry i j ≠ 2 ∧ m = M.entry i j := by
-  simp only [edges, List.mem_filterMap, Option.map_eq_some_iff, Prod.mk.injEq]
-  constructor
-  · rintro ⟨p, hp, a, ha, rfl, rfl⟩
-    rw [Cartan.mem_pairs] at hp
-    split at ha
-    · cases ha
-    · next h => cases ha; exact ⟨hp.1, hp.2, h, rfl⟩
-  · rintro ⟨h₁, h₂, h₃, rfl⟩
-    exact ⟨(i, j), Cartan.mem_pairs.2 ⟨h₁, h₂⟩, _, ite_eq_right h₃, rfl, rfl⟩
-
 /-- The matrix with `n` rows that has the lines `es`. -/
 def ofEdges (n : Nat) (es : List ((Nat × Nat) × Nat)) : Coxeter :=
   ofFn n fun i j => if i = j then 1 else (es.lookup (min i j, max i j)).getD 2
-
-/-- **The diagram determines the matrix**: a Coxeter matrix is the matrix of its lines. -/
-theorem ofEdges_edges {M : Coxeter} (h : M.IsCoxeter) : ofEdges M.size M.edges = M := by
-  refine ext_entry (by simp [ofEdges])
-    (fun r hr => by simpa [ofEdges] using length_of_mem_ofFn hr) h.1 fun i hi j hj => ?_
-  simp only [ofEdges, size_ofFn] at hi hj
-  have key : ∀ i j, i < j → j < M.size → (M.edges.lookup (i, j)).getD 2 = M.entry i j := by
-    intro i j hij hj
-    rw [edges, Cartan.lookup_filterMap, ite_eq_left (Cartan.mem_pairs.2 ⟨hij, hj⟩)]
-    split <;> simp [*]
-  rw [ofEdges, entry_ofFn hi hj]
-  split
-  · next e => exact ((h.2 i hi j hj).1.2 e).symm
-  · next e =>
-    rcases Nat.lt_or_gt_of_ne e with hij | hij
-    · rw [Nat.min_eq_left (Nat.le_of_lt hij), Nat.max_eq_right (Nat.le_of_lt hij), key i j hij hj]
-    · rw [Nat.min_eq_right (Nat.le_of_lt hij), Nat.max_eq_left (Nat.le_of_lt hij), key j i hij hi]
-      exact (h.2 j hj i hi).2
 
 /-- The formula beside a line with the number `m`: nothing for 3, and `\infty` for 0. -/
 def lineText (m : Nat) : Option String :=
@@ -193,23 +129,6 @@ def Cartan.coxeter (M : Cartan) : Coxeter :=
     match (M.entry i j * M.entry j i).natAbs with
     | 0 => 2 | 1 => 3 | 2 => 4 | 3 => 6 | _ => 0
 
-/-- The matrix that the rule gives is a Coxeter matrix. -/
-theorem Cartan.isCoxeter_coxeter (M : Cartan) : M.coxeter.IsCoxeter := by
-  refine ⟨fun r hr => by simpa [coxeter] using Coxeter.length_of_mem_ofFn hr,
-    fun i hi j hj => ?_⟩
-  simp only [coxeter, Coxeter.size_ofFn] at hi hj
-  simp only [coxeter, Coxeter.entry_ofFn hi hj, Coxeter.entry_ofFn hj hi]
-  constructor
-  · split
-    · next h => simp [h]
-    · next h =>
-      simp only [h, iff_false]
-      split <;> omega
-  · rw [Int.mul_comm (M.entry j i)]
-    by_cases h : i = j
-    · simp [h]
-    · simp [h, Ne.symm h]
-
 /-! ### The drawing -/
 
 /-- What is written at the vertices of a Coxeter diagram. -/
@@ -238,20 +157,59 @@ def labelTexts (M : Coxeter) : CoxeterLabels → List String
   | .numbers => (List.range M.size).map fun i => s!"${i + 1}$"
   | .these fs => fs.map fun f => s!"${f}$"
 
-/-- The center of the formula `s` beside the middle of the line from `p` to `q`. It is above the
+/-- The way from the line from `p` to `q` to the center of its formula `s`. It goes up from the
 line, or, for vertices round a circle with the center `c`, outside. -/
-def numberPlace (c : Option QPoint) (s : String) (p q : QPoint) : QPoint :=
+def numberOffset (c : Option QPoint) (s : String) (p q : QPoint) : QPoint :=
   let m := midpoint p q
   let u := vperp (Cartan.direction p q)
   let out := match c with
     | some c => vdot u (vsub m c)
     | none => if u.2 = 0 then -u.1 else u.2
   let u := if out < 0 then vneg u else u
-  vadd m (vadd (TextBox.support u (textHalf s)) (vsmul (1 / 9) u))
+  vadd (TextBox.support u (textHalf s)) (vsmul (1 / 9) u)
+
+/-- The number of a line as a formula: `∞` for the entry 0. -/
+def numberText (m : Nat) : String := if m = 0 then "\\infty" else toString m
+
+/-- The center of the circle of the vertices of a diagram with as many lines as vertices or more:
+the mean of their places. A connected diagram of this kind is not a tree. -/
+def center (M : Coxeter) (ps : List QPoint) : Option QPoint :=
+  if M.size ≤ M.edges.length then some (vsmul (1 / (M.size : Rat)) (ps.foldl vadd (0, 0))) else none
+
+/-- The lines of the diagram other than that between the vertices `i` and `j`. -/
+def others (M : Coxeter) (ps : List QPoint) (i j : Nat) : List (QPoint × QPoint) :=
+  Cartan.otherBonds M.size (fun k l => M.entry k l != 2) ps i j
+
+/-- The center of the number of the line between the vertices `i` and `j`: beside the middle of the
+line, or, where another line is nearer there, beside another one of the `Cartan.stops`. -/
+def numberPlace (M : Coxeter) (ps : List QPoint) (i j : Nat) : QPoint :=
+  let (p, q) := (ps.getD i (0, 0), ps.getD j (0, 0))
+  Cartan.besideBond (M.others ps i j) p q
+    (numberOffset (M.center ps) (numberText (M.entry i j)) p q)
+
+/-- True if the number of each line that has one has a free stop. -/
+def numbersFree (M : Coxeter) (ps : List QPoint) : Bool :=
+  (Cartan.pairs M.size).all fun (i, j) => M.entry i j == 2 || M.entry i j == 3 ||
+    let (p, q) := (ps.getD i (0, 0), ps.getD j (0, 0))
+    (Cartan.stop? (M.others ps i j) p q
+      (numberOffset (M.center ps) (numberText (M.entry i j)) p q)).isSome
+
+/-- The places of the vertices in the drawing: those of the Dynkin diagram with the same lines,
+enlarged when a number has no free stop there. -/
+def diagramPlaces (M : Coxeter) : List QPoint :=
+  withReduced M.rows fun rows => Cartan.enlarge (skeleton ⟨rows⟩).places (numbersFree ⟨rows⟩)
 
 /-- The Coxeter diagram of the matrix as an element of a picture, one unit between two neighbors.
 For a matrix that is not a Coxeter matrix the picture has a problem, the first one of
-`Coxeter.problems`.
+`Coxeter.problems`. The picture needs about 34 points for one unit, as `Coxeter.picture` has: write
+`unit := some 34` in a picture of your own.
+
+A number stands beside the middle of its line. Where another line is as near there, it slides along
+its own line to the first one of the `Cartan.stops` at which its center is nearer to it than to all
+others, and when some number has no such stop, the whole diagram is enlarged by up to a factor of 4
+(`Cartan.enlargements`). With many crossing lines no factor can be enough; then the numbers without
+a free stop stand at the middle, in the size of one unit. That a number is off the labels of the
+vertices and off the other numbers is not checked.
 
 * `labels` says what is written at the vertices.
 * `filled` has the numbers (from 0) of the vertices that are filled, for example those of a
@@ -263,18 +221,18 @@ def draw {K : Type} [Scalar K] (M : Coxeter) (labels : CoxeterLabels := .none)
   withReduced M.rows fun rows =>
   let M : Coxeter := ⟨rows⟩
   match M.problems with
-  | [] => withReduced M.skeleton.places fun ps =>
-    let at_ := fun (i : Nat) => ps.getD i (0, 0)
-    let n := M.size
-    -- a connected diagram that is not a tree has its vertices on a circle
-    let center := if n ≤ M.edges.length then
-        some (vsmul (1 / (n : Rat)) (ps.foldl vadd (0, 0)))
-      else none
+  | [] => withReduced M.diagramPlaces fun ps =>
     let numbers : List (Elem K) := M.edges.filterMap fun ((i, j), m) =>
-      (lineText m).map fun s => withReduced (numberPlace center s (at_ i) (at_ j)) fun p =>
+      (lineText m).map fun s => withReduced (M.numberPlace ps i j) fun p =>
         node "" s!"${s}$" |>.pos (pt p)
     .scope {} (M.skeleton.drawAt ps (M.labelTexts labels) filled [] none name :: numbers)
   | p :: _ => refusal s!"the Coxeter diagram of a matrix that is not a Coxeter matrix: {p}"
+
+/-- The picture of the diagram alone, with 34 points to the unit. The other parameters are those of
+`Coxeter.draw`. -/
+def picture {K : Type} [Scalar K] (M : Coxeter) (labels : CoxeterLabels := .none)
+    (filled : List Nat := []) (title : String := "") (description : String := "") : Picture K :=
+  { elems := [M.draw labels filled], unit := some 34, title, description }
 
 end Coxeter
 

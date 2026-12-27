@@ -40,8 +40,8 @@ import PILean.Trust.Attr
 open PILean PILean.Plot
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 Frame `i` shows the drawing at the time `i / fps`, for `i < frameCount`.
 {name}`PILean.Animation.exactTime` is that time as a rational number.
@@ -233,20 +233,15 @@ value. With the limited range, it gives each component back within 3 levels. It 
 a video in which a side is 48 pixels or less. A side of 49 pixels decodes. Use the exact archive
 when you must keep each pixel. Use the player copy to show the animation.
 
-# What Is Proved
+# The Times of the Frames
 %%%
-tag := "anim-proved"
+tag := "anim-times"
 %%%
 
-Frame `i` is the drawing at the exact time `i / fps`. {name}`PILean.Animation.exactTime_eq` and
-{name}`PILean.Animation.time_eq_exactTime` say what the time is.
-{name}`PILean.Animation.frameSeq_getElem` and {name}`PILean.Animation.frameTrees_getElem` say
-that frame `i` of the raster frames (animated PNG, GIF) and of the animated SVG is the drawing at
-that time.
+Frame `i` is the drawing at the exact time `i / fps`, in the raster frames (animated PNG, GIF) and
+in the animated SVG. {name}`PILean.Animation.frameCount` rounds the duration times the frame rate as
+floating-point numbers.
 
-Nothing is proved about the drawing function itself or about the number of frames.
-{name}`PILean.Animation.frameCount` rounds the duration times the frame rate as floating-point
-numbers, and this is tested. The encoders, the video writer among them, are tested, not
-proved. PILean's readers read the
-animations of the gallery back, and the ImageIO of macOS opens them. A headless browser checks
-their animated SVGs ({ref "raster-anim-read"}[Animated PNG and GIF]).
+The encoders, the video writer among them, are tested. PILean's readers read the animations of the
+gallery back, and the ImageIO of macOS opens them. A headless browser checks their animated SVGs
+({ref "raster-anim-read"}[Animated PNG and GIF]).

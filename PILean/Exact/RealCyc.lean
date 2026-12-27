@@ -34,10 +34,6 @@ as a sum of cosines, and `√2` when 8 divides `m`. `sqrt?` finds the root of a 
 root is a rational multiple of a product of these, and compares its square with the number. The root
 of a number that is not rational is `none`.
 
-The package `with-mathlib/` proves, over the real numbers, that the operations have the values that
-their names say, that `isZero` and `pos` are right for each number in normal form, and that
-`unit? t` is `(cos 2πt, sin 2πt)` (`with-mathlib/PILeanMathlib/RealCyc.lean`).
-
 ## Main definitions
 
 * `RealCyc`, `RealCyc.degree`, `RealCyc.isNormal`, `RealCyc.ofCoeffs`, `RealCyc.ofRat`.

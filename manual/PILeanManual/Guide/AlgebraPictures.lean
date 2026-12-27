@@ -37,15 +37,15 @@ import PILean.Trust.Attr
 open PILean PILean.Picture PILean.Exact PILean.Algebra
 ```
 
-The second import is for `@[figure]` and `figure_links`, which record a figure and the theorem
-about it ({ref "trust"}[Trust and Proofs]). You do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 Each object is algebraic data. The function `draw` of the object gives an element of a picture
 ({ref "pictures"}[Pictures]). Thus you can put it beside each other element of a picture, and move
 it or change its style.
 
-The data is exact, and the kernel decides statements about it. Each section tells you which part of
-the picture is the data and which part is an illustration.
+The data is exact, and Lean can calculate with it. Each section tells you which part of the picture
+is only an illustration.
 
 With the package `pilean-mathlib`, you can draw a `CartanMatrix`, a `CoxeterMatrix`, the
 subgroups of a finite group or a morphism of a monoidal category of Mathlib
@@ -79,25 +79,6 @@ def dynkin : Picture Rat where
     [ e6.draw,
       f4.draw .roots |>.shift (6, 0),
       affineB4.draw .marks |>.shift (11, 0) ]
-
-/-- The figure is written out, with its three types. The three
-matrices are read back from their bonds. -/
-theorem dynkin_spec :
-    dynkin = {
-      title := "Three Dynkin diagrams"
-      unit := some 32
-      elems :=
-        [ e6.draw,
-          f4.draw .roots |>.shift (6, 0),
-          affineB4.draw .marks |>.shift (11, 0) ] } ∧
-    e6 = Dynkin.E 6 ∧ f4 = Dynkin.F ∧
-    affineB4 = (Dynkin.B 4).affine ∧
-    ∀ t ∈ [e6, f4, affineB4],
-      Cartan.ofBonds t.size t.cartan.bonds = t.cartan := by
-  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links dynkin dynkin_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.dynkin (alt := "Three diagrams of circles with lines. The type E6 is a row of five circles with one circle above the middle, the type F4 is a row of four circles with a double line and an arrow in the middle, and the affine type B4 has a fork at its left end, with a blue circle and with the numbers 1, 1, 2, 2 and 2.")
@@ -137,13 +118,13 @@ example : (⟨[[2, -1], [0, 2]]⟩ : Cartan).problems =
 A name of low rank has the diagram of its matrix. Thus `D₂` has two circles without a line, and `B₁`
 is one circle.
 
-* Exact: the lines and the arrows. The diagram draws the bonds
-  ({name}`PILean.Algebra.Cartan.bonds`), and the matrix is read back from them
-  ({name}`PILean.Algebra.Cartan.ofBonds_bonds`). An arrow points to the shorter root.
-* Decidable: that the matrix is a Cartan matrix, and that a given matrix is the matrix of a type
-  ({name}`PILean.Algebra.Cartan.type?_sound`). The marks are orthogonal to all simple roots
-  ({name}`PILean.Algebra.Cartan.marks?_sound`).
-* Illustration: the places of the circles.
+* Exact: the circles, the lines and the arrow. They come from the entries of the matrix. The picture
+  tests that the matrix is a Cartan matrix. {name}`PILean.Algebra.Cartan.type?` finds the type of a
+  matrix, and {name}`PILean.Algebra.Cartan.marks?` calculates the marks.
+* The drawing keeps the circles apart and puts each label near its own circle. In a diagram with
+  more than 17 vertices, a line can go through a third circle. When the matrix is not the matrix of
+  a type, its longest path is a straight line with branches up and down, or its vertices are on a
+  circle. Look at the picture then.
 
 The simple roots have the order of Bourbaki. In the type G₂ the first root is the long one, as in
 Mathlib.
@@ -176,25 +157,6 @@ def coxeter : Picture Rat where
     [ h4.draw,
       triangle372.draw (labels := .generators) |>.shift (5, 0),
       weylF4.draw |>.shift (9, 0) ]
-
-/-- The figure is written out, with its three matrices. The matrices
-are read back from the lines. -/
-theorem coxeter_spec :
-    coxeter = {
-      title := "Three Coxeter diagrams"
-      unit := some 32
-      elems :=
-        [ h4.draw,
-          triangle372.draw (labels := .generators) |>.shift (5, 0),
-          weylF4.draw |>.shift (9, 0) ] } ∧
-    h4 = Coxeter.H 4 ∧ triangle372 = Coxeter.triangle 3 7 2 ∧
-    weylF4 = Dynkin.F.cartan.coxeter ∧
-    ∀ M ∈ [h4, triangle372, weylF4],
-      Coxeter.ofEdges M.size M.edges = M := by
-  refine ⟨rfl, rfl, rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links coxeter coxeter_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.coxeter (alt := "Three rows of circles with lines. The type H4 has four circles and the number 5 at its first line. The triangle group has three circles and the number 7 at one of its two lines. The type F4 has four circles and the number 4 at the line in the middle.")
@@ -202,14 +164,12 @@ figure_links coxeter coxeter_spec
 
 Two generators without a line commute: their number is 2. A line without a number has the number 3.
 
-* Exact: the lines and their numbers. The matrix is read back from them
-  ({name}`PILean.Algebra.Coxeter.ofEdges_edges`).
-* Decidable: that the matrix is a Coxeter matrix ({name}`PILean.Algebra.Coxeter.IsCoxeter`). Another
-  matrix is a problem of the picture.
-* Illustration: the places of the circles.
+* Exact: the lines and their numbers. They come from the entries of the matrix. A matrix that is not
+  a Coxeter matrix ({name}`PILean.Algebra.Coxeter.IsCoxeter`) is a problem of the picture.
+* When many lines are close together, a number can be nearer to another line. In a diagram with more
+  than 17 vertices, a line can go through a third circle.
 
-{name}`PILean.Algebra.Cartan.coxeter` applies the usual rule to a Cartan matrix. PILean does not
-prove that the result belongs to the Weyl group.
+{name}`PILean.Algebra.Cartan.coxeter` applies the usual rule to a Cartan matrix.
 
 # Root Systems of Rank 2
 %%%
@@ -230,28 +190,14 @@ def roots : Picture (QSqrt 3) where
   elems :=
     [ Rank2.A2.draw (weights := true),
       Rank2.G2.draw .positive |>.shift (5, 0) ]
-
-/-- The figure is written out, and its arrows are the roots
-of two root systems. -/
-theorem roots_spec :
-    roots = {
-      title := "The root systems A₂ and G₂"
-      unit := some 40
-      elems :=
-        [ Rank2.A2.draw (weights := true),
-          Rank2.G2.draw .positive |>.shift (5, 0) ] } ∧
-    Rank2.A2.IsRootSystem ∧ Rank2.G2.IsRootSystem :=
-  ⟨rfl, Rank2.isRootSystem_A2, Rank2.isRootSystem_G2⟩
-
-figure_links roots roots_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.roots (alt := "Two systems of arrows from a point. The system A2 has six arrows of one length and two orange points, the fundamental weights. The system G2 has six short and six long arrows. In each system the dominant chamber is blue and the lines of the reflections are dashed.")
 :::
 
 * Exact: each root, each fundamental weight and the edges of the dominant chamber.
-* Proved: the six systems satisfy the axioms of a root system, with the two simple roots as a base
-  ({name}`PILean.Algebra.Rank2.IsRootSystem`).
+* The names stand at the ends of the arrows. With options that are not the default ones, look at the
+  picture: a name can come near to another arrow.
 * Illustration: the size of the chamber on the page, and the places of the labels. A label goes to a
   place where it is off the arrows and off the other labels. The line of a reflection has a gap
   where a label stands on it.
@@ -277,34 +223,17 @@ def weights : Picture (QSqrt 3) where
     [ Rank2.A2.weightDiagram 1 1,
       Rank2.A2.weightDiagram 2 2 (mult := .numbers)
         |>.shift (5, 0) ]
-
-/-- The figure is written out. The multiplicities add up to
-the dimensions 8 and 27. -/
-theorem weights_spec :
-    weights = {
-      title := "Two weight diagrams of A₂"
-      unit := some 32
-      elems :=
-        [ Rank2.A2.weightDiagram 1 1,
-          Rank2.A2.weightDiagram 2 2 (mult := .numbers)
-            |>.shift (5, 0) ] } ∧
-    Rank2.A2.dimension 1 1 = 8 ∧
-    Rank2.A2.Consistent 1 1 ∧
-    Rank2.A2.dimension 2 2 = 27 ∧
-    Rank2.A2.Consistent 2 2 := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
-
-figure_links weights weights_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.weights (alt := "Two hexagons of dots. The small one has six dots and a dot with a circle in the middle. The large one has nineteen dots, with the number 2 at the six dots of the inner hexagon and the number 3 in the middle.")
 :::
 
 * Exact: the places of the weights. The multiplicities are computed with Freudenthal's formula.
-* Decidable: that the multiplicities add up to the dimension of Weyl's formula, and that they are
-  equal on the orbits of the Weyl group ({name}`PILean.Algebra.Rank2.Consistent`).
-* Not proved: that the two formulas are correct for each representation. PILean does not define the
-  representation.
+* Without a choice of yours, a multiplicity is shown by circles when the circles of two weights do
+  not meet, and by a number in all other cases.
+* {name}`PILean.Algebra.Rank2.Consistent` checks that the multiplicities add up to the dimension of
+  Weyl's formula, and that they are equal on the orbits of the Weyl group. PILean does not define
+  the representation, and does not check the weights against it.
 
 # String Diagrams
 %%%
@@ -343,27 +272,6 @@ def strings : Picture Rat where
     [ equation [leftFirst, rightFirst],
       equation (directed := true) [bent, .id ["V"]]
         |>.shift (8, 0) ]
-
-/-- The figure is written out, with its diagrams. The bent wire
-joins the top with the bottom, as the straight wire does. -/
-theorem strings_spec :
-    strings = {
-      title := "Two laws as string diagrams"
-      unit := some 34
-      elems :=
-        [ equation [leftFirst, rightFirst],
-          equation (directed := true) [bent, .id ["V"]]
-            |>.shift (8, 0) ] } ∧
-    mult = .spider ["A", "A"] ["A"] ∧
-    leftFirst = (mult ⊗ .id ["A"]) ≫ mult ∧
-    rightFirst = (.id ["A"] ⊗ mult) ≫ mult ∧
-    bent = (cap "V" ⊗ .id ["V"]) ≫
-      (.id ["V"] ⊗ cup ⟨"V", true⟩) ∧
-    bent.wiring = [(.top 0, .bottom 0)] := by
-  refine ⟨rfl, rfl, rfl, rfl, rfl, ?_⟩
-  decide +kernel
-
-figure_links strings strings_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.strings (alt := "Two equations of string diagrams. In the first one two points with three wires each are on the left side and on the right side. In the second one a wire that is bent up and down equals a straight wire, with arrows.")
@@ -377,11 +285,11 @@ string such as `"A"` is a wire, and `⟨"A", true⟩` is its dual. The type of a
 Thus a formula whose wires do not fit is an error when you compile the file.
 
 * Exact: the wiring. {name}`PILean.Algebra.StringDiagram.wiring` tells which ends each strand joins,
-  and it is computed from the strands that are drawn. The rows of the diagram fit
-  ({name}`PILean.Algebra.StringDiagram.rows_fit`).
-* Not claimed: that two diagrams are isotopic, or that an equation is true. That is a theorem about
-  a category, and the picture does not prove it.
-* Illustration: the places of the pieces and the shape of the curves.
+  and it is computed from the strands that are drawn.
+* A piece must have the wires of its kind. Another piece is a problem of the picture.
+* Not checked: that two diagrams are isotopic, or that an equation is true.
+* Illustration: the bend of the curves. A very wide box at the edge of a side can cover the sign of
+  an equation.
 
 The regions between the wires have no color.
 
@@ -433,34 +341,6 @@ def lattices : Picture Rat where
     [ subgroupsS3.draw (name := "groups"),
       biquadratic.draw (name := "fields")
         |>.shift (8, 0) ]
-
-/-- The figure is written out, with its two lattices. The group S₃
-has six subgroups, and the degrees multiply along the towers. -/
-theorem lattices_spec :
-    lattices = {
-      title := "Subgroups and fields"
-      unit := some 34
-      elems :=
-        [ subgroupsS3.draw (name := "groups"),
-          biquadratic.draw (name := "fields")
-            |>.shift (8, 0) ] } ∧
-    s3 = symmetricGroup 3 ∧
-    subgroupsS3 = s3.subgroupLattice "S_3" ∧
-    biquadratic = .of
-      [("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
-          "\\mathbb{Q}(\\sqrt{2})"),
-        ("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
-          "\\mathbb{Q}(\\sqrt{6})"),
-        ("\\mathbb{Q}(\\sqrt{2}, \\sqrt{3})", 2,
-          "\\mathbb{Q}(\\sqrt{3})"),
-        ("\\mathbb{Q}(\\sqrt{2})", 2, "\\mathbb{Q}"),
-        ("\\mathbb{Q}(\\sqrt{6})", 2, "\\mathbb{Q}"),
-        ("\\mathbb{Q}(\\sqrt{3})", 2, "\\mathbb{Q}")] ∧
-    s3.subgroups.length = 6 ∧
-    subgroupsS3.problems = [] ∧ biquadratic.problems = [] := by
-  refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
-
-figure_links lattices lattices_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.lattices (alt := "On the left the lattice of the six subgroups of the symmetric group of three letters, with the three subgroups of order 2 in a dashed frame. On the right the field of the rational numbers with the square roots of 2 and 3, its three quadratic subfields and the rational numbers. The lines have the numbers 2 and 3.")
@@ -469,13 +349,16 @@ figure_links lattices lattices_spec
 {name}`PILean.Algebra.IndexLattice.dual` turns a lattice upside down and gives new names to its
 members. Thus the fields of a Galois extension come from the subgroups of its group.
 
-* Decidable: that each set is a subgroup, that the lines are the covers of a lattice, and that the
-  degrees multiply along the towers ({name}`PILean.Algebra.IndexLattice.problems`). Then two towers
-  with the same ends have one product ({name}`PILean.Algebra.IndexLattice.TowerLaw.prod_eq`).
+* The drawing has one name for each member, and one line for each cover, from the lower member up to
+  the upper one. A frame can go around a member of another class when a class is not in one row
+  with its members next to each other.
+* Checked: that each set is a subgroup, that the lines are the covers of a lattice, and that the
+  degrees multiply along the towers ({name}`PILean.Algebra.IndexLattice.problems`).
 * Not checked: the names. PILean does not know that a formula names a field, or that a field is the
-  fixed field of a subgroup. The package `pilean-mathlib` proves it for an extension
-  ({ref "mathlib-objects-groups"}[Groups and Fields]).
-* Illustration: the places of the members.
+  fixed field of a subgroup. The package `pilean-mathlib` draws the lattice of a
+  given extension ({ref "mathlib-objects-groups"}[Groups and Fields]).
+* Illustration: the distances between the members. A line can go through a third name, and a number
+  is missing when the ten places that the drawing tries are taken.
 
 # Spectral Sequences
 %%%
@@ -502,27 +385,6 @@ def pages : Picture Rat where
   title := "Two pages of a spectral sequence"
   unit := some 34
   elems := circleBundle.row
-
-/-- The figure is written out, with its data. The differentials have
-the bidegree (2, -1), and two classes are left. -/
-theorem pages_spec :
-    pages = {
-      title := "Two pages of a spectral sequence"
-      unit := some 34
-      elems := circleBundle.row } ∧
-    circleBundle = {
-      classes := [("1", (0, 0)), ("x", (2, 0)), ("x^2", (4, 0)),
-        ("e", (0, 1)), ("ex", (2, 1)), ("ex^2", (4, 1))]
-      differentials :=
-        [⟨2, "e", "x", 1⟩, ⟨2, "ex", "x^2", 1⟩]
-      converged := true } ∧
-    circleBundle.problems = [] ∧
-    (circleBundle.page 2).Graded ∧
-    (circleBundle.page 3).classes.map (·.place) =
-      [(0, 0), (4, 1)] := by
-  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> decide +kernel
-
-figure_links pages pages_spec
 ```
 
 :::figure PILeanManual.AlgebraPicturesGuide.pages (alt := "Two grids with axes p and q. The page E2 has the group ℤ at six places and two blue arrows, each two steps to the right and one step down. The page E3 is the last one and has the group ℤ at the places (0, 0) and (4, 1).")
@@ -563,12 +425,10 @@ It also finds a differential from a class that is gone, a composite of two diffe
 zero, a map that does not respect the orders, a line of a wrong degree, and an extension of a class
 that is not there on the last page.
 
-* Decidable: the bidegrees, and `d ∘ d = 0`.
-* Computed: the next page. Its kernels and images are those of the multiplication by a number
-  ({name}`PILean.Algebra.kernelGen_spec`,
-  {name}`PILean.Algebra.image_spec`). A page without a differential is equal to the
-  next one ({name}`PILean.Algebra.SpectralSequence.page_stable`).
-* Not claimed: that the data is the spectral sequence of a given space or complex, that the list of
+* Checked: the bidegrees, and `d ∘ d = 0`.
+* Computed: the next page. Its kernels and images are those of the multiplication by a number. A
+  page without a differential is equal to the next one.
+* Not checked: that the data is the spectral sequence of a given space or complex, that the list of
   classes is complete, and that the last page is `E_∞`. These are statements of the author.
 
 A differential maps one generator to a multiple of one generator. To draw a page with other maps,

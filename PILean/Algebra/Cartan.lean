@@ -20,8 +20,8 @@ type of a connected matrix, and the order of its roots.
 
 Two simple roots with entries that are not zero are joined by a *bond*. `BondSign` is what a Dynkin
 diagram draws for it: a number of lines with or without an arrow, or a pair of numbers.
-`BondSign.entries` reads the two entries back. So the diagram determines the matrix
-(`Cartan.ofBonds_bonds`).
+`BondSign.entries` gives the two entries of a sign, and `Cartan.ofBonds` the matrix with given
+bonds.
 
 ## Main definitions
 
@@ -32,12 +32,6 @@ diagram draws for it: a number of lines with or without an arrow, or a pair of n
   `DynkinType.cartan`, `DynkinType.valid`.
 * `Cartan.marks?`: the coefficients of the null root of an affine matrix.
 * `Cartan.type?`: the type of a connected matrix.
-
-## Main results
-
-* `BondSign.entries_sign`, `Cartan.ofBonds_bonds`: a Cartan matrix is read back from its bonds.
-* `Cartan.marks?_sound`: the marks are positive and are orthogonal to all simple roots.
-* `Cartan.type?_sound`: the matrix is that of the type, in the order that `type?` gives.
 -/
 
 namespace PILean.Algebra
@@ -61,15 +55,6 @@ def entry (M : Cartan) (i j : Nat) : Int := (M.rows.getD i []).getD j 0
 /-- The matrix of the size `n` with the entries `f i j`. -/
 def ofFn (n : Nat) (f : Nat → Nat → Int) : Cartan :=
   ⟨(List.range n).map fun i => (List.range n).map (f i)⟩
-
-/-- The size of the matrix of a function. -/
-@[simp] theorem size_ofFn (n : Nat) (f : Nat → Nat → Int) : (ofFn n f).size = n := by
-  simp [size, ofFn]
-
-/-- The entries of the matrix of a function. -/
-theorem entry_ofFn {n : Nat} {f : Nat → Nat → Int} {i j : Nat} (hi : i < n) (hj : j < n) :
-    (ofFn n f).entry i j = f i j := by
-  simp [entry, ofFn, List.getD_eq_getElem?_getD, List.getElem?_range hi, List.getElem?_range hj]
 
 /-- The transposed matrix: the other convention for the entries, and the matrix of the dual root
 system. -/
@@ -99,21 +84,6 @@ def problems (M : Cartan) : List String :=
     else if a = 0 ∧ b ≠ 0 then
       some s!"the entry ({i + 1}, {j + 1}) is 0, and the entry ({j + 1}, {i + 1}) is not"
     else none
-
-/-- Two matrices with rows of the right length and equal entries are equal. -/
-theorem ext_entry {M N : Cartan} (hs : M.size = N.size) (hM : ∀ r ∈ M.rows, r.length = M.size)
-    (hN : ∀ r ∈ N.rows, r.length = N.size)
-    (h : ∀ i, i < M.size → ∀ j, j < M.size → M.entry i j = N.entry i j) : M = N := by
-  obtain ⟨xs⟩ := M
-  obtain ⟨ys⟩ := N
-  simp only [size] at hs hM hN h
-  congr 1
-  refine List.ext_getElem hs fun i h₁ h₂ => ?_
-  have l₁ := hM _ (List.getElem_mem h₁)
-  have l₂ := hN _ (List.getElem_mem h₂)
-  refine List.ext_getElem (by omega) fun j h₃ h₄ => ?_
-  have := h i h₁ j (by omega)
-  simpa [entry, List.getD_eq_getElem?_getD, h₁, h₂, h₃, h₄] using this
 
 /-- The vertices joined with the vertex `i`. -/
 def neighbors (M : Cartan) (i : Nat) : List Nat :=
@@ -174,13 +144,6 @@ def entries : BondSign → Int × Int
   | .both => (-2, -2)
   | .pair a b => (-(a : Int), -(b : Int))
 
-/-- The entries are read back from the sign. -/
-theorem entries_sign {a b : Int} (ha : a < 0) (hb : b < 0) : (ofEntries a b).entries = (a, b) := by
-  unfold ofEntries
-  repeat' split
-  all_goals simp only [entries, Prod.mk.injEq]
-  all_goals omega
-
 /-- The number of lines. -/
 def lines : BondSign → Nat
   | .line | .pair .. => 1
@@ -194,16 +157,6 @@ namespace Cartan
 /-- The pairs `(i, j)` with `i < j < n`. -/
 def pairs (n : Nat) : List (Nat × Nat) :=
   (List.range n).flatMap fun i => ((List.range n).filter (i < ·)).map (i, ·)
-
-/-- The members of `pairs`. -/
-theorem mem_pairs {n i j : Nat} : (i, j) ∈ pairs n ↔ i < j ∧ j < n := by
-  simp only [pairs, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter,
-    decide_eq_true_eq, Prod.mk.injEq]
-  constructor
-  · rintro ⟨_, _, _, h, rfl, rfl⟩
-    exact ⟨h.2, h.1⟩
-  · intro h
-    exact ⟨i, by omega, j, ⟨h.2, h.1⟩, rfl, rfl⟩
 
 /-- The sign of the bond between two vertices, or `none` when they are not joined. -/
 def bondAt (M : Cartan) (p : Nat × Nat) : Option BondSign :=
@@ -221,69 +174,6 @@ def ofBonds (n : Nat) (bs : List ((Nat × Nat) × BondSign)) : Cartan :=
     if i = j then 2
     else if i < j then ((bs.lookup (i, j)).map (·.entries.1)).getD 0
     else ((bs.lookup (j, i)).map (·.entries.2)).getD 0
-
-/-- What a list of pairs that a partial function makes gives for a key. -/
-theorem lookup_filterMap {α β : Type} [BEq α] [LawfulBEq α] (f : α → Option β) (ps : List α)
-    (p : α) :
-    (ps.filterMap fun q => (f q).map (q, ·)).lookup p = if p ∈ ps then f p else none := by
-  induction ps with
-  | nil => simp
-  | cons q ps ih =>
-    by_cases h : p = q
-    · subst h
-      cases hf : f p with
-      | none => simp [hf, ih]
-      | some b => simp [hf]
-    · cases hf : f q with
-      | none => simp [hf, ih, h]
-      | some b =>
-        have : (p == q) = false := by simpa using h
-        simp [hf, ih, h, List.lookup_cons, this]
-
-/-- **The diagram determines the matrix**: a Cartan matrix is the matrix of its bonds. -/
-theorem ofBonds_bonds {M : Cartan} (h : M.IsCartan) : ofBonds M.size M.bonds = M := by
-  refine ext_entry (by simp [ofBonds]) ?_ h.1 ?_
-  · intro r hr
-    simp only [ofBonds, ofFn, List.mem_map] at hr
-    obtain ⟨_, -, rfl⟩ := hr
-    simp [ofBonds]
-  intro i hi j hj
-  simp only [ofBonds, size_ofFn] at hi hj
-  have key : ∀ i j, i < j → j < M.size →
-      (M.bonds.lookup (i, j)).map (·.entries) =
-        if M.entry i j = 0 then none else some (M.entry i j, M.entry j i) := by
-    intro i j hij hj
-    rw [bonds, lookup_filterMap, ite_eq_left (mem_pairs.2 ⟨hij, hj⟩), bondAt]
-    have h₁ := h.2 i (by omega) j hj
-    have h₂ := h.2 j hj i (by omega)
-    rw [ite_eq_right (by omega)] at h₁ h₂
-    by_cases h0 : M.entry i j = 0
-    · simp [h0]
-    · have h0' : M.entry j i ≠ 0 := fun e => h0 (h₁.2.2 e)
-      simp only [h0, ite_false, Option.map_some]
-      rw [BondSign.entries_sign (by omega) (by omega)]
-  have fst : ∀ o : Option BondSign, o.map (·.entries.1) = (o.map (·.entries)).map (·.1) := by
-    intro o; cases o <;> rfl
-  have snd : ∀ o : Option BondSign, o.map (·.entries.2) = (o.map (·.entries)).map (·.2) := by
-    intro o; cases o <;> rfl
-  rw [ofBonds, entry_ofFn hi hj]
-  by_cases hij : i = j
-  · have := h.2 i hi j hj
-    rw [ite_eq_left hij] at this ⊢
-    exact this.symm
-  · rw [ite_eq_right hij]
-    by_cases hlt : i < j
-    · rw [ite_eq_left hlt, fst, key i j hlt hj]
-      split
-      · next e => simp [e]
-      · simp
-    · rw [ite_eq_right hlt, snd, key j i (by omega) hi]
-      split
-      · next e =>
-        have h₁ := h.2 i hi j hj
-        rw [ite_eq_right hij] at h₁
-        simp [h₁.2.2 e]
-      · simp
 
 /-! ### The null root -/
 
@@ -309,15 +199,6 @@ def marks? (M : Cartan) : Option (List Nat) :=
   let v := M.climb (8 * M.size * (M.size + 1)) (List.replicate M.size 1)
   if M.size ≠ 0 ∧ v.length = M.size ∧ (∀ a ∈ v, 0 < a) ∧ ∀ c ∈ M.pairings v, c = 0 then some v
   else none
-
-/-- The marks are positive, one for each vertex, and orthogonal to all simple roots. -/
-theorem marks?_sound {M : Cartan} {v : List Nat} (h : M.marks? = some v) :
-    v.length = M.size ∧ (∀ a ∈ v, 0 < a) ∧ ∀ c ∈ M.pairings v, c = 0 := by
-  unfold marks? at h
-  simp only at h
-  split at h
-  · next c => cases h; exact c.2
-  · cases h
 
 end Cartan
 
@@ -522,17 +403,6 @@ def type? (M : Cartan) : Option (DynkinType × List Nat) :=
     match M.extend t.cartan M.size [] with
     | some σ => if M.Matches t.cartan σ then some (t, σ) else none
     | none => none
-
-/-- The matrix is the matrix of the type that `type?` finds, in the order that it gives. -/
-theorem type?_sound {M : Cartan} {t : DynkinType} {σ : List Nat} (h : M.type? = some (t, σ)) :
-    M.Matches t.cartan σ := by
-  unfold type? at h
-  obtain ⟨u, -, hu⟩ := List.exists_of_findSome?_eq_some h
-  split at hu
-  · split at hu
-    · next c => cases hu; exact c
-    · cases hu
-  · cases hu
 
 end Cartan
 

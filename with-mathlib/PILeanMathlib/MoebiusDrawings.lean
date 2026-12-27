@@ -22,8 +22,7 @@ def images : Picture Rat where
 
 A determinant that is not positive, or a point that is not above the axis, is a problem of the
 picture. This module imports nothing from Mathlib, so that a program that writes a figure does not
-need it. `PILeanMathlib.MoebiusMap` proves what the calls draw, and it has the calls for an element
-of Mathlib's `SL(2, ℤ)`.
+need it. `PILeanMathlib.MoebiusMap` has the calls for an element of Mathlib's `SL(2, ℤ)`.
 
 ## Main definitions
 

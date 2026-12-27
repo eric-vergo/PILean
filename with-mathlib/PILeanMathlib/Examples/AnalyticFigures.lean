@@ -12,7 +12,7 @@ import PILeanMathlib.AnalyticDrawings
 figures
 
 Each figure defines its object first, where it has one, and then the picture. This module imports
-nothing from Mathlib; `PILeanMathlib.Examples.Analytic` proves what the figures show.
+nothing from Mathlib.
 -/
 
 namespace PILeanMathlib.Examples

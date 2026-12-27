@@ -5,16 +5,15 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILeanMathlib.RealCyc.Sign
 
 /-!
-# The field of the regular polygons against the real numbers
+# The numbers of `RealCyc` as real numbers
 
-`PILean.Exact.RealCyc m` is a type of numbers of a picture, for regular polygons and square roots:
-lists of rational coefficients in the powers of `2 cos (2π/m)`. This module states that its
-operations, as an instance of `PILean.Picture.Scalar`, are those of the real numbers.
+`PILean.Exact.RealCyc m` is a type of exact numbers, for regular polygons and square roots: lists of
+rational coefficients in the powers of `2 cos (2π/m)`. This module has the lemmas on the arithmetic
+of these numbers: the operations, as an instance of `PILean.Picture.Scalar`, and the real value.
 
 The value of a number is `RealCyc.val : RealCyc m → ℝ`. A list that is not in normal form
 (`RealCyc.Normal`) has a value too, but `isZero` and `pos` can be wrong for it. Each operation gives
-a number in normal form from numbers in normal form, and the audit refuses a picture with another
-number. There is no instance of `PILean.Picture.LawfulScalar`, whose laws range over every list.
+a number in normal form from numbers in normal form.
 
 ## Main results
 
@@ -23,7 +22,6 @@ number. There is no instance of `PILean.Picture.LawfulScalar`, whose laws range 
 * `isZero_iff`, `pos_iff`: the tests for zero and for a positive number.
 * `val_cos`, `val_unit?`, `unit?_isSome`: the directions.
 * `sqrt?_spec`: a square root that `sqrt?` gives is one, and it is not negative.
-* `val_vertex`: the vertices of the regular polygons in `PolygonField n`.
 * `val_toReal`: the real and the imaginary part of an element of ℤ[ζ₅].
 -/
 
@@ -221,29 +219,6 @@ theorem unit?_isSome (h4 : 4 ∣ m) (hm : m ≠ 0) {t : ℚ} (k : ℤ) (ht : t *
   split
   · rfl
   · simp [ht, hm, Nat.mod_eq_zero_of_dvd h4]
-
-/-- The vertex `k` of the regular `n`-gon in `PolygonField n` is `(cos (2πk/n), sin (2πk/n))`. -/
-theorem val_vertex {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
-    (Normal (Picture.vertex n k : PolygonField n × PolygonField n).1 ∧
-      Normal (Picture.vertex n k : PolygonField n × PolygonField n).2) ∧
-    val (Picture.vertex n k : PolygonField n × PolygonField n).1 =
-        Real.cos (2 * Real.pi * k / n) ∧
-      val (Picture.vertex n k : PolygonField n × PolygonField n).2 =
-        Real.sin (2 * Real.pi * k / n) := by
-  have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn
-  obtain ⟨c, hc⟩ := Nat.dvd_lcm_right 4 n
-  have hs := unit?_isSome (Nat.dvd_lcm_left 4 n) (Nat.lcm_ne_zero (by norm_num) hn)
-    (t := (k : ℚ) / n) (k * c : ℕ) (by
-      rw [hc]; push_cast; field_simp)
-  obtain ⟨u, hu⟩ := Option.isSome_iff_exists.1 hs
-  have hv : (Picture.vertex n k : PolygonField n × PolygonField n) = u := by
-    rw [Picture.vertex, hu]; rfl
-  rw [hv]
-  have h := val_unit? hu
-  have hcast : (2 * Real.pi * (((k : ℚ) / n : ℚ) : ℝ)) = 2 * Real.pi * k / n := by
-    push_cast; ring
-  rw [hcast] at h
-  exact h
 
 /-- `Zeta5.toReal z` is the point `∑ cⱼ ζʲ`, for `ζ = e^{2πi/5}` and the coefficients `cⱼ` of `z`:
 its real part is the sum of the numbers `cⱼ cos (2πj/5)`, and its imaginary part that of the numbers

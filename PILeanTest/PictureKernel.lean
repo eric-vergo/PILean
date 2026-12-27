@@ -10,17 +10,13 @@ import PILean.Picture
 `chain` is a picture of 299 elements written out, 449 with the elements of its scopes: a hundred
 nodes, each placed from the one before it, the arrows between them, fifty markers with labels,
 and fifty named scopes turned a quarter turn, each with a coordinate, a segment and a circle. The
-theorems below are checked by the kernel of Lean (`decide +kernel`), which evaluates the plan of
-the picture: that no part is floating, that there is no problem, where the last node is, and that
-the marks have the ids of the picture. If a change to the picture core makes resolution something
-that the kernel cannot evaluate, this module does not compile.
+examples at the end are tests that the kernel of Lean runs (`decide +kernel`). It evaluates the plan
+of the picture: that no part is floating, that there is no problem, where the last node is, and
+that the marks have the ids of the picture. If a change to the picture core makes resolution
+something that the kernel cannot evaluate, this module does not compile.
 
 The kernel turns each name into its key once, and that conversion of a string takes most of the
 time of each check.
-
-## Main results
-
-* `chain_exact`, `chain_problems`, `chain_last`, `chain_ids`.
 -/
 
 namespace PILeanTest.PictureKernel
@@ -382,15 +378,15 @@ def chain : Picture Rat where
         |>.rotate (1 / 4) |>.named "g49" ]
 
 /-- No part of the chain is floating. -/
-theorem chain_exact : chain.inexact = [] := by decide +kernel
+example : chain.inexact = [] := by decide +kernel
 
 /-- The chain has no problem. -/
-theorem chain_problems : chain.problems = [] := by decide +kernel
+example : chain.problems = [] := by decide +kernel
 
 /-- The last node of the chain is 99 units to the right of the first. -/
-theorem chain_last : chain.plan.center? "n99" = some (.exact ⟨(99, 0), 0⟩) := by decide +kernel
+example : chain.plan.center? "n99" = some (.exact ⟨(99, 0), 0⟩) := by decide +kernel
 
 /-- The marks of the chain have the ids of the picture. -/
-theorem chain_ids : chain.plan.marks.map (·.id) = chain.ids := by decide +kernel
+example : chain.plan.marks.map (·.id) = chain.ids := by decide +kernel
 
 end PILeanTest.PictureKernel

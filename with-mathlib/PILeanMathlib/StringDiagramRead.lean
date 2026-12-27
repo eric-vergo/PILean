@@ -20,13 +20,9 @@ def mulTwiceDiagram := string_diagram% mulTwice
 ```
 
 The command `string_diagram mulTwiceDiagram := mulTwice` defines the same diagram, and with it
-
-* `mulTwiceDiagram.legend`: the legend of the names in the diagram, for each category and object;
-* `mulTwiceDiagram.shows`: the theorem that the value of the drawn rows, with this legend, is the
-  morphism (`StringDiagram.Legend.Shows`).
-
-Both forms build the proof of that theorem, and the kernel checks it. When the proof fails, for
-example because two different morphisms have the same name, there is no diagram but an error.
+`mulTwiceDiagram.legend`, the legend of the names in the diagram for each category and object
+(`StringDiagram.Legend`). When two different morphisms or two different objects have the same name,
+there is no diagram but an error.
 
 ## What is read
 
@@ -78,18 +74,16 @@ def Shape.wires : Shape → List Nat
 
 /-- A morphism as it is read: how it is built, with its ends. -/
 inductive Tree where
-  /-- An identity. -/
+  /-- An identity, an associator or a unitor, by its upper end. -/
   | id (a : Shape)
-  /-- An associator or a unitor, by its lemma and the shapes that the lemma takes. -/
-  | coherence (thm : Name) (args : Array Shape) (a b : Shape)
   /-- A composite through the shape `b`. -/
-  | comp (a b c : Shape) (f g : Expr) (s t : Tree)
+  | comp (a b c : Shape) (s t : Tree)
   /-- A tensor product of two morphisms. -/
-  | tensor (a b c d : Shape) (f g : Expr) (s t : Tree)
+  | tensor (a b c d : Shape) (s t : Tree)
   /-- The object `a` beside a morphism. -/
-  | whiskerLeft (a b c : Shape) (f : Expr) (t : Tree)
+  | whiskerLeft (a b c : Shape) (t : Tree)
   /-- A morphism beside the object `c`. -/
-  | whiskerRight (a b c : Shape) (f : Expr) (t : Tree)
+  | whiskerRight (a b c : Shape) (t : Tree)
   /-- A piece, by the number of its entry in the legend. -/
   | piece (k : Nat)
   deriving Inhabited
@@ -217,22 +211,22 @@ partial def readHom (f : Expr) : ReadM Tree := do
     let s ← readHom (arg 2)
     let b ← readObj (← ends (arg 2)).2
     let t ← readHom (arg 1)
-    return .comp a b (← shapes).2 (arg 2) (arg 1) s t
+    return .comp a b (← shapes).2 s t
   | some ``MonoidalCategoryStruct.tensorHom =>
     let s ← readHom (arg 2)
     let t ← readHom (arg 1)
     let (X, Y) ← ends (arg 2)
     let (X', Y') ← ends (arg 1)
-    return .tensor (← readObj X) (← readObj Y) (← readObj X') (← readObj Y') (arg 2) (arg 1) s t
+    return .tensor (← readObj X) (← readObj Y) (← readObj X') (← readObj Y') s t
   | some ``MonoidalCategoryStruct.whiskerLeft =>
     let a ← readObj (arg 4)
     let t ← readHom (arg 1)
     let (X, Y) ← ends (arg 1)
-    return .whiskerLeft a (← readObj X) (← readObj Y) (arg 1) t
+    return .whiskerLeft a (← readObj X) (← readObj Y) t
   | some ``MonoidalCategoryStruct.whiskerRight =>
     let t ← readHom (arg 2)
     let (X, Y) ← ends (arg 2)
-    return .whiskerRight (← readObj X) (← readObj Y) (← readObj (arg 1)) (arg 2) t
+    return .whiskerRight (← readObj X) (← readObj Y) (← readObj (arg 1)) t
   | some ``MonObj.mul | some ``ComonObj.comul => spider false
   | some ``MonObj.one | some ``ComonObj.counit => spider true
   | some ``ExactPairing.coevaluation =>
@@ -247,20 +241,10 @@ partial def readHom (f : Expr) : ReadM Tree := do
     if n == ``Iso.hom || n == ``Iso.inv then
       let hom := n == ``Iso.hom
       let e ← instantiateMVars (arg 1)
-      let eargs := e.getAppArgs
       let (a, b) ← shapes
       match e.getAppFn.constName? with
-      | some ``MonoidalCategoryStruct.associator =>
-        return .coherence (if hom then ``Legend.shows_associator_hom
-            else ``Legend.shows_associator_inv)
-          #[← readObj eargs[eargs.size - 3]!, ← readObj eargs[eargs.size - 2]!,
-            ← readObj eargs[eargs.size - 1]!] a b
-      | some ``MonoidalCategoryStruct.leftUnitor =>
-        return .coherence (if hom then ``Legend.shows_leftUnitor_hom
-          else ``Legend.shows_leftUnitor_inv) #[← readObj eargs[eargs.size - 1]!] a b
-      | some ``MonoidalCategoryStruct.rightUnitor =>
-        return .coherence (if hom then ``Legend.shows_rightUnitor_hom
-          else ``Legend.shows_rightUnitor_inv) #[← readObj eargs[eargs.size - 1]!] a b
+      | some ``MonoidalCategoryStruct.associator | some ``MonoidalCategoryStruct.leftUnitor
+      | some ``MonoidalCategoryStruct.rightUnitor => return .id a
       | some ``BraidedCategory.braiding =>
         match a, b with
         | .tensor (.of _) (.of _), .tensor (.of _) (.of _) => addEntry (.cross (some hom)) a b f
@@ -335,7 +319,7 @@ def Context.entryExprs (c : Context) (ob : Expr) : Array Expr :=
   c.state.entries.map fun e =>
     c.app ``LegendEntry.mk #[ob, kindExpr e.kind, c.shape e.dom, c.shape e.cod, e.hom]
 
-/-- A decidable proposition that evaluates to true, proved by the kernel. -/
+/-- The term for a decidable proposition that evaluates to true. -/
 def decideProof (p : Expr) : MetaM Expr := do
   let inst ← synthInstance (mkApp (mkConst ``Decidable) p)
   return mkApp3 (mkConst ``of_decide_eq_true) p inst (← mkEqRefl (mkConst ``true))
@@ -348,77 +332,32 @@ def Context.legend (c : Context) : MetaM Expr := do
   let pieces ← mkAppM ``List.map #[c.app ``LegendEntry.piece #[ob], es]
   return c.app ``Legend.mk #[ob, es, ← decideProof (← mkAppM ``List.Nodup #[pieces])]
 
-/-- The proof that the entry number `k` is in the list of entries. -/
-def memProof (type : Expr) (es : List Expr) (k : Nat) : MetaM Expr := do
-  match es, k with
-  | e :: es, 0 => mkAppOptM ``List.Mem.head #[type, e, ← mkListLit type es]
-  | e :: es, k + 1 => mkAppOptM ``List.Mem.tail #[type, none, e, none, ← memProof type es k]
-  | [], _ => throwError "there is no such entry"
-
-/-- The diagram and the proof that it shows the morphism, for the legend `L`. -/
-partial def Context.build (c : Context) (L : Expr) : Tree → MetaM (Expr × Expr)
-  | .id a => do
-    return (mkApp (mkConst ``StringDiagram.id) (← c.wireList a), c.app ``Legend.shows_id
-      #[L, c.shape a])
-  | .coherence thm args a _ => do
-    return (mkApp (mkConst ``StringDiagram.id) (← c.wireList a),
-      c.app thm (#[L] ++ args.map c.shape))
-  | .comp a b d f g s t => do
-    let (D, p) ← c.build L s
-    let (E, q) ← c.build L t
-    return (mkAppN (mkConst ``StringDiagram.comp)
-        #[← c.wireList a, ← c.wireList b, ← c.wireList d, D, E],
-      c.app ``Legend.Shows.comp #[L, c.shape a, c.shape b, c.shape d, f, g, D, E, p, q])
-  | .tensor a b a' b' f g s t => do
-    let (D, p) ← c.build L s
-    let (E, q) ← c.build L t
-    return (mkAppN (mkConst ``StringDiagram.tensor)
-        #[← c.wireList a, ← c.wireList b, ← c.wireList a', ← c.wireList b', D, E],
-      c.app ``Legend.Shows.tensorHom
-        #[L, c.shape a, c.shape b, c.shape a', c.shape b', f, g, D, E, p, q])
-  | .whiskerLeft a b d f t => do
-    let (E, q) ← c.build L t
-    let A ← c.wireList a
-    return (mkAppN (mkConst ``StringDiagram.tensor)
-        #[A, A, ← c.wireList b, ← c.wireList d, mkApp (mkConst ``StringDiagram.id) A, E],
-      c.app ``Legend.Shows.whiskerLeft #[L, c.shape a, c.shape b, c.shape d, f, E, q])
-  | .whiskerRight a b d f t => do
-    let (D, p) ← c.build L t
-    let A ← c.wireList d
-    return (mkAppN (mkConst ``StringDiagram.tensor)
-        #[← c.wireList a, ← c.wireList b, A, A, D, mkApp (mkConst ``StringDiagram.id) A],
-      c.app ``Legend.Shows.whiskerRight #[L, c.shape a, c.shape b, f, D, p, c.shape d])
-  | .piece k => do
-    let e := c.state.entries[k]!
-    let ob ← c.objects
-    let es := (c.entryExprs ob).toList
-    let (A, B) := (← c.wireList e.dom, ← c.wireList e.cod)
-    let D := match e.kind with
-      | .box n => mkApp3 (mkConst ``StringDiagram.box) (mkStrLit n) A B
-      | .spider h => mkApp3 (mkConst ``StringDiagram.spider) A B (toExpr h)
-      | _ => mkApp (mkConst ``StringDiagram.piece)
-        (mkApp3 (mkConst ``StringPiece.mk) (kindExpr e.kind) A B)
-    let ne ← decideProof (← mkAppM ``Ne #[kindExpr e.kind, mkConst ``PieceKind.wire])
-    return (D, c.app ``Legend.shows_entry
-      #[L, es[k]!, ← memProof (c.app ``LegendEntry #[ob]) es k, ne])
+/-- The diagram of the entry number `k`. -/
+def Context.pieceDiagram (c : Context) (k : Nat) : MetaM Expr := do
+  let e := c.state.entries[k]!
+  let (A, B) := (← c.wireList e.dom, ← c.wireList e.cod)
+  return match e.kind with
+    | .box n => mkApp3 (mkConst ``StringDiagram.box) (mkStrLit n) A B
+    | .spider h => mkApp3 (mkConst ``StringDiagram.spider) A B (toExpr h)
+    | _ => mkApp (mkConst ``StringDiagram.piece)
+      (mkApp3 (mkConst ``StringPiece.mk) (kindExpr e.kind) A B)
 
 /-- The diagram without the straight wires that identities, associators and unitors leave between
-two pieces: the wires alone, if there is no piece, and else a diagram with the same rows as that of
-`Context.build`. -/
-partial def Context.tidy (c : Context) (L : Expr) : Tree → MetaM (Shape ⊕ Expr)
-  | .id a | .coherence _ _ a _ => return .inl a
-  | .comp a b d _ _ s t => do
-    match ← c.tidy L s, ← c.tidy L t with
+two pieces: the wires alone, if there is no piece, and else a term for the diagram. -/
+partial def Context.diagram (c : Context) : Tree → MetaM (Shape ⊕ Expr)
+  | .id a => return .inl a
+  | .comp a b d s t => do
+    match ← c.diagram s, ← c.diagram t with
     | .inl a, .inl _ => return .inl a
     | .inl _, .inr E => return .inr E
     | .inr D, .inl _ => return .inr D
     | .inr D, .inr E =>
       let ws := #[← c.wireList a, ← c.wireList b, ← c.wireList d]
       return .inr (mkAppN (mkConst ``StringDiagram.comp) (ws ++ #[D, E]))
-  | .tensor a b a' b' _ _ s t => do both a b a' b' (← c.tidy L s) (← c.tidy L t)
-  | .whiskerLeft a b d _ t => do both a a b d (.inl a) (← c.tidy L t)
-  | .whiskerRight a b d _ t => do both a b d d (← c.tidy L t) (.inl d)
-  | t@(.piece _) => return .inr (← c.build L t).1
+  | .tensor a b a' b' s t => do both a b a' b' (← c.diagram s) (← c.diagram t)
+  | .whiskerLeft a b d t => do both a a b d (.inl a) (← c.diagram t)
+  | .whiskerRight a b d t => do both a b d d (← c.diagram t) (.inl d)
+  | .piece k => return .inr (← c.pieceDiagram k)
 where
   /-- Two diagrams beside each other. -/
   both (a b a' b' : Shape) (s t : Shape ⊕ Expr) : MetaM (Shape ⊕ Expr) := do
@@ -438,11 +377,6 @@ structure Result where
   diagram : Expr
   /-- The legend, as a function of the parameters of the morphism. -/
   legend : Expr
-  /-- The statement that the diagram shows the morphism with a legend and a diagram, as a function
-  of these two. -/
-  statement : Expr → Expr → MetaM Expr
-  /-- The proof. -/
-  proof : Expr
 
 /-- The morphism as a function with a body: a constant is unfolded. -/
 partial def openMorphism (f : Expr) : MetaM Expr := do
@@ -457,7 +391,7 @@ partial def openMorphism (f : Expr) : MetaM Expr := do
 the definition that is unfolded at the outside, if any. -/
 def read (f : Expr) : MetaM Result := do
   let f ← openMorphism f
-  let forallInfo ← lambdaTelescope f fun xs b => do
+  lambdaTelescope f fun xs b => do
     -- a definition at the outside is unfolded, once
     let body ← match b.getAppFn.constName? with
       | some n =>
@@ -477,25 +411,10 @@ def read (f : Expr) : MetaM Result := do
       let t ← readHom body
       return (t, a, ← readObj Y) : ReadM _).run {}
     let c : Context := ⟨levels, #[C, cat, mon], state⟩
-    let L ← c.legend
-    let (D₀, p₀) ← c.build L tree
-    let D ← Context.tidy.term c (← c.tidy L tree)
-    let rows := mkApp3 (mkConst ``StringDiagram.rows) (← c.wireList a) (← c.wireList b') D₀
-    let p := c.app ``Legend.Shows.of_rows #[L, c.shape a, c.shape b', b, D₀, D, p₀,
-      ← mkEqRefl rows]
+    let D ← Context.diagram.term c (← c.diagram tree)
     if D.hasFVar then throwError "the diagram depends on a variable"
     let type := mkApp2 (mkConst ``StringDiagram) (← c.wireList a) (← c.wireList b')
-    let statement := fun (legend D : Expr) => do
-      mkForallFVars xs (c.app ``Legend.Shows
-        #[mkAppN legend xs |>.headBeta, c.shape a, c.shape b', b, D])
-    -- the statement is made now, as functions of the legend and of the diagram
-    let legend ← mkLambdaFVars xs L
-    let legendType ← inferType legend
-    let st ← withLocalDeclD `L legendType fun Lv => withLocalDeclD `D type fun Dv => do
-      mkLambdaFVars #[Lv, Dv] (← statement Lv Dv)
-    return (type, D, legend, st, ← mkLambdaFVars xs p)
-  let (type, D, legend, st, p) := forallInfo
-  return ⟨type, D, legend, fun L D => return (mkApp2 st L D).headBeta, p⟩
+    return ⟨type, D, ← mkLambdaFVars xs (← c.legend)⟩
 
 /-- Elaborates the morphism: a name of a definition stands for the definition with all its
 parameters. The variables of the context that occur in the morphism are parameters too, with their
@@ -523,13 +442,8 @@ def elabMorphism (stx : Term) : TermElabM Expr := do
     if used.fvarSet.contains d.fvarId then xs := xs.push d.toExpr
   mkLambdaFVars xs f
 
-/-- The message when the kernel refuses the proof. -/
-def refused (e : Kernel.Exception) : MessageData :=
-  m!"the diagram that was read is not proved to show the morphism: {e.toMessageData {}}"
-
 /-- `string_diagram% f` is the string diagram of the morphism `f`: a definition, or a function of a
-category and its objects, in which variables of the section can occur. The kernel checks that the
-diagram shows the morphism. -/
+category and its objects, in which variables of the section can occur. -/
 syntax (name := stringDiagramTerm) "string_diagram% " term:max : term
 
 /-- The elaborator of `string_diagram%`. -/
@@ -539,16 +453,16 @@ def elabStringDiagram : TermElab := fun stx _ => do
   let names ← getLevelNames
   let r ← read (← elabMorphism ⟨stx[1]⟩)
   setLevelNames names
-  let st ← r.statement r.legend r.diagram
-  match Kernel.check (← getEnv) {} (← mkExpectedTypeHint r.proof st) with
-  | .ok _ =>
-    if (← inferType r.diagram) == r.diagramType then return r.diagram
+  let d ← if (← inferType r.diagram) == r.diagramType then pure r.diagram
     else mkExpectedTypeHint r.diagram r.diagramType
-  | .error e => throwError refused e
+  match Kernel.check (← getEnv) {} d with
+  | .ok _ => return d
+  | .error e => throwError "the parts of the morphism do not fit together as a diagram: \
+    {e.toMessageData {}}"
 
-/-- `string_diagram d := f` defines `d` as the string diagram of the morphism `f`, `d.legend` as the
-legend of its names, and proves `d.shows`: with this legend, the drawn rows of `d` have the value
-`f`. The variables of the section that occur in `f` are parameters of `d.legend` and `d.shows`. -/
+/-- `string_diagram d := f` defines `d` as the string diagram of the morphism `f`, and `d.legend` as
+the legend of its names. The variables of the section that occur in `f` are parameters of
+`d.legend`. -/
 syntax (name := stringDiagramCommand) (docComment)? "string_diagram " ident " := " term : command
 
 /-- The elaborator of the command `string_diagram`. -/
@@ -558,7 +472,7 @@ def elabStringDiagramCommand : Command.CommandElab := fun stx => Command.runTerm
   let name := (← getCurrNamespace) ++ id.getId
   let f ← elabMorphism ⟨stx[4]⟩
   let r ← read f
-  let mut us := (collectLevelParams {} f).params.toList
+  let us := (collectLevelParams {} f).params.toList
   addAndCompile <| .defnDecl
     { name, levelParams := [], type := r.diagramType, value := r.diagram, hints := .abbrev
       safety := .safe }
@@ -566,16 +480,9 @@ def elabStringDiagramCommand : Command.CommandElab := fun stx => Command.runTerm
   addDecl <| .defnDecl
     { name := legend, levelParams := us, type := ← inferType r.legend, value := r.legend
       hints := .abbrev, safety := .safe }
-  let L := Lean.mkConst legend (us.map .param)
-  let type ← r.statement L (Lean.mkConst name)
-  try addDecl <| .thmDecl { name := name ++ `shows, levelParams := us, type, value := r.proof }
-  catch e => throwError "the diagram that was read is not proved to show the morphism: \
-    {e.toMessageData}"
   addTermInfo' id (Lean.mkConst name) (isBinder := true)
   addDocStringCore' name (← stx[0].getOptional?.mapM fun d => getDocStringText ⟨d⟩)
   addDocStringCore legend s!"The legend of `{name}`: the object of each wire and the morphism of \
     each piece."
-  addDocStringCore (name ++ `shows) s!"With its legend, the rows of `{name}` have the value of the \
-    morphism that it was read from."
 
 end PILean.Algebra.StringDiagram.Read

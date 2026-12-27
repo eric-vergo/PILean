@@ -29,6 +29,8 @@ import PILeanManual.Guide.Canvas
 import PILeanManual.Guide.Raster
 import PILeanManual.Guide.Pdf
 import PILeanManual.Guide.Packages
+import PILeanManual.Trust.Sources
+import PILeanManual.Trust.Builds
 
 open Verso.Genre Manual
 
@@ -51,7 +53,7 @@ your field.
 *Objects of Mathlib*
 
 * {ref "mathlib-objects"}[Drawing Mathlib Objects]: one call for a Cartan matrix, a graph, a group, a
-  triangle and many others, with a theorem about each picture
+  triangle and many others
 
 *Fields of mathematics*
 
@@ -76,6 +78,8 @@ your field.
 * {ref "text"}[Text Engines], {ref "colour"}[Colors and Styles],
   {ref "canvas"}[The Canvas and Paths], {ref "raster"}[Raster Images, Writers and Readers],
   {ref "pdf"}[PDF for Papers] and {ref "packages"}[Optional Packages]
+* {ref "trust-source"}[Source Records] and {ref "trust-build"}[Builds, Fingerprints and Checks]: the
+  Lean declaration that made a file, and the programs that render and check the figures of a project
 
 {include 1 PILeanManual.Guide.Pictures}
 
@@ -128,3 +132,7 @@ your field.
 {include 1 PILeanManual.Guide.Pdf}
 
 {include 1 PILeanManual.Guide.Packages}
+
+{include 1 PILeanManual.Trust.Sources}
+
+{include 1 PILeanManual.Trust.Builds}

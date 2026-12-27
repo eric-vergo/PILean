@@ -21,11 +21,10 @@ Under a crossfade, the motion layer fades in at the start of the cycle and out a
 first. Thus this jump occurs while nothing is visible. Under a cut, the picture jumps there.
 
 An element is first a `Track`. A track has its values at the segment boundaries, its key times
-(`times`) and one easing for each segment. A move has the easing of its step. A rest or a fade
-has the identity `0 0 1 1`. Thus a rest repeats a value
-and nothing moves. `Track.toNode` writes the track. `PILean/Anim/SmilProofs.lean` proves what the
-arrays hold. A builder gives `none` for a timeline whose cycle is not longer than zero, because
-SMIL cannot express it.
+(`times`) and one easing for each segment. A move has the easing of its step. A rest or a fade has
+the identity `0 0 1 1`. Thus a rest repeats a value and nothing moves. `Track.toNode` writes the
+track. A builder gives `none` for a timeline whose cycle is not longer than zero, because SMIL
+cannot express it.
 
 **The invariant.** These builders write no static `transform` attribute. A transform occurs only
 as the animated value of an `animateTransform`. `group` puts that element as the only animation
@@ -109,7 +108,7 @@ def pullDown (g : Rat) : List Rat → List Rat
 before them are moved later (all but the first and the last). Then the times too near the time
 after them are moved earlier (all but the last). Let the input be non-decreasing times from `0`
 to `1`, with `m g ≤ 1` for `m` intervals. Then the result is times from `0` to `1`, each at
-least `g` after the time before it (`PILean/Anim/SmilProofs.lean`). A time moves only when a
+least `g` after the time before it. A time moves only when a
 neighbor is nearer than `g`. -/
 def spreadList (g : Rat) : List Rat → List Rat
   | [] => []

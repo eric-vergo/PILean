@@ -10,7 +10,7 @@ import PILeanMathlib.Galois
 
 The splitting field of `X³ - 2` over `ℚ` has the symmetric group of its three roots as its Galois
 group. The figure shows the subgroups of this group and the fields between `ℚ` and the splitting
-field. `PILeanMathlib.Examples.Galois` proves that it does.
+field.
 -/
 
 namespace PILeanMathlib.Examples

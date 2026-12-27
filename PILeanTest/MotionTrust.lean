@@ -7,6 +7,7 @@ import PILean.Trust.Attr
 import PILean.Trust.Build
 import PILean.Trust.Verify
 import PILeanTest.MotionFigures
+import PILeanTest.LinkedMotion
 
 /-!
 # Motions as build outputs
@@ -645,9 +646,11 @@ def checks : Array (String × Bool) :=
           "PILean.Plane.MotionPlan", "PILean.Plane.MotionOutput", "PILean.Plane.MotionPanels",
           "PILean.Trust.Motion"].all (rendererSources.map (·.1)).contains)]
 
-/-- The figure entries of the gallery's motions, as `figures%` gives them. -/
+/-- The figure entries of the gallery's motions and of `PILeanTest.LinkedMotion`, as `figures%`
+gives them. -/
 def entries : Array FigureEntry :=
-  (figures% : Array FigureEntry).filter (·.module == "PILeanTest.MotionFigures")
+  (figures% : Array FigureEntry).filter
+    (#["PILeanTest.MotionFigures", "PILeanTest.LinkedMotion"].contains ·.module)
 
 /-- An entry of a motion that is not a registered figure, with the standing `s`. -/
 def entryOf (decl : String) (m : Motion) (s : Standing) : FigureEntry :=
@@ -782,7 +785,7 @@ def ioChecks : IO (Array (String × Bool)) := do
   let unrecordable ← renderError #[{ marked with outputs := fun _ =>
     #[svgOutput "" (some { keys := 1, cycle := 1 / (10 ^ 19 : Nat), captions := 1 })] }]
   IO.FS.removeDirAll root
-  let linked := manifest.filter (·.decl == "PILeanTest.MotionFigures.linkedTurn")
+  let linked := manifest.filter (·.decl == "PILeanTest.LinkedMotion.linkedTurn")
   return #[
     ("motion build: exit 0 with --require-standing and --require-checked", code == 0),
     ("motion build: the files of a motion, sorted",
@@ -797,7 +800,7 @@ def ioChecks : IO (Array (String × Bool)) := do
       !linked.isEmpty &&
         manifest.all (fun m => m.standing == some "illustration" || m.decl == linked[0]!.decl) &&
         linked.all fun m => m.standing == some "linked" &&
-          m.theorems == some #["PILeanTest.MotionFigures.linkedTurn_spec"]),
+          m.theorems == some #["PILeanTest.LinkedMotion.linkedTurn_spec"]),
     ("motion check: a fresh build matches", report0 == []),
     ("motion verify: a fresh build is ok", verdict0.length == manifest.size &&
       verdict0.all (·.startsWith "ok ")),

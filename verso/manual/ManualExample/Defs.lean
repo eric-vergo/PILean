@@ -4,7 +4,7 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 
 /-!
-# What the example's figures show
+# The numbers of the example's figures
 
 The triangular numbers, defined in a module of their own, as a manual's subject would be: the
 figure that plots them (`ManualExample.trianglePlot`) is in another module, and links to a theorem

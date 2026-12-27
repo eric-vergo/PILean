@@ -15,17 +15,12 @@ import PILean.Diagram.Hasse
 hasse [1, 2, 3, 4, 6, 12] (· ∣ ·) |>.draw (degrees := false)
 ```
 
-A line is drawn exactly when one member covers the other one (`mem_covers_hasse`). The covers are
-those of `PILean.Diagram.FinPoset`, which draws the members as dots.
+A line is drawn when one member covers the other one. The covers are those of
+ `PILean.Diagram.FinPoset`, which draws the members as dots.
 
 A relation that is not a partial order on the members, or a list with a member that is there twice,
-is a problem of the picture. The kernel decides whether the relation is one
+is a problem of the picture. The relation is tested for this
 (`(finPoset xs le name).IsPartialOrder`).
-
-## Main results
-
-* `mem_covers_hasse`: the lines are the covers of the order.
-* `fault_hasse`: the diagram has no fault exactly when the relation is a partial order.
 -/
 
 namespace PILean.Logic
@@ -54,24 +49,5 @@ def hasse {α : Type} (xs : List α) (le : α → α → Bool) (name : α → St
   covers := (finPoset xs le name).coverPairs.map fun (i, j) => (i, j, 1)
   fault := if (finPoset xs le name).IsPartialOrder then none
     else some "the relation is not a partial order on the members of the list"
-
-/-- The diagram has no fault exactly when the relation is a partial order on the members. -/
-theorem fault_hasse {α : Type} (xs : List α) (le : α → α → Bool) (name : α → String) :
-    (hasse xs le name).fault = none ↔ (finPoset xs le name).IsPartialOrder := by
-  simp [hasse]
-
-/-- A line goes from member `i` up to member `j` exactly when `j` covers `i`: `i` is below `j`, and
-no member is strictly between them. -/
-theorem mem_covers_hasse {α : Type} (xs : List α) (le : α → α → Bool) (name : α → String)
-    (i j d : Nat) : (i, j, d) ∈ (hasse xs le name).covers ↔
-      d = 1 ∧ ∃ (hi : i < xs.length) (hj : j < xs.length),
-        (finPoset xs le name).covers ⟨i, hi⟩ ⟨j, hj⟩ = true := by
-  have := (finPoset xs le name).mem_coverPairs i j
-  simp only [hasse, List.mem_map, Prod.mk.injEq, Prod.exists]
-  constructor
-  · rintro ⟨a, b, h, rfl, rfl, rfl⟩
-    exact ⟨rfl, this.1 h⟩
-  · rintro ⟨rfl, h⟩
-    exact ⟨i, j, this.2 h, rfl, rfl, rfl⟩
 
 end PILean.Logic

@@ -10,12 +10,12 @@ import PILean.Picture.Curve
 The points where two outlines of a drawing meet, found in floating point: each outline is made a
 polyline within a tolerance, and the straight pieces are intersected.
 
-This is the floating operation. The exact one is `PILean.Picture.Meet` (`Path.meets?`), which
-gives the meeting points of straight segments, circles and circular arcs as numbers of the field
-of the picture, or nothing. Resolution uses only the exact one. A coordinate at an intersection
-that the exact operation does not give is left to the renderer with the reason `meet` or `root`,
-the picture lists it as a floating part (`Picture.inexact`), and the renderer then finds the
-point with this module. No theorem speaks about a result of this module.
+This is the floating operation. The exact one is `PILean.Picture.Meet` (`Path.meets?`), which gives
+the meeting points of straight segments, circles and circular arcs as numbers of the field of the
+picture, or nothing. Resolution uses only the exact one. A coordinate at an intersection that the
+exact operation does not give is left to the renderer with the reason `meet` or `root`, the picture
+lists it as a floating part (`Picture.inexact`), and the renderer then finds the point with this
+module.
 
 The order of the points is the order of the exact operation: in the order of the first outline,
 piece by piece, and on one piece from its start to its end; a point found twice is given once.

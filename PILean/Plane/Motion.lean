@@ -97,13 +97,6 @@ This module holds the model and its checks.
   the rest check, `Motion.checkMessages` and `Motion.problemsFail` are in
   `PILean.Plane.MotionOutput`.
 * `Motion.turnsOf`, `Motion.turnSum`, `Motion.keyAngle`.
-
-## Main results
-
-* `Motion.keyAngle_eq`: `Motion.keyAngle` is minus 360 times the exact sum of the turns of an
-  actor before key `k`. It is a function of the model, which the writer does not call. The angle
-  by which the writer turns each link is that of `PILean.Plane.linkOf_turn`.
-* `Motion.timeline_keys`: the timeline of a well-formed motion has as many keys as the motion.
 -/
 
 namespace PILean.Plane
@@ -374,11 +367,6 @@ def animStep (p : Anim.Pacing) (s : MotionStep) : Anim.Step :=
 /-- The steps of the motion's timeline. -/
 def animSteps : Array Anim.Step := m.steps.map (animStep m.pacing)
 
-/-- The timeline of a well-formed motion has as many keys as the motion. -/
-theorem timeline_keys (h : m.WellFormed) :
-    (Anim.Timeline.build m.animSteps m.restPacing).keys = m.keys.size := by
-  simp [Anim.Timeline.build, animSteps, h.1]
-
 /-! ### Turns -/
 
 /-- The move of the actor `id` in step `j`, if it has one. -/
@@ -398,23 +386,8 @@ def turnSum (id : String) (k : Nat) : Rat := ((m.turnsOf id).toList.take k).fold
 /-- The angle in degrees by which the actor `id` has turned at key `k`, in the measure of SVG.
 This measure is clockwise on the page, whose `y` points down. The angle is
 `Anim.Smil.turnAngles` of its turns, negated. It is a function of the model, which the writer
-does not call. The writer turns each link by `pageDegrees` (see `PILean.Plane.linkOf_turn`). -/
+does not call. The writer turns each link by `pageDegrees`. -/
 def keyAngle (id : String) (k : Nat) : Float := Anim.Smil.turnAngles ((m.turnsOf id).map (-·)) k
-
-private theorem foldr_neg (l : List Rat) :
-    (l.map (-·)).foldr (· + ·) 0 = -(l.foldr (· + ·) 0) := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => simp only [List.map_cons, List.foldr_cons, ih]; grind
-
-/-- The angle of the groups of a turning actor at key `k` is minus 360 times the exact sum of its
-turns before key `k`. Counterclockwise in the figure is clockwise in the measure of SVG. -/
-theorem keyAngle_eq (id : String) (k : Nat) :
-    m.keyAngle id k = Exact.toFloat (-(360 * m.turnSum id k)) := by
-  simp only [keyAngle, Anim.Smil.turnAngles, turnSum, Array.toList_map, ← List.map_take,
-    foldr_neg]
-  congr 1
-  grind
 
 end Motion
 

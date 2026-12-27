@@ -5,7 +5,6 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 import PILean.Hyperbolic.UHP
 import PILean.Hyperbolic.Disk
 import PILean.Hyperbolic.Modular
-import PILean.Hyperbolic.Proofs
 
 /-!
 # The hyperbolic plane
@@ -17,5 +16,4 @@ modular domain, with exact coordinates in the field of the picture. The names ar
 * `PILean.Hyperbolic.UHP`: the upper half-plane, and the action of matrices.
 * `PILean.Hyperbolic.Disk`: the disk, and the maps between the two models.
 * `PILean.Hyperbolic.Modular`: the modular domain, its translates, and the Farey tessellation.
-* `PILean.Hyperbolic.Proofs`: the theorems.
 -/

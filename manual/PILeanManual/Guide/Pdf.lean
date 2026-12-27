@@ -41,8 +41,8 @@ import PILean.Trust.Attr
 open PILean PILean.Plot
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 The writer ({api}`PILean.Pdf.Write`) is pure Lean, in the core library, and you do not install
 anything for it. A build (`pilean-build`, and the Verso adapters) writes the PDF of a figure next
@@ -88,7 +88,6 @@ The page is the box of the picture. A picture of `w × h` pixels is a page of `0
 points, because a CSS pixel is `1/96` inch and a point is `1/72` inch ({name}`PILean.Pdf.ptPerPx`).
 A figure of the default width, 640 pixels, is a page 480 points (about 17 cm) wide. LaTeX scales
 it to the width that it gets.
-
 ```
 \usepackage{graphicx}
 ...
@@ -147,7 +146,7 @@ Two checks use software that is already on a Mac. `tools/pdf-compare.py` renders
 gallery with Ghostscript and with Quick Look, and compares them pixel by pixel with the PNGs of
 PILean. With `--qpdf`, it also runs `qpdf --check` on each PDF when `qpdf` is installed.
 
-# The Source and the Theorem
+# The Source Record
 %%%
 tag := "pdf-trust"
 %%%
@@ -155,9 +154,8 @@ tag := "pdf-trust"
 A PDF has the same source record as the other formats, in its document information dictionary.
 There is one key for each field (`/PILean:module`, `/PILean:decl`, …), added to the finished
 file by an incremental update. Thus `pilean-info` prints the record, `pilean-verify` checks it
-against the manifest, and the manifest lists the PDF with its SHA-256, fingerprint and standing.
+against the manifest, and the manifest lists the PDF with its SHA-256, fingerprint.
 
 Its specification, which is the bytes that its fingerprint covers, is the SVG with text as shapes,
-as for the PNG. Thus the PNG and the PDF of a figure have one fingerprint. The PDF does not change
-what a picture proves. A theorem linked by `figure_links` is about the figure. The PDF, the SVG
-and the PNG are three renderings of the figure, each tested, none proved.
+as for the PNG. Thus the PNG and the PDF of a figure have one fingerprint. The PDF, the SVG
+and the PNG are three renderings of the figure.

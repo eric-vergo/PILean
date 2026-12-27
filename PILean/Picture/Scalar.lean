@@ -32,7 +32,6 @@ the floating directions use arithmetic only, so they have the same bits on every
 ## Main results
 
 * `ratSqrt?_sq`: a square root that `ratSqrt?` gives is one.
-* `deg_ninety`: a right angle in degrees is a quarter turn.
 -/
 
 namespace PILean.Picture
@@ -46,9 +45,6 @@ abbrev Turn := Rat
 
 /-- The turn of `d` degrees: `deg 90 = 1 / 4`, `deg 22.5 = 1 / 16`. -/
 def deg (d : Rat) : Turn := d / 360
-
-/-- A right angle is a quarter turn. -/
-theorem deg_ninety : deg 90 = 1 / 4 := by decide +kernel
 
 /-! ### Square roots -/
 
@@ -87,7 +83,7 @@ theorem ratSqrt?_sq {q r : Rat} (h : ratSqrt? q = some r) : r * r = q := by
 /-- The numbers of a picture: a field with the rationals in it and a sign. A world point of a
 picture over `K` is a pair `K × K`.
 
-An exact field (`Rat`, `QSqrt d`) gives a picture whose marks a theorem can state. `Float` gives a
+An exact field (`Rat`, `QSqrt d`) gives a picture whose marks are exact values. `Float` gives a
 picture of which every part is floating (`floating`). `sqrt?` and `unit?` say which square roots
 and which directions the field holds: a construction that needs another one is left to the
 renderer and listed by `Picture.inexact`. -/

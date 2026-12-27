@@ -10,8 +10,7 @@ import PILeanMathlib.RootSystem
 /-!
 # Figures of Lie theory: the figures
 
-Each figure first names an object of Mathlib and then draws it. `PILeanMathlib.Examples.LieTheory`
-proves what the figures show.
+Each figure first names an object of Mathlib and then draws it.
 
 ## Main definitions
 

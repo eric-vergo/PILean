@@ -29,10 +29,6 @@ Everything is rational arithmetic, so the kernel computes it. The operations are
 * `Route.unit`, `Route.norm`, `Route.lengthTo`, `Route.offsets`: lengths on the page.
 * `Route.straight`, `Route.bend`, `Route.outIn`
 
-## Main results
-
-* `Route.at_straight`: the point of a straight route at the parameter `u`.
-* `Route.meet?_sound`: the parameters of the meeting point of two segments give one point.
 -/
 
 namespace PILean.Diagram
@@ -219,28 +215,6 @@ def offsets (s : Rat) (ps : List QPoint) : List QPoint :=
           let k := 1 + dot m n
           if k < 1 / 4 then qscale s m else qscale (s / k) (qadd m n)) :: go (some n) (q :: ps)
   if s = 0 then ps.map fun _ => (0, 0) else go none ps
-
-/-! ### Statements -/
-
-/-- The point of a straight route at a parameter from 0 to 1. -/
-theorem at_straight (a b : QPoint) (u : Rat) :
-    (straight a b).at_ u = (a.1 + u * (b.1 - a.1), a.2 + u * (b.2 - a.2)) := by
-  simp [at_, locate, straight, before, step, qalong, qadd, qscale, qsub]
-  constructor <;> grind
-
-/-- The parameters that `Route.meet?` gives are those of one point of both lines. -/
-theorem meet?_sound {a b c d : QPoint} {s t : Rat} (h : meet? a b c d = some (s, t)) :
-    (straight a b).at_ s = (straight c d).at_ t := by
-  simp only [meet?] at h
-  split at h
-  · cases h
-  · next hk =>
-    split at h
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      simp only [at_straight, cross, qsub] at hk ⊢
-      ext <;> grind
-    · cases h
 
 end Route
 

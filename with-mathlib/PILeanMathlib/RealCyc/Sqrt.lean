@@ -10,11 +10,10 @@ import Mathlib.NumberTheory.Padics.PadicVal.Basic
 /-!
 # The square roots that `RealCyc` finds
 
-`PILeanMathlib.RealCyc` proves that a square root that `RealCyc.sqrt?` gives is right
-(`RealCyc.sqrt?_spec`). This module proves which roots it finds: when 4 divides `m`, the root of
-each rational number `r ^ 2 * ∏ p ∈ S, p`, for a rational `r` and a set `S` of prime factors of `m`,
-where 2 is allowed when 8 divides `m`. For an odd prime `p` the root of `p` is a quadratic Gauss
-sum.
+This module has the lemmas on which square roots `RealCyc.sqrt?` finds: when 4 divides `m`, the root
+of each rational number `r ^ 2 * ∏ p ∈ S, p`, for a rational `r` and a set `S` of prime factors of
+`m`, where 2 is allowed when 8 divides `m`. For an odd prime `p` the root of `p` is a quadratic
+Gauss sum.
 
 ## Main results
 
@@ -25,21 +24,28 @@ sum.
 
 namespace PILean.Picture
 
-theorem natSqrtGo_spec (n i r : ℕ) (h1 : r * r ≤ n) (h2 : n < (r + 2 ^ i) * (r + 2 ^ i)) :
-    natSqrtGo n i r * natSqrtGo n i r ≤ n ∧ n < (natSqrtGo n i r + 1) * (natSqrtGo n i r + 1) := by
-  induction i generalizing r with
-  | zero => simpa [natSqrtGo] using ⟨h1, h2⟩
-  | succ i ih =>
-    rw [natSqrtGo]
-    split_ifs with h
-    · exact ih _ h (by rw [add_assoc, ← two_mul, ← pow_succ']; exact h2)
-    · exact ih _ h1 (not_le.1 h)
+/-- The digits that `natSqrtGo` adds give the square root, when `r` is right down to the bit `i`. -/
+private theorem natSqrtGo_spec (n : Nat) : ∀ i r : Nat, r * r ≤ n → n < (r + 2 ^ i) * (r + 2 ^ i) →
+    natSqrtGo n i r * natSqrtGo n i r ≤ n ∧
+      n < (natSqrtGo n i r + 1) * (natSqrtGo n i r + 1)
+  | 0, r, h1, h2 => ⟨h1, by simpa [natSqrtGo] using h2⟩
+  | i + 1, r, h1, h2 => by
+    unfold natSqrtGo
+    simp only
+    have e : r + 2 ^ (i + 1) = r + 2 ^ i + 2 ^ i := by omega
+    split
+    · next h => exact natSqrtGo_spec n i _ h (by rwa [← e])
+    · next h => exact natSqrtGo_spec n i r h1 (by omega)
+
+/-- `natSqrt n` is the greatest number whose square is at most `n`. -/
+private theorem natSqrt_spec (n : Nat) :
+    natSqrt n * natSqrt n ≤ n ∧ n < (natSqrt n + 1) * (natSqrt n + 1) := by
+  refine natSqrtGo_spec n _ 0 (by omega) ?_
+  rw [Nat.zero_add, ← Nat.pow_add]
+  exact Nat.lt_of_lt_of_le Nat.lt_log2_self (Nat.pow_le_pow_right (by omega) (by omega))
 
 /-- `natSqrt` is Mathlib's `Nat.sqrt`. -/
-theorem natSqrt_eq (n : ℕ) : natSqrt n = n.sqrt := by
-  refine (Nat.eq_sqrt.2 (natSqrtGo_spec n _ 0 (by omega) ?_))
-  rw [zero_add, ← pow_add]
-  exact Nat.lt_log2_self.trans_le (Nat.pow_le_pow_right two_pos (by omega))
+theorem natSqrt_eq (n : ℕ) : natSqrt n = n.sqrt := Nat.eq_sqrt.2 (natSqrt_spec n)
 
 /-- `ratSqrt?` finds the square root of each square of a rational number. -/
 theorem ratSqrt?_mul_self (s : ℚ) : ratSqrt? (s * s) = some |s| := by

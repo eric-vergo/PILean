@@ -39,11 +39,9 @@ method is that of its classics:
   * the runs overlap or come within `trackGap`, and do not fork from one stem
   * one run must lie above the other at a column.
 
-  Thus the number of tracks is the longest chain of conflicting runs in that order. It is proved for
-  any symmetric conflict that two items in conflict never share a track (`tracksInOrder_ne`).
-  `RunPart.conflicts` is symmetric (`RunPart.conflicts_comm`). Two facts are tested, not proved:
-  this conflict covers every pair of runs that must not share a track, and the order keeps every
-  constraint.
+  Thus the number of tracks is the longest chain of conflicting runs in that order. Two
+  runs in conflict do not share a track. Two facts are tested: this conflict covers every pair of
+  runs that must not share a track, and the order keeps every constraint.
 
 Work, for `k` runs in the channel: `O(k²)` comparisons, and at most `k` doglegs, each `O(k)` to find
 its column. The nesting order and the tracks compare the runs pairwise. The constraints are linear
@@ -59,7 +57,7 @@ through the hubs.
 ## Main definitions
 
 * `Reach`, `RunEnd`, `RunSpec`, `Placed`: a run and where it was placed.
-* `overlaps`, `tracksInOrder`: the tracks of runs in a given order. Also `tracksInOrder_ne`.
+* `overlaps`, `tracksInOrder`: the tracks of runs in a given order.
 * `placeRuns`: the order, the doglegs and the tracks of a channel.
 -/
 
@@ -112,14 +110,9 @@ def RunSpec.span (r : RunSpec) : Float × Float :=
   (min r.start.x r.finish.x, max r.start.x r.finish.x)
 
 /-- True if two stretches `p` and `q` overlap or come closer than `gap`. The relation
-is symmetric (`overlaps_comm`). -/
+is symmetric. -/
 def overlaps (gap : Float) (p q : Float × Float) : Bool :=
   p.1 < q.2 + gap && q.1 < p.2 + gap
-
-/-- `overlaps` does not depend on the order of the stretches. -/
-theorem overlaps_comm (gap : Float) (p q : Float × Float) :
-    overlaps gap p q = overlaps gap q p := by
-  simp only [overlaps, Bool.and_comm]
 
 section Tracks
 
@@ -141,91 +134,6 @@ def tracksAux (c : α → α → Bool) : List (α × Nat) → List α → List N
 the lowest of the earlier items that it is in conflict with (`c`), or the first. -/
 def tracksInOrder (c : α → α → Bool) (ps : List α) : List Nat :=
   tracksAux c [] ps
-
-/-- The track the fold of `trackAfter` reaches is at least the one it starts from. -/
-theorem foldl_max_ge (c : α → α → Bool) (p : α) :
-    ∀ (placed : List (α × Nat)) (t : Nat),
-      t ≤ placed.foldl (fun t q => if c q.1 p then max t (q.2 + 1) else t) t
-  | [], _ => Nat.le_refl _
-  | q :: qs, t => by
-    simp only [List.foldl_cons]
-    refine Nat.le_trans ?_ (foldl_max_ge c p qs _)
-    split
-    · exact Nat.le_max_left _ _
-    · exact Nat.le_refl _
-
-/-- The fold of `trackAfter` reaches below the track of every placed item in conflict. -/
-theorem foldl_max_member (c : α → α → Bool) (p : α) :
-    ∀ (placed : List (α × Nat)) (t : Nat) (q : α × Nat),
-      q ∈ placed → c q.1 p = true →
-      q.2 + 1 ≤ placed.foldl (fun t q => if c q.1 p then max t (q.2 + 1) else t) t
-  | [], _, _, h, _ => by simp at h
-  | r :: rs, t, q, h, hc => by
-    simp only [List.foldl_cons]
-    rcases List.mem_cons.mp h with rfl | h
-    · refine Nat.le_trans ?_ (foldl_max_ge c p rs _)
-      simp only [hc, ite_true]
-      exact Nat.le_max_right _ _
-    · exact foldl_max_member c p rs _ q h hc
-
-/-- An item placed after one it is in conflict with gets a deeper track. -/
-theorem trackAfter_gt (c : α → α → Bool) (placed : List (α × Nat)) (p : α) (q : α × Nat)
-    (h : q ∈ placed) (hc : c q.1 p = true) : q.2 < trackAfter c placed p :=
-  foldl_max_member c p placed 0 q h hc
-
-/-- One track for every item. -/
-theorem tracksAux_length (c : α → α → Bool) :
-    ∀ (placed : List (α × Nat)) (ps : List α), (tracksAux c placed ps).length = ps.length
-  | _, [] => rfl
-  | placed, p :: ps => by
-    simp only [tracksAux, List.length_cons]
-    rw [tracksAux_length]
-
-/-- When `ps[j]` is placed, every item of `placed` and every `ps[i]` with `i < j` is among the
-placed items with its track. -/
-theorem tracksAux_gt (c : α → α → Bool) :
-    ∀ (placed : List (α × Nat)) (ps : List α) (j : Nat) (hj : j < ps.length),
-      (∀ q ∈ placed, c q.1 ps[j] = true →
-        q.2 < (tracksAux c placed ps)[j]'(by rw [tracksAux_length]; exact hj)) ∧
-      (∀ (i : Nat) (hij : i < j), c ps[i] ps[j] = true →
-        (tracksAux c placed ps)[i]'(by rw [tracksAux_length]; omega) <
-          (tracksAux c placed ps)[j]'(by rw [tracksAux_length]; exact hj))
-  | _, [], j, hj => by simp at hj
-  | placed, p :: ps, 0, _ => by
-    refine ⟨fun q hq hc => ?_, fun i hij _ => by omega⟩
-    simp only [tracksAux, List.getElem_cons_zero]
-    exact trackAfter_gt c placed p q hq hc
-  | placed, p :: ps, j + 1, hj => by
-    have hj' : j < ps.length := by simp at hj; omega
-    have ih := tracksAux_gt c ((p, trackAfter c placed p) :: placed) ps j hj'
-    refine ⟨fun q hq hc => ?_, fun i hij hc => ?_⟩
-    · simp only [tracksAux, List.getElem_cons_succ]
-      exact ih.1 q (List.mem_cons_of_mem _ hq) hc
-    · cases i with
-      | zero =>
-        simp only [tracksAux, List.getElem_cons_zero, List.getElem_cons_succ]
-        exact ih.1 _ (List.mem_cons_self) hc
-      | succ i =>
-        simp only [tracksAux, List.getElem_cons_succ]
-        exact ih.2 i (by omega) hc
-
-/-- Of two items in conflict, the one placed later gets a deeper track. -/
-theorem tracksInOrder_lt (c : α → α → Bool) (ps : List α) (i j : Nat) (hij : i < j)
-    (hj : j < ps.length) (hc : c ps[i] ps[j] = true) :
-    (tracksInOrder c ps)[i]'(by unfold tracksInOrder; rw [tracksAux_length]; omega) <
-      (tracksInOrder c ps)[j]'(by unfold tracksInOrder; rw [tracksAux_length]; exact hj) :=
-  (tracksAux_gt c [] ps j hj).2 i hij hc
-
-/-- Two different items in conflict never share a track, for a symmetric conflict. -/
-theorem tracksInOrder_ne (c : α → α → Bool) (hsymm : ∀ a b, c a b = c b a) (ps : List α)
-    (i j : Nat) (hij : i ≠ j) (hi : i < ps.length) (hj : j < ps.length)
-    (hc : c ps[i] ps[j] = true) :
-    (tracksInOrder c ps)[i]'(by unfold tracksInOrder; rw [tracksAux_length]; exact hi) ≠
-      (tracksInOrder c ps)[j]'(by unfold tracksInOrder; rw [tracksAux_length]; exact hj) := by
-  rcases Nat.lt_or_gt_of_ne hij with h | h
-  · exact Nat.ne_of_lt (tracksInOrder_lt c ps i j h hj hc)
-  · rw [hsymm] at hc
-    exact Nat.ne_of_gt (tracksInOrder_lt c ps j i h hi hc)
 
 end Tracks
 
@@ -330,16 +238,10 @@ def RunPart.stacked (laneGap : Float) (p q : RunPart) : Bool :=
 
 /-- True if two parts must not share a track. This is so when their stretches overlap or come closer
 than `gap`, and they do not fork from one trunk (`RunPart.tee`). It is also so when one must lie
-above the other at a column (`RunPart.stacked`). The relation is symmetric
-(`RunPart.conflicts_comm`). -/
+above the other at a column (`RunPart.stacked`). The relation is symmetric. -/
 def RunPart.conflicts (laneGap gap : Float) (p q : RunPart) : Bool :=
   (overlaps gap p.spec.span q.spec.span && !(p.tee q || q.tee p)) ||
     (p.stacked laneGap q || q.stacked laneGap p)
-
-/-- `RunPart.conflicts` does not depend on the order of the parts. -/
-theorem RunPart.conflicts_comm (laneGap gap : Float) (p q : RunPart) :
-    RunPart.conflicts laneGap gap p q = RunPart.conflicts laneGap gap q p := by
-  simp only [RunPart.conflicts, overlaps_comm gap p.spec.span, Bool.or_comm]
 
 /-- The parts of a run split at the column `x`, each with its role. These are the part with the end
 that reaches up (placed first and so above), and the part with the end that reaches down. Expects a

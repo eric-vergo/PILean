@@ -83,7 +83,7 @@ example : Diagram :=
 
 end Groups
 
-/-! ### Automata, matrices and proofs -/
+/-! ### Automata, matrices and derivations -/
 
 section Logic
 
@@ -188,7 +188,7 @@ example (plot : RationalPlot) : Diagram := plot.figure
 example (lattice : PlaneLattice) : Diagram := lattice.figure
 example (plot : SeqPlot) : Diagram := plot.figure
 example (plot : CellPlot) : Diagram := plot.figure
-example (plot : CertifiedPlot) : Plot.Figure := plot.figure
+example (plot : ApproximantPlot) : Plot.Figure := plot.figure
 
 end Plots
 

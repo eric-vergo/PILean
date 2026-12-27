@@ -26,8 +26,8 @@ open PILeanVerso
 
 #doc (Manual) "PILean figures in a Blueprint" =>
 
-A small Blueprint whose pictures are drawn by PILean from Lean declarations, each with a theorem
-about what it shows.
+A small Blueprint whose pictures are drawn by PILean from Lean declarations. Some of them have a
+theorem that their author linked to them.
 
 {include 0 ExampleBlueprint.Pictures}
 

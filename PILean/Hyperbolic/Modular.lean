@@ -14,8 +14,7 @@ of infinity is a rational point of the axis. So a picture over `QSqrt 3` has eve
 each side is one exact arc.
 
 `translates n` has the matrices that are products of at most `n` factors `S`, `T` and `T⁻¹`, each up
-to its sign. A picture of them shows a finite part of the tiling: that the tiles cover the
-half-plane without an overlap is the theorem of the theory and not a theorem of this module.
+to its sign. A picture of them shows a finite part of the tiling.
 
 ## Main definitions
 

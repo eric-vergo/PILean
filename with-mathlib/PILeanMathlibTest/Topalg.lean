@@ -4,9 +4,12 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import Mathlib.CategoryTheory.Monoidal.Functor
 import Mathlib.CategoryTheory.Monoidal.Types.Basic
-import PILeanMathlib.Examples.Category
+import PILeanMathlib.Coloring
+import PILeanMathlib.Covering
+import PILeanMathlib.Examples.CategoryFigures
 import PILeanMathlib.Examples.ObjectFigures
-import PILeanMathlib.Examples.Topology
+import PILeanMathlib.Examples.TopologyFigures
+import PILeanMathlib.SpectralGrading
 
 /-!
 # Calls for objects of algebra and topology
@@ -110,6 +113,13 @@ example := string_diagram% twoProducts
 example := string_diagram% fun n : Nat => n + 1
 
 /-! ### Topology -/
+
+/-- Two permutations of three points. -/
+def threePerms : Fin 2 → Equiv.Perm (Fin 3) := ![finRotate 3, Equiv.swap 0 1]
+
+/-- The relator of a surface of genus two, a product of two commutators. -/
+def genusTwoRelator : FreeGroup String :=
+  .of "a" * .of "b" * (.of "a")⁻¹ * (.of "b")⁻¹ * (.of "c" * .of "d" * (.of "c")⁻¹ * (.of "d")⁻¹)
 
 example : Picture Rat := { elems := [(RoseCover.ofPerms ![finRotate 4, Equiv.swap 0 2]).draw] }
 

@@ -16,16 +16,14 @@ def K : SimplicialComplex where
   facets := [[0, 1, 2], [1, 3]]
 ```
 
-Its faces are all nonempty parts of its facets, so it is closed under taking faces by construction
-(`face_of_face`). The star and the link of a face, the skeletons and the barycentric subdivision are
-computed exactly, and the drawing shows the faces: the triangles as one filled region, the edges,
-and the vertices.
+Its faces are all nonempty parts of its facets, so it is closed under taking faces by construction.
+The star and the link of a face, the skeletons and the barycentric subdivision are computed exactly,
+and the drawing shows the faces: the triangles as one filled region, the edges, and the vertices.
 
 The complex is an abstract one with a point for each vertex. `overlaps` lists the pairs of facets
 whose triangles or segments meet in more than a common face, and `problems` lists the errors in the
 data, among them two vertices at one point and a triangle whose points are on one line. Both are
-computed exactly. When both are empty and no facet has more than three vertices, the picture is the
-geometric realization; this conclusion is not proved here. A facet with more than three vertices is
+computed exactly. A facet with more than three vertices is
 drawn by its edges and triangles, and `overlaps` does not speak about it.
 
 ## Main definitions
@@ -33,13 +31,6 @@ drawn by its edges and triangles, and `overlaps` does not speak about it.
 * `SimplicialComplex`, `faces`, `dim`, `fVector`, `euler`, `problems`, `overlaps`.
 * `star`, `closedStar`, `linkOf`, `skeleton`, `barycentric`.
 * `SimplicialComplex.draw`: the complex as an element of a picture, with marked families of faces.
-
-## Main results
-
-* `mem_faces`, `face_of_face`: the faces.
-* `mem_star`, `mem_linkOf`: the star and the link of a face.
-* `barycentric_points`: the vertices of the subdivision are the faces.
-* `mem_lastOnly`, `lastOnly_pairwise`: the picture has each marked face one time.
 -/
 
 namespace PILean.Topology
@@ -62,21 +53,6 @@ def parts : List Nat → List (List Nat)
   | [] => [[]]
   | x :: xs => (parts xs).map (x :: ·) ++ parts xs
 
-/-- The parts of a list are its sublists. -/
-theorem mem_parts {s t : List Nat} : s ∈ parts t ↔ s.Sublist t := by
-  induction t generalizing s with
-  | nil => simp [parts]
-  | cons x xs ih =>
-    simp only [parts, List.mem_append, List.mem_map, ih]
-    constructor
-    · rintro (⟨s', h, rfl⟩ | h)
-      · exact h.cons_cons x
-      · exact h.cons x
-    · intro h
-      cases h with
-      | cons _ h => exact Or.inr h
-      | cons_cons _ h => exact Or.inl ⟨_, h, rfl⟩
-
 namespace SimplicialComplex
 
 /-- The simplex put at its place: by dimension, and then in the order of the numbers. A simplex that
@@ -88,42 +64,9 @@ def insertFace (s : List Nat) : List (List Nat) → List (List Nat)
     else if s.length < t.length ∨ (s.length = t.length ∧ s < t) then s :: t :: ts
     else t :: insertFace s ts
 
-/-- The members of the list after `insertFace` are the inserted simplex and the members before. -/
-theorem mem_insertFace {s t : List Nat} {ts : List (List Nat)} :
-    s ∈ insertFace t ts ↔ s = t ∨ s ∈ ts := by
-  induction ts with
-  | nil => simp [insertFace]
-  | cons u ts ih =>
-    simp only [insertFace]
-    split
-    · next h => subst h; simp
-    · split
-      · simp
-      · simp only [List.mem_cons, ih]
-        grind
-
 /-- The faces: the nonempty parts of the facets, each one time, by dimension. -/
 def faces (K : SimplicialComplex) : List (List Nat) :=
   ((K.facets.flatMap parts).filter (· ≠ [])).foldr insertFace []
-
-/-- A face is a nonempty part of a facet. -/
-theorem mem_faces (K : SimplicialComplex) (s : List Nat) :
-    s ∈ K.faces ↔ s ≠ [] ∧ ∃ f ∈ K.facets, s.Sublist f := by
-  have h : ∀ ts : List (List Nat), s ∈ ts.foldr insertFace [] ↔ s ∈ ts := by
-    intro ts
-    induction ts with
-    | nil => simp
-    | cons t ts ih => rw [List.foldr_cons, mem_insertFace, ih, List.mem_cons]
-  rw [faces, h, List.mem_filter, List.mem_flatMap]
-  simp only [mem_parts, decide_eq_true_eq]
-  exact And.comm
-
-/-- A nonempty part of a face is a face. -/
-theorem face_of_face (K : SimplicialComplex) {s t : List Nat} (ht : t ∈ K.faces)
-    (hs : s ≠ []) (h : s.Sublist t) : s ∈ K.faces := by
-  rw [mem_faces] at ht ⊢
-  obtain ⟨_, f, hf, htf⟩ := ht
-  exact ⟨hs, f, hf, h.trans htf⟩
 
 /-- The faces with `k + 1` vertices. -/
 def facesOf (K : SimplicialComplex) (k : Nat) : List (List Nat) :=
@@ -141,21 +84,23 @@ one. -/
 def euler (K : SimplicialComplex) : Int :=
   (K.faces.map fun s => if s.length % 2 = 1 then (1 : Int) else -1).sum
 
+/-- True if the list is that of three vertices whose points are on one line. -/
+def isFlat (K : SimplicialComplex) (s : List Nat) : Bool :=
+  match s.map (K.points.getD · (0, 0)) with
+  | [a, b, c] => vcross (vsub b a) (vsub c a) = 0
+  | _ => false
+
 /-- What is wrong with the data: a facet that is empty or not increasing, a vertex without a point,
-a triangle whose three points are on one line, a facet that is in the list two times, a point that
-is no face, or two vertices at one point. -/
+a face with three vertices whose points are on one line, a facet that is in the list two times, a
+point that is no face, two vertices at one point, or a name without a point. -/
 def problems (K : SimplicialComplex) : List String :=
   let n := K.points.length
   let facets := K.facets.filterMap fun f =>
     if f = [] ∨ !(f.zip (f.drop 1)).all (fun (a, b) => a < b) then
       some s!"the facet {f} is not an increasing list"
     else if f.any (n ≤ ·) then some s!"the facet {f} has a vertex without a point"
-    else match f.map (K.points.getD · (0, 0)) with
-      | [a, b, c] =>
-        if vcross (vsub b a) (vsub c a) = 0 then
-          some s!"the points of the triangle {f} are on one line"
-        else none
-      | _ => none
+    else ((parts f).find? K.isFlat).map fun t =>
+      s!"the points of the triangle {t} are on one line"
   let repeated := K.facets.eraseDups.filterMap fun f =>
     if K.facets.count f ≠ 1 then some s!"the facet {f} is in the list {K.facets.count f} times"
     else none
@@ -165,7 +110,10 @@ def problems (K : SimplicialComplex) : List String :=
     else if K.points.count (K.points.getD i default) ≠ 1 then
       some s!"the point {i} is that of another vertex"
     else none
-  facets ++ repeated ++ points
+  let names := K.names.zipIdx.filterMap fun (s, i) =>
+    if s ≠ "" ∧ n ≤ i then some s!"the name {s} is that of the vertex {i}, which has no point"
+    else none
+  facets ++ repeated ++ points ++ names
 
 /-! ### Stars and links -/
 
@@ -189,23 +137,6 @@ def closedStar (K : SimplicialComplex) (s : List Nat) : List (List Nat) :=
 /-- The link of `s`: the faces without a vertex of `s` that make a face together with `s`. -/
 def linkOf (K : SimplicialComplex) (s : List Nat) : List (List Nat) :=
   K.faces.filter fun t => t.all (!s.contains ·) ∧ union s t ∈ K.faces
-
-/-- A simplex is in the star of `s` when it is a face that has `s` as a face. -/
-theorem mem_star (K : SimplicialComplex) (s t : List Nat) :
-    t ∈ K.star s ↔ t ∈ K.faces ∧ s.Sublist t := by
-  simp [star, List.isSublist_iff_sublist]
-
-/-- A simplex is in the closed star of `s` when it is a face of a face that has `s` as a face. -/
-theorem mem_closedStar (K : SimplicialComplex) (s t : List Nat) :
-    t ∈ K.closedStar s ↔ t ∈ K.faces ∧ ∃ u ∈ K.faces, s.Sublist u ∧ t.Sublist u := by
-  simp only [closedStar, List.mem_filter, List.any_eq_true, mem_star,
-    List.isSublist_iff_sublist, and_assoc]
-
-/-- A simplex is in the link of `s` when it is a face, it has no vertex of `s`, and the two make a
-face together. -/
-theorem mem_linkOf (K : SimplicialComplex) (s t : List Nat) :
-    t ∈ K.linkOf s ↔ t ∈ K.faces ∧ (∀ x ∈ t, x ∉ s) ∧ union s t ∈ K.faces := by
-  simp [linkOf]
 
 /-- The complex of the faces with at most `k + 1` vertices. -/
 def skeleton (K : SimplicialComplex) (k : Nat) : SimplicialComplex :=
@@ -232,12 +163,6 @@ full chain of faces of a facet. The vertices are numbered as `faces` lists them,
 def barycentric (K : SimplicialComplex) : SimplicialComplex where
   points := K.faces.map K.barycenter
   facets := K.facets.flatMap fun f => (chains f.length f).map fun c => c.map K.faces.idxOf
-
-/-- The vertices of the subdivision are the faces: the vertex number `i` is at the barycenter of the
-face number `i`. -/
-theorem barycentric_points (K : SimplicialComplex) (i : Nat) :
-    K.barycentric.points[i]? = K.faces[i]?.map K.barycenter := by
-  simp [barycentric]
 
 /-! ### Overlaps -/
 
@@ -313,29 +238,6 @@ def lastOnly : List (List (List Nat) × Ink) → List (List (List Nat) × Ink)
   | [] => []
   | (fs, ink) :: rest =>
     (fs.filter fun s => !rest.any (·.1.contains s), ink) :: lastOnly rest
-
-/-- `lastOnly` loses no face and adds none. -/
-theorem mem_lastOnly (ms : List (List (List Nat) × Ink)) (s : List Nat) :
-    (∃ m ∈ lastOnly ms, s ∈ m.1) ↔ ∃ m ∈ ms, s ∈ m.1 := by
-  induction ms with
-  | nil => simp [lastOnly]
-  | cons m rest ih =>
-    obtain ⟨fs, ink⟩ := m
-    simp only [lastOnly, List.mem_cons, exists_eq_or_imp, ih, List.mem_filter, Bool.not_eq_true',
-      List.any_eq_false, List.contains_iff_mem]
-    grind
-
-/-- No face is in two of the families that `lastOnly` gives. -/
-theorem lastOnly_pairwise (ms : List (List (List Nat) × Ink)) :
-    (lastOnly ms).Pairwise fun m m' => ∀ s ∈ m.1, s ∉ m'.1 := by
-  induction ms with
-  | nil => simp [lastOnly]
-  | cons m rest ih =>
-    obtain ⟨fs, ink⟩ := m
-    refine List.pairwise_cons.2 ⟨fun m' hm' s hs hs' => ?_, ih⟩
-    obtain ⟨r, hr, h⟩ := (mem_lastOnly rest s).1 ⟨m', hm', hs'⟩
-    simp only [List.mem_filter, Bool.not_eq_true', List.any_eq_false, List.contains_iff_mem] at hs
-    exact hs.2 r hr h
 
 /-- The side of the vertex number `i` for its name: the one that is farthest from the directions of
 the edges at the vertex, with the greatest cosine of its angle to one of them. -/

@@ -42,8 +42,8 @@ import PILean.Trust.Attr
 open PILean PILean.Plot
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 {name}`PILean.Plot.Figure.draw` makes the layout of the figure as a drawing on the canvas.
 {name}`PILean.Plot.Figure.toSvg` and {name}`PILean.Plot.Figure.toPng` write the same drawing.
@@ -384,8 +384,8 @@ tag := "plot-function"
 {name}`PILean.Plot.Series.function` plots a `Float → Float` function on an interval.
 {name}`PILean.Plot.sampleFunction` takes the samples for the picture. It starts with 64 pieces.
 It cuts a piece in half while the midpoint of the piece is more than a quarter pixel from the
-chord. It also cuts a piece in half while the piece is wider than 8 pixels. It cuts a piece in half 14 times at most,
-and it uses 6000 evaluations at most.
+chord. It also cuts a piece in half while the piece is wider than 8 pixels. It cuts a piece in
+half 14 times at most, and it uses 6000 evaluations at most.
 
 The sampler first clamps values that are far outside the visible range. Thus a pole does not
 move the refinement out of view. A piece at full depth can have ends that are more than two pixels
@@ -418,9 +418,9 @@ def poles : Figure where
 :::figure PILeanManual.Plots.poles (alt := "The tangent with its branches separated at the poles, the hyperbola 1/x in two branches, and a staircase floor(x)/2, all between -4 and 4.")
 :::
 
-The sampler is tested (refinement, poles, jumps, undefined regions), not proved. Such a plot has
-no theorem. If the statement "these are exactly the values of this function on this grid" is
-important, use an exact series ({ref "plot-exact"}[Exact Functions]).
+The sampler is tested for refinement, poles, jumps and undefined regions. It works in floating
+point, and it can miss a feature that is narrower than its smallest step. If the exact values on a
+grid are important, use an exact series ({ref "plot-exact"}[Exact Functions]).
 
 ## Error Bars
 %%%
@@ -487,10 +487,8 @@ def exactCubic : Figure where
 :::figure PILeanManual.Plots.exactCubic (alt := "A cubic curve from (-2, -4) through a local maximum near (-0.8, 1.1) and a local minimum near (0.8, -1.1) to (2, 4). A marker is at each of its 25 samples.")
 :::
 
-The library proves what such a series contains. {name}`PILean.Plot.Series.ofExact_points` says
-that its points are the exact samples, converted one by one. The grid and sample theorems of
-{api}`PILean.Exact` say what the samples are. {ref "proofs"}[What a Picture Proves] has the
-statements, and the pictures of the gallery that have them.
+A line series draws one line through the positions of its points, which is broken only at a point
+without a position. The positions are calculated in floating point.
 
 ```lean (name := exactEx)
 #eval Exact.grid (-2) 2 4
@@ -508,8 +506,7 @@ tag := "plot-exact-data"
 
 {name}`PILean.Plot.Series.ofIntPoints` and {name}`PILean.Plot.Series.scatterOfIntPoints` plot a
 list of integer points as a line or as markers, point for point. The plot has the same number
-of points as the list, in the same order, with no point added or removed. The theorems are
-{name}`PILean.Plot.Series.ofIntPoints_points` and {name}`PILean.Plot.Series.ofIntPairs_recover`.
+of points as the list, in the same order, with no point added or removed.
 
 ```lean
 /-- `k² mod 13` for `k = 0, …, 26`, as integer pairs. -/
@@ -580,9 +577,7 @@ def growth : Figure where
 :::figure PILeanManual.Plots.growth (alt := "Three series on a logarithmic vertical axis from 1 to about 10 to the 13. n cubed bends over, and 2 to the n is a straight line. n factorial is steps that curve upwards past both.")
 :::
 
-It is proved that the multipliers of the tick step increase, and that they are exactly the
-integers of their range ({name}`PILean.Plot.tickMultipliers_strictlyIncreasing`,
-{name}`PILean.Plot.mem_tickMultipliers`). The floating-point tick values are tested.
+These are the ticks of two ranges:
 
 ```lean (name := ticksEx)
 #eval (niceTicks 0 97 6).values

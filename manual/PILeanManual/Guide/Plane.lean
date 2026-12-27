@@ -35,8 +35,8 @@ import PILean.Trust.Attr
 open PILean PILean.Plane
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone.
 
 In this chapter, the objects of a picture come first, and then the picture that draws them. Several
 pictures use the same names, such as `p`. Thus the objects of each picture are in a namespace, and
@@ -286,14 +286,12 @@ coordinates of its values, at all precisions. {name}`PILean.Exact.RealValue` doe
 real numbers such as radii. Rationals, integers and their pairs are their own balls.
 
 The builders of `PILean.Plane.Exact` convert the values at the last step
-({name}`PILean.Exact.PlanePoint.toPoint`). The theorems tell where the result is drawn. An exact
-point is drawn as a marker, centered at the image of its conversion in the frame
-({name}`PILean.Plane.Exact.point_draw`, {name}`PILean.Plane.Exact.figure_points_draw`).
+({name}`PILean.Exact.PlanePoint.toPoint`). An exact point is drawn as a marker, centered at the
+image of its conversion in the frame.
 
 ```lean (name := exactEx)
 #eval Exact.PlanePoint.toPoint ((1 / 4 : Rat), (-3 : Rat))
 #eval Exact.sqrtBall 5 20
-#eval Exact.sqrtCertified 5 (Exact.sqrtBall 5 20)
 ```
 
 ```leanResult exactEx
@@ -317,13 +315,6 @@ never read as its absolute value.
 The order and the equality of ℚ(√d) are defined only if `d` is not a square
 ({name}`PILean.Exact.QSqrt.NonSquare`, given for 2, 3 and 5). For a square `d`, the pairs
 `(a, b)` do not give one number, so no comparison of the pairs is correct.
-
-The theorem of a figure writes out the items of the figure in the order of the drawing. Each item
-has its color, title, labels and recorded incidences. Thus a change to what the figure draws
-breaks the build. The theorem also checks the incidences by exact arithmetic in the
-representation. Thus the facts of the picture are facts about its items.
-{name}`PILean.Plane.Exact.IsPoint` and the related predicates tell what an item is, for lemmas
-such as {name}`PILean.Plane.Exact.IsPoint.draw`.
 
 ```lean (name := algEx)
 #eval (Exact.Zeta5.pow 1 - Exact.Zeta5.pow 2 + Exact.Zeta5.ofInt 1).normSq

@@ -104,7 +104,7 @@ options are the sweeps, the starts and the cluster rounds. Not every such functi
 
 * `Graph.layout`, `Skeleton`, `skeleton`, `strays`, `Plan`, `layoutPlan`, `roomAt`,
   `straightenLanes`, `alignPorts`, `legsCross`, `placeLanes`, `routeOne`, `routeBundled`,
-  `routeAllPorts`, `routeAll`.
+  `routeAllPorts`.
 -/
 
 namespace PILean.Graph
@@ -1310,11 +1310,6 @@ def routeAllPorts (pl : Plan) (ve : Array (Nat × Graph.Edge)) :
   match pl.bundle with
   | some (b, tr, ft) => routeBundled pl ve b tr ft
   | none => (ve.mapIdx fun k (i, e) => routeOne pl k i e, #[])
-
-/-- The routes of all the valid edges `ve` (each with its position in the graph's `edges`), in
-order. -/
-def routeAll (pl : Plan) (ve : Array (Nat × Graph.Edge)) : Array RoutedEdge :=
-  (routeAllPorts pl ve).1
 
 /-- The layout before it is fitted to its margins (see `Graph.layout`). -/
 def layoutRaw (g : Graph) (o : LayeredOptions) (st : Style) : Layout :=

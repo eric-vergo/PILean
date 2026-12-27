@@ -833,18 +833,30 @@ def styleChecks : Array (String × Bool) :=
         | .label _ _ (.toward _) (some _) => true
         | _ => false))]
 
-/-- The specification helper for figures of exact points can be used: a figure of two integer
-points satisfies it by `rfl`. -/
-def twoPoints : Plane.Figure :=
-  { items := #[Plane.Exact.point ((0, 0) : Int × Int), Plane.Exact.point ((1, 2) : Int × Int)] }
-
-/-- `twoPoints` draws its two exact points. -/
-theorem twoPoints_spec : Plane.Exact.DrawsExactPoints twoPoints [((0, 0) : Int × Int), (1, 2)] :=
-  Plane.Exact.drawsExactPoints rfl
+/-- The checks of the data of the figures of exact points. -/
+def figureData : Array (String × Bool) :=
+  #[("steps: the steps 1, ζ and ζ⁴ end in the window",
+      (List.range 5).filter PlaneExact.inWindow == [0, 1, 4] &&
+        (List.range 5).map (fun j => diskIncidence? (Zeta5.pow j)
+          PlaneExact.windowCentre PlaneExact.windowRadius) ==
+            [some .inside, some .inside, some .outside, some .outside, some .inside]),
+    ("reference: the points are on the circles that they record",
+      let R := PlaneExact.Reference.R.radicand
+      let E := PlaneExact.Reference.E
+      let l := PlaneExact.Reference.left
+      let r := PlaneExact.Reference.right
+      let c := PlaneExact.Reference.corner
+      (E - l).normSq == R && QSqrt.lt (E - r).normSq R && (-E - r).normSq == R &&
+        QSqrt.lt (-E - l).normSq R &&
+        [(c, l), (c, r), (-c, l), (-c, r)].all fun (p, q) => (p - q).normSq == R),
+    ("reference: the third piece goes through 0",
+      let x := PlaneExact.Reference.phiInv
+      x.conj == x && QSqrt.lt ⟨0, 0⟩ x.realPart && QSqrt.lt x.realPart ⟨1, 0⟩ &&
+        PlaneExact.Reference.G == x * x * x * PlaneExact.Reference.E)]
 
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   arcs ++ frames ++ labels ++ metadata ++ palette ++ figures ++ exact ++ inkLayoutChecks ++
-    layoutChecks ++ explorerChecks ++ extensionChecks ++ styleChecks
+    layoutChecks ++ figureData ++ explorerChecks ++ extensionChecks ++ styleChecks
 
 end PILeanTest.PlaneChecks

@@ -8,9 +8,8 @@ import PILean.Plane.Check
 # Plane figures: output
 
 A figure is written from the drawing of `Figure.autoPlaced`, that is, the figure with its
-automatic labels placed. When it has none, this is the figure itself
-(`Figure.autoPlaced_of_noAuto`). It
-is written as SVG (`Figure.toSvg`) and as an image (`Figure.toImage`, `Figure.toPng`), from the
+automatic labels placed. When it has none, this is the figure itself.
+It is written as SVG (`Figure.toSvg`) and as an image (`Figure.toImage`, `Figure.toPng`), from the
 same SVG nodes. `Figure.checkMessages` gives the layout problems (`PILean.Plane.Check`) that the
 `checks` level of the figure asks for.
 

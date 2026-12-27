@@ -207,7 +207,7 @@ def coverageOf (rule : FillRule) (v : Int) : Nat :=
     | .evenOdd => let t := m % (2 * full); if t > full then 2 * full - t else t
   (m * 255 + full / 2) / full
 
-/-- `coverageOf` as a byte (it is at most 255, `coverageOf_le`, so nothing is cut off). -/
+/-- `coverageOf` as a byte (it is at most 255, so nothing is cut off). -/
 def alphaOf (rule : FillRule) (v : Int) : UInt8 := (coverageOf rule v).toUInt8
 
 /-- The spans of a fill (see `coverage`), before the spans are filtered to the clip (`coverage`). -/
@@ -264,7 +264,7 @@ def coverageRaw (polys : Array (Array Point)) (rule : FillRule) (w h : Nat) (cli
 
 /-- The spans of the pixels that closed polylines cover, in an image `w` × `h`, clipped to `clip`.
 Rows go top to bottom, spans go left to right, and none has coverage 0. It is `none` past
-`maxPoints`. Every span lies inside `clip` and the image (`coverage_inside`). The spans are inside
+`maxPoints`. Every span lies inside `clip` and the image. The spans are inside
 by construction, and the filter makes that a guarantee. -/
 def coverage (polys : Array (Array Point)) (rule : FillRule) (w h : Nat) (clip : IRect) :
     Option (Array Span) :=

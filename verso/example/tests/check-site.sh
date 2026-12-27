@@ -83,10 +83,10 @@ linked_rule() {
 desc="the explorer pages load the rule that hides inactive frames"
 check linked_rule "$scratch/a/html-multi" pilean-explorer.css \
   '.pilean-explorer-live .pilean-explorer-frame { display: none; }' \
-  Pictures-with-proofs/Explorers Figures/Example.radiusExplorer
+  Pictures-from-declarations/Explorers Figures/Example.radiusExplorer
 desc="a site with explorers loads their script on its pages and has its file"
 check bash -c "grep -q '<script src=\"-verso-data/pilean-explorer.js\" defer=\"defer\">' \
-    '$scratch/a/html-multi/Pictures-with-proofs/Explorers/index.html' &&
+    '$scratch/a/html-multi/Pictures-from-declarations/Explorers/index.html' &&
   grep -q '<script src=\"-verso-data/pilean-explorer.js\"' \
     '$scratch/a/html-multi/Figures/Example.radiusExplorer/index.html' &&
   test -f '$scratch/a/html-multi/-verso-data/pilean-explorer.js'"
@@ -111,7 +111,7 @@ check bash -c "python3 -I '$site_checks'/markup_check.py '$plain/html-multi' >/d
   python3 -I '$site_checks'/page_check.py '$plain/html-multi' --words '$words' >/dev/null &&
   '$links' '$plain/html-multi' --all >/dev/null"
 
-page="$scratch/a/html-multi/Pictures-with-proofs/A-function/index.html"
+page="$scratch/a/html-multi/Pictures-from-declarations/A-function/index.html"
 desc="the page has the figure with its number"; check grep -q 'Figure 1.1.1' "$page"
 desc="the page links the source at the commit"
 check grep -q "$repo/blob/$commit/verso/example/PictureExample/Figures.lean#L" "$page"
@@ -119,7 +119,7 @@ desc="the page has the lean: link of the declaration"; check grep -q 'href="lean
 desc="the page names the theorem"; check grep -q 'lean:decl/Example.cubicPlot_spec' "$page"
 desc="the page has a dark picture"; check grep -q 'Example.cubicPlot-dark.svg' "$page"
 desc="the animation has its still frame for reduced motion"
-check grep -q 'prefers-reduced-motion: reduce' "$scratch/a/html-multi/Pictures-with-proofs/Motion/index.html"
+check grep -q 'prefers-reduced-motion: reduce' "$scratch/a/html-multi/Pictures-from-declarations/Motion/index.html"
 desc="the figures page lists twenty-six figures"
 check test "$(grep -o 'class="pilean-index-title"' "$scratch/a/html-multi/Figures/index.html" | wc -l | tr -d ' ')" = 26
 desc="no inline event handler and no script in the figures' markup"
@@ -161,7 +161,9 @@ check grep -qF "PILean checker of the build: $checker." "$trusted_page"
 # The audit: the build's .olean files, classified again and sent to the kernel again, against the
 # manifest and the records. It runs with this repository's own PILean, which is the project's own
 # copy here, so it runs as the project's self-check (`--self-check`) and says that it establishes
-# nothing for a reader; a reader runs it from a PILean of their own (docs/TRUST.md).
+# nothing for a reader; a reader runs it from a PILean of their own (docs/TRUST.md). When the first
+# check fails, the audit's own reasons are shown: a package's build folder with files of another
+# version of Lean is one, and its message says what to delete.
 audit=../../.lake/build/bin/pilean-audit
 # The chapter imports PictureExample and registers the links for its two document theorems.
 audit_args=(--self-check --project . --lib ../manual/.lake/build/lib/lean
@@ -171,7 +173,8 @@ audit_args=(--self-check --project . --lib ../manual/.lake/build/lib/lean
 desc="pilean-audit (self-check) classifies every figure again and agrees with the manifest and \
 its files"
 check bash -c "'$audit' ${audit_args[*]} --manifest '$figs/manifest.json' > '$scratch/audit.log' &&
-  grep -q '^self-check: this run uses the project.s own copy of PILean' '$scratch/audit.log'"
+  grep -q '^self-check: this run uses the project.s own copy of PILean' '$scratch/audit.log' ||
+  { grep -E '^(refused|difference|summary):' '$scratch/audit.log'; exit 1; }"
 desc="the audit refuses only the link with an incomplete set of library roots"
 check bash -c "grep -q ' refused-links=1 ' '$scratch/audit.log' &&
   grep -q '^  refused link: \"Example\.refusedTitle_spec\": .*ExampleTrustMore\.Note,' '$scratch/audit.log'"
@@ -393,13 +396,18 @@ rm -rf "$copy"
 # declaration.
 code='<code class="hl lean block" data-lean-context="pilean-figure-page">'
 for fig in Example.blockYoung Example.blockHook; do
+  # the last line of the theorem's statement, which no other declaration of the block has
+  case "$fig" in
+    Example.blockYoung) last='blockCells = 5' ;;
+    Example.blockHook) last='Example.hookShape.rows.length = 2' ;;
+  esac
   desc="$fig's page shows its theorem's lines of the code block and nothing else of it"
-  check bash -c "python3 -I - '$scratch/a/html-multi/Figures/$fig/index.html' <<'PY'
+  check bash -c "python3 -I - '$scratch/a/html-multi/Figures/$fig/index.html' '$last' <<'PY'
 import html, re, sys
 s = open(sys.argv[1], encoding='utf-8').read()
 m = re.search(r'<section class=\"pilean-page-decl pilean-page-theorem\".*?</section>', s, re.S)
 text = html.unescape(re.sub(r'<[^>]+>', '', m.group(0)))
-assert 'theorem ' in text and 'Faithful' in text, text
+assert 'theorem ' in text and text.rstrip().endswith(sys.argv[2]), text
 for other in ['\x60\x60\x60', 'namespace', 'figure_links', 'end Example', 'blockYoung_rows',
               'blockCells :']:
     assert other not in text, other
@@ -421,7 +429,7 @@ rm -rf "$scratch/page"
 
 # A page whose inline picture differs from its file.
 rm -rf "$scratch/page"; cp -R "$scratch/a/html-multi" "$scratch/page"
-explorers="$scratch/page/Pictures-with-proofs/Explorers/index.html"
+explorers="$scratch/page/Pictures-from-declarations/Explorers/index.html"
 python3 -I - "$explorers" <<'PY'
 import sys
 p = sys.argv[1]
@@ -470,7 +478,7 @@ tamper_motion() {
 import hashlib, json, os, re, sys
 site, how = sys.argv[1], sys.argv[2]
 figs = os.path.join(site, "-verso-data", "pilean-figures")
-page = os.path.join(site, "Pictures-with-proofs", "Motion", "index.html")
+page = os.path.join(site, "Pictures-from-declarations", "Motion", "index.html")
 s = open(page, encoding="utf-8").read()
 mpath = os.path.join(figs, "manifest.json")
 man = json.load(open(mpath, encoding="utf-8"))
@@ -632,7 +640,7 @@ check bash -c "grep -qF '<code>&lt;script&gt;alert(3)&lt;/script&gt;\"&amp;'\"'\
   ! grep -q '<script>alert' '$odd_motion'"
 desc="a motion's caption links the motion switch"
 check grep -q 'class="bp_motion_link" href="#bp-motion"' \
-  "$scratch/a/html-multi/Pictures-with-proofs/Motion/index.html"
+  "$scratch/a/html-multi/Pictures-from-declarations/Motion/index.html"
 
 # The link modes.
 warns="$scratch/site-warnings.txt"
@@ -659,7 +667,7 @@ figures_lack() { ! figures_have "$@"; }
 desc="with links into the site, no figure has a lean: link"
 check figures_lack "$scratch/site/html-multi" 'href="lean:'
 desc="with links into the site, an inline element links to its Blueprint entry"
-check grep -q 'href="Pictures-with-proofs/A-function/#--informal-external-decl-[0-9]*-Example___cubic" class="pilean-decl-link"' "$scratch/site/html-multi/Pictures-with-proofs/Explorers/index.html"
+check grep -q 'href="Pictures-from-declarations/A-function/#--informal-external-decl-[0-9]*-Example___cubic" class="pilean-decl-link"' "$scratch/site/html-multi/Pictures-from-declarations/Explorers/index.html"
 desc="the site builds without links"
 check "$gen" --output "$scratch/none" --figure-lean-links none "${flags[@]}"
 desc="with links into the site, every link PILean writes reaches its target"

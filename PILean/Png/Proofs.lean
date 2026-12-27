@@ -7,7 +7,7 @@ import PILean.Png.Deflate
 import PILean.Png.Inflate
 
 /-!
-# Proofs about the PNG codec
+# Lemmas on the PNG codec
 
 ## Main statements
 
@@ -19,9 +19,8 @@ import PILean.Png.Inflate
 * `stored_length_check`: the `LEN` and `NLEN` fields of a stored block pass the decompressor's
   complement check.
 
-What is proved and what is only tested: the full statement `inflate (stored block stream) = data` is
-tested, not proved (`PILeanTest.Png`, round trips at every level on many inputs). The three facts
-above are the proved parts of it that concern the framing.
+That a compressed file reads back as its data is tested (`PILeanTest.Png`, round trips at every
+level on many inputs). The lemmas here are on the checksums and the framing only.
 
 ## Implementation notes
 

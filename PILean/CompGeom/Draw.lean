@@ -11,9 +11,9 @@ import PILean.Picture.Build
 # Drawing computational geometry
 
 The elements of a picture for hulls, Minkowski sums, Delaunay triangulations, Voronoi diagrams and
-Newton polygons. Each element computes its polygon, tests the certificate, and draws the exact
-rational vertices. When a certificate fails, the element is a problem of the picture, and a picture
-with a problem has no output. So a drawn hull is a hull.
+Newton polygons. Each element computes its polygon, tests the answer (`IsHull` and the like), and
+draws the exact rational vertices. When the test fails, the element is a problem of the picture, and
+a picture with a problem has no output.
 
 ```
 [ drawVoronoi (0, 0) (8, 6) sites, drawDelaunay sites |>.accent 0, drawSites sites ]
@@ -34,8 +34,8 @@ namespace PILean.CompGeom
 
 open PILean.Picture
 
-/-- The path `p`; when the certificate `ok` fails, the problem that `what` does not apply to it. -/
-def Impl.certified (ok : Bool) (what : String) (p : Picture.Path (Coord Rat)) (style : StyleDelta :=
+/-- The path `p`; when the test `ok` fails, the problem that `what` does not apply to it. -/
+def Impl.checked (ok : Bool) (what : String) (p : Picture.Path (Coord Rat)) (style : StyleDelta :=
     {}) :
     Elem Rat :=
   if ok then .leaf (.path "" p style)
@@ -54,11 +54,11 @@ def polygonPath : List Pt → Picture.Path (Coord Rat)
 /-- The convex polygon with the vertices `vs`. A list that is not a convex polygon,
 counterclockwise, is a problem of the picture. -/
 def drawPolygon (vs : List Pt) : Elem Rat :=
-  Impl.certified (IsConvex vs) "a convex polygon" (polygonPath vs)
+  Impl.checked (IsConvex vs) "a convex polygon" (polygonPath vs)
 
 /-- The convex hull of the points. -/
 def drawHull (ps : List Pt) : Elem Rat :=
-  Impl.certified (!ps.isEmpty && decide (IsHull ps (hull ps))) "a convex hull" (polygonPath (hull
+  Impl.checked (!ps.isEmpty && decide (IsHull ps (hull ps))) "a convex hull" (polygonPath (hull
       ps))
 
 /-- The Minkowski sum of the convex hulls of two sets of points. -/
@@ -73,7 +73,7 @@ def drawDelaunay (ps : List Pt) : Elem Rat :=
   let ts := delaunay ps
   if ts.isEmpty then .leaf (.misused ("a Delaunay triangulation" ++ Impl.noTriangle)
     (.path "" (.segs []) {}))
-  else Impl.certified (decide (IsDelaunay ps ts)) "a Delaunay triangulation"
+  else Impl.checked (decide (IsDelaunay ps ts)) "a Delaunay triangulation"
     (.segs ((triangulationEdges ts).flatMap fun e => [.move (.pt e.1), .line (.pt e.2)]))
 
 /-- The circles through the vertices of the triangles of the Delaunay triangulation: no point is
@@ -89,7 +89,7 @@ def drawEmptyCircles (ps : List Pt) : Elem Rat :=
     let o := Geo.circumcenter t.a t.b t.c
     if acc.any (·.1 == o) then acc else (o, t.a) :: acc) []
   .scope {} (circles.reverse.map fun c =>
-    Impl.certified ok "a circle of a Delaunay triangulation" (.circle (.pt c.1) (.pt c.2)))
+    Impl.checked ok "a circle of a Delaunay triangulation" (.circle (.pt c.1) (.pt c.2)))
 
 /-- The Voronoi diagram of the points in the box with the corners `lo` and `hi`: a polygon for each
 point, in the order of the points. `cellTint` gives the color of the cell with each index; by
@@ -97,7 +97,7 @@ default the cells have no color. -/
 def drawVoronoi (lo hi : Pt) (ps : List Pt) (cellTint : Nat → Option Ink := fun _ => none) :
     Elem Rat :=
   .scope {} ((voronoi lo hi ps).zipIdx.map fun (c, i) =>
-    Impl.certified (IsVoronoiCell lo hi ps c.1 c.2) "a Voronoi cell" (polygonPath c.2)
+    Impl.checked (IsVoronoiCell lo hi ps c.1 c.2) "a Voronoi cell" (polygonPath c.2)
       { fill := (cellTint i).map (.flat ·) })
 
 /-- The Newton polytope of a polynomial in two variables, from the exponents of its monomials: the
@@ -114,7 +114,7 @@ def drawNewtonPolygon (p : Nat) (coeffs : List Rat) : Elem Rat :=
   let vs := newtonPolygon p coeffs
   .scope {}
     [ if isPrime p then
-        Impl.certified (!ps.isEmpty && decide (IsLowerHull ps vs)) "a Newton polygon"
+        Impl.checked (!ps.isEmpty && decide (IsLowerHull ps vs)) "a Newton polygon"
           (.polyline (vs.map .pt)) { stroke := some (.accent 0) }
       else .leaf (.misused "a Newton polygon (the number is not prime)"
         (.path "" (.polyline (vs.map .pt)))),

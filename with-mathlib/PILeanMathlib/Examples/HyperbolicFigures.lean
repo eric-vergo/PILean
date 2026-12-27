@@ -11,8 +11,7 @@ import PILean.Trust.Attr
 The first proposition of Euclid in the upper half-plane: two circles of the same radius, each about
 the center of the other, meet at the third vertex of an equilateral triangle. The points have
 rational coordinates. This module imports nothing from Mathlib, so the program that draws the figure
-does not contain it. `PILeanMathlib.Examples.Hyperbolic` proves what the figure shows, with
-Mathlib's metric of the half-plane.
+does not contain it.
 -/
 
 namespace PILeanMathlib.Examples

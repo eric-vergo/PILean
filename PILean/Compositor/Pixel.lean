@@ -22,8 +22,6 @@ carries one pixel between the loops of `PILean.Compositor.Span`.
 * `blendChannel` and `Pixel.over`: source over destination, premultiplied.
 * `Pixel.scale` (a color times a coverage) and `Pixel.modulate` (a texel times a color).
 * `Pixel.ofStraight`: a premultiplied pixel from straight-alpha channels.
-
-The theorems about these definitions are in `PILean.Compositor.Proofs`.
 -/
 
 namespace PILean.Compositor

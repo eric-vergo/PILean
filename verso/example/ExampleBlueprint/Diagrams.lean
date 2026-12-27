@@ -13,7 +13,7 @@ import ExampleTrustMore
 # The chapter of diagrams
 
 The figures of `PictureExample.Diagrams` in a Blueprint chapter: a Hasse diagram and a commutative
-square, each tied to its object by a theorem, an illustration with none, and a figure whose name
+square, each linked to a theorem, an illustration with none, and a figure whose name
 and caption hold markup. Then a figure linked with a trusted library (`PictureExample.Trusted`),
 and a figure whose link PILean refuses here (`PictureExample.Refused`): this module imports the
 second root of that library, `ExampleTrustMore`, which the refused link does not name.
@@ -46,7 +46,7 @@ Reductions of $`\mathbb{Z}/12`: both ways round the square agree.
 # An illustration
 
 :::figure Example.sketch (label := "sketch")
-The Young diagram of $`(3, 2, 1)`, shown for what it shows: no theorem ties it to its object.
+The Young diagram of $`(3, 2, 1)`, an illustration: its author linked no theorem to it.
 :::
 
 # Markup in names and captions

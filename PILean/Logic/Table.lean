@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Logic.Basic
+import PILean.Picture.TeXParts
 
 /-!
 # Matrices and tables
@@ -33,10 +34,10 @@ row `i` and column `j` is the node `t0-1`, so an element beside the matrix can r
 ## What is exact
 
 The numbers and the texts of the entries, their rows and columns, the ends of the arrows and the
-corners of the blocks are the data. The widths
-come from an estimate of the texts (`Entry.width`), so distances, delimiters and rules are a
-convention of the drawing. A table whose data do not fit is a problem of the picture
-(`Table.problems`).
+corners of the blocks are the data. The widths and the heights come from an estimate of the texts
+(`Entry.width`, `Entry.height`), so distances, delimiters and rules are a convention of the drawing,
+and an entry that is higher than its estimate can touch the row above or below. A table whose data
+do not fit is a problem of the picture (`Table.problems`).
 
 ## Main definitions
 
@@ -46,10 +47,6 @@ convention of the drawing. A table whose data do not fit is a problem of the pic
   `aligned`, `delimited`.
 * `beside`, `above`, `blocks`, `blocksFit`: a matrix put together from blocks.
 * `Table.elems`, `Table.draw`, `Table.picture`.
-
-## Main results
-
-* `entry_beside`, `entry_above`: an entry of a matrix of blocks is the entry of its block.
 -/
 
 namespace PILean.Logic
@@ -99,11 +96,236 @@ def isEmpty : Entry → Bool
   | .num _ => false
   | .tex s | .words s => s.isEmpty
 
-/-- The entry with the opposite sign. -/
+/-- The characters and the commands of a formula, such as `a`, `+` and `\alpha`, with the spaces.
+The first argument has the letters of the command that is being read. -/
+def tokens : Option (List Char) → List Char → List String
+  | none, [] => []
+  | some name, [] => [String.ofList ('\\' :: name)]
+  | none, c :: cs => if c = '\\' then tokens (some []) cs else String.singleton c :: tokens none cs
+  | some name, c :: cs =>
+    if c.isAlpha then tokens (some (name ++ [c])) cs
+    else if name.isEmpty then String.ofList ['\\', c] :: tokens none cs
+    else String.ofList ('\\' :: name) ::
+      (if c = '\\' then tokens (some []) cs else String.singleton c :: tokens none cs)
+
+/-- The signs between the terms of a sum, and before its first term. -/
+def sumSigns : List String :=
+  ["+", "-", "−", "±", "∓", "⊕", "⊖", "∔", "⊞", "⊟", "\\pm", "\\mp", "\\plusmn", "\\oplus",
+    "\\ominus", "\\dotplus", "\\boxplus", "\\boxminus"]
+
+/-- What opens a part of a formula that has its own delimiters. -/
+def openers : List String :=
+  ["(", "[", "⟨", "⌊", "⌈", "\\{", "\\left", "\\begin", "\\lbrace", "\\lbrack", "\\langle",
+    "\\lvert", "\\lVert", "\\lfloor", "\\lceil"]
+
+/-- What closes such a part. -/
+def closers : List String :=
+  [")", "]", "⟩", "⌋", "⌉", "\\}", "\\right", "\\end", "\\rbrace", "\\rbrack", "\\rangle",
+    "\\rvert", "\\rVert", "\\rfloor", "\\rceil"]
+
+/-- The bars, which can open and close an absolute value or a norm, or stand alone. -/
+def barTokens : List String := ["|", "\\|", "‖", "\\vert", "\\Vert"]
+
+/-- The commands that make the delimiter after them larger. -/
+def sizes : List String :=
+  ["\\big", "\\Big", "\\bigg", "\\Bigg", "\\bigl", "\\Bigl", "\\biggl", "\\Biggl", "\\bigr",
+    "\\Bigr", "\\biggr", "\\Biggr"]
+
+/-- The spaces of a formula. -/
+def spaces : List String :=
+  [" ", "~", "\\ ", "\\,", "\\:", "\\;", "\\>", "\\!", "\\quad", "\\qquad"]
+
+/-- What stands between two operands. -/
+def between : List String :=
+  sumSigns ++ barTokens ++ ["=", "<", ">", ",", ";", ":", "/", "*", "&", "\\\\", "\\cdot",
+    "\\times", "\\div", "\\circ", "\\otimes", "\\wedge", "\\vee", "\\cap", "\\cup", "\\mid", "\\to",
+    "\\in", "\\le", "\\leq", "\\ge", "\\geq", "\\ne", "\\neq", "\\sim", "\\approx", "\\equiv"]
+
+/-- What is to be seen of an argument of a command. -/
+inductive Slot where
+  /-- The command holds the argument together, as `\frac` and `\sqrt` do, or it is not drawn. -/
+  | held
+  /-- The argument is drawn as it would be without the command, as that of `\mathbf`. -/
+  | plain
+  /-- The argument is text, as that of `\text`. -/
+  | text
+  deriving DecidableEq
+
+/-- The arguments of a command. -/
+def argsOf (command : String) : List Slot :=
+  let name := String.ofList (command.toList.drop 1)
+  if name ∈ ["text", "textrm", "textsf", "texttt", "textnormal", "textbf", "textmd", "textit",
+      "textup", "emph", "hbox", "mbox"] then [.text]
+  else if name ∈ ["mathrm", "mathit", "mathbf", "mathnormal", "mathsfit", "mathbb", "mathcal",
+      "mathfrak", "mathscr", "mathsf", "mathtt", "Bbb", "bold", "frak", "boldsymbol", "bm", "pmb",
+      "mathord", "mathbin", "mathrel", "mathopen", "mathclose", "mathpunct", "mathinner", "mathop",
+      "smash", "blue", "red", "green", "orange", "pink", "gray", "purple"] then [.plain]
+  else if name ∈ ["textcolor", "htmlClass", "htmlId", "htmlStyle", "htmlData", "href", "overset",
+      "underset", "stackrel"] then [.held, .plain]
+  else if name = "color" then [.held]
+  else ((takers.lookup name).map fun a => List.replicate a.1 .held).getD []
+
+/-- A bar that is open. -/
+structure OpenBar where
+  /-- True if no operand is before the bar, so it opens an absolute value. -/
+  opens : Bool
+  /-- True if it is the first bar that is open. -/
+  first : Bool
+  /-- True if there was a sign after the bar. -/
+  sign : Bool := false
+
+/-- What is known of a formula that is read up to some place. -/
+structure SumScan where
+  /-- True in text, and false in a formula. -/
+  text : Bool := false
+  /-- The arguments that the command before this place still takes. -/
+  slots : List Slot := []
+  /-- The open braces whose content is drawn as it is, the innermost one first: if there was text
+  before the brace, and the arguments that come after it. -/
+  groups : List (Bool × List Slot) := []
+  /-- The number of the open braces of an argument that a command holds together. -/
+  held : Nat := 0
+  /-- True in an argument in brackets, as in `\sqrt[3]{x}`. -/
+  option : Bool := false
+  /-- True just after `\left`, `\right` and `\middle`: the next character is their delimiter. -/
+  delimiter : Bool := false
+  /-- The number of the open parentheses and of the other open delimiters. -/
+  depth : Nat := 0
+  /-- The bars that are open outside of all other delimiters, the innermost one first. -/
+  bars : List OpenBar := []
+  /-- True if there was an open bar. -/
+  barred : Bool := false
+  /-- True just after the second bar of an absolute value, and after its exponent. -/
+  closed : Bool := false
+  /-- True just after an operand. -/
+  operand : Bool := false
+  /-- The characters and the commands before this place, the last one first. -/
+  before : List String := []
+  /-- True if there was a sign that is outside of all delimiters, or that can be read so. -/
+  outside : Bool := false
+  /-- True if there was a sign that is to be seen, also between delimiters. -/
+  sign : Bool := false
+  /-- True if a delimiter was closed that was not open. -/
+  uneven : Bool := false
+
+/-- True if a `-` in text is a hyphen or a dash, as in `well-known`, and no minus: there are two
+letters directly before it or directly after it, or another `-`. -/
+def hyphen (before after : List String) : Bool :=
+  let letter := fun (t : Option String) => (t.map fun t => t.toList.all Char.isAlpha).getD false
+  let near := fun (ts : List String) => !([none, some " ", some "{", some "}"].contains ts[0]?)
+  before[0]? = some "-" || after[0]? = some "-" ||
+    (near before && near after &&
+      ((letter before[0]? && letter before[1]?) || (letter after[0]? && letter after[1]?)))
+
+/-- The bar `t` is read outside of all other delimiters, and `after` comes after it.
+
+A bar with no operand before it opens an absolute value. One with an operand before it closes the
+open bar, or it stands alone when `_` or `^` is after it, as in `f|_a`; otherwise it can be the
+first bar of `2|a-b|` or the bar of `a|b-c|d`. The sign counts as outside when the second reading is
+possible: after another pair of bars, or when an operand or `_` comes after the closing bar. -/
+def SumScan.nextBar (s : SumScan) (t : String) (after : List String) : SumScan :=
+  let after := after.find? fun u => u ∉ spaces ∧ u ∉ sizes ∧ u ≠ "}"
+  let s' := { s with closed := false, operand := false }
+  if !s.operand then { s' with bars := ⟨true, true, false⟩ :: s.bars, barred := true }
+  else match s.bars with
+    | b :: bars =>
+      let operand := after.any fun u =>
+        u ∉ between ∧ u ∉ closers ∧ u ∉ ["^", "_", "'", "!", ".", "$"]
+      let alone := !b.opens && b.sign && (!b.first || operand || (t ≠ "\\|" && after = some "_"))
+      { s' with bars, closed := true, operand := true, outside := s.outside || alone }
+    | [] =>
+      if after = some "_" ∨ after = some "^" then { s' with operand := true }
+      else { s' with bars := [⟨s.closed, !s.barred, false⟩], barred := true }
+
+/-- The character or the command `t` is read, which is to be seen and is the first one of
+`s.before`, and `after` comes after it. -/
+def SumScan.nextSeen (s : SumScan) (t : String) (after : List String) : SumScan :=
+  let s' := { s with closed := false }
+  if t = "$" then { s' with text := !s.text, operand := false }
+  else if t = "^" ∨ t = "_" then { s with slots := .held :: s.slots }
+  else if t ∈ spaces ∨ t ∈ sizes then s
+  else if t = "\\middle" ∨ t ∈ ["\\bigm", "\\Bigm", "\\biggm", "\\Biggm"] then
+    { s' with delimiter := true, operand := false }
+  else if t ∈ openers then
+    { s' with
+      depth := s.depth + 1, operand := false, delimiter := t = "\\left"
+      slots := if t = "\\begin" then [.held] else s.slots }
+  else if t ∈ closers then
+    { s' with
+      depth := s.depth - 1, uneven := s.uneven || s.depth = 0, operand := true
+      delimiter := t = "\\right", slots := if t = "\\end" then [.held] else s.slots }
+  else if t ∈ barTokens ∧ s.depth = 0 then s.nextBar t after
+  else if t ∈ sumSigns ∧ !(s.text && t = "-" && hyphen s.before.tail after) then
+    { s' with
+      sign := true, outside := s.outside || (s.depth = 0 && s.bars.isEmpty), operand := false
+      bars := if s.depth = 0 then s.bars.map ({ · with sign := true }) else s.bars }
+  else { s' with operand := t ∉ between }
+
+/-- One more character or command `t` is read, and `after` comes after it. -/
+def SumScan.next (s : SumScan) (t : String) (after : List String) : SumScan :=
+  let s' := { s with before := t :: s.before }
+  -- an argument of a command that has a name, and not of `^` or `_`
+  let named := !s.slots.isEmpty && s.before.head? ≠ some "^" && s.before.head? ≠ some "_"
+  if s.held ≠ 0 then
+    { s' with held := if t = "{" then s.held + 1 else if t = "}" then s.held - 1 else s.held }
+  else if s.option then { s' with option := t ≠ "]" }
+  else if t = " " ∨ (named ∧ t = "*") then s'
+  else if s.delimiter then { s' with delimiter := false }
+  else if named ∧ t = "[" then { s' with option := true }
+  else if t = "{" then
+    if s.slots.head? = some .held then { s' with held := 1, slots := s.slots.tail, operand := true }
+    else { s' with
+      groups := (s.text, s.slots.tail) :: s.groups, slots := [], operand := false
+      text := s.text || s.slots.head? = some .text }
+  else if t = "}" then
+    match s.groups with
+    | (text, slots) :: groups => { s' with text, slots, groups, operand := true }
+    | [] => s'
+  else
+    let held := s.slots.head? = some .held
+    let own := if t.toList.head? = some '\\' then argsOf t else []
+    let s' := { s' with slots := s.slots.tail }
+    if held then { s' with slots := own.map (fun _ => .held) ++ s'.slots, operand := true }
+    else if t ∈ sizes ∨ own.isEmpty then s'.nextSeen t after
+    else { s' with slots := own ++ s'.slots, closed := false, operand := true }
+
+/-- The rest of a formula is read. -/
+def SumScan.read (s : SumScan) : List String → SumScan
+  | [] => s
+  | t :: ts => (s.next t ts).read ts
+
+/-- True if a formula is a sum or a difference, or starts with a sign: it has a sign such as `+` or
+`-` outside of its own delimiters, of exponents and of what a command such as `\frac` holds
+together. So `a+b`, `-x`, `\mathbf{a+b}` and `P(A|B)-P(A|C)` are such formulas, and `\frac{a+b}{c}`,
+`(a+b)c`, `2|a-b|` and `A^+` are not. When the delimiters do not match, or when a bar can be read in
+two ways as in `a|b-c|d`, a sign inside of them counts too.
+
+With `text` it is text with its formulas between dollar signs. A hyphen there is no sign. -/
+def isSum (s : String) (text : Bool := '$' ∈ s.toList) : Bool :=
+  let r := SumScan.read { text } (tokens none s.toList)
+  r.outside || (r.sign && (r.uneven || r.depth ≠ 0 || !r.bars.isEmpty))
+
+/-- The formula or the text `s` with a minus before it, and with parentheses around it when it is a
+sum (`isSum`). In a text with dollar signs the minus is a formula too. A text that ends with the
+character `\$` does not end with a formula. -/
+def negated (s : String) : String :=
+  if '$' ∈ s.toList then
+    if isSum s then
+      joined "$-($" (if ['\\', '$'].isSuffixOf s.toList then s ++ "$)$" else joined s "$)$")
+    else joined "$-$" s
+  else if isSum s then "-(" ++ s ++ ")" else "-" ++ s
+
+/-- The entry with the opposite sign. A formula or words with a sum have parentheses, so `-"a+b"` is
+`-(a+b)` (`Entry.negated`). An empty place stays empty. -/
 instance : Neg Entry where
   neg
     | .num q => .num (-q)
-    | e => .tex s!"-{e.formula}"
+    | .tex s => if s.isEmpty then .tex s else .tex (negated s)
+    | .words s =>
+      if s.isEmpty then .words s
+      else if '$' ∈ s.toList then .tex (negated s)
+      else .tex <|
+        if isSum s (text := true) then "-(\\text{" ++ s ++ "})" else "-\\text{" ++ s ++ "}"
 
 /-- The quotient of two numbers, or the fraction of two formulas. -/
 instance : Div Entry where
@@ -294,7 +516,12 @@ def highlightCol (t : Table) (j : Nat) (ink : Ink := .accent 0) : Table :=
 
 /-- The matrix with an arrow from an entry to another one. The rows and the columns get room for
 arrows between neighbors. The label is in the middle of the arrow, or nearer to an end when another
-arrow crosses there; `pos := some (3 / 4)` puts it after three quarters of the way. -/
+arrow crosses there; `pos := some (3 / 4)` puts it after three quarters of the way.
+
+An arrow is drawn over the entries. A straight arrow from `(0, 0)` to `(0, 2)` strikes out the entry
+`(0, 1)`, and one along a diagonal strikes out the entries on it: give a `bend`, such as
+`(bend := 1 / 3)`, to go around them. The label of a bent arrow can stand over an entry, and `pos`
+moves it. -/
 def arrow (t : Table) (src tgt : Nat × Nat) (label : String := "") (bend : Rat := 0)
     (ink : Ink := .accent 1) (pos : Option Rat := none) : Table :=
   { t with
@@ -513,7 +740,7 @@ def _root_.PILean.Logic.RuleLook.elem (l : RuleLook) (p q : QPoint) : Elem K :=
   | .heavy => e |>.width (6 / 5)
 
 /-- The rectangle with the corners `p` and `q`, with rounded corners. It starts in the middle of a
-side and has no closing segment, so a theorem about the picture sees what it covers
+side and has no closing segment, so a check of the picture sees what it covers
 (`Hide.exactBox?`). -/
 def blockElem (p q : QPoint) : Elem K :=
   let m := ((p.1 + q.1) / 2, p.2)
@@ -592,28 +819,6 @@ def beside {α : Type} (A B : List (List α)) : List (List α) := List.zipWith (
 
 /-- The matrix with `A` above `B`. -/
 def above {α : Type} (A B : List (List α)) : List (List α) := A ++ B
-
-/-- An entry of `(A B)` is an entry of `A` in its `n` columns, and one of `B` after them. -/
-theorem entry_beside {α : Type} (A B : List (List α)) (n i j : Nat) (hA : ∀ r ∈ A, r.length = n)
-    (h : A.length = B.length) :
-    entryOf (beside A B) i j = if j < n then entryOf A i j else entryOf B i (j - n) := by
-  unfold entryOf beside
-  rw [List.getElem?_zipWith]
-  by_cases hi : i < A.length
-  · have hi' : i < B.length := h ▸ hi
-    have hn := hA A[i] (List.getElem_mem hi)
-    simp only [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hi', Option.bind_some,
-      List.getElem?_append, hn]
-  · have hi' : ¬ i < B.length := h ▸ hi
-    simp [List.getElem?_eq_none (Nat.le_of_not_lt hi), List.getElem?_eq_none (Nat.le_of_not_lt hi')]
-
-/-- An entry of `A` above `B` is an entry of `A` in its rows, and one of `B` below them. -/
-theorem entry_above {α : Type} (A B : List (List α)) (i j : Nat) :
-    entryOf (above A B) i j =
-      if i < A.length then entryOf A i j else entryOf B (i - A.length) j := by
-  unfold entryOf above
-  rw [List.getElem?_append]
-  split <;> rfl
 
 /-- True if the blocks make a matrix: each block is a rectangle, the blocks of a row have one
 height, and those of a column have one width. -/

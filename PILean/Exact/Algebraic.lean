@@ -47,8 +47,8 @@ and constructions on exact points:
   sign under a square root in the same way. If the balls tried do not decide, the result is
   `none` (`foot`) or `Meeting.undecided`, never a guess.
 
-The core library has no real numbers. That the balls of these types hold their values is what
-the code computes and what the tests check exactly. It is not a theorem here.
+The core library has no real numbers. The tests check exactly that the balls of these types hold
+their values.
 
 ## Main definitions
 
@@ -582,8 +582,5 @@ def footQ (p a b : Rat × Rat) : Rat × Rat :=
   else
     let t := ((p.1 - a.1) * dx + (p.2 - a.2) * dy) / n
     (a.1 + t * dx, a.2 + t * dy)
-
-/-- The midpoint of `(0, 0)` and `(1, 2)` is `(1/2, 1)`. -/
-example : midpointQ (0, 0) (1, 2) = (1 / 2, 1) := by decide +kernel
 
 end PILean.Exact

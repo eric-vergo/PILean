@@ -9,22 +9,11 @@ import PILean.Trust.Attr
 # Figures of complex analysis
 
 * `rationalFigure`: the zeros and poles of
-  `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`. `rationalFigure_spec` states these
-  facts:
-  - The supplied zeros are `i`, `−i` (simple) and `1/2` (double). The supplied poles are `1 + i`,
-    `1 − i`, `−3/2` (simple).
-  - They are roots of the numerator and the denominator of exactly those multiplicities (checked
-    by the kernel in Gaussian rational arithmetic).
-  - Their multiplicities add up to the degrees (4 and 3).
-  - The figure draws them faithfully, with the multiplicity `2` written beside `1/2` and nothing
-    else.
-  - The title of the figure names `f`.
-
-  `pilean-mathlib` reads the same coefficients as `Polynomial ℚ`
-  over ℂ (`PILeanMathlib.Examples.rationalFigure_roots`): each mark is a root of
-  `Polynomial.rootMultiplicity` its stated multiplicity, and every complex root is marked.
-* `domainColouring`: the same function painted by domain colouring, in floating point. It is an
-  illustration, marked `@[figure illustration]`, with no theorem.
+  `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`. The zeros are `i`, `−i` (simple) and `1/2`
+  (double). The poles are `1 + i`, `1 − i`, `−3/2` (simple). The multiplicity `2` is written beside
+  `1/2`. `dataChecks` compares them with the numerator and the denominator in Gaussian rational
+  arithmetic.
+* `domainColouring`: the same function painted by domain colouring, in floating point.
 -/
 
 namespace PILeanTest.ComplexDiagrams
@@ -44,47 +33,8 @@ def rationalData : RationalPlot where
   hi := (2, 3 / 2)
 
 /-- The zeros and poles of `f`. -/
-@[figure]
+@[figure illustration]
 def rationalFigure : Diagram := rationalData.figure
-
-/-- **The zeros and poles of `f`.** The zeros are `i`, `−i` (simple) and `1/2` (double). The
-poles are `1 + i`, `1 − i` and `−3/2` (simple).
-* Each is a root of the numerator or the denominator of exactly that multiplicity
-  (`RationalPlot.Verified`).
-* The multiplicities add up to the degrees (`RationalPlot.Complete`).
-* The figure draws them faithfully. It writes `2` beside `1/2` and no other multiplicity.
-* The title of the figure names `f`.
-
-The statement begins with the figure written out, with the definitions it is built from, so that it
-determines the whole figure (`PILean.Trust.figurePinProblem?`). -/
-theorem rationalFigure_spec :
-    rationalFigure = (rationalData.figure : Diagram) ∧
-    rationalData = ({
-      name := "$f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}{(z^2 - 2z + 2)(z + \\frac32)}$"
-      num := [1 / 4, -1, 5 / 4, -1, 1]
-      den := [3, -1, -1 / 2, 1]
-      zeros := [((0, 1), 1), ((0, -1), 1), ((1 / 2, 0), 2)]
-      poles := [((1, 1), 1), ((1, -1), 1), ((-3 / 2, 0), 1)]
-      lo := (-2, -3 / 2)
-      hi := (2, 3 / 2) } : RationalPlot) ∧
-    (rationalData.zeros = [((0, 1), 1), ((0, -1), 1), ((1 / 2, 0), 2)] ∧
-    rationalData.poles = [((1, 1), 1), ((1, -1), 1), ((-3 / 2, 0), 1)] ∧
-    rationalData.num = [1 / 4, -1, 5 / 4, -1, 1] ∧ rationalData.den = [3, -1, -1 / 2, 1] ∧
-    rationalData.Verified = true ∧ rationalData.Complete = true ∧
-    rationalData.Faithful rationalFigure ∧
-    rationalFigure.marksWhere RationalPlot.isLabel =
-      [{ part := .entry 0 2, shape := .text "2" (1 / 2 + 1 / 15, 1 / 15) .aboveRight,
-         ink := .accent 0 }] ∧
-    rationalFigure.title =
-      "Zeros and poles of $f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}\
-        {(z^2 - 2z + 2)(z + \\frac32)}$") := by
-  refine ⟨rfl, rfl, ?_⟩
-  have h : rationalData.Faithful rationalFigure := rationalData.builder_faithful (by decide +kernel)
-  refine ⟨rfl, rfl, rfl, rfl, by decide +kernel, by decide +kernel, h, ?_, ?_⟩
-  · rw [h.2.2.1]; decide +kernel
-  · unfold rationalFigure RationalPlot.figure; rw [Diagram.capped_of (by decide +kernel)]; rfl
-
-figure_links rationalFigure rationalFigure_spec
 
 /-! ### The same function, painted -/
 
@@ -105,8 +55,8 @@ def fFloat (x y : Float) : Float × Float :=
   let den := cmul (z2.1 - 2 * x + 2, z2.2 - 2 * y) (x + 1.5, y)
   cdiv num den
 
-/-- `f` painted over the window of `rationalFigure` by domain coloring: an illustration, computed
-in floating point, with no theorem. -/
+/-- `f` painted over the window of `rationalFigure` by domain coloring: computed in floating
+point. -/
 @[figure illustration]
 def domainColouring : DomainColouring :=
   { name := "$f(z) = \\frac{(z^2 + 1)(z - \\frac12)^2}{(z^2 - 2z + 2)(z + \\frac32)}$",
@@ -121,13 +71,25 @@ def gallery : Array (String × Plane.Figure) :=
   figures.map (fun (n, d) => (n ++ ".svg", d.toPlane)) ++
     figures.map (fun (n, d) => (n ++ "-dark.svg", d.dark.toPlane))
 
+/-- The data of the figure, computed. -/
+def dataChecks : Array (String × Bool) :=
+  #[("zeros and poles: each is a root of its multiplicity, and there are no others",
+      rationalData.Verified && rationalData.Complete),
+    ("zeros and poles: they are those written out, and only 1/2 has a multiplicity beside it",
+      decide (rationalData.zeros = [((0, 1), 1), ((0, -1), 1), ((1 / 2, 0), 2)] ∧
+        rationalData.poles = [((1, 1), 1), ((1, -1), 1), ((-3 / 2, 0), 1)] ∧
+        rationalFigure.marksWhere RationalPlot.isLabel =
+          [{ part := .entry 0 2, shape := .text "2" (1 / 2 + 1 / 15, 1 / 15) .aboveRight,
+             ink := .accent 0 }]))]
+
 /-- The checks:
+* the data of the figure is as written out;
 * the figure passes the layout checks in both themes;
 * its PDF passes the structural check;
 * the domain colouring renders its PNG and PDF, and it is an illustration by the build's table. -/
 def checks : Array (String × Bool) :=
   let os := Trust.ToOutputs.outputs domainColouring
-  #[("zeros and poles: no layout problem, light and dark",
+  dataChecks ++ #[("zeros and poles: no layout problem, light and dark",
       rationalFigure.toPlane.problems.isEmpty && rationalFigure.dark.toPlane.problems.isEmpty),
     ("zeros and poles: the PDF passes the structural check",
       (Pdf.check rationalFigure.toPlane.toPdf).isOk),

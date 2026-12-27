@@ -12,10 +12,10 @@ What the modules that draw a picture need of an outline on the page: its pieces 
 their lengths, the point and the direction at a length, the part between two lengths, arcs of
 circles and ellipses, conics, and rounded corners.
 
-Everything here is floating point, and no theorem speaks about it. The functions use additions,
-multiplications, divisions and square roots only (the directions of a turn come from
-`FloatField.unit`, a power series): no function of the mathematics library of the platform is
-called, so the bits of a result are the same on every machine.
+Everything here is floating point. The functions use additions, multiplications, divisions and
+square roots only (the directions of a turn come from `FloatField.unit`, a power series): no
+function of the mathematics library of the platform is called, so the bits of a result are the same
+on every machine.
 
 The page has `y` up in these functions: `left` of a direction is a quarter turn counterclockwise.
 

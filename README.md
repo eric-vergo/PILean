@@ -5,13 +5,13 @@ as a Lean value: points, curves, a commutative diagram, a knot, a graph, a plot,
 animation of any of these. PILean writes it as SVG, PDF or PNG, and an animation also as a web file,
 GIF, video or slides, in a light and a dark theme, with LaTeX labels.
 
-Coordinates can be exact, so Lean can check what a picture says: that a point is on a circle, that a
-hull is the hull of its points, or that a diagram has exactly the arrows of your data.
+Coordinates can be exact: rational numbers, or numbers with square roots. A picture can take its
+data from your own Lean definitions, and a mistake in a picture gives a message with its place.
 
 | | | |
 |:-:|:-:|:-:|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="examples/band-area-plot-dark.svg"><img src="examples/band-area-plot.svg" width="260" alt="A mean curve inside a shaded band, above a shaded baseline"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="examples/picture-topology-knots-dark.svg"><img src="examples/picture-topology-knots.svg" width="260" alt="The trefoil and the figure-eight knot"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="examples/panel-commutative-snake-dark.svg"><img src="examples/panel-commutative-snake.svg" width="260" alt="The diagram of the snake lemma with its connecting map"></picture> |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="examples/geometry-nine-point-dark.svg"><img src="examples/geometry-nine-point.svg" width="260" alt="A triangle with its altitudes and its nine-point circle"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="examples/geometry-modular-disk-dark.svg"><img src="examples/geometry-modular-disk.svg" width="260" alt="The modular tiling of the hyperbolic disk"></picture> | <img src="examples/pythagoras.svg" width="220" alt="An animation: four triangles move in a square and prove the theorem of Pythagoras"> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="examples/geometry-nine-point-dark.svg"><img src="examples/geometry-nine-point.svg" width="260" alt="A triangle with its altitudes and its nine-point circle"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="examples/geometry-modular-disk-dark.svg"><img src="examples/geometry-modular-disk.svg" width="260" alt="The modular tiling of the hyperbolic disk"></picture> | <img src="examples/pythagoras.svg" width="220" alt="An animation: four triangles move in a square and show the theorem of Pythagoras"> |
 
 **[Manual](https://eric-vergo.github.io/PILean/)** · **[Gallery](examples/README.md)** ·
 **[Getting started](https://eric-vergo.github.io/PILean/Getting-Started/)**
@@ -38,7 +38,7 @@ rev = "<commit>"
 
 The project's `lean-toolchain` must be the one of this repository, now
 `leanprover/lean4:v4.36.0`. A new project can have a newer one: change it, or the build can stop with
-errors in files of PILean, such as `PILean/Euclid/Proofs.lean`. After these changes, run `lake update`.
+errors in files of PILean. After these changes, run `lake update`.
 
 In a project with Mathlib, put the `require` line of Mathlib first, at the tag of the same Lean
 version (`v4.36.0`), then the line of PILean; after `lake update`, run `lake exe cache get`.
@@ -195,18 +195,13 @@ Manim, row by row.
 
 The optional package [`with-mathlib/`](with-mathlib/README.md) draws objects of Mathlib in one call:
 `(CartanMatrix.E 8).dynkin` is this diagram. It also draws graphs, orders, the subgroups of a finite group,
-automata, matrices, triangles, fundamental domains and others, and each picture of its gallery has a theorem
-in the terms of Mathlib.
+automata, matrices, triangles, fundamental domains and others.
 [Drawing Mathlib Objects](https://eric-vergo.github.io/PILean/Guide/Drawing-Mathlib-Objects/) shows how.
 
-## What a picture proves
+## Pictures in a project
 
-A picture can have a theorem about the Lean value that it is drawn from, for example that the drawn
-edges are exactly the edges of a graph. The last step, from exact numbers to pixels, is floating
-point: it is tested, not proved. A build can write each file with a record of its declaration, and an
-audit program can check the claims of someone else's build.
-[What a Picture Proves](https://eric-vergo.github.io/PILean/Trust-and-Proofs/What-a-Picture-Proves/)
-and [`docs/TRUST.md`](docs/TRUST.md) say exactly what is established and what is not. The optional
+A build can write the pictures of a project with a record of the Lean declaration of each one, and
+check that the files are those of the source ([`docs/TRUST.md`](docs/TRUST.md)). The optional
 package [`verso/`](verso/README.md) puts pictures into Verso documents.
 
 ## Contributing and license

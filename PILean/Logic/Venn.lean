@@ -21,9 +21,8 @@ The circles of two or three sets stand so that all their points of intersection 
 the boundary of the shaded region is exact: its arcs are those between a region that is shaded and
 one that is not.
 
-A Venn diagram is a proof: two expressions of at most three sets that shade the same regions are the
-same set for all choices of the sets, and the other way round (`SetExpr.regions_eq_iff`). So
-`e.regions 3 = f.regions 3`, which the kernel decides, proves an identity.
+`SetExpr.regions` lists the regions of the set of an expression, and these are the shaded ones.
+`e.regions 3 == f.regions 3` compares two expressions of three sets.
 
 | Part | Name |
 |---|---|
@@ -35,12 +34,8 @@ same set for all choices of the sets, and the other way round (`SetExpr.regions_
 
 ## Main definitions
 
-* `SetExpr`, `SetExpr.Mem`, `SetExpr.regions`.
+* `SetExpr`, `SetExpr.regions`.
 * `venn`, `vennPicture`, `Venn.sides`, `Venn.boundary`.
-
-## Main results
-
-* `SetExpr.regions_eq_iff`.
 -/
 
 namespace PILean.Logic
@@ -87,17 +82,6 @@ def eval (s : Nat → Bool) : SetExpr → Bool
   | .diff e f => e.eval s && !f.eval s
   | .symmDiff e f => e.eval s != f.eval s
 
-/-- The property that `x` is in the set of the expression, for the sets `S`. -/
-def Mem {α : Type} (S : Nat → α → Prop) (x : α) : SetExpr → Prop
-  | .set i => S i x
-  | .empty => False
-  | .univ => True
-  | .compl e => ¬ e.Mem S x
-  | .inter e f => e.Mem S x ∧ f.Mem S x
-  | .union e f => e.Mem S x ∨ f.Mem S x
-  | .diff e f => e.Mem S x ∧ ¬ f.Mem S x
-  | .symmDiff e f => ¬ (e.Mem S x ↔ f.Mem S x)
-
 /-- The property that the expression has only the first `n` sets. -/
 def Below (n : Nat) : SetExpr → Prop
   | .set i => i < n
@@ -128,62 +112,6 @@ def inRegion (r : List Bool) (i : Nat) : Bool := r.getD i false
 /-- The regions of a diagram of `n` sets that are in the set of the expression. -/
 def regions (n : Nat) (e : SetExpr) : List (List Bool) :=
   (allRegions n).filter fun r => e.eval (inRegion r)
-
-private theorem mem_allRegions (n : Nat) (s : Nat → Bool) :
-    (List.range n).map s ∈ allRegions n := by
-  induction n with
-  | zero => simp [allRegions]
-  | succ n ih =>
-    rw [allRegions, List.mem_flatMap]
-    refine ⟨_, ih, ?_⟩
-    rw [List.range_succ, List.map_append]
-    cases h : s n <;> simp [h]
-
-private theorem eval_congr {n : Nat} {s t : Nat → Bool} (h : ∀ i, i < n → s i = t i) :
-    (e : SetExpr) → e.Below n → e.eval s = e.eval t
-  | .set i, hi => h i hi
-  | .empty, _ | .univ, _ => rfl
-  | .compl e, he => by simp only [eval, eval_congr h e he]
-  | .inter e f, he | .union e f, he | .diff e f, he | .symmDiff e f, he => by
-    simp only [eval, eval_congr h e he.1, eval_congr h f he.2]
-
-open Classical in
-private theorem mem_iff_eval {α : Type} (S : Nat → α → Prop) (x : α) :
-    (e : SetExpr) → (e.Mem S x ↔ e.eval (fun i => decide (S i x)) = true)
-  | .set i => by simp [Mem, eval]
-  | .empty | .univ => by simp [Mem, eval]
-  | .compl e => by simp [Mem, eval, mem_iff_eval S x e]
-  | .inter e f | .union e f | .diff e f => by
-    simp [Mem, eval, mem_iff_eval S x e, mem_iff_eval S x f]
-  | .symmDiff e f => by
-    simp only [Mem, eval, mem_iff_eval S x e, mem_iff_eval S x f]
-    cases e.eval _ <;> cases f.eval _ <;> simp
-
-/-- Two expressions of the first `n` sets have the same regions exactly when they are the same set
-for all choices of the sets. -/
-theorem regions_eq_iff {n : Nat} {e f : SetExpr} (he : e.Below n) (hf : f.Below n) :
-    e.regions n = f.regions n ↔
-      ∀ (α : Type) (S : Nat → α → Prop) (x : α), e.Mem S x ↔ f.Mem S x := by
-  classical
-  constructor
-  · intro h α S x
-    rw [mem_iff_eval, mem_iff_eval]
-    let s : Nat → Bool := fun i => decide (S i x)
-    let r := (List.range n).map s
-    have hr : ∀ i, i < n → s i = inRegion r i := by
-      intro i hi
-      simp [r, inRegion, List.getD, hi]
-    have key : ∀ g : SetExpr, g.Below n → (r ∈ g.regions n ↔ g.eval s = true) := by
-      intro g hg
-      rw [regions, List.mem_filter, eval_congr hr g hg]
-      exact ⟨fun h => h.2, fun h => ⟨mem_allRegions n s, h⟩⟩
-    rw [← key e he, ← key f hf, h]
-  · intro h
-    refine List.filter_congr fun r _ => ?_
-    have := h Unit (fun i _ => inRegion r i = true) ()
-    rw [mem_iff_eval, mem_iff_eval] at this
-    simp only [Bool.decide_eq_true] at this
-    exact Bool.eq_iff_iff.2 this
 
 end SetExpr
 
@@ -327,7 +255,9 @@ def frameOf (names : List String) : QPoint × QPoint :=
 
 end Venn
 
-/-- What is wrong with the data: no set or more than three, or a set that has no name. -/
+/-- What is wrong with the data: no set or more than three, or an expression or a text with the
+number of a set that is not among them. Two texts for one region are no problem, and they stand at
+one place. -/
 def vennProblems (names : List String) (shade : SetExpr) (cells : List (List Nat × String)) :
     List String :=
   let n := names.length

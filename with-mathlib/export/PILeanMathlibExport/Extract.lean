@@ -12,7 +12,7 @@ import SubVerso.Module.Decl
 Lake's facet `highlighted` of SubVerso elaborates a module again and writes each command with the
 kinds of its words. `store` takes the declarations of an entry out of these files and makes the
 example that `PILeanManual.StoredCode` reads. It keeps the text of each declaration as it is in the
-source file. The theorem has its statement only, without the docstring.
+source file.
 
 The local variables of an example are numbered in the order in which they appear, so a file does not
 depend on the internal names of an elaboration.
@@ -51,18 +51,6 @@ def trimmed (ts : Array Token) : Array Token :=
       (before.reverse ++ [{ t with content := t.content.trimAsciiEnd.toString }]).toArray
     else ts.toArray
   | [] => #[]
-
-/-- The statement of a theorem: the words after the docstring and before the `:=` of its proof. -/
-def statement (ts : Array Token) : Option (Array Token) := do
-  let ts := (trimmed ts).toList
-  let ts := match ts with
-    | t :: more => if t.kind matches .docComment then more else ts
-    | [] => ts
-  let isProof (t : Token) : Bool := t.content == ":=" && match t.kind with
-    | .delim (some n) .. | .keyword (some n) .. => n == ``Lean.Parser.Command.declValSimple
-    | _ => false
-  guard (ts.any isProof)
-  return trimmed (ts.takeWhile (!isProof ·)).toArray
 
 /-- Numbers the local variables of the parts, in the order in which they appear. -/
 def numberVariables (parts : Array Part) : Array Part := Id.run do
@@ -106,7 +94,7 @@ def store (e : Entry) : IO Example := do
     let some text := String.fromUTF8? bytes | fail s!"{path} is not UTF-8"
     sources := sources.push { module := m.toString, sha256 := digest bytes : Source }
     files := files.push (← readModule m, text)
-  let declarations := e.objects.map (Role.object, ·) ++ [(.figure, e.figure), (.theorem, e.theorem)]
+  let declarations := e.objects.map (Role.object, ·) ++ [(.figure, e.figure)]
   let mut parts : Array Part := #[]
   for (role, name) in declarations do
     let some (i, found) := (List.range files.size).findSome? fun i => do
@@ -114,9 +102,7 @@ def store (e : Entry) : IO Example := do
         guard (found.owner? == some name)
         return (i, found)
       | fail s!"the modules do not declare {name}"
-    let all := leaves found.code
-    let some code := if role == .theorem then statement all else some (trimmed all)
-      | fail s!"the statement of {name} is not found"
+    let code := trimmed (leaves found.code)
     let text := String.join (code.toList.map (·.content))
     let [before, _] := files[i]!.2.splitOn text
       | fail s!"the source file does not have the text of {name} once"

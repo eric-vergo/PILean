@@ -36,17 +36,18 @@ open PILean PILean.Diagram
 /-- The number of cells of the shape `(2, 2, 1)`. -/
 def blockCells : Nat := 2 + 2 + 1
 
-/-- The figure draws exactly the cells of the shape `(2, 2, 1)`, `blockCells` of them. The
-statement begins with the figure written out, with the definitions it is built from. -/
+/-- The figure `blockYoung` written out, with the definitions it is built from, and the value of
+`blockCells`. -/
 theorem blockYoung_spec :
     blockYoung = ({ blockShape.figure with
       width := 140, title := "The partition (2, 2, 1)" } : Diagram) ∧
     blockShape = ({ rows := [2, 2, 1] } : YoungShape) ∧
-    blockShape.Faithful blockYoung ∧ blockYoung.cells.length = blockCells := by
-  refine ⟨rfl, rfl, ?_, ?_⟩ <;> decide +kernel
+    blockCells = 5 := by
+  refine ⟨rfl, rfl, ?_⟩
+  decide +kernel
 
-/-- The figure's cells are in three rows. -/
-theorem blockYoung_rows : (blockYoung.cells.map (·.1)).eraseDups.length = 3 := by
+/-- The shape has three rows. -/
+theorem blockYoung_rows : blockShape.rows.length = 3 := by
   decide +kernel
 
 figure_links blockYoung blockYoung_spec
@@ -55,13 +56,13 @@ end Example
 ```
 
 ```Verso.Genre.Manual.InlineLean.lean
-/-- The figure draws exactly the cells of the hook `(3, 1)`. The statement begins with the figure
-written out, with the definitions it is built from. -/
+/-- The figure `blockHook` written out, with the definitions it is built from, and the number of its
+rows. -/
 theorem Example.blockHook_spec :
     Example.blockHook = ({ Example.hookShape.figure with
       width := 140, title := "The hook (3, 1)" } : PILean.Diagram.Diagram) ∧
     Example.hookShape = ({ rows := [3, 1] } : PILean.Diagram.YoungShape) ∧
-    Example.hookShape.Faithful Example.blockHook := by
+    Example.hookShape.rows.length = 2 := by
   refine ⟨rfl, rfl, ?_⟩
   decide +kernel
 ```

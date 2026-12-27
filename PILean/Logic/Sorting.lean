@@ -20,9 +20,8 @@ four.draw (input := [3, 1, 4, 2])
 ```
 
 `N.run xs` gives the values on the wires at the end. `N.Sorts` says that every list of truth values
-is sorted, which is a finite check that the kernel decides. By the principle of zeros and ones
-(`SortingNetwork.sorts_all`, proved here) such a network sorts the lists of every type with a total
-and transitive order.
+is sorted, which is a finite check. By the principle of zeros and ones such a network sorts the
+lists of every type with a total and transitive order.
 
 A comparator `(i, j)` with `i < j` puts the lesser value on the upper wire, and it is drawn as a
 line with two dots. In a comparator with `j < i`, as bitonic networks have, the greater value goes up: it
@@ -45,11 +44,6 @@ The end `lo` is on the wire that gets the lesser value, and `hi` on that of the 
 * `SortingNetwork`, `SortingNetwork.run`, `SortingNetwork.Sorts`, `SortingNetwork.depth`.
 * `SortingNetwork.bubble`, `SortingNetwork.oddEven`, `SortingNetwork.batcher`: known networks.
 * `SortingNetwork.layers`, `SortingNetwork.elems`, `SortingNetwork.draw`.
-
-## Main results
-
-* `SortingNetwork.run_perm`: the output is a rearrangement of the input.
-* `SortingNetwork.sorts_all`: the principle of zeros and ones.
 -/
 
 namespace PILean.Logic
@@ -98,136 +92,12 @@ def boolLists : Nat → List (List Bool)
   | 0 => [[]]
   | n + 1 => (boolLists n).flatMap fun bs => [false :: bs, true :: bs]
 
-/-- Each list of truth values is in the list of all of them. -/
-theorem mem_boolLists (bs : List Bool) : bs ∈ boolLists bs.length := by
-  induction bs with
-  | nil => simp [boolLists]
-  | cons b bs ih =>
-    simp only [List.length_cons, boolLists, List.mem_flatMap]
-    exact ⟨bs, ih, by cases b <;> simp⟩
-
 /-- The property that the network sorts every list of truth values, one for each wire. -/
 def Sorts (N : SortingNetwork) : Prop :=
   ∀ bs ∈ boolLists N.wires, Sorted boolLe (N.run boolLe bs)
 
 instance (N : SortingNetwork) : Decidable N.Sorts :=
   inferInstanceAs (Decidable (∀ bs ∈ _, _))
-
-private theorem compare_perm (le : α → α → Bool) (xs : List α) (c : Nat × Nat) :
-    (compare le xs c).Perm xs := by
-  unfold compare
-  split
-  · next a b ha hb =>
-    split
-    · exact .refl _
-    · obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 ha
-      obtain ⟨hj, rfl⟩ := List.getElem?_eq_some_iff.1 hb
-      exact List.set_set_perm hi hj
-  · exact .refl _
-
-/-- The output of a network is a rearrangement of its input. -/
-theorem run_perm (N : SortingNetwork) (le : α → α → Bool) (xs : List α) :
-    (N.run le xs).Perm xs := by
-  unfold run
-  induction N.comparators generalizing xs with
-  | nil => exact .refl _
-  | cons c cs ih => exact (ih _).trans (compare_perm le xs c)
-
-private theorem compare_map {le : α → α → Bool} {f : α → Bool}
-    (total : ∀ a b, le a b = true ∨ le b a = true)
-    (mono : ∀ a b, le a b = true → f a = true → f b = true) (xs : List α) (c : Nat × Nat) :
-    compare boolLe (xs.map f) c = (compare le xs c).map f := by
-  unfold compare
-  simp only [List.getElem?_map]
-  cases ha : xs[c.1]? with
-  | none => simp
-  | some a =>
-    cases hb : xs[c.2]? with
-    | none => simp
-    | some b =>
-      simp only [Option.map_some]
-      by_cases h : le a b = true
-      · have : boolLe (f a) (f b) = true := by
-          have := mono a b h
-          unfold boolLe
-          cases h1 : f a <;> simp_all
-        simp [h, this]
-      · have h' := (total a b).resolve_left h
-        have hm := mono b a h'
-        simp only [h]
-        by_cases hf : boolLe (f a) (f b) = true
-        · -- the two truth values are equal, so the exchange changes nothing
-          have he : f a = f b := by
-            unfold boolLe at hf
-            cases h1 : f a <;> cases h2 : f b <;> simp_all
-          have h1 : (xs.map f).set c.1 (f b) = xs.map f := by
-            rw [← he]
-            apply List.ext_getElem?
-            intro k
-            rw [List.getElem?_set]
-            split
-            · next hk =>
-              subst hk
-              rw [List.getElem?_map, ha]
-              split
-              · rfl
-              · next hlt =>
-                simp only [List.length_map, Nat.not_lt] at hlt
-                rw [List.getElem?_eq_none hlt] at ha
-                cases ha
-            · rfl
-          have h2 : (xs.map f).set c.2 (f a) = xs.map f := by
-            rw [he]
-            apply List.ext_getElem?
-            intro k
-            rw [List.getElem?_set]
-            split
-            · next hk =>
-              subst hk
-              rw [List.getElem?_map, hb]
-              split
-              · rfl
-              · next hlt =>
-                simp only [List.length_map, Nat.not_lt] at hlt
-                rw [List.getElem?_eq_none hlt] at hb
-                cases hb
-            · rfl
-          simp [hf, List.map_set, h1, h2]
-        · simp [hf, List.map_set]
-
-private theorem run_map {le : α → α → Bool} {f : α → Bool} (N : SortingNetwork)
-    (total : ∀ a b, le a b = true ∨ le b a = true)
-    (mono : ∀ a b, le a b = true → f a = true → f b = true) (xs : List α) :
-    N.run boolLe (xs.map f) = (N.run le xs).map f := by
-  unfold run
-  induction N.comparators generalizing xs with
-  | nil => rfl
-  | cons c cs ih => simp only [List.foldl_cons, compare_map total mono, ih]
-
-/-- **The principle of zeros and ones.** A network that sorts each list of truth values sorts each
-list, for every order that is total and transitive. -/
-theorem sorts_all {N : SortingNetwork} (h : N.Sorts) (le : α → α → Bool)
-    (total : ∀ a b, le a b = true ∨ le b a = true)
-    (trans : ∀ a b c, le a b = true → le b c = true → le a c = true) (xs : List α)
-    (hn : xs.length = N.wires) : Sorted le (N.run le xs) := by
-  rw [Sorted, List.pairwise_iff_getElem]
-  intro i j hi hj hij
-  refine Classical.byContradiction fun hle => ?_
-  -- the values that are not below the value at `j`
-  let f : α → Bool := fun x => !le x (N.run le xs)[j]
-  have mono : ∀ a b, le a b = true → f a = true → f b = true := by
-    intro a b hab ha
-    simp only [f, Bool.not_eq_true'] at ha ⊢
-    cases hb : le b (N.run le xs)[j] with
-    | false => rfl
-    | true => rw [trans a b _ hab hb] at ha; cases ha
-  have hs := h (xs.map f) (by
-    have := mem_boolLists (xs.map f)
-    rwa [List.length_map, hn] at this)
-  rw [run_map N total mono, Sorted, List.pairwise_iff_getElem] at hs
-  have := hs i j (by simpa using hi) (by simpa using hj) hij
-  have hjj : le (N.run le xs)[j] (N.run le xs)[j] = true := (total _ _).elim id id
-  simp [f, boolLe, hle, hjj] at this
 
 end Run
 

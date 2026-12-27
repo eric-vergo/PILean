@@ -30,8 +30,7 @@ The edges are first oriented by the order of the nodes (`orient`). A pair `(u, v
 comes before `v`, else it is turned. Then the edges are sorted by the order of their source
 (`acyclicEdges`). Relaxation of the edges in that order (`fixLayers`) gives every edge
 `layer src < layer dst`, whatever layers it starts from. Thus the final relaxation makes the
-layering valid whatever the simplex returned. `PILean.Graph.Proofs` proves this for the function
-that the layout calls.
+layering valid whatever the simplex returned.
 
 ## References
 
@@ -228,9 +227,9 @@ These steps give them:
 2. The layers are balanced (`balanceLayers`).
 3. Each group's nodes are pulled together (`compactGroups`, with `group` as there).
 
-A result of the wrong size is replaced by the previous one, which never occurs. It is not proved
-that every acyclic edge points to a larger layer here. The tests check it on their graphs
-(`fixLayers` leaves these layers unchanged). -/
+A result of the wrong size is replaced by the previous one, which never occurs. That
+every acyclic edge points to a larger layer here is a test on the graphs of the tests (`fixLayers`
+leaves these layers unchanged). -/
 def layersBeforeRepair (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat))
     (work : Nat := 100000000) (group : Array (Option Nat) := #[]) : Array Nat :=
   let es := acyclicEdges pos edges
@@ -240,10 +239,9 @@ def layersBeforeRepair (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat))
   if l1.size = n then l1 else l0
 
 /-- The layer of each of the `n` nodes for the edges `edges` (pairs of node numbers below `n`) and
-the node order `pos`. It is `layersBeforeRepair`, relaxed once more with `fixLayers`. By proof, the
-final relaxation makes every acyclic edge point to a larger layer (`PILean.Graph.assignLayers_lt`).
-On the layers that simplex and balancing produce, the relaxation is expected to change nothing. The
-tests check this, but do not prove it. -/
+the node order `pos`. It is `layersBeforeRepair`, relaxed once more with `fixLayers`. The final
+relaxation makes every acyclic edge point to a larger layer. On the layers that simplex and
+balancing produce, the relaxation is expected to change nothing, and the tests check this. -/
 def assignLayers (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat))
     (work : Nat := 100000000) (group : Array (Option Nat) := #[]) : Array Nat :=
   fixLayers (acyclicEdges pos edges) (layersBeforeRepair pos n edges work group)

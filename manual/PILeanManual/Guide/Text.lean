@@ -111,18 +111,6 @@ for a percent sign. A build reports the warnings of plots, plane figures, diagra
 explorers, animations and motions. A picture has its warnings in its drawing
 ({name}`PILean.Picture.Drawing.warnings`).
 
-## What a Theorem Can State
-%%%
-tag := "text-theorems"
-%%%
-
-The kernel of Lean cannot calculate a box of LeAnTeX: the measure of LeAnTeX is opaque. A theorem
-about a figure is true for each measure. Thus a theorem can state the text of a node and the
-positions that do not depend on a box. A theorem cannot state the size of a box, the glyphs, the
-fonts or the pixels. The build of PILean checks that none of its theorems depends on the code
-of LeAnTeX (`#assert_typesetter_opaque`). A package that uses PILean runs the same command on its
-own modules to check its theorems.
-
 ## The Fonts
 %%%
 tag := "text-fonts"

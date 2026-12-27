@@ -9,7 +9,7 @@ import PILeanVersoManual.Common
 /-!
 # Examples of `pilean-mathlib` in the manual
 
-The directive `mathlibExample` shows an example whose theorem needs Mathlib, which the manual does
+The directive `mathlibExample` shows an example whose objects need Mathlib, which the manual does
 not build:
 
 ```
@@ -20,8 +20,7 @@ The caption.
 
 The name is that of an entry of `with-mathlib/export/PILeanMathlibExport/Examples.lean`. The block
 shows the objects, the figure's code, the picture in the light and the dark theme with the caption,
-the statement of the theorem, and a link to the source file of the theorem. A statement of more than
-`foldAbove` lines is in a closed `details` element.
+and a link to the source file of the figure.
 
 The code comes from the file `with-mathlib/examples/code/NAME.json`, which is untrusted input
 (`PILeanManual.StoredCode.load`). It is read when Lean elaborates the page, so a wrong file is an
@@ -30,8 +29,7 @@ elaborate a page again when a file of `with-mathlib/` changes. A problem then fa
 site. The pictures go into the folder `-verso-data/pilean-mathlib/` of the site. They are not in
 the manifest of the manual's figures, because this build does not draw them.
 
-The figure is not a figure of the manual (`:::figure`): the manual has no theorem about it, so the
-page of such a figure would call it an illustration.
+The figure is not a figure of the manual (`:::figure`), because the manual cannot draw it.
 
 The role ``{mathlibFile "examples/lie-e8.svg"}`` links to a file of `with-mathlib/` on GitHub, at
 the revision of the site (`mathlibRevision`).
@@ -61,9 +59,6 @@ def mathlibExample? (name : String) : IO (Except String Loaded) := do
   mathlibExamples.modify (·.insert name result)
   return result
 
-/-- The most lines of a statement that a page shows open. -/
-def foldAbove : Nat := 14
-
 /-- The file of a picture in the data folder of the site. -/
 def mathlibPicture (name : String) (dark : Bool) : String :=
   s!"pilean-mathlib/{name}{if dark then "-dark" else ""}.svg"
@@ -76,12 +71,6 @@ def lastName (p : StoredCode.Part) : String :=
 def mathlibExampleStyle : String := r#"
 .manual-mathlib { margin-block: 1.5rem; }
 .manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib details > code.hl.lean.block {
-  margin-block: 0.5rem 1rem; overflow-x: auto; font-size: 0.76em;
-}
-.manual-mathlib summary {
-  cursor: pointer; min-height: 1.5rem; font-family: var(--verso-text-font-family);
-}
 .manual-mathlib figure { margin: 1.5rem 0; }
 .manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 "#
@@ -110,14 +99,14 @@ def mathlibLink (file : String) (content : Html) : IO Html := do
   return .element "a" #[("class", "manual-mathlib-file"),
     ("href", s!"https://github.com/eric-vergo/PILean/blob/{revision}/with-mathlib/{file}")] content
 
-/-- The line under the statement of a theorem: its name and its source file. -/
+/-- The line under the picture: the name of the figure and its source file. -/
 def mathlibNote (e : StoredCode.Example) : IO Html := do
   let code (s : String) : Html := .element "code" #[] (.text s)
-  let part := e.parts.find? (·.role == .theorem)
+  let part := e.parts.find? (·.role == .figure)
   let file := (part.bind fun p =>
     e.sources[p.source]?.bind fun s => StoredCode.sourcePath? s.module).getD ""
   return .element "p" #[("class", "manual-mathlib-note")] <| .seq #[
-    .text "Theorem ", code (part.map lastName |>.getD ""), .text " in ",
+    .text "The figure ", code (part.map lastName |>.getD ""), .text " in ",
     ← mathlibLink file (code file)]
 
 block_extension Block.mathlibExample (name : String) (alt : String) via withHighlighting where
@@ -149,16 +138,10 @@ block_extension Block.mathlibExample (name : String) (alt : String) via withHigh
         p.highlighted.blockHtml (g := Genre.Manual) "manual"
     let caption := Html.element "figcaption" #[("class", "pilean-figure-caption")]
       (.seq (← contents.mapM goB))
-    let statement := Html.seq (← code .theorem)
-    let lines := (e.code.parts.filter (·.role == .theorem)).foldl (init := 0) fun n p =>
-      n + (p.text.splitOn "\n").length
-    let statement := if lines ≤ foldAbove then statement else
-      .element "details" #[] (.seq #[
-        .element "summary" #[] (.text s!"The theorem ({lines} lines)"), statement])
     return .element "div" #[("class", "manual-mathlib"), ("data-example", name)] <| .seq <|
       (← code .object) ++ (← code .figure) ++ #[
         .element "figure" #[] (.seq #[mathlibPictures name alt e, caption]),
-        statement, ← mathlibNote e.code]
+        ← mathlibNote e.code]
 
 /-- The arguments of `mathlibExample`. -/
 structure MathlibExampleArgs where

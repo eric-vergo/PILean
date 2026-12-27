@@ -35,7 +35,11 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
 **Data that does not fit.** These rules apply:
 
 * Non-finite values are left out (a line is broken there).
-* Points at or below zero are left out on a logarithmic axis.
+* Points at or below zero are left out on a logarithmic axis. Bars and histograms start at zero, so
+  they are not drawn on a logarithmic vertical axis; of a stack, this is the lowest bar only.
+  Neither is the region of an area with a base at or below zero, a band where one of its edges is
+  at or below zero, or a point with its error bar when the bar ends there. The checks report this
+  (`ProblemKind.baseOffAxis`).
 * A panel without a single finite value shows its axes on `[0, 1]` and the note "No data".
 * A constant series gets an interval around its value (`niceTicks`).
 * Huge values are drawn (coordinates are clamped in the output) and labeled in E-notation.
@@ -91,8 +95,8 @@ inductive Series where
   density. -/
   | histogram (label : String) (values : Array Float) (bins : Option Nat := none)
       (density : Bool := false) (color : Option Rgba := none)
-  /-- The graph of `f` on `[x0, x1]`, sampled adaptively. Its guarantee is weaker than that of
-  `Series.ofExact`: the sampler is tested (refinement, poles, jumps), not proved. -/
+  /-- The graph of `f` on `[x0, x1]`, sampled adaptively. For samples of an exact function on a
+  grid, use `Series.ofExact`. -/
   | function (label : String) (f : Float → Float) (x0 x1 : Float) (color : Option Rgba := none)
       (dash : Array Float := #[])
   /-- Points with vertical error bars, `(below, above)` each. -/
@@ -177,7 +181,12 @@ structure Figure where
 /-! ### Data -/
 
 /-- The bins of a histogram: their edges and counts. The bin width is a nice number near
-`(max - min) / k` for `k` the given count or `⌈√n⌉` (between 5 and 60). -/
+`(max - min) / k` for `k` the given count or `⌈√n⌉` (between 5 and 60).
+
+A value on an edge is counted in the bin on the right of this edge. The edges and the values are
+rounded numbers, so a value that is below an edge by at most `10⁻¹⁴` of the greatest magnitude of
+the data is on this edge. This is some tens of units in the last place, more than the rounding of
+the edges and of decimal data. -/
 def histogramBins (values : Array Float) (bins : Option Nat) : Array (Float × Float × Nat) :=
   Id.run do
   let vs := values.filter Float.isFinite
@@ -190,11 +199,13 @@ def histogramBins (values : Array Float) (bins : Option Nat) : Array (Float × F
   if !(w > 0) then return #[(lo - 0.5, lo + 0.5, vs.size)]
   let start := Float.ofInt (floorInt (lo / w + 1e-9)) * w
   let n := max 1 (ceilInt ((hi - start) / w - 1e-9)).toNat
-  let n := if (start + n.toFloat * w) ≤ hi then n + 1 else n
+  -- the rounding of the data and of the edges, in widths of a bin
+  let tol := min 0.01 (max lo.abs hi.abs / w * 1e-14)
+  let n := if n.toFloat ≤ (hi - start) / w + tol then n + 1 else n
   if n > 10000 then return #[]
   let mut counts := Array.replicate n 0
   for v in vs do
-    let i := (floorInt ((v - start) / w)).toNat
+    let i := (floorInt ((v - start) / w + tol)).toNat
     let i := if i ≥ n then n - 1 else i
     counts := counts.modify i (· + 1)
   return (List.range n).toArray.map fun i =>

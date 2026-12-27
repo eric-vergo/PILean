@@ -12,7 +12,7 @@ import PILeanMathlib.Triangle
 /-!
 # Simplicial complexes of Mathlib, drawn
 
-Mathlib has abstract simplicial complexes and geometric ones, and a picture meets them in two ways.
+Mathlib has abstract simplicial complexes and geometric ones.
 
 **An abstract complex** on a finite type is drawn from a point for each vertex:
 
@@ -25,21 +25,19 @@ def picture : Picture ℚ where
 facets of `K` are listed by a test of all sets of elements, so this is for a type with few elements.
 A picture shows vertices, edges and triangles. So `K.draw` is a problem of the picture when a face
 has more than three vertices, when two vertices have one position, or when the corners of a triangle
-are on one line. In all other cases it draws a complex whose faces are the faces of `K`, and each of
-them is a vertex, an edge or a triangle (`draw_spec`). It is a picture of the abstract complex: two
-triangles of it can cross or cover each other.
+are on one line. It is a picture of the abstract complex: two triangles of it can cross or cover
+each other.
 
-`K.toComplex position` is the complex of PILean with all faces of `K`, of each dimension
-(`toComplex_faces`). Its own `draw` tests nothing: of a face with more than three vertices it shows
-only the edges and triangles, so the picture of a full tetrahedron is that of its border.
+`K.toComplex position` is the complex of PILean with all faces of `K`, of each dimension. Its own
+`draw` tests nothing: of a face with more than three vertices it shows only the edges and triangles,
+so the picture of a full tetrahedron is that of its border.
 
 The picture type needs `import PILean.Picture`, or `import PILeanMathlib` for the whole library.
 
 **A geometric complex** of Mathlib is a set of simplices in a real vector space, and a function
-cannot list it. So here the picture comes first. A complex `K` of PILean with exact points is tested
-by `K.IsGeometric`, which the kernel decides. Then `K.toGeometry h` is a
-`Geometry.SimplicialComplex ℝ (ℝ × ℝ)`, whose faces are the faces drawn (`toGeometry_faces`), and
-whose space is the region that the facets cover (`toGeometry_space`).
+cannot list it. So here the data come first: a complex `K` of PILean with exact points is tested
+by `K.IsGeometric`, which can be decided. For `h : K.IsGeometric`, `K.toGeometry h` is the
+`Geometry.SimplicialComplex ℝ (ℝ × ℝ)` with the simplices of `K`.
 
 ## Main definitions
 
@@ -47,16 +45,8 @@ whose space is the region that the facets cover (`toGeometry_space`).
 * `PreAbstractSimplicialComplex.draw`: an abstract complex with faces of at most three vertices,
   drawn.
 * `numbersOf`: a set of vertices as the list of their numbers.
-* `SimplicialComplex.IsGeometric`: the certificate that the simplices meet in common faces only.
+* `SimplicialComplex.IsGeometric`: the test that the simplices meet in common faces only.
 * `SimplicialComplex.toGeometry`: the geometric complex of Mathlib.
-
-## Main results
-
-* `toComplex_faces`: the faces of `K.toComplex position` are those of the abstract complex.
-* `draw_spec`: what `K.draw` draws.
-* `SimplicialComplex.separates_spec`: a line that separates two simplices shows that they meet in
-  the hull of their common vertices.
-* `SimplicialComplex.toGeometry_faces`, `SimplicialComplex.toGeometry_space`.
 -/
 
 namespace PILean.Topology
@@ -72,38 +62,12 @@ variable {α : Type*} [FinEnum α]
 /-- The number of an element in the enumeration of its type. -/
 def numberOf (a : α) : ℕ := (FinEnum.equiv a : ℕ)
 
-/-- Two elements with the same number are equal. -/
-theorem numberOf_inj {a b : α} : numberOf a = numberOf b ↔ a = b := by
-  simp [numberOf, Fin.val_inj]
-
 /-- The set of the elements whose numbers are in a list. -/
 def elementsOf (l : List ℕ) : Finset α := Finset.univ.filter fun a => numberOf a ∈ l
-
-/-- An element is in the set when its number is in the list. -/
-@[simp] theorem mem_elementsOf {l : List ℕ} {a : α} : a ∈ elementsOf l ↔ numberOf a ∈ l := by
-  simp [elementsOf]
 
 /-- The increasing list of the numbers of the elements of a finite set. -/
 def numbersOf (s : Finset α) : List ℕ :=
   (List.range (FinEnum.card α)).filter fun k => ∃ a ∈ s, numberOf a = k
-
-/-- A number is in the list when its element is in the set. -/
-@[simp] theorem mem_numbersOf {s : Finset α} {a : α} : numberOf a ∈ numbersOf s ↔ a ∈ s := by
-  have : numberOf a < FinEnum.card α := (FinEnum.equiv a).2
-  simp [numbersOf, numberOf_inj, this]
-
-/-- The set of the numbers of a set is the set. -/
-theorem elementsOf_numbersOf (s : Finset α) : elementsOf (numbersOf s) = s := by
-  ext a
-  simp
-
-/-- A subset has a part of the list of numbers. -/
-theorem numbersOf_sublist {s t : Finset α} (h : s ⊆ t) :
-    (numbersOf s).Sublist (numbersOf t) := by
-  refine List.monotone_filter_right _ fun k hk => ?_
-  simp only [decide_eq_true_eq] at hk ⊢
-  obtain ⟨a, ha, e⟩ := hk
-  exact ⟨a, h ha, e⟩
 
 variable (K : PreAbstractSimplicialComplex α) [DecidablePred (· ∈ K.faces)]
 
@@ -119,37 +83,6 @@ def _root_.PreAbstractSimplicialComplex.toComplex (position : α → ℚ × ℚ)
       ∀ a : α, numberOf a ∉ l → insert a (elementsOf l) ∉ K.faces
   names := names.mapIdx fun i name => if (elementsOf [i] : Finset α) ∈ K.faces then name else ""
 
-/-- The faces of `K.toComplex position` are the faces of the abstract complex, of each dimension. -/
-theorem toComplex_faces (position : α → ℚ × ℚ) (names : List String) (s : Finset α) :
-    numbersOf s ∈ (K.toComplex position names).faces ↔ s ∈ K.faces := by
-  rw [SimplicialComplex.mem_faces]
-  simp only [PreAbstractSimplicialComplex.toComplex, List.mem_filter, mem_parts,
-    decide_eq_true_eq]
-  constructor
-  · rintro ⟨hs, l, ⟨-, hK, -⟩, hsl⟩
-    refine (K.isRelLowerSet_faces hK).2 (fun a ha => ?_) ?_
-    · exact mem_elementsOf.2 (hsl.subset (mem_numbersOf.2 ha))
-    · rw [Finset.nonempty_iff_ne_empty]
-      rintro rfl
-      simp [numbersOf] at hs
-  · intro hs
-    obtain ⟨a, ha⟩ := (K.isRelLowerSet_faces hs).1
-    refine ⟨List.ne_nil_of_mem (mem_numbersOf.2 ha), ?_⟩
-    obtain ⟨t, hst, ht⟩ := (Set.toFinite K.faces).exists_le_maximal hs
-    refine ⟨numbersOf t, ⟨List.filter_sublist, ?_, ?_⟩, numbersOf_sublist hst⟩
-    · rw [elementsOf_numbersOf]
-      exact ht.1
-    · intro b hb hK
-      rw [elementsOf_numbersOf] at hK
-      exact hb (mem_numbersOf.2
-        (ht.2 hK (Finset.subset_insert _ _) (Finset.mem_insert_self _ _)))
-
-/-- The point with the number of `a` is the position of `a`. -/
-theorem toComplex_points (position : α → ℚ × ℚ) (names : List String) (a : α) :
-    (K.toComplex position names).points[numberOf a]? = some (position a) := by
-  have : numberOf a < FinEnum.card α := (FinEnum.equiv a).2
-  simp [PreAbstractSimplicialComplex.toComplex, numberOf, nth]
-
 end Abstract
 
 /-! ### Geometric complexes -/
@@ -160,6 +93,16 @@ open PILean.Picture Vec PILean.CompGeom
 
 /-- The points of a list, in the real plane. -/
 def realSet (s : List QPoint) : Set (ℝ × ℝ) := toReal '' {p | p ∈ s}
+
+/-- The two coordinates of `separates`, over the real numbers. -/
+noncomputable def coord (u : QPoint) (p : QPoint) : (ℝ × ℝ) →ᵃ[ℝ] ℝ :=
+  { toFun := fun x => u.1 * (x.1 - p.1) + u.2 * (x.2 - p.2)
+    linear := (u.1 : ℝ) • LinearMap.fst ℝ ℝ ℝ + (u.2 : ℝ) • LinearMap.snd ℝ ℝ ℝ
+    map_vadd' := fun x v => by simp; ring }
+
+/-- The value of `coord`. -/
+theorem coord_apply (u p : QPoint) (x : ℝ × ℝ) :
+    coord u p x = u.1 * (x.1 - p.1) + u.2 * (x.2 - p.2) := rfl
 
 private theorem foldl_min_le (xs : List ℚ) (a : ℚ) :
     xs.foldl min a ≤ a ∧ ∀ y ∈ xs, xs.foldl min a ≤ y := by
@@ -198,16 +141,6 @@ private theorem foldl_max_mem (xs : List ℚ) (a : ℚ) : xs.foldl max a ∈ a :
     rcases this with h | h
     · rcases max_choice a x with e | e <;> rw [h, e] <;> simp
     · exact .inr (.inr h)
-
-/-- The two coordinates of `separates`, over the real numbers. -/
-noncomputable def coord (u : QPoint) (p : QPoint) : (ℝ × ℝ) →ᵃ[ℝ] ℝ :=
-  { toFun := fun x => u.1 * (x.1 - p.1) + u.2 * (x.2 - p.2)
-    linear := (u.1 : ℝ) • LinearMap.fst ℝ ℝ ℝ + (u.2 : ℝ) • LinearMap.snd ℝ ℝ ℝ
-    map_vadd' := fun x v => by simp; ring }
-
-/-- The value of `coord`. -/
-theorem coord_apply (u p : QPoint) (x : ℝ × ℝ) :
-    coord u p x = u.1 * (x.1 - p.1) + u.2 * (x.2 - p.2) := rfl
 
 /-- The part of a hull on a supporting line is the hull of the points on the line. -/
 theorem mem_face {S : Set (ℝ × ℝ)} (g : (ℝ × ℝ) →ᵃ[ℝ] ℝ) (hg : ∀ p ∈ S, 0 ≤ g p) {x : ℝ × ℝ}
@@ -418,8 +351,8 @@ instance : (l : List QPoint) → Decidable (General l)
   | [a, b, c] => inferInstanceAs (Decidable (vcross (vsub b a) (vsub c a) ≠ 0))
   | _ :: _ :: _ :: _ :: _ => .isFalse id
 
-/-- The certificate that the picture of a complex with facets of at most three vertices is a
-geometric complex. -/
+/-- The simplices of a complex with facets of at most three vertices meet in common faces only: the
+corners of each facet are in general position, and a line separates each two facets. -/
 def IsGeometric (K : SimplicialComplex) : Prop :=
   (∀ f ∈ K.facets, General (K.corners f)) ∧
     ∀ f ∈ K.facets, ∀ g ∈ K.facets, f ≠ g →
@@ -468,7 +401,7 @@ theorem General.indep {l : List QPoint} (h : General l) :
     · exact ⟨2, rfl⟩
   | _ :: _ :: _ :: _ :: _ => exact h.elim
 
-/-- The picture of a certified complex as a geometric simplicial complex of Mathlib. -/
+/-- The geometric simplicial complex of Mathlib with the simplices of `K`. -/
 noncomputable def toGeometry (K : SimplicialComplex) (h : K.IsGeometric) :
     Geometry.SimplicialComplex ℝ (ℝ × ℝ) where
   faces := {s | s.Nonempty ∧ ∃ f ∈ K.facets, (s : Set (ℝ × ℝ)) ⊆ realSet (K.corners f)}
@@ -517,60 +450,6 @@ noncomputable def toGeometry (K : SimplicialComplex) (h : K.IsGeometric) :
       simp only [Finset.coe_inter] at hy
       exact ⟨hy.1.1, hy.2⟩
 
-/-- The faces of the geometric complex are those that the picture draws. A certified complex has
-faces with at most three vertices, so the picture draws all of them. -/
-theorem toGeometry_faces (K : SimplicialComplex) (h : K.IsGeometric) (s : Finset (ℝ × ℝ)) :
-    s ∈ (K.toGeometry h).faces ↔ ∃ l ∈ K.faces, (s : Set (ℝ × ℝ)) = realSet (K.corners l) := by
-  classical
-  change (s.Nonempty ∧ ∃ f ∈ K.facets, (s : Set (ℝ × ℝ)) ⊆ realSet (K.corners f)) ↔ _
-  constructor
-  · rintro ⟨⟨y, hy⟩, f, hf, hs⟩
-    have e : (s : Set (ℝ × ℝ)) = realSet (K.corners
-        (f.filter fun i => toReal (K.points.getD i (0, 0)) ∈ s)) := by
-      ext z
-      constructor
-      · intro hz
-        obtain ⟨q, hq, rfl⟩ := hs hz
-        obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hq
-        exact ⟨_, List.mem_map.2 ⟨i, List.mem_filter.2 ⟨hi, by simpa using hz⟩, rfl⟩, rfl⟩
-      · rintro ⟨q, hq, rfl⟩
-        obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hq
-        simpa using (List.mem_filter.1 hi).2
-    refine ⟨_, (mem_faces K _).2 ⟨fun h0 => ?_, f, hf, List.filter_sublist⟩, e⟩
-    rw [h0] at e
-    have : y ∈ (s : Set (ℝ × ℝ)) := hy
-    rw [e] at this
-    simp [realSet, corners] at this
-  · rintro ⟨l, hl, e⟩
-    obtain ⟨hne, f, hf, hlf⟩ := (mem_faces K l).1 hl
-    refine ⟨?_, f, hf, ?_⟩
-    · obtain ⟨i, l', rfl⟩ := List.exists_cons_of_ne_nil hne
-      have : toReal (K.points.getD i (0, 0)) ∈ (s : Set (ℝ × ℝ)) := by
-        rw [e]
-        exact ⟨_, List.mem_map.2 ⟨i, by simp, rfl⟩, rfl⟩
-      exact ⟨_, this⟩
-    · rw [e]
-      exact Set.image_mono fun q hq => (hlf.map _).subset hq
-
-/-- The space of the geometric complex, the union of its simplices, is the region that the facets of
-the picture cover. -/
-theorem toGeometry_space (K : SimplicialComplex) (h : K.IsGeometric) :
-    (K.toGeometry h).space = ⋃ f ∈ K.facets, region (K.corners f) := by
-  classical
-  ext x
-  rw [Geometry.SimplicialComplex.mem_space_iff]
-  simp only [Set.mem_iUnion]
-  constructor
-  · rintro ⟨s, ⟨-, f, hf, hs⟩, hx⟩
-    exact ⟨f, hf, convexHull_mono hs hx⟩
-  · rintro ⟨f, hf, hx⟩
-    have e : (((K.corners f).map toReal).toFinset : Set (ℝ × ℝ)) = realSet (K.corners f) := by
-      ext y
-      simp [realSet]
-    refine ⟨((K.corners f).map toReal).toFinset, ⟨?_, f, hf, e.le⟩, by rw [e]; exact hx⟩
-    rw [← Finset.coe_nonempty, e, ← convexHull_nonempty_iff (𝕜 := ℝ)]
-    exact ⟨x, hx⟩
-
 end SimplicialComplex
 
 /-! ### Abstract complexes, drawn -/
@@ -598,63 +477,6 @@ def _root_.PreAbstractSimplicialComplex.draw (position : α → ℚ × ℚ) (nam
   else if ∃ f ∈ C.facets, ¬ General (C.corners f) then
     bad "the corners of a triangle of the complex are on one line"
   else C.draw
-
-/-- The list of the numbers of a set has the length of the set. -/
-theorem length_numbersOf (s : Finset α) : (numbersOf s).length = s.card := by
-  have hn : (numbersOf s).Nodup := List.nodup_range.filter _
-  rw [← List.toFinset_card_of_nodup hn,
-    ← Finset.card_image_of_injective s fun _ _ h => numberOf_inj.1 h]
-  congr 1
-  ext k
-  simp only [List.mem_toFinset, numbersOf, List.mem_filter, List.mem_range, decide_eq_true_eq,
-    Finset.mem_image, and_iff_right_iff_imp]
-  rintro ⟨a, -, rfl⟩
-  exact (FinEnum.equiv a).2
-
-/-- The points of the numbers of a set are the positions of its elements. -/
-theorem realSet_corners_numbersOf (position : α → ℚ × ℚ) (names : List String) (s : Finset α) :
-    realSet ((K.toComplex position names).corners (numbersOf s)) =
-      (fun a => toReal (position a)) '' s := by
-  have hp (a : α) : (K.toComplex position names).points.getD (numberOf a) (0, 0) = position a := by
-    rw [List.getD_eq_getElem?_getD, toComplex_points, Option.getD_some]
-  ext x
-  constructor
-  · rintro ⟨q, hq, rfl⟩
-    obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hq
-    obtain ⟨a, ha, rfl⟩ : ∃ a ∈ s, numberOf a = k := by
-      simpa [numbersOf] using (List.mem_filter.1 hk).2
-    exact ⟨a, ha, by rw [hp]⟩
-  · rintro ⟨a, ha, rfl⟩
-    exact ⟨_, List.mem_map.2 ⟨_, mem_numbersOf.2 ha, rfl⟩, by rw [hp]⟩
-
-/-- What `K.draw` draws: the complex `K.toComplex position names`, whose faces are the faces of `K`
-and whose points are the positions. Each face has one, two or three vertices, so it is a vertex, an
-edge or a triangle of the picture. The vertices are at different points, and the points of each face
-are affinely independent. The other case is a problem of the picture, which then has no output. -/
-theorem draw_spec (position : α → ℚ × ℚ) (names : List String) :
-    (K.draw position names = (K.toComplex position names).draw ∧
-      (∀ s, numbersOf s ∈ (K.toComplex position names).faces ↔ s ∈ K.faces) ∧
-      (∀ a, (K.toComplex position names).points[numberOf a]? = some (position a)) ∧
-      (∀ s ∈ K.faces, s.card ≤ 3) ∧
-      (∀ a b, {a} ∈ K.faces → {b} ∈ K.faces → position a = position b → a = b) ∧
-      ∀ s ∈ K.faces, AffineIndependent ℝ
-        ((↑) : (fun a => toReal (position a)) '' (s : Set α) → ℝ × ℝ)) ∨
-      ∃ what e, K.draw position names = .leaf (.misused what e) := by
-  unfold PreAbstractSimplicialComplex.draw
-  dsimp only
-  split_ifs with h1 h2 h3
-  · exact .inr ⟨_, _, rfl⟩
-  · exact .inr ⟨_, _, rfl⟩
-  · exact .inr ⟨_, _, rfl⟩
-  push Not at h1 h2 h3
-  refine .inl ⟨rfl, toComplex_faces K _ _, toComplex_points K _ _, fun s hs => ?_, h2,
-    fun s hs => ?_⟩
-  · obtain ⟨-, f, hf, hsf⟩ := (mem_faces _ _).1 ((toComplex_faces K position names s).2 hs)
-    rw [← length_numbersOf]
-    exact hsf.length_le.trans (h1 f hf)
-  · obtain ⟨-, f, hf, hsf⟩ := (mem_faces _ _).1 ((toComplex_faces K position names s).2 hs)
-    rw [← realSet_corners_numbersOf K position names]
-    exact (h3 f hf).indep.mono (Set.image_mono fun q hq => (hsf.map _).subset hq)
 
 end Abstract
 

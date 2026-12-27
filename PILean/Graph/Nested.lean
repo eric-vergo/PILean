@@ -32,8 +32,8 @@ cluster lies wholly above the other. The edge leaves the upper cluster through i
 enters the other cluster through its upper side.
 
 `assignNested` relaxes the result once more with `fixLayers`, as `assignLayers` does. Thus every
-edge points to a deeper layer by proof (`PILean.Graph.assignNested_lt`). The relaxation is expected
-to change nothing, and the tests check this.
+edge points to a deeper layer. The relaxation is expected to change nothing, and the tests check
+this.
 
 The work is one network simplex per level on its items and the edges between them, within the work
 given. Besides this, the work is `O(V + E)`, up to sorting.
@@ -235,7 +235,7 @@ def nestedLayers (n : Nat) (t : ClusterTree) (edges : Array (Nat × Nat)) (width
 comes before another when its layer is smaller (`before`). The layers are `nestedLayers` (all zero
 if its result has the wrong size, which never occurs), relaxed once more with `fixLayers` along that
 order. Thus every edge between two different nodes points from the one that comes first to a deeper
-layer (`PILean.Graph.assignNested_lt`). The relaxation is expected to change nothing. -/
+layer. The relaxation is expected to change nothing. -/
 def assignNested (n : Nat) (t : ClusterTree) (edges : List (Nat × Nat)) (width : Array Float)
     (pad limit : Float) (work : Nat := 100000000) (apart : Array (Nat × Nat) := #[]) :
     Array Nat × Array Nat :=
@@ -246,7 +246,7 @@ def assignNested (n : Nat) (t : ClusterTree) (edges : List (Nat × Nat)) (width 
 /-- The layers of a graph without clusters whose layers must be no wider than `limit`. They are
 `assignLayers`, with the layers wider than `limit` split into rows (`wrapLayers`, with `width` the
 room of every node across its layer). The result is dropped if its size is wrong, which never
-occurs. Then the layers are relaxed once more with `fixLayers` (`PILean.Graph.assignWide_lt`). With
+occurs. Then the layers are relaxed once more with `fixLayers`. With
 `limit ≤ 0`, these are the layers of `assignLayers`. -/
 def assignWide (pos : Array Nat) (n : Nat) (edges : List (Nat × Nat)) (width : Array Float)
     (limit : Float) (work : Nat := 100000000) : Array Nat :=

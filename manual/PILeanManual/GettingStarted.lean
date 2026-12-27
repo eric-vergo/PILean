@@ -35,8 +35,9 @@ import PILean.Trust.Attr
 open PILean PILean.Picture
 ```
 
-The second import is for `@[figure]`, which records a figure ({ref "trust"}[Trust and Proofs]). You
-do not need it for a picture alone: without it, leave out the lines `@[figure]`.
+The second import is for `@[figure]`, which records a figure
+({ref "trust-build"}[Builds, Fingerprints and Checks]). You do not need it for a picture alone:
+without it, leave out the lines `@[figure]`.
 
 # Adding PILean to a Project
 %%%
@@ -55,7 +56,7 @@ The settings of the project are in its `lakefile.toml`. (`lake new pictures .lea
 Write the Lean version of PILean into the file `lean-toolchain` of the project. It must be the same
 as in the `lean-toolchain` of the repository at the commit that you use. When this manual was built,
 it was {toolchain}[]. A new project can have a newer version. With a different version, the build can
-stop with errors in files of PILean, for example in `PILean/Euclid/Proofs.lean`.
+stop with errors in files of PILean, for example in `PILean/Picture/Basic.lean`.
 
 Then add the repository at a commit. Here `<commit>` is a full commit hash. The command
 `git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest commit. In a
@@ -228,10 +229,9 @@ To write the files, add this line after the code above in the same file, and run
 #eval writeTrig
 ```
 
-This plot has no theorem. {name}`PILean.Plot.Series.function` takes samples of a floating-point
-function adaptively, and this method is tested, not proved. The plots that have a theorem are
-the plots of exact functions on the rationals and of exact data
-({ref "plot-exact"}[Exact Functions], {ref "proofs"}[What a Picture Proves]).
+{name}`PILean.Plot.Series.function` takes samples of a floating-point function adaptively. For the
+exact values of a function on the rationals, and for exact data, there are other series
+({ref "plot-exact"}[Exact Functions]).
 
 # A First Animation
 %%%
@@ -328,8 +328,8 @@ tag := "next"
 * The {ref "guide"}[guide] starts with the drawing tools and then goes through the fields of
   mathematics. {ref "what-can-i-draw"}[What Can I Draw?] is the short list.
 * {ref "mathlib-objects"}[Drawing Mathlib Objects] is for a project that uses Mathlib.
-* {ref "trust"}[Trust and Proofs] tells what a theorem about a picture says, and where floating
-  point starts.
+* {ref "trust-build"}[Builds, Fingerprints and Checks] tells how a build renders the figures of a
+  project and records their source.
 * The {ref "api"}[API reference] lists each public declaration of the library with its
   docstring.
 

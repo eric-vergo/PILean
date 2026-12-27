@@ -29,8 +29,7 @@ core only (so that a change to one of these rules is checked again quickly):
   in points is checked on the page: a mark at 45° on the page is refused. Without a scale of the
   page, the mark is not checked and has the reason `unchecked`.
 * **The marks and the whole drawing.** Two segments clipped to different windows have the same
-  marks (`Picture.MarksExactly`) and do not draw the same (`Picture.SameDrawing`), and neither do
-  two pictures with second views of different regions.
+  marks in different groups, and so do two pictures with second views of different regions.
 * **A transformed scope.** In a scope that the author transformed, an element that takes a location
   from a name outside the scope is `misused`; one that names an element of the scope is not.
 
@@ -240,22 +239,10 @@ def angle (b : Coord Rat) (unit : Option Rat := some 10)
 def clipped (x : Rat) : Picture Rat where
   elems := [(segment (.pt (0, 0)) (.pt (6, 0))).clip (.rect (.pt (x, -1)) (.pt (x + 2, 1)))]
 
-set_option maxRecDepth 4096 in
-/-- The two clipped segments have the same marks for every measure. -/
-theorem clipped_marks : (clipped 0).MarksExactly (clipped 4).marks := fun _ => rfl
-
-/-- The two clipped segments do not draw the same: their groups differ. -/
-theorem clipped_not_same : ¬ (clipped 0).SameDrawing (clipped 4) := by decide
-
 /-- A segment with a second view of its part from the abscissa `x`. -/
 def viewed (x : Rat) : Picture Rat where
   elems := [segment (.pt (0, 0)) (.pt (6, 0))]
   lenses := [lensAt x]
-
-/-- Two pictures with second views of different regions have the same marks and do not draw the
-same. -/
-theorem viewed_not_same : (viewed 0).MarksExactly (viewed 4).marks ∧
-    ¬ (viewed 0).SameDrawing (viewed 4) := ⟨fun _ => rfl, by decide⟩
 
 /-- Two named points, and a segment between them in a scope that the author shifted. -/
 def shiftedScope : Picture Rat where
@@ -313,7 +300,10 @@ def checks : Array (String × Bool) :=
           (·.2.contains .unchecked) &&
         (angle (.pt (1, 1)) none none).problems.length == 1),
     ("marks: two segments clipped to different windows have the same marks and draw differently",
-      decide ((clipped 0).plan.groups.map (·.clip) ≠ (clipped 4).plan.groups.map (·.clip))),
+      (clipped 0).plan.marks == (clipped 4).plan.marks &&
+        (clipped 0).plan.groups.map (·.clip) != (clipped 4).plan.groups.map (·.clip)),
+    ("marks: two pictures with second views of different regions have the same marks",
+      (viewed 0).plan.marks == (viewed 4).plan.marks && (viewed 0).lenses != (viewed 4).lenses),
     ("scope: a name outside a transformed scope is misused; a name of the scope and a transformed \
         element are not",
       scopeMisused shiftedScope && !scopeMisused shiftedOwn && !scopeMisused shiftedSegment &&

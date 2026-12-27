@@ -95,7 +95,7 @@ assignment only when more labels fit. `Figure.problems` checks the finished figu
 
 * `Leaf`, `Figure.leaves`, `CheckOptions`, `ProblemKind`, `Problem`.
 * `Figure.problems`: the problems of a figure (after automatic placement).
-* `Figure.autoPlaced`, `Figure.autoPlaced_of_noAuto`.
+* `Figure.autoPlaced`.
 -/
 
 namespace PILean.Plane
@@ -922,11 +922,6 @@ def Figure.autoPlaced (fig : Figure) (o : CheckOptions := {}) : Figure :=
       { fig with items := (fig.items.mapM Item.replaceAuto).run' picks }
     let first := place fig.env
     place first.env
-
-/-- A figure without automatic labels is drawn as it is. -/
-theorem Figure.autoPlaced_of_noAuto (fig : Figure) (o : CheckOptions)
-    (h : fig.leaves.all (!·.isAuto) = true) : fig.autoPlaced o = fig := by
-  simp [Figure.autoPlaced, h]
 
 /-- The problems of a figure after its `auto` labels are placed. -/
 def Figure.problems (fig : Figure) (o : CheckOptions := {}) : Array Problem :=

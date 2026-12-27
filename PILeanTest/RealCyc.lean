@@ -8,14 +8,12 @@ import PILean.Picture.Hiding
 /-!
 # Checks of the field of the regular polygons
 
-`with-mathlib/PILeanMathlib/RealCyc.lean` proves the field against the real numbers. The checks here
-run it, with the kernel or as compiled code, and compare it with numbers found in another way:
+The checks run the operations of the field and compare the results with numbers found in another
+way:
 
 * **Polygons.** For `n` from 3 to 20, the turn by `1 / n` applied `n` times takes `(1, 0)` through
   `n` points at the distance 1 from the origin back to `(1, 0)`; the sides are equal, and the
-  points sum to zero; the points are the vertices (`Picture.vertex`). Compiled code finds this for
-  each `n`, and the kernel computes the first part for each `n` whose field has a degree of at most
-  6 (all but 11, 13, 15, 17 and 19).
+  points sum to zero; the points are the vertices (`Picture.vertex`).
 * **Pictures.** A heptagon with two diagonals has no problem, nothing inexact and nothing that can
   hide a mark, and the meeting of the diagonals is on the axis of symmetry between them.
 * **Signs.** The sign of a number agrees with a ball that holds its value. The ball comes from the
@@ -67,16 +65,6 @@ def closesWith (n : Nat) (u : PolygonField n × PolygonField n) : Bool :=
 /-- True if the regular `n`-gon closes, with its vertices found by turns by its vertex 1. -/
 def Closes (n : Nat) : Bool := closesWith n (vertex n 1)
 
-/-- The regular polygons with 3 to 10, 12, 14, 16, 18 and 20 sides close exactly. -/
-theorem closes : [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20].all Closes = true := by
-  decide +kernel
-
-/-- Planted: with the vertex 1 rounded to 60 binary places, the pentagon does not close. -/
-theorem not_closes_rounded :
-    closesWith 5 (.ofRat ((vertex 5 1 : PolygonField 5 × _).1.near 60),
-      .ofRat ((vertex 5 1 : PolygonField 5 × _).2.near 60)) = false := by
-  decide +kernel
-
 /-! ### A picture -/
 
 /-- The regular heptagon with two diagonals and the point where they meet. -/
@@ -87,25 +75,12 @@ def heptagon : Picture (PolygonField 7) where
       segment (.pt (v 0)) (.pt (v 2)) |>.named "a", segment (.pt (v 1)) (.pt (v 3)) |>.named "b",
       coord "X" (.meet "a" "b"), dot "X"]
 
-theorem heptagon_clean :
-    heptagon.problems = [] ∧ heptagon.inexact = [] ∧ heptagon.hidden = [] := by
-  decide +kernel
-
 /-- The meeting of two lines, each through two points. -/
 def meet {m : Nat} (a b c d : RealCyc m × RealCyc m) : RealCyc m × RealCyc m :=
   let u := (b.1 - a.1, b.2 - a.2)
   let v := (d.1 - c.1, d.2 - c.2)
   let t := ((c.1 - a.1) * v.2 - (c.2 - a.2) * v.1) / (u.1 * v.2 - u.2 * v.1)
   (a.1 + t * u.1, a.2 + t * u.2)
-
-/-- The diagonals of the heptagon meet on its axis through the middle of the side from the vertex 1
-to the vertex 2, at the same distance from these vertices. -/
-theorem heptagon_axis :
-    let v k := vertex (K := PolygonField 7) 7 k
-    let x := meet (v 0) (v 2) (v 1) (v 3)
-    distSq x (v 1) = distSq x (v 2) ∧ distSq x (v 0) = distSq x (v 3) ∧
-      distSq x (v 1) ≠ distSq x (v 0) := by
-  decide +kernel
 
 /-! ### Balls that hold the values -/
 
@@ -167,15 +142,6 @@ def signChecks : Array (String × Bool) :=
     ("RealCyc: the numbers near zero are not zero where the cosine is not rational",
       (nearZero 28 1).coeffs.length > 1 && (nearZero 28 1).sign != 0)]
 
-/-- Planted: one halving does not find the sign of a number near zero, and the number of halvings
-of `RealCyc.halvings` does. -/
-theorem one_halving_is_too_few :
-    let k := RealCyc.numerators (RealCyc.denominator (nearZero 28 1).coeffs) (nearZero 28 1).coeffs
-    RealCyc.signFrom (RealCyc.minPoly 28 ++ [1]) k (40 * RealCyc.slope k) 1
-        (2 * (28 * 28) - 40) (28 * 28) = 0 ∧
-      (nearZero 28 1).sign ≠ 0 := by
-  decide +kernel
-
 /-! ### The field -/
 
 /-- The checks of the operations. -/
@@ -205,28 +171,6 @@ def fieldChecks : Array (String × Bool) :=
 def rootSq (m : Nat) (q : Rat) : Option (RealCyc m) :=
   (Scalar.sqrt? (Scalar.ofRat q : RealCyc m)).map fun r => r * r
 
-theorem roots :
-    [2, 3, 5, 6, 10, 15, 30, 45 / 4].map (rootSq 120) =
-        [2, 3, 5, 6, 10, 15, 30, 45 / 4].map (fun q => some (Scalar.ofRat q)) ∧
-      rootSq 28 7 = some 7 ∧ rootSq 44 11 = some 11 ∧ rootSq 52 13 = some 13 ∧
-      rootSq 28 0 = some 0 := by
-  decide +kernel
-
-/-- No root is given for a number whose root the field does not hold, for a negative number, and for
-a number that is not rational. -/
-theorem no_roots :
-    rootSq 120 7 = none ∧ rootSq 28 2 = none ∧ rootSq 20 (-5) = none ∧
-      Scalar.sqrt? (RealCyc.cos 1 : RealCyc 20) = none := by
-  decide +kernel
-
-/-- `√2 + √3 > √5`, `√6 = √2 · √3`, and `1 / (√5 + √2) = (√5 - √2) / 3`, in `RealCyc 120`. -/
-theorem root_laws :
-    ((Scalar.sqrt? (2 : RealCyc 120)).bind fun a => (Scalar.sqrt? (3 : RealCyc 120)).bind fun b =>
-      (Scalar.sqrt? (5 : RealCyc 120)).bind fun c => (Scalar.sqrt? (6 : RealCyc 120)).map fun d =>
-        (Scalar.pos (a + b - c), a * b == d, (1 : RealCyc 120) / (c + a) == (c - a) / 3)) =
-      some (true, true, true) := by
-  decide +kernel
-
 /-! ### ℤ[ζ₅] -/
 
 /-- Some elements of ℤ[ζ₅], one of them with a `ζ⁴`. -/
@@ -251,19 +195,49 @@ def zetaChecks : Array (String × Bool) :=
 
 /-! ### Lists that are not in normal form -/
 
-/-- Planted: a list that ends with zero and a list that is longer than the degree are not in normal
-form. The test for zero is wrong for the first, and the equality for both: `ofCoeffs` gives the
-number in normal form. -/
-theorem planted_not_normal :
-    RealCyc.isNormal (⟨[0]⟩ : RealCyc 28) = false ∧ Scalar.isZero (⟨[0]⟩ : RealCyc 28) = false ∧
-      RealCyc.ofCoeffs (m := 28) [0] = 0 ∧
-      RealCyc.isNormal (⟨[1, 0]⟩ : RealCyc 28) = false ∧ (⟨[1, 0]⟩ : RealCyc 28) ≠ 1 ∧
-      RealCyc.ofCoeffs (m := 28) [1, 0] = 1 ∧
-      RealCyc.isNormal (⟨[-2, 0, 1]⟩ : RealCyc 8) = false ∧
-      RealCyc.ofCoeffs (m := 8) [-2, 0, 1] = 0 := by
-  decide +kernel
+/-- The checks of stated values. -/
+def valueChecks : List (String × Bool) :=
+  [("planted: a pentagon with a rounded vertex does not close",
+      decide (closesWith 5 (.ofRat ((vertex 5 1 : PolygonField 5 × _).1.near 60),
+        .ofRat ((vertex 5 1 : PolygonField 5 × _).2.near 60)) = false)),
+    ("the heptagon has no problem, no floating part and hides nothing",
+      decide (heptagon.problems = [] ∧ heptagon.inexact = [] ∧ heptagon.hidden = [])),
+    ("the diagonals of the heptagon meet on the axis of symmetry between them",
+      decide (let v k := vertex (K := PolygonField 7) 7 k
+        let x := meet (v 0) (v 2) (v 1) (v 3);
+        distSq x (v 1) = distSq x (v 2) ∧ distSq x (v 0) = distSq x (v 3) ∧
+          distSq x (v 1) ≠ distSq x (v 0))),
+    ("planted: one halving is too few for the sign of a number near zero",
+      decide (let cs := (nearZero 28 1).coeffs
+        let k := RealCyc.numerators (RealCyc.denominator cs) cs;
+        RealCyc.signFrom (RealCyc.minPoly 28 ++ [1]) k (40 * RealCyc.slope k) 1
+            (2 * (28 * 28) - 40) (28 * 28) = 0 ∧
+          (nearZero 28 1).sign ≠ 0)),
+    ("roots: those that the field holds",
+      decide ([2, 3, 5, 6, 10, 15, 30, 45 / 4].map (rootSq 120) =
+          [2, 3, 5, 6, 10, 15, 30, 45 / 4].map (fun q => some (Scalar.ofRat q)) ∧
+        rootSq 28 7 = some 7 ∧ rootSq 44 11 = some 11 ∧ rootSq 52 13 = some 13 ∧
+        rootSq 28 0 = some 0)),
+    ("roots: no other number has one",
+      decide (rootSq 120 7 = none ∧ rootSq 28 2 = none ∧ rootSq 20 (-5) = none ∧
+        Scalar.sqrt? (RealCyc.cos 1 : RealCyc 20) = none)),
+    ("roots: sums, products and quotients of roots",
+      decide (((Scalar.sqrt? (2 : RealCyc 120)).bind fun a =>
+        (Scalar.sqrt? (3 : RealCyc 120)).bind fun b =>
+        (Scalar.sqrt? (5 : RealCyc 120)).bind fun c => (Scalar.sqrt? (6 : RealCyc 120)).map fun d =>
+          (Scalar.pos (a + b - c), a * b == d, (1 : RealCyc 120) / (c + a) == (c - a) / 3)) =
+        some (true, true, true))),
+    ("planted: a list that is not in normal form is found",
+      decide (RealCyc.isNormal (⟨[0]⟩ : RealCyc 28) = false ∧
+        Scalar.isZero (⟨[0]⟩ : RealCyc 28) = false ∧
+        RealCyc.ofCoeffs (m := 28) [0] = 0 ∧
+        RealCyc.isNormal (⟨[1, 0]⟩ : RealCyc 28) = false ∧ (⟨[1, 0]⟩ : RealCyc 28) ≠ 1 ∧
+        RealCyc.ofCoeffs (m := 28) [1, 0] = 1 ∧
+        RealCyc.isNormal (⟨[-2, 0, 1]⟩ : RealCyc 8) = false ∧
+        RealCyc.ofCoeffs (m := 8) [-2, 0, 1] = 0))]
 
 /-- The checks. -/
-def checks : Array (String × Bool) := signChecks ++ fieldChecks ++ zetaChecks
+def checks : Array (String × Bool) := signChecks ++ fieldChecks ++ zetaChecks ++
+  (valueChecks.map fun (n, b) => ("RealCyc: " ++ n, b)).toArray
 
 end PILeanTest.RealCyc

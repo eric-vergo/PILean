@@ -6,16 +6,12 @@ import PILean
 import PILean.Trust.Attr
 
 /-!
-# A plot of the sine with a proved error bound: the figure
+# A plot of the sine from exact samples of a Taylor polynomial: the figure
 
 The figure `sineFigure` plots the Taylor polynomial of the sine at `0` of degree 15, an exact
 function on the rational numbers, on the grid of 96 steps from `-3` to `3`. Everything here is
 exact and needs PILean only; this module imports nothing from Mathlib, so that the picture can be
 drawn by a program that does not contain Mathlib.
-
-The theorem about the figure, `sineFigure_spec` in `PILeanMathlib.Examples.Sine`, says that the
-polyline through the exact samples is vertically within `1 / 2000` of the graph of the real sine
-over `[-3, 3]`.
 -/
 
 namespace PILeanMathlib.Examples
@@ -42,11 +38,11 @@ def sineSeries : Plot.Series :=
   .ofExact "Taylor polynomial of degree 15" sineTaylor lo hi steps
 
 /-- The sine on `[-3, 3]`: the polyline through 97 exact samples of its
-Taylor polynomial of degree 15, vertically within `1 / 2000` of the graph of
-the sine (`sineFigure_spec`). -/
+Taylor polynomial of degree 15. -/
 @[figure]
 def sineFigure : Plot.Figure where
-  title := "The sine from 97 exact samples"
+  title :=
+    "The sine from 97 exact samples of its Taylor polynomial of degree 15"
   panels := #[{
       x := { label := "x" }, y := { label := "y" },
       series := #[sineSeries] }]

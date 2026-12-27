@@ -19,17 +19,15 @@ highlighted source: a module whose source cannot be highlighted fails the build
 
 open Verso.Genre.Manual
 
--- Every theorem linked to a figure of the manual writes out the whole figure, with every
--- definition of the manual it is built from (`PILean.Trust.figurePinProblem?`).
-#assert_figures_pinned PILeanManual
-
 -- No statement of the manual depends on how LeAnTeX sets a text (`PILean.Trust.Opacity`).
 #assert_typesetter_opaque PILeanManual
 
 /-- Keep the range tables in document order. When columns are too narrow, put the label
 next to each value. The native headers supply the accessible names in both layouts.
-A column is at least as wide as its longest word. Only code can break inside a word. On a narrow
-screen the table of the objects of Mathlib has one block for each object. -/
+A column is at least as wide as its longest word. Only code can break inside a word. In
+Table 6 the long names from Manim can break too, and the least width of its columns holds the words
+of its prose. On a narrow screen the table of the objects of Mathlib has one block for each
+object. -/
 private def tableStyle : String := r#"
 footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
 footer[id$="-source-revision"] code {
@@ -66,6 +64,11 @@ table.tabular td code { overflow-wrap: anywhere; }
   table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
     min-width: 7.5rem;
   }
+  [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
+  [id^="range-table-6-"] ~ table.tabular td {
+    min-width: 6.75rem;
+    & p { overflow-wrap: anywhere; }
+  }
 }
 
 /* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
@@ -94,7 +97,6 @@ table.tabular td code { overflow-wrap: anywhere; }
     }
     & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
     & td p { margin: 0; }
-    & td:nth-child(4) p::before { content: "About: "; }
   }
 }
 
@@ -105,15 +107,13 @@ table.tabular td code { overflow-wrap: anywhere; }
     --third: "PILean today";
     --fourth: "This round";
     --fifth: "Planned example";
-    --sixth: "What a link can state";
+    --sixth: "What is exact";
   }
   #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
     --first: "Showpiece";
     --second: "Mathlib declarations";
     --third: "Picture";
     --fourth: "Package";
-    --fifth: "Standing expected";
-    --sixth: "What the link states";
   }
   [id^="range-the-gallery-list-"] ~ table.tabular {
     --first: "Id";

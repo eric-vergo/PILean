@@ -10,8 +10,8 @@ import PILeanMathlib.Voronoi
 /-!
 # Objects of geometry, drawn: examples
 
-Short calls of the geometry of this library on other data than that of the figures, each checked by
-the kernel. Some have a problem on purpose: a picture that cannot show its object has a problem, and
+Short calls of the geometry of this library on other data than that of the figures, each a small
+test. Some have a problem on purpose: a picture that cannot show its object has a problem, and
 then it has no output. A change to what is refused breaks this file.
 
 ## Main definitions

@@ -7,8 +7,8 @@ Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 # The size of the texts of a commutative diagram, estimated
 
 `cdTextSize` gives the width and the height of the box of a LaTeX text from its letters and
-commands, without a typesetter. The kernel computes it, so the places of the columns of a
-`Diagram.CDGrid` can be computed in a proof. It is an estimate: the box that an arrow ends at in a
+commands, without a typesetter. The kernel can compute it, and with it the places of the
+columns of a `Diagram.CDGrid`. It is an estimate: the box that an arrow ends at in a
 picture is always the measured one.
 
 The scan knows letters, raised and lowered parts, groups, and the usual commands. It is within a few

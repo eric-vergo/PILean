@@ -27,9 +27,9 @@ page, so it is the same in the three.
 A drawing with an error (`Drawing.errors`) gives no file: `Picture.toSvg`, `Picture.toPdf` and
 `Picture.toPng` give the errors.
 
-The drawing is floating point, and no theorem speaks about it. It starts from the placed
-picture, in which every exact location is `Layout.place` of its resolved position
-(`PILean.Picture.Place`); it applies no transformation to such a location.
+The drawing is floating point. It starts from the placed picture, in which every exact location is
+`Layout.place` of its resolved position (`PILean.Picture.Place`); it applies no transformation to
+such a location.
 
 ## The page
 

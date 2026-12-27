@@ -9,7 +9,7 @@ import PILeanMathlib.Farey
 # A continued fraction in the Farey tessellation: the figure
 
 The figure draws the continued fraction of `5 / 8` as a path in the Farey tessellation of the upper
-half-plane. `PILeanMathlib.Examples.Farey` proves what it shows.
+half-plane.
 -/
 
 namespace PILeanMathlib.Examples
