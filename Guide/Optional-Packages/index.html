@@ -5,14 +5,159 @@
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
 })()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Optional Packages</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/pilean-player.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/pilean-player.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+table.tabular p {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+table.tabular th p { overflow-wrap: normal; }
+table.tabular td code { overflow-wrap: anywhere; }
+#mathlib-objects-table ~ table.tabular td {
+  &:nth-child(1) { min-width: 11rem; }
+  &:nth-child(2) { min-width: 13rem; }
+  & code { font-size: 0.875em; }
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
+    min-width: 7.5rem;
+  }
+  [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
+  [id^="range-table-6-"] ~ table.tabular td {
+    min-width: 6.75rem;
+    & p { overflow-wrap: anywhere; }
+  }
+}
+
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 48rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+  #mathlib-objects-table ~ table.tabular {
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      gap: 0.35rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 0.75rem;
+    }
+    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
+    & td p { margin: 0; }
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What is exact";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style><style>
 .manual-mathlib { margin-block: 1.5rem; }
 .manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib details > code.hl.lean.block {
-  margin-block: 0.5rem 1rem; overflow-x: auto; font-size: 0.76em;
-}
-.manual-mathlib summary {
-  cursor: pointer; min-height: 1.5rem; font-family: var(--verso-text-font-family);
-}
 .manual-mathlib figure { margin: 1.5rem 0; }
 .manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 </style><style>
@@ -284,163 +429,14 @@ main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--
 @media print {
   main :is(pre, code.hl.lean.block) { background: none; }
 }
-</style><style>
-footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
-footer[id$="-source-revision"] code {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-[id^="range-"] ~ table.tabular {
-  width: 100%;
-  border-spacing: 0.5rem 1rem;
-}
-table.tabular p {
-  word-break: normal;
-  overflow-wrap: break-word;
-}
-table.tabular th p { overflow-wrap: normal; }
-table.tabular td code { overflow-wrap: anywhere; }
-#mathlib-objects-table ~ table.tabular td {
-  &:nth-child(1) { min-width: 11rem; }
-  &:nth-child(2) { min-width: 13rem; }
-  & code { font-size: 0.875em; }
-}
-[id^="range-"] ~ table.tabular td code {
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-@media screen and (min-width: 70rem) {
-  [id^="range-"] ~ table.tabular td:has(code) {
-    min-width: 6.25rem;
-  }
-  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
-    min-width: 7.5rem;
-  }
-}
-
-/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
-@media screen and (max-width: 48rem) {
-  table.tabular:not([id^="range-"] ~ table.tabular) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    & th, & td { min-width: 7.25rem; }
-    & td code { overflow-wrap: anywhere; }
-  }
-  #mathlib-objects-table ~ table.tabular {
-    & thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & tbody { display: block; }
-    & tbody tr {
-      display: grid;
-      gap: 0.35rem;
-      border-top: 1px solid var(--verso-border-color, currentColor);
-      padding-block: 0.75rem;
-    }
-    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
-    & td p { margin: 0; }
-    & td:nth-child(4) p::before { content: "About: "; }
-  }
-}
-
-@media (max-width: 70rem), print {
-  [id^="range-table-"] ~ table.tabular {
-    --first: "Capability";
-    --second: "Reference";
-    --third: "PILean today";
-    --fourth: "This round";
-    --fifth: "Planned example";
-    --sixth: "What a link can state";
-  }
-  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
-    --first: "Showpiece";
-    --second: "Mathlib declarations";
-    --third: "Picture";
-    --fourth: "Package";
-    --fifth: "Standing expected";
-    --sixth: "What the link states";
-  }
-  [id^="range-the-gallery-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Picture";
-    --third: "Area";
-    --fourth: "The mathematics it shows";
-    --fifth: "Capabilities it exercises";
-    --sixth: "Needs";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Scene";
-    --third: "Manim example";
-    --fourth: "What it shows";
-    --fifth: "Features";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
-    --third: "What it shows";
-    --fourth: "Features";
-  }
-  #range-counts ~ table.tabular {
-    --first: "Table";
-    --second: "Rows";
-    --third: "Present today";
-    --fourth: "Partial today";
-    --fifth: "Absent today";
-    --sixth: "Delivered this round";
-    --seventh: "Not supported this round";
-  }
-
-  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
-    display: block;
-    & thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & tbody { display: block; }
-    & tbody tr {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-      gap: 0.75rem 1rem;
-      border-top: 1px solid var(--verso-border-color, currentColor);
-      padding-block: 1rem;
-      break-inside: avoid;
-    }
-    & td { min-width: 0; }
-    & td::before {
-      display: block;
-      font-family: var(--verso-text-font-family);
-      font-weight: bold;
-      content: var(--label);
-      content: var(--label) / "";
-    }
-    & td:nth-child(1) { --label: var(--first); }
-    & td:nth-child(2) { --label: var(--second); }
-    & td:nth-child(3) { --label: var(--third); }
-    & td:nth-child(4) { --label: var(--fourth); }
-    & td:nth-child(5) { --label: var(--fifth); }
-    & td:nth-child(6) { --label: var(--sixth); }
-    & td:nth-child(7) { --label: var(--seventh); }
-  }
-}
-</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-guide" class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="Guide/Pictures/#pictures">Pictures</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="Guide/Drawing-a-Picture/#picture-drawing">Drawing a Picture</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="Guide/Plots/#plots">Plots</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="Guide/Several-Figures-in-One-Picture/#panels">Several Figures in One Picture</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="Guide/Scenes/#scenes">Scenes</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="Guide/Computational-Geometry/#computational-geometry">Computational Geometry</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane">The Hyperbolic Plane</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="Guide/Plane-Figures/#plane">Plane Figures</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="Guide/Knots___-Surfaces-and-Complexes/#topology">Knots, Surfaces and Complexes</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="Guide/Algebra-and-Categories/#algebra">Algebra and Categories</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures">Roots, Strings and Spectral Sequences</a></td></tr><tr class="numbered"><td class="num">5.14.</td><td><a href="Guide/Combinatorics-and-Order/#combinatorics">Combinatorics and Order</a></td></tr><tr class="numbered"><td class="num">5.15.</td><td><a href="Guide/Graphs-and-Layout/#graphs">Graphs and Layout</a></td></tr><tr class="numbered"><td class="num">5.16.</td><td><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures">Matrices, Proofs and Machines</a></td></tr><tr class="numbered"><td class="num">5.17.</td><td><a href="Guide/Analysis-and-Number-Theory/#number-theory">Analysis and Number Theory</a></td></tr><tr class="numbered"><td class="num">5.18.</td><td><a href="Guide/Animations/#animations">Animations</a></td></tr><tr class="numbered"><td class="num">5.19.</td><td><a href="Guide/Motions/#motions">Motions</a></td></tr><tr class="numbered"><td class="num">5.20.</td><td><a href="Guide/Explorers/#explorers">Explorers</a></td></tr><tr class="numbered"><td class="num">5.21.</td><td><a href="Guide/Text-Engines/#text">Text Engines</a></td></tr><tr class="numbered"><td class="num">5.22.</td><td><a href="Guide/Colors-and-Styles/#colour">Colors and Styles</a></td></tr><tr class="numbered"><td class="num">5.23.</td><td><a href="Guide/The-Canvas-and-Paths/#canvas">The Canvas and Paths</a></td></tr><tr class="numbered"><td class="num">5.24.</td><td><a href="Guide/Raster-Images___-Writers-and-Readers/#raster">Raster Images, Writers and Readers</a></td></tr><tr class="numbered"><td class="num">5.25.</td><td><a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a></td></tr><tr class="current numbered"><td class="num">5.26.</td><td><a href="Guide/Optional-Packages/#packages">Optional Packages</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-packages" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-packages" aria-labelledby="--verso-manual-title-packages" checked="checked"/></label><span class="number">5.26.</span> <span id="--verso-manual-title-packages" class="current"><a href="Guide/Optional-Packages/#packages">Optional Packages</a></span></div><table><tr class="numbered"><td class="num">5.26.1.</td><td><a href="Guide/Optional-Packages/#packages-manual">Figures in a Verso Manual</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Trust-and-Proofs/#trust" rel="next" title="6. Trust and Proofs"><span class="where">6. Trust and Proofs</span><span class="arrow">→</span></a></nav><section><h1 id="packages">5.26. Optional Packages<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=packages&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The core library uses LeAnTeX to set the text in figures. Each optional package is in a separate
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-guide" class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="Guide/Pictures/#pictures">Pictures</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="Guide/Drawing-a-Picture/#picture-drawing">Drawing a Picture</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="Guide/Plots/#plots">Plots</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="Guide/Several-Figures-in-One-Picture/#panels">Several Figures in One Picture</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="Guide/Scenes/#scenes">Scenes</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="Guide/Computational-Geometry/#computational-geometry">Computational Geometry</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane">The Hyperbolic Plane</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="Guide/Plane-Figures/#plane">Plane Figures</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="Guide/Knots___-Surfaces-and-Complexes/#topology">Knots, Surfaces and Complexes</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="Guide/Algebra-and-Categories/#algebra">Algebra and Categories</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures">Roots, Strings and Spectral Sequences</a></td></tr><tr class="numbered"><td class="num">5.14.</td><td><a href="Guide/Combinatorics-and-Order/#combinatorics">Combinatorics and Order</a></td></tr><tr class="numbered"><td class="num">5.15.</td><td><a href="Guide/Graphs-and-Layout/#graphs">Graphs and Layout</a></td></tr><tr class="numbered"><td class="num">5.16.</td><td><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures">Matrices, Proofs and Machines</a></td></tr><tr class="numbered"><td class="num">5.17.</td><td><a href="Guide/Analysis-and-Number-Theory/#number-theory">Analysis and Number Theory</a></td></tr><tr class="numbered"><td class="num">5.18.</td><td><a href="Guide/Animations/#animations">Animations</a></td></tr><tr class="numbered"><td class="num">5.19.</td><td><a href="Guide/Motions/#motions">Motions</a></td></tr><tr class="numbered"><td class="num">5.20.</td><td><a href="Guide/Explorers/#explorers">Explorers</a></td></tr><tr class="numbered"><td class="num">5.21.</td><td><a href="Guide/Text-Engines/#text">Text Engines</a></td></tr><tr class="numbered"><td class="num">5.22.</td><td><a href="Guide/Colors-and-Styles/#colour">Colors and Styles</a></td></tr><tr class="numbered"><td class="num">5.23.</td><td><a href="Guide/The-Canvas-and-Paths/#canvas">The Canvas and Paths</a></td></tr><tr class="numbered"><td class="num">5.24.</td><td><a href="Guide/Raster-Images___-Writers-and-Readers/#raster">Raster Images, Writers and Readers</a></td></tr><tr class="numbered"><td class="num">5.25.</td><td><a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a></td></tr><tr class="current numbered"><td class="num">5.26.</td><td><a href="Guide/Optional-Packages/#packages">Optional Packages</a></td></tr><tr class="numbered"><td class="num">5.27.</td><td><a href="Guide/Source-Records/#trust-source">Source Records</a></td></tr><tr class="numbered"><td class="num">5.28.</td><td><a href="Guide/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-packages" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-packages" aria-labelledby="--verso-manual-title-packages" checked="checked"/></label><span class="number">5.26.</span> <span id="--verso-manual-title-packages" class="current"><a href="Guide/Optional-Packages/#packages">Optional Packages</a></span></div><table><tr class="numbered"><td class="num">5.26.1.</td><td><a href="Guide/Optional-Packages/#packages-manual">Figures in a Verso Manual</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Guide/Source-Records/#trust-source" rel="next" title="5.27. Source Records"><span class="where">5.27. Source Records</span><span class="arrow">→</span></a></nav><section><h1 id="packages">5.26. Optional Packages<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=packages&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The core library uses LeAnTeX to set the text in figures. Each optional package is in a separate
 folder of the repository. It uses the core library from the same repository. To add an optional
 package to a project, write its folder after the commit.</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>«pilean-verso-manual»</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-32" data-verso-hover="2">from</span><span class="inter-text">
-  </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-39">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="3">"https://github.com/eric-vergo/PILean"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-39">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="4">"&lt;commit&gt;"</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lake.DSL.fromGit-39">/</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="3579">"verso/manual"</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-39">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="3">"https://github.com/eric-vergo/PILean"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-39">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="4">"&lt;commit&gt;"</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lake.DSL.fromGit-39">/</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="2937">"verso/manual"</span><span class="inter-text">
 </span><span class="unknown token" data-binding></span></code><p>If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
 module <code>Verso</code> and of the modules below it. Use the version of Verso for the same Lean version. For
-<code>pilean-verso-manual</code> and Lean 4.36.0, this is the tag <code>v4.36.0</code>:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>verso</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-14" data-verso-hover="2">from</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-19">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="3580">"https://github.com/leanprover/verso"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-19">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="6">"v4.36.0"</span><span class="inter-text">
+<code>pilean-verso-manual</code> and Lean 4.36.0, this is the tag <code>v4.36.0</code>:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>verso</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-14" data-verso-hover="2">from</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-19">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="2938">"https://github.com/leanprover/verso"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-19">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="6">"v4.36.0"</span><span class="inter-text">
 </span><span class="unknown token" data-binding></span></code><p>If the project also requires Mathlib itself, put that line first too. The tag of Mathlib is also the
 Lean version. After <code>lake update</code>, <code>lake exe cache get</code> downloads the compiled files of Mathlib.</p><table class="tabular"><thead><tr><th><p>Package</p></th><th><p>Folder</p></th><th><p>Adds</p></th><th><p>What it is for
 </p></th></tr></thead><tr><td><p><code>pilean-verso-manual</code></p></td><td><p><code>verso/manual</code></p></td><td><p>Verso</p></td><td><p>PILean figures in documents of the Manual genre of Verso. It has the <code>:::figure</code> directive,
@@ -448,35 +444,25 @@ references to figures, the figures page, and the generator wrapper. The wrapper 
 figure that a document uses, with its source record, fingerprint and manifest, and checks the
 files. This manual is built with it.
 </p></td></tr><tr><td><p><code>pilean-verso</code></p></td><td><p><code>verso</code></p></td><td><p>Verso, Verso Blueprint</p></td><td><p>The same for Verso Blueprint sites.
-</p></td></tr><tr><td><p><code>pilean-mathlib</code></p></td><td><p><code>with-mathlib</code></p></td><td><p>Mathlib</p></td><td><p>Pictures of objects of Mathlib, each with a theorem
-(<a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a>). It also has a general theorem about exact plots
-of real functions, and certified plots with their bounds
-(<a href="Trust-and-Proofs/What-a-Picture-Proves/#proofs-real">Plots Against the Real Numbers</a>).</p></td></tr></table><p>The <code>README.md</code> of each folder tells how to use the package and what its tests check.</p><section><h2 id="packages-manual">5.26.1. Figures in a Verso Manual<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=packages-manual&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>In a chapter, after <code>import PILeanVersoManual</code> and <code>open PILeanVerso.Manual</code>, a figure is a
+</p></td></tr><tr><td><p><code>pilean-mathlib</code></p></td><td><p><code>with-mathlib</code></p></td><td><p>Mathlib</p></td><td><p>Pictures of objects of Mathlib (<a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a>), and plots of
+real functions (<a href="Guide/Analysis-and-Number-Theory/#number-theory-real">Plots of Real Functions</a>).</p></td></tr></table><p>The <code>README.md</code> of each folder tells how to use the package and what its tests check.</p><section><h2 id="packages-manual">5.26.1. Figures in a Verso Manual<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=packages-manual&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>In a chapter, after <code>import PILeanVersoManual</code> and <code>open PILeanVerso.Manual</code>, a figure is a
 directive that names a declaration with <code>@[figure]</code>:</p><pre>:::figure MyManual.Figures.layers (alt := "The layers …") (label := "layers")
 The layers of the code and the imports between them.
 :::
-</pre><p>The options are:</p><ul><li><p><code>alt</code>, which is necessary. It tells what a reader who cannot see the picture must know.</p></li><li><p><code>label</code>, for <code>{figref "…"}[]</code></p></li><li><p><code>title</code></p></li><li><p><code>format</code>: <code>svg</code> by default, <code>png</code>, <code>apng</code> or <code>gif</code></p></li><li><p><code>width</code>, a CSS length</p></li><li><p><code>backdrop</code>, a picture of the site that the figure is drawn over</p></li><li><p><code>links</code>, a theorem about the figure. The theorem must name the figure
-(<a href="Trust-and-Proofs/What-a-Picture-Proves/#proofs-link">Linking a Theorem to a Picture</a>). A <code>figure_links</code> or a
-<code>figure_links_weak</code> command must link the two. <code>proves</code> is the same option. The
-caption shows the theorem with the words of the figure's standing.</p></li></ul><p>An empty body uses the docstring of the declaration as the caption. The generator wraps
+</pre><p>The options are:</p><ul><li><p><code>alt</code>, which is necessary. It tells what a reader who cannot see the picture must know.</p></li><li><p><code>label</code>, for <code>{figref "…"}[]</code></p></li><li><p><code>title</code></p></li><li><p><code>format</code>: <code>svg</code> by default, <code>png</code>, <code>apng</code> or <code>gif</code></p></li><li><p><code>width</code>, a CSS length</p></li><li><p><code>backdrop</code>, a picture of the site that the figure is drawn over</p></li><li><p><code>links</code>, a theorem that you attached to the figure
+(<a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a>). The caption then shows the name of the theorem.</p></li></ul><p>An empty body uses the docstring of the declaration as the caption. The generator wraps
 <code>manualMain</code>, and renders the document that it gets, with the pages of the figures added:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-0">def</span><span class="inter-text"> </span><span class="unknown token" data-binding>main</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-9">(</span><span class="unknown token" data-binding>args</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-9">:</span><span class="inter-text"> </span><span class="unknown token" data-binding>List</span><span class="inter-text"> </span><span class="unknown token" data-binding>String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-9">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-30">:</span><span class="inter-text"> </span><span class="unknown token" data-binding>IO</span><span class="inter-text"> </span><span class="unknown token" data-binding>UInt32</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-42">:=</span><span class="inter-text">
   </span><span class="unknown token" data-binding>PILeanVerso.Manual.withFigures</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-78">(</span><span class="unknown token" data-binding>%doc</span><span class="inter-text"> </span><span class="unknown token" data-binding>MyManual</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-78">)</span><span class="inter-text"> </span><span class="unknown token" data-binding>site_figures</span><span class="punctuation operator token" data-binding="kw-occ-«term_%_»-47">%</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="inter-text">
     </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-117">fun</span><span class="inter-text"> </span><span class="unknown token" data-binding>doc</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-121">=&gt;</span><span class="inter-text"> </span><span class="unknown token" data-binding>manualMain</span><span class="inter-text"> </span><span class="unknown token" data-binding>doc</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-148">(</span><span class="unknown token" data-binding>options</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-148">:=</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-148">)</span><span class="inter-text">
 </span><span class="unknown token" data-binding></span></code><p>When the manual is generated, PILean renders each figure that it uses. Each SVG must pass
-<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Svg___Inert/#PILean___Svg___isInert" title="Documentation for PILean.Svg.isInert"><span class="const token" data-binding="const-PILean.Svg.isInert" data-verso-hover="1920">PILean.Svg.isInert</span></a></code>. The build fails if a file of the figures folder that the generator
+<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Svg___Inert/#PILean___Svg___isInert" title="Documentation for PILean.Svg.isInert"><span class="const token" data-binding="const-PILean.Svg.isInert" data-verso-hover="1599">PILean.Svg.isInert</span></a></code>. The build fails if a file of the figures folder that the generator
 wrote is missing or is different from this render. A leftover file is reported, and
 <code>--strict-figures</code> makes it fail too.</p><p>The stylesheet alone changes between light and dark pictures, with the theme of the page, with no
 script. Each figure of this manual is made in this way. Its caption ends with the declaration
 that made it, its file and line, and the start of its fingerprint. Then come its theorem, when it
-has one, and a link to its page.</p><p>Each figure has its own page, below the page that lists the figures. The page has these parts:</p><ul><li><p>the picture at full size, with its files to download</p></li><li><p>its number, its caption and the places that show it</p></li><li><p>its standing, which is one of five:</p><ul><li><p>"Linked theorem, an unconditional equation of the figure: T", for a theorem that is an
-unconditional equation of the figure</p></li><li><p>"Linked theorem with floating parts: an unconditional equation of the figure, and the renderer
-places some parts in floating point: T", for such a theorem of a picture that has parts that
-the renderer places in floating point. The page names these parts.</p></li><li><p>"Partial statement about the figure, linked by the author: T", for a theorem with nothing in
-front of its statement that is not such an equation</p></li><li><p>"Theorem under hypotheses, linked by the author: T", for a theorem with a hypothesis in front
-of its statement</p></li><li><p>"Illustration: it has no theorem".</p></li></ul><p>PILean gives the standing, not the author. The two weaker standings have a dashed rule and
-their words in italics. For a theorem T, the page also shows the statement of T as Lean, the
-axioms that it uses and what PILean checked of it. The generator gets the standing when it is
-built, from the links that PILean examines again there.</p></li><li><p>the declaration of the figure in full. Also the definitions of the code of the manual that its
+has one, and a link to its page.</p><p>Each figure has its own page, below the page that lists the figures. The page has these parts:</p><ul><li><p>the picture at full size, with its files to download</p></li><li><p>its number, its caption and the places that show it</p></li><li><p>its standing, which tells if a theorem is attached to it. A figure without a theorem has the words
+"Illustration: it has no theorem". For a theorem, the page shows the statement and the axioms that
+the proof uses.</p></li><li><p>the declaration of the figure in full. Also the definitions of the code of the manual that its
 value and the statements of the theorems use. They are highlighted, with their hovers and links
 to their source. For a declaration in a code block of a document, the page shows only the
 lines of that declaration. Use <code>--figure-code required</code> to publish the site. The build stops
@@ -489,4 +475,4 @@ of the page with its title in view.</p><p>The <code>README.md</code> of the Vers
 <code>lake exe pilean-site-links
 SITE</code> (from <code>pilean-verso-manual</code>) checks each link that PILean writes into a built site. Each
 link must go to its file and to the element that its fragment names. <code>--all</code> applies that rule to
-all links of the site.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>0f4560e150c48721843df93b410eadf9252a0cc8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Trust-and-Proofs/#trust" rel="next" title="6. Trust and Proofs"><span class="where">6. Trust and Proofs</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+all links of the site.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>452dd77ad1636ad57072ab1467238e46bab0925d</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Guide/Source-Records/#trust-source" rel="next" title="5.27. Source Records"><span class="where">5.27. Source Records</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

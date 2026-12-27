@@ -5,14 +5,159 @@
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
 })()</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Licenses</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/pilean-player.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/pilean-player.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+table.tabular p {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+table.tabular th p { overflow-wrap: normal; }
+table.tabular td code { overflow-wrap: anywhere; }
+#mathlib-objects-table ~ table.tabular td {
+  &:nth-child(1) { min-width: 11rem; }
+  &:nth-child(2) { min-width: 13rem; }
+  & code { font-size: 0.875em; }
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
+    min-width: 7.5rem;
+  }
+  [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
+  [id^="range-table-6-"] ~ table.tabular td {
+    min-width: 6.75rem;
+    & p { overflow-wrap: anywhere; }
+  }
+}
+
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 48rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+  #mathlib-objects-table ~ table.tabular {
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      gap: 0.35rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 0.75rem;
+    }
+    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
+    & td p { margin: 0; }
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What is exact";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style><style>
 .manual-mathlib { margin-block: 1.5rem; }
 .manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib details > code.hl.lean.block {
-  margin-block: 0.5rem 1rem; overflow-x: auto; font-size: 0.76em;
-}
-.manual-mathlib summary {
-  cursor: pointer; min-height: 1.5rem; font-family: var(--verso-text-font-family);
-}
 .manual-mathlib figure { margin: 1.5rem 0; }
 .manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 </style><style>
@@ -284,156 +429,7 @@ main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--
 @media print {
   main :is(pre, code.hl.lean.block) { background: none; }
 }
-</style><style>
-footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
-footer[id$="-source-revision"] code {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-[id^="range-"] ~ table.tabular {
-  width: 100%;
-  border-spacing: 0.5rem 1rem;
-}
-table.tabular p {
-  word-break: normal;
-  overflow-wrap: break-word;
-}
-table.tabular th p { overflow-wrap: normal; }
-table.tabular td code { overflow-wrap: anywhere; }
-#mathlib-objects-table ~ table.tabular td {
-  &:nth-child(1) { min-width: 11rem; }
-  &:nth-child(2) { min-width: 13rem; }
-  & code { font-size: 0.875em; }
-}
-[id^="range-"] ~ table.tabular td code {
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-@media screen and (min-width: 70rem) {
-  [id^="range-"] ~ table.tabular td:has(code) {
-    min-width: 6.25rem;
-  }
-  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
-    min-width: 7.5rem;
-  }
-}
-
-/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
-@media screen and (max-width: 48rem) {
-  table.tabular:not([id^="range-"] ~ table.tabular) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    & th, & td { min-width: 7.25rem; }
-    & td code { overflow-wrap: anywhere; }
-  }
-  #mathlib-objects-table ~ table.tabular {
-    & thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & tbody { display: block; }
-    & tbody tr {
-      display: grid;
-      gap: 0.35rem;
-      border-top: 1px solid var(--verso-border-color, currentColor);
-      padding-block: 0.75rem;
-    }
-    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
-    & td p { margin: 0; }
-    & td:nth-child(4) p::before { content: "About: "; }
-  }
-}
-
-@media (max-width: 70rem), print {
-  [id^="range-table-"] ~ table.tabular {
-    --first: "Capability";
-    --second: "Reference";
-    --third: "PILean today";
-    --fourth: "This round";
-    --fifth: "Planned example";
-    --sixth: "What a link can state";
-  }
-  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
-    --first: "Showpiece";
-    --second: "Mathlib declarations";
-    --third: "Picture";
-    --fourth: "Package";
-    --fifth: "Standing expected";
-    --sixth: "What the link states";
-  }
-  [id^="range-the-gallery-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Picture";
-    --third: "Area";
-    --fourth: "The mathematics it shows";
-    --fifth: "Capabilities it exercises";
-    --sixth: "Needs";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Scene";
-    --third: "Manim example";
-    --fourth: "What it shows";
-    --fifth: "Features";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
-    --third: "What it shows";
-    --fourth: "Features";
-  }
-  #range-counts ~ table.tabular {
-    --first: "Table";
-    --second: "Rows";
-    --third: "Present today";
-    --fourth: "Partial today";
-    --fifth: "Absent today";
-    --sixth: "Delivered this round";
-    --seventh: "Not supported this round";
-  }
-
-  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
-    display: block;
-    & thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & tbody { display: block; }
-    & tbody tr {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-      gap: 0.75rem 1rem;
-      border-top: 1px solid var(--verso-border-color, currentColor);
-      padding-block: 1rem;
-      break-inside: avoid;
-    }
-    & td { min-width: 0; }
-    & td::before {
-      display: block;
-      font-family: var(--verso-text-font-family);
-      font-weight: bold;
-      content: var(--label);
-      content: var(--label) / "";
-    }
-    & td:nth-child(1) { --label: var(--first); }
-    & td:nth-child(2) { --label: var(--second); }
-    & td:nth-child(3) { --label: var(--third); }
-    & td:nth-child(4) { --label: var(--fourth); }
-    & td:nth-child(5) { --label: var(--fifth); }
-    & td:nth-child(6) { --label: var(--sixth); }
-    & td:nth-child(7) { --label: var(--seventh); }
-  }
-}
-</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot" checked="checked"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="current numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-licences" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-licences" aria-labelledby="--verso-manual-title-licences" checked="checked"/></label><span class="number">9.</span> <span id="--verso-manual-title-licences" class="current"><a href="Licenses/#licences">Licenses</a></span></div><table><tr class="numbered"><td class="num">9.1.</td><td><a href="Licenses/#licences-site">Files That the Website Serves</a></td></tr><tr class="numbered"><td class="num">9.2.</td><td><a href="Licenses/#licences-texts">License Texts</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/#range-questions" rel="prev" title="8.13. Decisions and Open Questions"><span class="arrow">←</span><span class="where">8.13. Decisions and Open Questions</span></a><a class="local-button active" href="Figures/#PILean--Figures" rel="next" title="Figures"><span class="where">Figures</span><span class="arrow">→</span></a></nav><section><h1 id="licences">9. Licenses<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The PILean code is released under the Apache License 2.0. The file <code>THIRD-PARTY.md</code>
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot" checked="checked"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a></td></tr><tr class="current numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-licences" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-licences" aria-labelledby="--verso-manual-title-licences" checked="checked"/></label><span class="number">9.</span> <span id="--verso-manual-title-licences" class="current"><a href="Licenses/#licences">Licenses</a></span></div><table><tr class="numbered"><td class="num">9.1.</td><td><a href="Licenses/#licences-site">Files That the Website Serves</a></td></tr><tr class="numbered"><td class="num">9.2.</td><td><a href="Licenses/#licences-texts">License Texts</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Attach-a-Theorem-to-a-Figure/The-Audit/#proofs-establish" rel="prev" title="8.3. The Audit"><span class="arrow">←</span><span class="where">8.3. The Audit</span></a><a class="local-button active" href="Figures/#PILean--Figures" rel="next" title="Figures"><span class="where">Figures</span><span class="arrow">→</span></a></nav><section><h1 id="licences">9. Licenses<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The PILean code is released under the Apache License 2.0. The file <code>THIRD-PARTY.md</code>
 lists the other material that the repository uses, and the terms of each item.</p><section><h2 id="licences-site">9.1. Files That the Website Serves<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=licences-site&amp;canonical=1" title="Permalink">🔗</a></span></h2><p>The website of this manual also serves files that are not in the PILean repository. Verso copies
 these files into the site when it builds the manual. They are KaTeX 0.16.22 (its script, its style
 sheet and its 60 font files), Popper.js and Tippy.js. They are also the files of the search box and
@@ -956,4 +952,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
    END OF TERMS AND CONDITIONS
 
-</pre></section></section><footer id="pilean-source-revision">PILean source revision <code>0f4560e150c48721843df93b410eadf9252a0cc8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/#range-questions" rel="prev" title="8.13. Decisions and Open Questions"><span class="arrow">←</span><span class="where">8.13. Decisions and Open Questions</span></a><a class="local-button active" href="Figures/#PILean--Figures" rel="next" title="Figures"><span class="where">Figures</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+</pre></section></section><footer id="pilean-source-revision">PILean source revision <code>452dd77ad1636ad57072ab1467238e46bab0925d</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Attach-a-Theorem-to-a-Figure/The-Audit/#proofs-establish" rel="prev" title="8.3. The Audit"><span class="arrow">←</span><span class="where">8.3. The Audit</span></a><a class="local-button active" href="Figures/#PILean--Figures" rel="next" title="Figures"><span class="where">Figures</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

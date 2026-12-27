@@ -5,14 +5,159 @@
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
 })()</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Guide</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/pilean-player.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/pilean-player.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
+footer[id$="-source-revision"] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[id^="range-"] ~ table.tabular {
+  width: 100%;
+  border-spacing: 0.5rem 1rem;
+}
+table.tabular p {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+table.tabular th p { overflow-wrap: normal; }
+table.tabular td code { overflow-wrap: anywhere; }
+#mathlib-objects-table ~ table.tabular td {
+  &:nth-child(1) { min-width: 11rem; }
+  &:nth-child(2) { min-width: 13rem; }
+  & code { font-size: 0.875em; }
+}
+[id^="range-"] ~ table.tabular td code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media screen and (min-width: 70rem) {
+  [id^="range-"] ~ table.tabular td:has(code) {
+    min-width: 6.25rem;
+  }
+  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
+    min-width: 7.5rem;
+  }
+  [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
+  [id^="range-table-6-"] ~ table.tabular td {
+    min-width: 6.75rem;
+    & p { overflow-wrap: anywhere; }
+  }
+}
+
+/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
+@media screen and (max-width: 48rem) {
+  table.tabular:not([id^="range-"] ~ table.tabular) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    & th, & td { min-width: 7.25rem; }
+    & td code { overflow-wrap: anywhere; }
+  }
+  #mathlib-objects-table ~ table.tabular {
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      gap: 0.35rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 0.75rem;
+    }
+    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
+    & td p { margin: 0; }
+  }
+}
+
+@media (max-width: 70rem), print {
+  [id^="range-table-"] ~ table.tabular {
+    --first: "Capability";
+    --second: "Reference";
+    --third: "PILean today";
+    --fourth: "This round";
+    --fifth: "Planned example";
+    --sixth: "What is exact";
+  }
+  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
+    --first: "Showpiece";
+    --second: "Mathlib declarations";
+    --third: "Picture";
+    --fourth: "Package";
+  }
+  [id^="range-the-gallery-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Picture";
+    --third: "Area";
+    --fourth: "The mathematics it shows";
+    --fifth: "Capabilities it exercises";
+    --sixth: "Needs";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular {
+    --first: "Id";
+    --second: "Scene";
+    --third: "Manim example";
+    --fourth: "What it shows";
+    --fifth: "Features";
+  }
+  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
+    --third: "What it shows";
+    --fourth: "Features";
+  }
+  #range-counts ~ table.tabular {
+    --first: "Table";
+    --second: "Rows";
+    --third: "Present today";
+    --fourth: "Partial today";
+    --fifth: "Absent today";
+    --sixth: "Delivered this round";
+    --seventh: "Not supported this round";
+  }
+
+  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
+    display: block;
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & tbody { display: block; }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 0.75rem 1rem;
+      border-top: 1px solid var(--verso-border-color, currentColor);
+      padding-block: 1rem;
+      break-inside: avoid;
+    }
+    & td { min-width: 0; }
+    & td::before {
+      display: block;
+      font-family: var(--verso-text-font-family);
+      font-weight: bold;
+      content: var(--label);
+      content: var(--label) / "";
+    }
+    & td:nth-child(1) { --label: var(--first); }
+    & td:nth-child(2) { --label: var(--second); }
+    & td:nth-child(3) { --label: var(--third); }
+    & td:nth-child(4) { --label: var(--fourth); }
+    & td:nth-child(5) { --label: var(--fifth); }
+    & td:nth-child(6) { --label: var(--sixth); }
+    & td:nth-child(7) { --label: var(--seventh); }
+  }
+}
+</style><style>
 .manual-mathlib { margin-block: 1.5rem; }
 .manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib details > code.hl.lean.block {
-  margin-block: 0.5rem 1rem; overflow-x: auto; font-size: 0.76em;
-}
-.manual-mathlib summary {
-  cursor: pointer; min-height: 1.5rem; font-family: var(--verso-text-font-family);
-}
 .manual-mathlib figure { margin: 1.5rem 0; }
 .manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 </style><style>
@@ -284,163 +429,15 @@ main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--
 @media print {
   main :is(pre, code.hl.lean.block) { background: none; }
 }
-</style><style>
-footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
-footer[id$="-source-revision"] code {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-[id^="range-"] ~ table.tabular {
-  width: 100%;
-  border-spacing: 0.5rem 1rem;
-}
-table.tabular p {
-  word-break: normal;
-  overflow-wrap: break-word;
-}
-table.tabular th p { overflow-wrap: normal; }
-table.tabular td code { overflow-wrap: anywhere; }
-#mathlib-objects-table ~ table.tabular td {
-  &:nth-child(1) { min-width: 11rem; }
-  &:nth-child(2) { min-width: 13rem; }
-  & code { font-size: 0.875em; }
-}
-[id^="range-"] ~ table.tabular td code {
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-@media screen and (min-width: 70rem) {
-  [id^="range-"] ~ table.tabular td:has(code) {
-    min-width: 6.25rem;
-  }
-  table.tabular:not([id^="range-"] ~ table.tabular) td:has(> p > code:only-child) {
-    min-width: 7.5rem;
-  }
-}
-
-/* A table that is wider than a narrow screen scrolls in its own box, not with the page. */
-@media screen and (max-width: 48rem) {
-  table.tabular:not([id^="range-"] ~ table.tabular) {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    & th, & td { min-width: 7.25rem; }
-    & td code { overflow-wrap: anywhere; }
-  }
-  #mathlib-objects-table ~ table.tabular {
-    & thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & tbody { display: block; }
-    & tbody tr {
-      display: grid;
-      gap: 0.35rem;
-      border-top: 1px solid var(--verso-border-color, currentColor);
-      padding-block: 0.75rem;
-    }
-    & td, & td:nth-child(1), & td:nth-child(2) { min-width: 0; padding: 0; }
-    & td p { margin: 0; }
-    & td:nth-child(4) p::before { content: "About: "; }
-  }
-}
-
-@media (max-width: 70rem), print {
-  [id^="range-table-"] ~ table.tabular {
-    --first: "Capability";
-    --second: "Reference";
-    --third: "PILean today";
-    --fourth: "This round";
-    --fifth: "Planned example";
-    --sixth: "What a link can state";
-  }
-  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
-    --first: "Showpiece";
-    --second: "Mathlib declarations";
-    --third: "Picture";
-    --fourth: "Package";
-    --fifth: "Standing expected";
-    --sixth: "What the link states";
-  }
-  [id^="range-the-gallery-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Picture";
-    --third: "Area";
-    --fourth: "The mathematics it shows";
-    --fifth: "Capabilities it exercises";
-    --sixth: "Needs";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Scene";
-    --third: "Manim example";
-    --fourth: "What it shows";
-    --fifth: "Features";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
-    --third: "What it shows";
-    --fourth: "Features";
-  }
-  #range-counts ~ table.tabular {
-    --first: "Table";
-    --second: "Rows";
-    --third: "Present today";
-    --fourth: "Partial today";
-    --fifth: "Absent today";
-    --sixth: "Delivered this round";
-    --seventh: "Not supported this round";
-  }
-
-  [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
-    display: block;
-    & thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    & tbody { display: block; }
-    & tbody tr {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-      gap: 0.75rem 1rem;
-      border-top: 1px solid var(--verso-border-color, currentColor);
-      padding-block: 1rem;
-      break-inside: avoid;
-    }
-    & td { min-width: 0; }
-    & td::before {
-      display: block;
-      font-family: var(--verso-text-font-family);
-      font-weight: bold;
-      content: var(--label);
-      content: var(--label) / "";
-    }
-    & td:nth-child(1) { --label: var(--first); }
-    & td:nth-child(2) { --label: var(--second); }
-    & td:nth-child(3) { --label: var(--third); }
-    & td:nth-child(4) { --label: var(--fourth); }
-    & td:nth-child(5) { --label: var(--fifth); }
-    & td:nth-child(6) { --label: var(--sixth); }
-    & td:nth-child(7) { --label: var(--seventh); }
-  }
-}
-</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot" checked="checked"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Trust-and-Proofs/#trust">Trust and Proofs</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-guide" class="current"><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="Guide/Pictures/#pictures">Pictures</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="Guide/Drawing-a-Picture/#picture-drawing">Drawing a Picture</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="Guide/Plots/#plots">Plots</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="Guide/Several-Figures-in-One-Picture/#panels">Several Figures in One Picture</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="Guide/Scenes/#scenes">Scenes</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="Guide/Computational-Geometry/#computational-geometry">Computational Geometry</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane">The Hyperbolic Plane</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="Guide/Plane-Figures/#plane">Plane Figures</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="Guide/Knots___-Surfaces-and-Complexes/#topology">Knots, Surfaces and Complexes</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="Guide/Algebra-and-Categories/#algebra">Algebra and Categories</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures">Roots, Strings and Spectral Sequences</a></td></tr><tr class="numbered"><td class="num">5.14.</td><td><a href="Guide/Combinatorics-and-Order/#combinatorics">Combinatorics and Order</a></td></tr><tr class="numbered"><td class="num">5.15.</td><td><a href="Guide/Graphs-and-Layout/#graphs">Graphs and Layout</a></td></tr><tr class="numbered"><td class="num">5.16.</td><td><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures">Matrices, Proofs and Machines</a></td></tr><tr class="numbered"><td class="num">5.17.</td><td><a href="Guide/Analysis-and-Number-Theory/#number-theory">Analysis and Number Theory</a></td></tr><tr class="numbered"><td class="num">5.18.</td><td><a href="Guide/Animations/#animations">Animations</a></td></tr><tr class="numbered"><td class="num">5.19.</td><td><a href="Guide/Motions/#motions">Motions</a></td></tr><tr class="numbered"><td class="num">5.20.</td><td><a href="Guide/Explorers/#explorers">Explorers</a></td></tr><tr class="numbered"><td class="num">5.21.</td><td><a href="Guide/Text-Engines/#text">Text Engines</a></td></tr><tr class="numbered"><td class="num">5.22.</td><td><a href="Guide/Colors-and-Styles/#colour">Colors and Styles</a></td></tr><tr class="numbered"><td class="num">5.23.</td><td><a href="Guide/The-Canvas-and-Paths/#canvas">The Canvas and Paths</a></td></tr><tr class="numbered"><td class="num">5.24.</td><td><a href="Guide/Raster-Images___-Writers-and-Readers/#raster">Raster Images, Writers and Readers</a></td></tr><tr class="numbered"><td class="num">5.25.</td><td><a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a></td></tr><tr class="numbered"><td class="num">5.26.</td><td><a href="Guide/Optional-Packages/#packages">Optional Packages</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Getting-Started/#getting-started" rel="prev" title="4. Getting Started"><span class="arrow">←</span><span class="where">4. Getting Started</span></a><a class="local-button active" href="Guide/Pictures/#pictures" rel="next" title="5.1. Pictures"><span class="where">5.1. Pictures</span><span class="arrow">→</span></a></nav><section><h1 id="guide">5. Guide<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=guide&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>Each chapter shows pictures with the code that makes them. Read the first group first. Then go to
+</style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot" checked="checked"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-guide" class="current"><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="Guide/Pictures/#pictures">Pictures</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="Guide/Drawing-a-Picture/#picture-drawing">Drawing a Picture</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="Guide/Plots/#plots">Plots</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="Guide/Several-Figures-in-One-Picture/#panels">Several Figures in One Picture</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="Guide/Scenes/#scenes">Scenes</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="Guide/Computational-Geometry/#computational-geometry">Computational Geometry</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane">The Hyperbolic Plane</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="Guide/Plane-Figures/#plane">Plane Figures</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="Guide/Knots___-Surfaces-and-Complexes/#topology">Knots, Surfaces and Complexes</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="Guide/Algebra-and-Categories/#algebra">Algebra and Categories</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures">Roots, Strings and Spectral Sequences</a></td></tr><tr class="numbered"><td class="num">5.14.</td><td><a href="Guide/Combinatorics-and-Order/#combinatorics">Combinatorics and Order</a></td></tr><tr class="numbered"><td class="num">5.15.</td><td><a href="Guide/Graphs-and-Layout/#graphs">Graphs and Layout</a></td></tr><tr class="numbered"><td class="num">5.16.</td><td><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures">Matrices, Proofs and Machines</a></td></tr><tr class="numbered"><td class="num">5.17.</td><td><a href="Guide/Analysis-and-Number-Theory/#number-theory">Analysis and Number Theory</a></td></tr><tr class="numbered"><td class="num">5.18.</td><td><a href="Guide/Animations/#animations">Animations</a></td></tr><tr class="numbered"><td class="num">5.19.</td><td><a href="Guide/Motions/#motions">Motions</a></td></tr><tr class="numbered"><td class="num">5.20.</td><td><a href="Guide/Explorers/#explorers">Explorers</a></td></tr><tr class="numbered"><td class="num">5.21.</td><td><a href="Guide/Text-Engines/#text">Text Engines</a></td></tr><tr class="numbered"><td class="num">5.22.</td><td><a href="Guide/Colors-and-Styles/#colour">Colors and Styles</a></td></tr><tr class="numbered"><td class="num">5.23.</td><td><a href="Guide/The-Canvas-and-Paths/#canvas">The Canvas and Paths</a></td></tr><tr class="numbered"><td class="num">5.24.</td><td><a href="Guide/Raster-Images___-Writers-and-Readers/#raster">Raster Images, Writers and Readers</a></td></tr><tr class="numbered"><td class="num">5.25.</td><td><a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a></td></tr><tr class="numbered"><td class="num">5.26.</td><td><a href="Guide/Optional-Packages/#packages">Optional Packages</a></td></tr><tr class="numbered"><td class="num">5.27.</td><td><a href="Guide/Source-Records/#trust-source">Source Records</a></td></tr><tr class="numbered"><td class="num">5.28.</td><td><a href="Guide/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Getting-Started/#getting-started" rel="prev" title="4. Getting Started"><span class="arrow">←</span><span class="where">4. Getting Started</span></a><a class="local-button active" href="Guide/Pictures/#pictures" rel="next" title="5.1. Pictures"><span class="where">5.1. Pictures</span><span class="arrow">→</span></a></nav><section><h1 id="guide">5. Guide<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=guide&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>Each chapter shows pictures with the code that makes them. Read the first group first. Then go to
 your field.</p><p><strong>The tools for all pictures</strong></p><ul><li><p><a href="Guide/Pictures/#pictures">Pictures</a> and <a href="Guide/Drawing-a-Picture/#picture-drawing">Drawing a Picture</a>: points, paths, nodes,
 labels and styles, and the files</p></li><li><p><a href="Guide/Plots/#plots">Plots</a>: functions and data</p></li><li><p><a href="Guide/Several-Figures-in-One-Picture/#panels">Several Figures in One Picture</a></p></li><li><p><a href="Guide/Scenes/#scenes">Scenes</a>: animations</p></li></ul><p><strong>Objects of Mathlib</strong></p><ul><li><p><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a>: one call for a Cartan matrix, a graph, a group, a
-triangle and many others, with a theorem about each picture</p></li></ul><p><strong>Fields of mathematics</strong></p><ul><li><p>Geometry: <a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a>,
+triangle and many others</p></li></ul><p><strong>Fields of mathematics</strong></p><ul><li><p>Geometry: <a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a>,
 <a href="Guide/Computational-Geometry/#computational-geometry">Computational Geometry</a>,
 <a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane">The Hyperbolic Plane</a> and <a href="Guide/Plane-Figures/#plane">Plane Figures</a></p></li><li><p>Topology: <a href="Guide/Knots___-Surfaces-and-Complexes/#topology">Knots, Surfaces and Complexes</a></p></li><li><p>Algebra: <a href="Guide/Algebra-and-Categories/#algebra">Algebra and Categories</a> and
 <a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures">Roots, Strings and Spectral Sequences</a></p></li><li><p>Combinatorics: <a href="Guide/Combinatorics-and-Order/#combinatorics">Combinatorics and Order</a> and
 <a href="Guide/Graphs-and-Layout/#graphs">Graphs and Layout</a></p></li><li><p>Logic and computer science: <a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures">Matrices, Proofs and Machines</a></p></li><li><p>Analysis and number theory: <a href="Guide/Analysis-and-Number-Theory/#number-theory">Analysis and Number Theory</a></p></li></ul><p><strong>Other kinds of animations and pages</strong></p><ul><li><p><a href="Guide/Animations/#animations">Animations</a> frame by frame, <a href="Guide/Motions/#motions">Motions</a> of plane figures between
 exact key frames, and <a href="Guide/Explorers/#explorers">Explorers</a>, which are figures with a slider or steps</p></li></ul><p><strong>The parts below the pictures</strong></p><ul><li><p><a href="Guide/Text-Engines/#text">Text Engines</a>, <a href="Guide/Colors-and-Styles/#colour">Colors and Styles</a>,
 <a href="Guide/The-Canvas-and-Paths/#canvas">The Canvas and Paths</a>, <a href="Guide/Raster-Images___-Writers-and-Readers/#raster">Raster Images, Writers and Readers</a>,
-<a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a> and <a href="Guide/Optional-Packages/#packages">Optional Packages</a></p></li></ul><ol class="section-toc"><li><a href="Guide/Pictures/#pictures"><span class="number">5.1.</span> Pictures</a></li><li><a href="Guide/Drawing-a-Picture/#picture-drawing"><span class="number">5.2.</span> Drawing a Picture</a></li><li><a href="Guide/Plots/#plots"><span class="number">5.3.</span> Plots</a></li><li><a href="Guide/Several-Figures-in-One-Picture/#panels"><span class="number">5.4.</span> Several Figures in One Picture</a></li><li><a href="Guide/Scenes/#scenes"><span class="number">5.5.</span> Scenes</a></li><li><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects"><span class="number">5.6.</span> Drawing Mathlib Objects</a></li><li><a href="Guide/Constructions-of-Plane-Geometry/#constructions"><span class="number">5.7.</span> Constructions of Plane Geometry</a></li><li><a href="Guide/Computational-Geometry/#computational-geometry"><span class="number">5.8.</span> Computational Geometry</a></li><li><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane"><span class="number">5.9.</span> The Hyperbolic Plane</a></li><li><a href="Guide/Plane-Figures/#plane"><span class="number">5.10.</span> Plane Figures</a></li><li><a href="Guide/Knots___-Surfaces-and-Complexes/#topology"><span class="number">5.11.</span> Knots, Surfaces and Complexes</a></li><li><a href="Guide/Algebra-and-Categories/#algebra"><span class="number">5.12.</span> Algebra and Categories</a></li><li><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures"><span class="number">5.13.</span> Roots, Strings and Spectral Sequences</a></li><li><a href="Guide/Combinatorics-and-Order/#combinatorics"><span class="number">5.14.</span> Combinatorics and Order</a></li><li><a href="Guide/Graphs-and-Layout/#graphs"><span class="number">5.15.</span> Graphs and Layout</a></li><li><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures"><span class="number">5.16.</span> Matrices, Proofs and Machines</a></li><li><a href="Guide/Analysis-and-Number-Theory/#number-theory"><span class="number">5.17.</span> Analysis and Number Theory</a></li><li><a href="Guide/Animations/#animations"><span class="number">5.18.</span> Animations</a></li><li><a href="Guide/Motions/#motions"><span class="number">5.19.</span> Motions</a></li><li><a href="Guide/Explorers/#explorers"><span class="number">5.20.</span> Explorers</a></li><li><a href="Guide/Text-Engines/#text"><span class="number">5.21.</span> Text Engines</a></li><li><a href="Guide/Colors-and-Styles/#colour"><span class="number">5.22.</span> Colors and Styles</a></li><li><a href="Guide/The-Canvas-and-Paths/#canvas"><span class="number">5.23.</span> The Canvas and Paths</a></li><li><a href="Guide/Raster-Images___-Writers-and-Readers/#raster"><span class="number">5.24.</span> Raster Images, Writers and Readers</a></li><li><a href="Guide/PDF-for-Papers/#pdf"><span class="number">5.25.</span> PDF for Papers</a></li><li><a href="Guide/Optional-Packages/#packages"><span class="number">5.26.</span> Optional Packages</a></li></ol></section><footer id="pilean-source-revision">PILean source revision <code>0f4560e150c48721843df93b410eadf9252a0cc8</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Getting-Started/#getting-started" rel="prev" title="4. Getting Started"><span class="arrow">←</span><span class="where">4. Getting Started</span></a><a class="local-button active" href="Guide/Pictures/#pictures" rel="next" title="5.1. Pictures"><span class="where">5.1. Pictures</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+<a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a> and <a href="Guide/Optional-Packages/#packages">Optional Packages</a></p></li><li><p><a href="Guide/Source-Records/#trust-source">Source Records</a> and <a href="Guide/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a>: the
+Lean declaration that made a file, and the programs that render and check the figures of a project</p></li></ul><ol class="section-toc"><li><a href="Guide/Pictures/#pictures"><span class="number">5.1.</span> Pictures</a></li><li><a href="Guide/Drawing-a-Picture/#picture-drawing"><span class="number">5.2.</span> Drawing a Picture</a></li><li><a href="Guide/Plots/#plots"><span class="number">5.3.</span> Plots</a></li><li><a href="Guide/Several-Figures-in-One-Picture/#panels"><span class="number">5.4.</span> Several Figures in One Picture</a></li><li><a href="Guide/Scenes/#scenes"><span class="number">5.5.</span> Scenes</a></li><li><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects"><span class="number">5.6.</span> Drawing Mathlib Objects</a></li><li><a href="Guide/Constructions-of-Plane-Geometry/#constructions"><span class="number">5.7.</span> Constructions of Plane Geometry</a></li><li><a href="Guide/Computational-Geometry/#computational-geometry"><span class="number">5.8.</span> Computational Geometry</a></li><li><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane"><span class="number">5.9.</span> The Hyperbolic Plane</a></li><li><a href="Guide/Plane-Figures/#plane"><span class="number">5.10.</span> Plane Figures</a></li><li><a href="Guide/Knots___-Surfaces-and-Complexes/#topology"><span class="number">5.11.</span> Knots, Surfaces and Complexes</a></li><li><a href="Guide/Algebra-and-Categories/#algebra"><span class="number">5.12.</span> Algebra and Categories</a></li><li><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures"><span class="number">5.13.</span> Roots, Strings and Spectral Sequences</a></li><li><a href="Guide/Combinatorics-and-Order/#combinatorics"><span class="number">5.14.</span> Combinatorics and Order</a></li><li><a href="Guide/Graphs-and-Layout/#graphs"><span class="number">5.15.</span> Graphs and Layout</a></li><li><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures"><span class="number">5.16.</span> Matrices, Proofs and Machines</a></li><li><a href="Guide/Analysis-and-Number-Theory/#number-theory"><span class="number">5.17.</span> Analysis and Number Theory</a></li><li><a href="Guide/Animations/#animations"><span class="number">5.18.</span> Animations</a></li><li><a href="Guide/Motions/#motions"><span class="number">5.19.</span> Motions</a></li><li><a href="Guide/Explorers/#explorers"><span class="number">5.20.</span> Explorers</a></li><li><a href="Guide/Text-Engines/#text"><span class="number">5.21.</span> Text Engines</a></li><li><a href="Guide/Colors-and-Styles/#colour"><span class="number">5.22.</span> Colors and Styles</a></li><li><a href="Guide/The-Canvas-and-Paths/#canvas"><span class="number">5.23.</span> The Canvas and Paths</a></li><li><a href="Guide/Raster-Images___-Writers-and-Readers/#raster"><span class="number">5.24.</span> Raster Images, Writers and Readers</a></li><li><a href="Guide/PDF-for-Papers/#pdf"><span class="number">5.25.</span> PDF for Papers</a></li><li><a href="Guide/Optional-Packages/#packages"><span class="number">5.26.</span> Optional Packages</a></li><li><a href="Guide/Source-Records/#trust-source"><span class="number">5.27.</span> Source Records</a></li><li><a href="Guide/Builds___-Fingerprints-and-Checks/#trust-build"><span class="number">5.28.</span> Builds, Fingerprints and Checks</a></li></ol></section><footer id="pilean-source-revision">PILean source revision <code>452dd77ad1636ad57072ab1467238e46bab0925d</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Getting-Started/#getting-started" rel="prev" title="4. Getting Started"><span class="arrow">←</span><span class="where">4. Getting Started</span></a><a class="local-button active" href="Guide/Pictures/#pictures" rel="next" title="5.1. Pictures"><span class="where">5.1. Pictures</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
