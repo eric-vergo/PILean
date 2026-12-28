@@ -362,7 +362,8 @@ def plotChecks : Array (String × Bool) :=
         -- the least positive value of the data is 2, and the tick below it is 1
         ((on 0 100 #[.line "l" #[⟨2, 1⟩, ⟨50, 2⟩]] none).layout[0]?.any fun l =>
           0.9 < l.sx.lo && l.sx.lo < 2) &&
-        (on 0 100 #[] (some (1, 100))).dataProblems.isEmpty && wide (on 0 100 #[] (some (1, 100))) &&
+        (on 0 100 #[] (some (1, 100))).dataProblems.isEmpty &&
+        wide (on 0 100 #[] (some (1, 100))) &&
         (on 1 100 #[] none).dataProblems.isEmpty),
     ("plots: a histogram behind a higher one in the same panel is seen",
       let red : Rgba := ⟨200, 0, 0, 255⟩

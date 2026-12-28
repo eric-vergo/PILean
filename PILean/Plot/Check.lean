@@ -41,9 +41,9 @@ plane figures (`PILean.Plane.Check`):
   one: the domain is not finite, does not go from a lower to a higher value, or starts at or below
   zero on a logarithmic axis; or the axis has the categories of bars.
 
-* `sharedAxis`: the panels are to share an axis (`Figure.shareX`, `Figure.shareY`) and give different
-  domains for it, or different kinds of axis (`Figure.sharingFault?`). Each panel has its own axis
-  then, with tick labels.
+* `sharedAxis`: the panels are to share an axis (`Figure.shareX`, `Figure.shareY`), and they give
+  different domains for it, or different kinds of axis (`Figure.sharingFault?`). Each panel has its
+  own axis then, with tick labels.
 
 A panel that is bare on purpose (`Panel.bare`) is not checked for labels. A figure's `checks` level
 (`CheckLevel`) says what occurs to the problems, as for plane figures. They are reported (`warn`,

@@ -36,8 +36,9 @@ Every other use computes from it and is floating, with the reason `derived`
 (`Reason.conventional`, `segStep`). A label or a marking at a fraction of the length of a path
 is exact on a straight segment and where the field holds the point, and floating (`length`)
 elsewhere (`alongWhy`). A line that is drawn in part (`StyleDelta.trim`) is exact when the field
-holds the lengths of its path, and floating (`length`) otherwise (`partWhys`). A position along a
-path with rounded corners is on the line that the renderer draws, and floating (`length`).
+holds the lengths of its path, and floating (`length`) otherwise (`partWhys`). A label, a marking or
+a position along a path with rounded corners is on the line that the renderer draws, and floating
+(`length`), and so is a meeting point with such a path (`meet`).
 
 A transformation that was applied to one element (not to a scope that the author made) moves
 the whole element: a location that the element takes from a name is moved too (`Ctx.moved`,
@@ -1138,8 +1139,10 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     | some (fp, ep), some (fq, eq) =>
       let full := Coord.meet fp fq k
       match ep, eq with
-      | .path pp _, .path qq _ =>
-        match (ctx.meets.lookup (fp, fq)).getD (meetResult pp qq) with
+      | .path pp rounded, .path qq rounded' =>
+        -- the line of a path with rounded corners is that of the renderer
+        match if rounded || rounded' then .error .meet
+          else (ctx.meets.lookup (fp, fq)).getD (meetResult pp qq) with
         | .ok xs =>
           match xs[k]? with
           | some x => ctx.namedEval at_ full (.exact ⟨x, 0⟩)
@@ -1418,11 +1421,10 @@ def roundsCorners {C : Type} (st : StyleDelta) (p : Path C) : Bool :=
     | _ => true
 
 /-- The reasons that the position at the fraction `t` of the length of the resolved path `q` is
-floating, for a label or a marking there; `rounded` is true for a marking on a path whose style
-rounds its corners (`roundsCorners`). A label is at the place on the path before its corners are
-rounded:
+floating, for a label or a marking there; `rounded` is true for a path whose style rounds its
+corners (`roundsCorners`):
 
-* for a marking on rounded corners, `length`: it is on the line that the renderer draws;
+* on a path with rounded corners, `length`: the position is on the line that the renderer draws;
 * on one straight segment, and on an edge attached to a node (`Impl.attached`: the renderer puts
   the label on the edge that it cuts, by the same convention), the reasons of the locations of
   the path;
@@ -1640,8 +1642,10 @@ def Impl.NearAff.ofStep (s : Xform.Step K) : NearAff K :=
   | none, .rotate t o =>
     let u := NearTurn.unit t
     let l : Aff K := { Aff.id with
-      a := Scalar.ofRat u.1, b := Scalar.ofRat u.2, c := Scalar.ofRat (-u.2), d := Scalar.ofRat u.1 }
-    { ofAff (l.withOrigin (vsub o (l.lin o))) with shift := Scalar.ofRat 3 * vsize o, exact := false }
+      a := Scalar.ofRat u.1, b := Scalar.ofRat u.2
+      c := Scalar.ofRat (-u.2), d := Scalar.ofRat u.1 }
+    { ofAff (l.withOrigin (vsub o (l.lin o))) with
+      shift := Scalar.ofRat 3 * vsize o, exact := false }
   | none, _ => ofAff Aff.id
 
 /-- The map of the steps `ss`, the first step first. An `origin` step puts the origin at its point,
@@ -1659,8 +1663,8 @@ def Impl.NearAff.ofSteps : List (Xform.Step K) → Option (NearAff K)
         let n := ofStep s
         some ⟨F.map.comp n.map, F.grow * n.grow, F.grow * n.shift + F.shift, F.exact && n.exact⟩
 
-/-- The bound of the error of a computation with near turns, for numbers of the size 1. The turns are
-within `10⁻²⁶`, and the computations have some tens of steps. -/
+/-- The bound of the error of a computation with near turns, for numbers of the size 1. The turns
+are within `10⁻²⁶`, and the computations have some tens of steps. -/
 def Impl.nearError : Rat := 1 / 10 ^ 20
 
 /-- True if a number computed with near turns from terms of the size `size` is not zero. -/
@@ -1737,9 +1741,9 @@ def Impl.mapBefore (base : List (Xform.Step K)) (frame : Xform K) : Option (Near
     NearAff.ofSteps (mergeTurns (frame.steps.take n))
   else none
 
-/-- The point of the coordinate `c`, whose names are full ids, by the rules of `Coord.run`, with near
-turns where the field does not hold them, in the coordinates before the steps `base`. `F` is the map
-of its frame to these coordinates.
+/-- The point of the coordinate `c`, whose names are full ids, by the rules of `Coord.run`, with
+near turns where the field does not hold them, in the coordinates before the steps `base`. `F` is
+the map of its frame to these coordinates.
 `none` for a point that depends on the page or on a curve, for a corner after a transformation, and
 when the depth is used up. -/
 def Impl.pointBefore (tbl : Trie (PEntry K)) (base : List (Xform.Step K)) :
@@ -1925,7 +1929,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let marked : List Reason := match (sty.decoration.map (·.kind) : Option DecorationKind) with
       | some (.markings ms) => ms.flatMap fun m => alongWhy q m.1 rounded
       | _ => []
-    let marks := ctx.labelMarks id (fun l => alongWhy q l.pos) 0 labels
+    let marks := ctx.labelMarks id (fun l => alongWhy q l.pos rounded) 0 labels
       (ctx.mark id (.path q) style [] (pathWhy q ++ marked ++ partWhys sty (.path q)) every
         :: st.marks)
     ({ st with marks }.report (pathProblems st.names ctx id p ++
@@ -2166,7 +2170,7 @@ ask for and that the state does not have yet: each pair is computed once for the
 def St.cacheMeets (st : St K) (ctx : Ctx K) (cs : List (Coord K)) : St K :=
   { st with meets := (cs.flatMap Coord.meetPairs).foldl (fun ms (p, q) =>
       match ctx.lookup st.names p, ctx.lookup st.names q with
-      | some (fp, .path pp _), some (fq, .path qq _) =>
+      | some (fp, .path pp false), some (fq, .path qq false) =>
         if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
       | _, _ => ms) st.meets }
 

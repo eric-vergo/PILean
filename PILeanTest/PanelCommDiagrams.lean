@@ -330,11 +330,14 @@ def dataChecks : Array (String × Bool) :=
     ("commutative diagrams: onArrows places",
       decide (onArrows.problems = [] ∧
         (place onArrows "p", place onArrows "q") = (some (1 / 2, 3 / 2), some (4, 1)))),
-    ("commutative diagrams: more: no problem, no floating part, nothing that can hide a mark",
+    ("commutative diagrams: more: no problem, no floating part, nothing that can hide a mark; the \
+        label of an arrow with rounded corners is on the line that is drawn, and floating",
       decide (
-        [pullback.picture, pushout.picture, (cube.panelWith cubeOptions).picture, snake.picture,
+        [pullback.picture, pushout.picture, (cube.panelWith cubeOptions).picture,
             (loops.panelWith loopOptions).picture].all
           (fun p => p.problems = [] ∧ p.inexact = [] ∧ p.hidden = []) = true ∧
+        (snake.picture.problems = [] ∧ snake.picture.inexact.map (·.2) = [[.length]] ∧
+          snake.picture.hidden = []) ∧
         ((cells.panelWith cellOptions).picture.problems = [] ∧
           (cells.panelWith cellOptions).picture.hidden = []))),
     -- The corner marks: in the pullback at its first object and open toward the opposite one, and

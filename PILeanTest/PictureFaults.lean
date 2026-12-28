@@ -378,6 +378,26 @@ def drawnChecks : Array (String × Bool) :=
       boxes.any (fun b => near ⟨(b.x0 + b.x1) / 80, (b.y0 + b.y1) / 80⟩ ⟨4, 2⟩ 0.2 &&
         b.x1 - b.x0 < 30) && !boxes.any fun b =>
           near ⟨(b.x0 + b.x1) / 80, (b.y0 + b.y1) / 80⟩ ⟨1.5, 0⟩ 0.4 && b.x1 - b.x0 < 30),
+    ("rounded corners: a meeting point and a label are on the line that is drawn, and floating",
+      -- a corner is a quadratic curve; its middle is at a quarter of the radius from both sides
+      let round : Elem Rat := rect at(0, 0) at(4, 2) |>.rounded 10 |>.named "r"
+      let across : Elem Rat := segment at(-1, -1) at(3, 3) |>.named "s"
+      let bent : Elem Rat := polyline [at(0, 3), at(0, 0), at(3, 0)] |>.rounded 40 |>.named "r"
+      let floats := fun (es : List (Elem Rat)) (id : String) =>
+        (pic es).inexact.any fun (i, why) => i == id && !why.isEmpty
+      let center := fun (es : List (Elem Rat)) (id : String) =>
+        ((drawn es).items.find? (·.id == id)).bind (·.center)
+      let is := fun (p : Option Point) (x y : Float) =>
+        (p.map fun p => near ⟨p.x / 40, p.y / 40⟩ ⟨x, y⟩ 1e-3).getD false
+      let dots := [round, across, dot (.meet "r" "s" 0) |>.named "p",
+        dot (.meet "s" "r" 0) |>.named "q", dot (.meet "s" "r" 1) |>.named "t"]
+      let label := [bent.label "f" .center]
+      fine dots && ["p", "q", "t"].all (floats dots) && is (center dots "q") (1 / 16) (1 / 16) &&
+        is (center dots "t") 2 2 &&
+        (is (center dots "p") (1 / 16) (1 / 16) || is (center dots "p") 2 2) &&
+        fine label && floats label "r.#l0" &&
+        ((drawn label).markInk.toList.filterMap (·.2.2)).any (fun b =>
+          near ⟨(b.x0 + b.x1) / 80, (b.y0 + b.y1) / 80⟩ ⟨1 / 4, 1 / 4⟩ 0.1 && b.x1 - b.x0 < 30)),
     ("fits: a round outline around nodes holds their boxes",
       [NodeShape.circle, .ellipse, .diamond 1].all fun s =>
         let d := drawn [node "A" "AAAA" |>.shape .rect, node "B" "B" |>.shape .rect

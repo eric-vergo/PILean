@@ -138,11 +138,12 @@ def Resolved.box? (r : Resolved K) (id : String) : Option (Pos K × Pos K) :=
 end Box
 
 /-- All the points where the path with the id `p` meets the path with the id `q`, in the order of
-`p` (`Path.meets?`); `none` when an id is not of a path, or when the points are not exact. -/
+`p` (`Path.meets?`); `none` when an id is not of a path, or when the points are not exact. The
+points of a path with rounded corners are not exact. -/
 def ResolvedOf.meets? {K : Type} [Scalar K] (r : Plan K) (p q : String) :
     Option (List (K × K)) :=
-  match r.pathOf? p, r.pathOf? q with
-  | some pp, some qq =>
+  match r.entry? p, r.entry? q with
+  | some (.path pp false), some (.path qq false) =>
     match worldPath pp, worldPath qq with
     | .ok wp, .ok wq => wp.meets? wq
     | _, _ => none

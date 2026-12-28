@@ -560,7 +560,7 @@ def Impl.labelDraw (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l :
           place := some far, dist }
   | none =>
     let t := toFloat (if l.pos < 0 then 0 else if l.pos > 1 then 1 else l.pos)
-    match g.paths[of]? with
+    match g.line? of with
     | none => {}
     | some o =>
       match Curve.placeAtLength (Curve.subs o) t with

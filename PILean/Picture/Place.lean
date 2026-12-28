@@ -266,13 +266,18 @@ structure OnPage (K : Type) where
   nodes : Std.HashMap String NodeGeom := {}
   /-- The outlines of the paths on the page. -/
   paths : Std.HashMap String Outline := {}
-  /-- The lines of the paths with rounded corners, as they are drawn: a position along such a path
-  is on its line. -/
+  /-- The lines of the paths with rounded corners, as they are drawn: a position along such a path,
+  a label on it and its meeting points with other paths are on its line. -/
   lines : Std.HashMap String Outline := {}
   /-- The depth to which the evaluation of a location follows names and the steps of frames.
   The drawing sets it from the longest frame of the picture. A location that needs more has no
   point, which is an error of the drawing: nothing is drawn at a wrong place. -/
   depth : Nat := 256
+
+/-- The line of the path with the id `id` as it is drawn: with its rounded corners, if it has
+them. -/
+def OnPage.line? {K : Type} (g : OnPage K) (id : String) : Option Outline :=
+  (g.lines[id]?).orElse fun _ => g.paths[id]?
 
 section Eval
 
@@ -356,11 +361,11 @@ def OnPage.coord (g : OnPage K) : Nat → Affine → Coord K → Option Point
         if den.abs > 1e-300 then some (a + ((Curve.cross (c - a) s / den) * r)) else none
       | _, _, _, _ => none
     | .meet p q k =>
-      match g.paths[p]?, g.paths[q]? with
+      match g.line? p, g.line? q with
       | some op, some oq => (Intersect.meets op oq 0.0005)[k]?
       | _, _ => none
     | .along path t =>
-      match (g.lines[path]?).orElse fun _ => g.paths[path]? with
+      match g.line? path with
       | some o =>
         let t := toFloat (if t < 0 then 0 else if t > 1 then 1 else t)
         Curve.pointAtLength (Curve.subs o) t
@@ -476,8 +481,8 @@ def BoolOp.region : BoolOp → Region.Op
 * a Boolean operation is drawn by the outline that `Path.outline?` gives for it in floating
   point (two disks, two convex polygons), and in every other case by `Region.combine?`.
 
-`none` when a Boolean operation has no outline (`Region.combine?`): its operands have more sides than
-`Region.maxSides`, or the sides do not join into closed polygons. -/
+`none` when a Boolean operation has no outline (`Region.combine?`): its operands have more sides
+than `Region.maxSides`, or the sides do not join into closed polygons. -/
 def Impl.pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap String NodeGeom)
     (paths : Std.HashMap String Outline) : Path Point → Option (Outline × Raster.FillRule)
   | .segs ss r => some (segsOutline ss, r.raster)

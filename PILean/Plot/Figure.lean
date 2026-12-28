@@ -364,9 +364,10 @@ def Axis.startAbove (a : Axis) (d : Float × Float) (data : Option (Float × Flo
   | _, _ => d
 
 /-- Why the panels of a figure cannot share the horizontal axis (or, for `false`, the vertical one),
-with the first panel that differs from one before it: some have categories of bars and others have numbers, or a different scale, or
-they give different domains. The domain that a panel with categories gives has no effect, and a panel
-without series has no kind of its own. `none` when they can share it. -/
+with the first panel that differs from one before it: some have categories of bars and others have
+numbers, or a different scale, or they give different domains. The domain that a panel with
+categories gives has no effect, and a panel without series has no kind of its own. `none` when they
+can share it. -/
 def Figure.sharingFault? (fig : Figure) (horizontal : Bool) : Option (Nat × String) := Id.run do
   let mut kind : Option (Bool × ScaleKind) := none
   let mut domain : Option (Float × Float) := none
@@ -549,7 +550,8 @@ private def Figure.frames (fig : Figure) :
       let series := ps.flatMap fun (p : Panel) => p.series
       let onlyFunctions := !series.isEmpty && series.all fun s => match s with
         | .function .. => true | _ => false
-      (if ps.any fun (p : Panel) => p.x.includeZero then (min e.1 0, max e.2 0) else e, onlyFunctions)
+      let zero := ps.any fun (p : Panel) => p.x.includeZero
+      (if zero then (min e.1 0, max e.2 0) else e, onlyFunctions)
   let yExts := fig.panels.mapIdx fun i p => p.yExtent (xDomain i).1
   let sharedY := yExts.foldl unionExt none
   let cellW := (fig.width - 2 * st.margin - (cols - 1).toFloat * st.panelGap) / cols.toFloat
