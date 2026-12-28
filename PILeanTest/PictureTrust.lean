@@ -100,6 +100,29 @@ theorem floating_spec : floating = floatingValue ∧ figure_pins% floating :=
 
 figure_links floating floating_spec
 
+/-- Two thirds of a circle: the end of the line is a point that the field does not hold. -/
+def partValue : Picture Rat where
+  elems := [circle at(0, 0) at(1, 0) |>.trim 0 (2 / 3)]
+
+/-- The part of a circle as a figure. -/
+@[figure] def part : Picture Rat := partValue
+
+/-- The part of a circle, written out. -/
+theorem part_spec : part = partValue ∧ figure_pins% part := ⟨rfl, by figure_pins⟩
+
+figure_links part part_spec
+
+/-- Two thirds of a segment, as a figure: the field holds the end of the line. -/
+@[figure] def heldPart : Picture Rat where
+  elems := [segment at(0, 0) at(3, 0) |>.trim 0 (2 / 3)]
+
+/-- The part of a segment, written out. -/
+theorem heldPart_spec : heldPart = { elems := [segment at(0, 0) at(3, 0) |>.trim 0 (2 / 3)] } ∧
+    figure_pins% heldPart :=
+  ⟨rfl, by figure_pins⟩
+
+figure_links heldPart heldPart_spec
+
 /-- The floating picture as a figure whose type is an abbreviation of a picture. -/
 @[figure] def synonym : SynPicture := floatingValue
 
@@ -292,6 +315,10 @@ def checks : Array (String × Bool) :=
     ("standing: an exact picture is linked, a floating one linked-floating, by the kernel",
       standingOf "clean" == some ("linked", #[thm "clean_spec"]) &&
         standingOf "floating" == some ("linked-floating", #[thm "floating_spec"])),
+    ("standing: a circle that is drawn in part is linked-floating, and a segment is linked",
+      standingOf "part" == some ("linked-floating", #[thm "part_spec"]) &&
+        partValue.inexact.map (·.2) == [[.length]] &&
+        standingOf "heldPart" == some ("linked", #[thm "heldPart_spec"])),
     ("standing: a figure whose type is an abbreviation of a picture is a picture: floating, it is \
         linked-floating",
       standingOf "synonym" == some ("linked-floating", #[thm "synonym_spec"])),

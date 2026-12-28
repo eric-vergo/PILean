@@ -1013,6 +1013,26 @@ def checks : Array (String × Bool) :=
         reasonsOf [segment p r |>.named "l", dot (.along "l" (1 / 2))] == [] &&
         ({ elems := [segment p r |>.named "l", coord "M" (.along "l" (1 / 2))] }
           : Picture Rat).plan.center? "M" == some (.exact ⟨(2, 3 / 2), 0⟩)),
+    ("picture reason: a position on a path with rounded corners is on the line that is drawn, and \
+        floating, also for a marking; a label is at the place on the path itself",
+      let corner (r : Rat) : List (Elem Rat) :=
+        [polyline [at(-2, 0), at(0, 0), at(0, 2)] |>.rounded r |>.named "l" |>.label "a",
+          dot (.along "l" (1 / 2)) |>.named "d"]
+      let marked (r : Rat) : List (Elem Rat) :=
+        [polyline [at(-2, 0), at(0, 0), at(0, 2)] |>.rounded r |>.mapStyle fun s =>
+          { s with decoration := some { kind := .markings [(1 / 2, .tick 4)] } }]
+      -- the places of the label and of the dot on the page
+      let places (r : Rat) : List Point :=
+        let d := ({ elems := corner r } : Picture Rat).drawing {}
+        d.items.toList.filterMap fun it =>
+          if it.path then none
+          else it.center.or (it.outline.bounds.map fun b => ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩)
+      let moved := ((places 0).zip (places 30)).map fun (p, q) => q - p
+      reasonsOf (corner 0) == [] && reasonsOf (corner 30) == [[.length]] &&
+        reasonsOf (marked 0) == [] && reasonsOf (marked 30) == [[.length]] &&
+        match moved with
+        | [a, d] => a == ⟨0, 0⟩ && d.x < -5 && 5 < d.y
+        | _ => false),
     ("picture reason: a raster, a declared illustration and floating numbers",
       reasonsOf [raster p q image] == [[.raster]] &&
         reasonsOf [dot p |>.illustration "a sketch"] == [[.declared "a sketch"]] &&

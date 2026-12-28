@@ -565,7 +565,8 @@ result in floating point for any two operands, curved or not (`Region.combine`, 
 | Part | Exact, as data of the picture | The renderer's, in floating point |
 |---|---|---|
 | A path with tips | the path of the mark with its exact ends, and the `Tips` of its style: which end has which tips, in which order | the outline and the size of a tip, the length cut from the line under it, the turn of a tip on a curve |
-| `shorten`, `trim` | the lengths and the fractions, as data of the style | the part of the line that is drawn |
+| `shorten`, `rounded` | the lengths, as data of the style | the part of the line that is drawn, the curves of the corners |
+| `trim` | the fractions, as data of the style; the drawn part when the field holds the lengths of the path (`partWhys` has no reason); else the mark is floating, with the reason `length` | the part of the line that is drawn |
 | A decorated path | the path of the mark (the path that is decorated) and the `Decoration` of its style | the outline of the decoration; the number of its periods |
 | A mark or a label at a fraction of a path | its place when the picture holds it (`alongWhy` has no reason); else the part is floating, with the reason `length` | its place on a curve by length |
 | A pattern, a flat fill | the path of the region and the `Paint` of its style | the lines and the figures of the pattern, the colors of the theme |
@@ -575,12 +576,14 @@ result in floating point for any two operands, curved or not (`Region.combine`, 
 | A raster image | its two corners; the pixels as data | what it shows (the part is floating, `raster`) |
 | A node | its center, its box as a function of the measure, its shape and its text | the outline, the glyphs |
 
-None of these parts makes a location exact that resolution left to the renderer, and none hides
-a reason: tips, decorations, patterns, shadings and Boolean operations are fields of the style
-or constructors of the path of a mark, and they add no location to a mark. So `Picture.inexact` has
-no entry for them. This holds for locations only: a coordinate that is computed from such a part (an
-intersection with the outline of a Boolean operation, a point at a fraction of the length of a
-curve) is floating by the rules above. It says nothing about what a reader of the drawing sees.
+None of these parts makes a location exact that resolution left to the renderer, and none hides a
+reason: tips, decorations, rounded corners, patterns, shadings and Boolean operations are fields of
+the style or constructors of the path of a mark, and they add no location to a mark. So
+`Picture.inexact` has no entry for them. A drawn part of a line (`trim`) is different: it says where
+the line ends, so it has the rule of a place at a fraction of the path. This holds for locations
+only: a coordinate that is computed from such a part (an intersection with the outline of a Boolean
+operation, a point at a fraction of the length of a curve) is floating by the rules above. It says
+nothing about what a reader of the drawing sees.
 
 ### What a style can hide or add: input for the trust package
 
@@ -717,7 +720,9 @@ Three cases of the rule, as they are:
 **Positions along a path.** A label (`pos`) or a marking at a fraction of the length of a path
 is exact on one straight segment, at the middle of one bent segment, and where the field holds
 the point (`Path.pointAt?`: straight segments whose lengths the field holds, a circle or an arc
-at a turn that the field holds). Elsewhere it is floating, with the reason `length`: the label
+at a turn that the field holds). On a path with rounded corners a marking, and a coordinate `along`
+the path, are on the line as it is drawn, and floating; a label is at the place on the path before
+its corners are rounded. Elsewhere the position is floating, with the reason `length`: the label
 has the reason (its mark has its own id), and a path with a marking has it (`alongWhy`).
 
 ### Floating parts
@@ -728,9 +733,9 @@ every place where resolution can leave the field:
 
 * the marks: the locations of each mark, its own reasons (`Mark.why`: an arc or a curve by
   directions whose end the field does not hold, a curve computed from a point that the renderer
-  gives, a label or a marking at a length that the field does not hold, a box that fits around
-  a floating element), a transformation that the field does not hold, a raster, a declared
-  illustration, floating numbers;
+  gives, a label, a marking or the end of a drawn part at a length that the field does not hold, a
+  box that fits around a floating element), a transformation that the field does not hold, a raster,
+  a declared illustration, floating numbers;
 * the groups: the locations and the arcs of each clip path;
 * the notes (`Plan.notes`): each named coordinate that is floating (it has no mark), and each
   floating part of a small picture (`Picture.pics`), which is resolved as a picture over the

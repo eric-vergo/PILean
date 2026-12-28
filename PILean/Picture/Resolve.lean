@@ -35,7 +35,9 @@ an end of a straight or bent edge, as the place of a marker or a label, or moved
 Every other use computes from it and is floating, with the reason `derived`
 (`Reason.conventional`, `segStep`). A label or a marking at a fraction of the length of a path
 is exact on a straight segment and where the field holds the point, and floating (`length`)
-elsewhere (`alongWhy`).
+elsewhere (`alongWhy`). A line that is drawn in part (`StyleDelta.trim`) is exact when the field
+holds the lengths of its path, and floating (`length`) otherwise (`partWhys`). A position along a
+path with rounded corners is on the line that the renderer draws, and floating (`length`).
 
 A transformation that was applied to one element (not to a scope that the author made) moves
 the whole element: a location that the element takes from a name is moved too (`Ctx.moved`,
@@ -52,8 +54,8 @@ the whole element: a location that the element takes from a name is moved too (`
 * `Where`: the place of an element in the scopes, which gives its id.
 * `Coord.run`, `Coord.eval`: the location of a coordinate.
 * `Moved`, `Ctx.named`: a named location under the transformation of the element itself.
-* `segStep`, `segsWhy`, `pathWhy`, `alongWhy`: the reasons of a path and of a position along it
-  that are not reasons of its locations.
+* `segStep`, `segsWhy`, `pathWhy`, `alongWhy`, `partWhys`: the reasons of a path, of a position
+  along it and of a drawn part of it that are not reasons of its locations.
 * `Picture.plan`, `Plan.apply`, `Picture.resolve`.
 
 ## Implementation notes
@@ -452,8 +454,8 @@ inductive EntryOf (P B K : Type) where
   | node (center : LocOf P K) (box : B) (shape : NodeShape) (text : String)
   /-- A named coordinate. -/
   | coord (at_ : LocOf P K)
-  /-- A named path. -/
-  | path (p : Path (LocOf P K))
+  /-- A named path; `rounded` is true when its style rounds its corners (`roundsCorners`). -/
+  | path (p : Path (LocOf P K)) (rounded : Bool := false)
   /-- A box that fits around other elements; `why` is the reason that it is floating, if it is. -/
   | fit (around : List String) (why : Option Reason := none)
   /-- A mark of geometry or a raster image, which has no point to refer to. -/
@@ -466,7 +468,7 @@ inductive EntryOf (P B K : Type) where
 def EntryOf.map {P Q B C K : Type} (f : P → Q) (g : B → C) : EntryOf P B K → EntryOf Q C K
   | .node c b s t => .node (c.map f) (g b) s t
   | .coord c => .coord (c.map f)
-  | .path p => .path (p.map (LocOf.map f))
+  | .path p r => .path (p.map (LocOf.map f)) r
   | .fit a w => .fit a w
   | .other => .other
   | .scope => .scope
@@ -1117,7 +1119,7 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     | some (fp, ep), some (fq, eq) =>
       let full := Coord.meet fp fq k
       match ep, eq with
-      | .path pp, .path qq =>
+      | .path pp _, .path qq _ =>
         match (ctx.meets.lookup (fp, fq)).getD (meetResult pp qq) with
         | .ok xs =>
           match xs[k]? with
@@ -1135,10 +1137,11 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     | some (fid, e) =>
       let full := Coord.along fid t
       match e with
-      | .path pp =>
+      | .path pp rounded =>
         match worldPath pp with
         | .ok wp =>
-          match wp.pointAt? t with
+          -- the line of a path with rounded corners is that of the renderer
+          match if rounded then none else wp.pointAt? t with
           | some x => ctx.namedEval at_ full (.exact ⟨x, 0⟩)
           | none => ctx.namedEval at_ full (ctx.defer .length full)
         | .error why =>
@@ -1205,7 +1208,7 @@ def pathProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) :
       ctx.movedProblems at_ s.coords (resolveSeg tbl ctx s).coords
   | .ofName n =>
     match ctx.lookup tbl n with
-    | some (_, .path _) | some (_, .node ..) | some (_, .fit ..) =>
+    | some (_, .path ..) | some (_, .node ..) | some (_, .fit ..) =>
       if ctx.moved.isFixed then [] else [.misused at_ movedOutline]
     | some (fid, _) => [.wrongKind at_ fid "a path or a node"]
     | none => [ctx.missing at_ n]
@@ -1345,17 +1348,32 @@ def Impl.attached (q : Path (SLoc K)) : Bool :=
   let given (l : Option (SLoc K)) : Bool := ((l.bind LocOf.why?).map Reason.conventional).getD false
   given q.coords.head? || given q.coords.getLast?
 
-/-- The reasons that the position at the fraction `t` of the length of the resolved path `q` is
-floating, for a label or a marking there:
+/-- True if the style `st` rounds a corner of the path `p`: it has a radius for the corners, and
+the path has two straight pieces or takes the outline of other elements. The line that the renderer
+draws is then not the path itself. -/
+def roundsCorners {C : Type} (st : StyleDelta) (p : Path C) : Bool :=
+  st.rounded.any (0 < ·) && match p with
+    | .segs ss _ => 2 ≤ ss.countP (fun
+        | .line _ | .close => true
+        | _ => false) || ss.any fun
+        | .hv _ | .vh _ => true
+        | _ => false
+    | _ => true
 
+/-- The reasons that the position at the fraction `t` of the length of the resolved path `q` is
+floating, for a label or a marking there; `rounded` is true for a marking on a path whose style
+rounds its corners (`roundsCorners`). A label is at the place on the path before its corners are
+rounded:
+
+* for a marking on rounded corners, `length`: it is on the line that the renderer draws;
 * on one straight segment, and on an edge attached to a node (`Impl.attached`: the renderer puts
   the label on the edge that it cuts, by the same convention), the reasons of the locations of
   the path;
 * at the middle of one bent segment between two positions, none (the curve is symmetric);
 * else none when the field holds the point (`Path.pointAt?`), and `length`, or the reason that
   the path is not a path of points of the field, when it does not. -/
-def alongWhy (q : Path (SLoc K)) (t : Rat) : List Reason :=
-  match q with
+def alongWhy (q : Path (SLoc K)) (t : Rat) (rounded : Bool := false) : List Reason :=
+  if rounded then [.length] else match q with
   | .segs [.move a, .line b] _ => a.inexact ++ b.inexact
   | q =>
     if attached q then q.coords.flatMap LocOf.inexact
@@ -1365,6 +1383,26 @@ def alongWhy (q : Path (SLoc K)) (t : Rat) : List Reason :=
         match worldPath q with
         | .ok wp => if (wp.pointAt? t).isSome then [] else [.length]
         | .error why => [if why == .meet then .length else why]
+
+/-- The reason `length` for a mark of the shape `shape` of whose line the style `st` draws only a
+part that ends inside it: the renderer puts the ends of the part by length, on the outline of a node
+or on a path. None when the field holds the lengths of the path, whose pieces are straight then; the
+line is not shortened and has no rounded corner. None also for a node that has no line. -/
+def partWhys (st : StyleDelta) (shape : Mark.ShapeOf (SPos K) BoxRef K) : List Reason :=
+  match st.trim with
+  | none => []
+  | some (a, b) =>
+    if !st.stroked.getD true || b ≤ a || (a ≤ 0 && 1 ≤ b) then []
+    else match shape with
+      | .path q =>
+        let held := !roundsCorners st q && st.shorten.isNone && match worldPath q with
+          | .ok wp => match wp.lengths? with
+            | some ls => ls.all (·.arcs.isEmpty)
+            | none => false
+          | .error _ => false
+        if held then [] else [.length]
+      | .node _ _ s _ _ => if s matches .plain then [] else [.length]
+      | _ => []
 
 /-! ### Elements -/
 
@@ -1516,14 +1554,16 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let q := resolvePath st.names ctx p
     let every := ["every path"]
     let sty : StyleDelta := ctx.styleOf style every
+    let rounded := roundsCorners sty p
     let marked : List Reason := match (sty.decoration.map (·.kind) : Option DecorationKind) with
-      | some (.markings ms) => ms.flatMap fun m => alongWhy q m.1
+      | some (.markings ms) => ms.flatMap fun m => alongWhy q m.1 rounded
       | _ => []
     let marks := ctx.labelMarks id (fun l => alongWhy q l.pos) 0 labels
-      (ctx.mark id (.path q) style [] (pathWhy q ++ marked) every :: st.marks)
+      (ctx.mark id (.path q) style [] (pathWhy q ++ marked ++ partWhys sty (.path q)) every
+        :: st.marks)
     ({ st with marks }.report (pathProblems st.names ctx id p ++
       ctx.scopeNameProblems id p.coords p.names ++
-      ctx.styleProblems id sty)).name ctx name id (.path q)
+      ctx.styleProblems id sty)).name ctx name id (.path q rounded)
   | .node name pos text a style labels parts, st =>
     let sty := ctx.styleOf style ["every node"]
     let box : BoxRef := ⟨st.nboxes, BoxSpec.ofStyle sty text⟩
@@ -1537,7 +1577,8 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
         | none => ctx.defer .derived e.full
       | l => l
     let marks := ctx.labelMarks id (fun _ => []) 0 labels
-      (ctx.mark id (.node center box shape text a) style parts [] ["every node"] :: st.marks)
+      (ctx.mark id (.node center box shape text a) style parts
+        (partWhys sty (.node center box shape text a)) ["every node"] :: st.marks)
     ({ st with marks, boxes := box :: st.boxes, nboxes := st.nboxes + 1 }.report
       (e.problems ++ ctx.movedProblems id [pos] [center] ++
         ctx.scopeNameProblems id [pos] ++
@@ -1554,7 +1595,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let problems := found.filterMap fun (n, r) =>
       match r with
       | none => if (part n).isSome then none else some (ctx.missing id n)
-      | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) | some (_, .path _) => none
+      | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) | some (_, .path ..) => none
       | some (fid, _) => some (.wrongKind id fid "a node, a coordinate or a path")
     let problems := problems ++ (if ctx.moved.isFixed then [] else [.misused id movedOutline]) ++
       ctx.scopeNameProblems id [] around
@@ -1564,7 +1605,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | none => (part n).map fun _ => .declared partWhy
       | some (_, .node c ..) | some (_, .coord c) => c.why?.map Reason.input
       | some (_, .fit _ w) => w
-      | some (_, .path _) => some .outline
+      | some (_, .path ..) => some .outline
       | _ => none
     ({ st with marks := ctx.mark id (.fit ids sep shape) style [] why ["every node"]
         :: st.marks }.report problems).name ctx name id (.fit ids why.head?)
@@ -1725,7 +1766,7 @@ ask for and that the state does not have yet: each pair is computed once for the
 def St.cacheMeets (st : St K) (ctx : Ctx K) (cs : List (Coord K)) : St K :=
   { st with meets := (cs.flatMap Coord.meetPairs).foldl (fun ms (p, q) =>
       match ctx.lookup st.names p, ctx.lookup st.names q with
-      | some (fp, .path pp), some (fq, .path qq) =>
+      | some (fp, .path pp _), some (fq, .path qq _) =>
         if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
       | _, _ => ms) st.meets }
 
@@ -1871,7 +1912,8 @@ def Mark.ShapeOf.rasterReason {P B K : Type} : Mark.ShapeOf P B K → List Reaso
   | _ => []
 
 /-- The reasons that a mark is floating: its declared reason, floating numbers, a transformation
-of its scopes that the field does not hold, a raster, its own reasons (`MarkOf.why`), and each
+of its scopes that the field does not hold, a raster, its own reasons (`MarkOf.why`, among them the
+one of a line that is drawn in part, `partWhys`), and each
 location left to the renderer for a reason that is not a convention of drawing. -/
 def MarkOf.inexact {P B K : Type} [Scalar K] (mk : MarkOf P B K) : List Reason :=
   (mk.illustration.map Reason.declared).toList ++
