@@ -11,8 +11,8 @@ import PILean.Graph.Check
 Layouts that need no search, for small undirected graphs and trees:
 
 * `Graph.circularLayout`: the nodes on a circle in node order, the first at the top, going
-  clockwise. The circle is as small as the nodes' sizes and the gap allow. Edges are straight lines
-  between the nodes' outlines.
+  clockwise. The circle is as small as the nodes' sizes and the gap allow, and larger when an edge
+  would cover the label of a parallel edge. Edges are straight lines between the nodes' outlines.
 * `Graph.treeLayout`: a rooted tree, one level per depth. Each leaf takes the room that its box
   needs, and each parent is centered over its children. The room of a subtree is the larger of its
   box and its children's rooms side by side. Thus subtrees never overlap. But they are not packed
@@ -29,8 +29,18 @@ labels in a row beside them, and the tree keeps room for them. In the circular l
 side of the node that points out of the circle.
 
 Both use the node sizes, gaps and direction (the tree) of `LayeredOptions` and give the same
-`Layout` as `Graph.layout`, so the same drawing code applies. The work is `O(V + E)`, and for the
-tree `O(V)` more for each curve that is tried for an edge outside the tree.
+`Layout` as `Graph.layout`, so the same drawing code applies.
+
+The work for the places of the nodes is `O(V + E)`. The edges are more work where they have to be
+clear of something:
+
+* An edge of a tree or of a fixed layout that goes round the nodes is compared with the boxes of
+  all nodes, loops and labels, `O(V + E)`, for each curve that is tried: at most 122 curves for the
+  edges between two nodes. The boxes that do not meet the box around the curve are left out first,
+  so only a curve near a node is flattened.
+* In the circular layout, a node with loops is compared with all nodes and edges, for at most four
+  sides. For parallel edges with labels, each label is compared with all edges, on at most twelve
+  circles.
 
 ## References
 
@@ -134,15 +144,23 @@ def oppositeLoop (dir : Direction) (box : Box) (r : RoutedEdge) : RoutedEdge :=
 /-- True if the edge `r` keeps `margin` from the boxes `obstacles`, and its label meets none of them
 and none of the labels `plates`. -/
 def edgeIsClear (r : RoutedEdge) (obstacles plates : Array Box) (margin : Float) : Bool :=
-  let far := obstacles.map (·.inset (-margin) (-margin) (-margin) (-margin))
-  let lineClear := (r.path.flatten 0.5).all fun pl =>
+  let labelClear := match r.label with
+    | none => true
+    | some l => obstacles.all (!boxesMeet l.box ·) && plates.all (!boxesMeet l.box ·)
+  -- the line is in the box around it, so only the obstacles that meet this box can be in its way
+  let near : Array Box := match r.path.bounds with
+    | none => #[]
+    | some c => obstacles.filterMap fun b =>
+      if b.x0 - margin ≤ c.x1 && c.x0 ≤ b.x1 + margin && b.y0 - margin ≤ c.y1 &&
+        c.y0 ≤ b.y1 + margin then some (b.inset (-margin) (-margin) (-margin) (-margin)) else none
+  labelClear && (near.isEmpty || (r.path.flatten 0.5).all fun pl =>
     (Array.range (pl.points.size - 1)).all fun k =>
       let p := pl.points.getD k ⟨0, 0⟩
       let q := pl.points.getD (k + 1) ⟨0, 0⟩
-      far.all fun b => !segmentHitsBox p q b
-  lineClear && match r.label with
-    | none => true
-    | some l => obstacles.all (!boxesMeet l.box ·) && plates.all (!boxesMeet l.box ·)
+      let (x0, x1) := (min p.x q.x, max p.x q.x)
+      let (y0, y1) := (min p.y q.y, max p.y q.y)
+      near.all fun b =>
+        x1 < b.x0 || b.x1 < x0 || y1 < b.y0 || b.y1 < y0 || !segmentHitsBox p q b)
 
 /-- The edges of a layout whose nodes have the boxes `nodes`, in the order of `Graph.validEdges`.
 
@@ -220,8 +238,9 @@ def simpleEdges (g : Graph) (st : Style) (nodes : Array NodeBox) (dir : Directio
     if let some gap := around then
       let others := (nodes.filter fun nb => nb.index != first.src && nb.index != first.dst).map
         (·.box)
+      let obstacles := others ++ loops
       let clear := fun (x : Float) =>
-        (routes x).all fun r => edgeIsClear r.2 (others ++ loops) plates (min gap 3)
+        (routes x).all fun r => edgeIsClear r.2 obstacles plates (min gap 3)
       base := bendAround ca cb others gap
       if !clear base then
         for i in [0:120] do
@@ -244,35 +263,34 @@ def boxesAt (g : Graph) (o : LayeredOptions) (st : Style) (centres : Array Point
     let y0 := (c.y - h / 2).round
     nodeBoxOf st i nd ⟨x0, y0, x0 + w, y0 + h⟩
 
-/-- The circular layout: the nodes on a circle in node order, the first at the top and the rest
-clockwise. Edges are straight, but parallel edges and the two directions of one pair are bent apart.
-Self-loops are beside the node, on the side that points farthest out of the circle among those on
-which the loops and their labels are clear of the other nodes and of the lines between the
-centers. -/
-def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Layout := Id.run do
+/-- The nodes and the edges of the circular layout (`circularLayout`) on a circle of the radius
+`radius`, before the layout is moved to its margin. -/
+def Impl.onCircle (g : Graph) (o : LayeredOptions) (st : Style) (radius : Float) :
+    Array NodeBox × Array RoutedEdge :=
   let n := g.nodes.size
-  let room := g.nodes.foldl (fun s nd =>
-    let (w, h) := nodeSize st o nd
-    s + (w + h) / 2 + o.nodeGap) 0
-  let radius := if n ≤ 1 then 0 else max 48 (room / (2 * 3.141592653589793))
   let centres : Array Point := (Array.range n).map fun i =>
     let a := -1.5707963267948966 + 2 * 3.141592653589793 * i.toFloat / n.toFloat
     ⟨radius * a.cos, radius * a.sin⟩
   let nodes := boxesAt g o st centres
   let ve := g.validEdges
   let center := fun (v : Nat) => centres.getD v ⟨0, 0⟩
+  let loopsOf : Array (Array Graph.Edge) := ve.foldl (init := Array.replicate n #[])
+    fun acc (_, e) => if e.src == e.dst then acc.modify e.src (·.push e) else acc
+  -- the lines between the centers, with the boxes around them
+  let lines : Array (Point × Point × Box) := ve.filterMap fun (_, e) =>
+    let (p, q) := (center e.src, center e.dst)
+    if e.src == e.dst then none
+    else some (p, q, ⟨min p.x q.x, min p.y q.y, max p.x q.x, max p.y q.y⟩)
   -- the box around the loops of the node `v` and their labels, on a side
   let loopBox := fun (v : Nat) (side : Direction × Bool) =>
-    let loops := { g with edges := g.edges.filter fun e => e.src == v && e.dst == v }
+    let loops := { g with edges := loopsOf.getD v #[] }
     (simpleEdges loops st nodes (loopSides := Array.replicate n side)).foldl
       (init := (none : Option Box)) fun acc r =>
         let own := (r.path.bounds.toList ++ (r.label.map (·.box)).toList)
         own.foldl (init := acc) fun acc b => match acc with
           | none => some b
           | some c => some ⟨min c.x0 b.x0, min c.y0 b.y0, max c.x1 b.x1, max c.y1 b.y1⟩
-  let looped := ve.foldl (init := Array.replicate n false) fun acc (_, e) =>
-    if e.src == e.dst then acc.setIfInBounds e.src true else acc
-  let loopSides := looped.mapIdx fun v has =>
+  let loopSides := loopsOf.mapIdx fun v own =>
     let c := center v
     let sides : Array (Float × Direction × Bool) :=
       #[(c.x, .topToBottom, false), (-c.x, .topToBottom, true), (c.y, .leftToRight, false),
@@ -282,11 +300,49 @@ def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : L
       | none => true
       | some b =>
         nodes.all (fun nb => nb.index == v || !boxesMeet nb.box b) &&
-          ve.all fun (_, e) => e.src == e.dst || !segmentHitsBox (center e.src) (center e.dst) b
-    if has then (sides.find? clear).getD (sides.getD 0 (.topToBottom, false))
-    else (.topToBottom, false)
-  return ({ nodes, edges := simpleEdges g st nodes (loopSides := loopSides),
-            clusters := clusterBoxes g nodes } : Layout).fit st.margin
+          lines.all fun (p, q, c) =>
+            c.x1 < b.x0 || b.x1 < c.x0 || c.y1 < b.y0 || b.y1 < c.y0 || !segmentHitsBox p q b
+    if own.isEmpty then (.topToBottom, false)
+    else (sides.find? clear).getD (sides.getD 0 (.topToBottom, false))
+  (nodes, simpleEdges g st nodes (loopSides := loopSides))
+
+/-- The circular layout: the nodes on a circle in node order, the first at the top and the rest
+clockwise. Edges are straight, but parallel edges and the two directions of one pair are bent apart.
+Self-loops are beside the node, on the side that points farthest out of the circle among those on
+which the loops and their labels are clear of the other nodes and of the lines between the
+centers.
+
+The circle is the smallest that has room for the nodes. When another edge goes over the label of
+one of several edges between two nodes there, the circle is the first larger one, in steps of a
+fifth, on which none does. An edge can go over such a label on every circle, as when it crosses the
+parallel edges in their middle: after eleven steps the smallest circle stays. A label of a single
+edge can be on another edge. -/
+def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Layout := Id.run do
+  let n := g.nodes.size
+  let room := g.nodes.foldl (fun s nd =>
+    let (w, h) := nodeSize st o nd
+    s + (w + h) / 2 + o.nodeGap) 0
+  let radius := if n ≤ 1 then 0 else max 48 (room / (2 * 3.141592653589793))
+  let key := fun (a b : Nat) => min a b * (n + 1) + max a b
+  let counts : Std.HashMap Nat Nat := g.validEdges.foldl (init := {}) fun c (_, e) =>
+    if e.src == e.dst then c else c.insert (key e.src e.dst) (c.getD (key e.src e.dst) 0 + 1)
+  -- the numbers and the plates of the labels of parallel edges
+  let labels := fun (edges : Array RoutedEdge) => edges.filterMap fun r =>
+    if counts.getD (key r.src r.dst) 0 < 2 then none else r.label.map fun l => (r.index, l.box)
+  let clear := fun (edges : Array RoutedEdge) => (labels edges).all fun (i, b) =>
+    edges.all fun r => r.index == i || edgeIsClear { r with label := none } #[b] #[] 1
+  let first := Impl.onCircle g o st radius
+  let mut placed := first
+  if !clear first.2 then
+    let mut wider := radius
+    for _ in [0:11] do
+      wider := 1.2 * wider
+      let next := Impl.onCircle g o st wider
+      if clear next.2 then
+        placed := next
+        break
+  return ({ nodes := placed.1, edges := placed.2,
+            clusters := clusterBoxes g placed.1 } : Layout).fit st.margin
 
 /-- The tree layout (see the module docstring) with the tree rooted at `root` (the first node
 by default). -/

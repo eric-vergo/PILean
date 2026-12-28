@@ -339,7 +339,8 @@ tag := "graph-simple"
 %%%
 
 {name}`PILean.Graph.circularLayout` puts the nodes on a circle in node order, clockwise, with the
-first node at the top. The edges are straight, and parallel edges are bent apart.
+first node at the top. The edges are straight, and parallel edges are bent apart. The circle is
+larger if another edge would go over the label of a parallel edge.
 {name}`PILean.Graph.treeLayout` draws a rooted tree with one level for each depth. Each parent is
 centered over its children.
 
@@ -349,7 +350,7 @@ there can be an edge without a free way. {name}`PILean.Graph.clearanceProblems` 
 edges that go through a node: examine it if your graph is not a tree.
 
 The two layouts do no search for the places of the nodes, and this work is linear in the nodes and
-edges. They use the sizes
+edges. Each edge that must go round nodes is compared with all of them. They use the sizes
 and gaps of {name}`PILean.Graph.LayeredOptions`. They give the same {name}`PILean.Graph.Layout`, so
 the same drawing code applies.
 
