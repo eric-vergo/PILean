@@ -7,17 +7,18 @@ import PILean.Picture.Render
 import PILean.Image.Ops
 
 /-!
-# Scenes: the samples of the design and scenes of the reel
+# Scenes: the samples of the design and the examples of Manim
 
-The six sample scenes of `docs/design/scenes.md` and eight scenes of the reel
-(`docs/TIKZ-RANGE.md`), written with the surface of `PILean.Scene.Build`.
+The six sample scenes of `docs/design/scenes.md`, six examples of Manim's gallery
+(`docs/TIKZ-RANGE.md`, Table 6) and two more scenes, written with the surface of
+`PILean.Scene.Build`.
 
 ## Main definitions
 
 * `squareToCircle`, `movingAround`, `pythagoras`, `tangent`, `row`, `migration`: the samples.
-* `dotOnShapes` (R-06), `linkedDots` (R-09), `groupToTarget` (R-10), `spinningLine` (R-12),
-  `minimumSeeker` (R-15), `rectangleUnderHyperbola` (R-17), `exactClock` (P-01),
-  `twoThemes` (P-03): scenes of the reel.
+* `dotOnShapes`, `linkedDots`, `groupToTarget`, `spinningLine`, `minimumSeeker`,
+  `rectangleUnderHyperbola`: examples of Manim's gallery.
+* `exactClock`, `twoThemes`: scenes of PILean.
 * `sheet`, `writeSheets`: contact sheets of the scenes, stills at equal steps of time.
 -/
 
@@ -43,7 +44,7 @@ tenth of a turn. Every pose is exact: the centers are given, and the default rat
 polynomial.
 
 Manim: the example `MovingAround` (`.animate.shift`, `.animate.set_fill`, `.animate.scale`,
-`.animate.rotate`). Reel: R-07 SquareTour. -/
+`.animate.rotate`). -/
 def movingAround : Scene Rat where
   title := "A square moves around"
   stage := [ box (-1, -1) (1, 1) |>.tint |>.named "square" ]
@@ -154,9 +155,9 @@ def tour : Scene Rat where
       scaleAbout "square" (-3, 0) (3 / 10),
       together [applyMatrix "arc" 1 0 1 1, fadeOut "square"] ]
 
-/-! ### Scenes of the reel -/
+/-! ### Examples of Manim's gallery, and scenes of PILean -/
 
-/-- R-06 DotOnShapes: a circle is drawn, a dot goes round it, then turns about another point.
+/-- DotOnShapes: a circle is drawn, a dot goes round it, then turns about another point.
 The dot is on the path, so the center of its turn is given from its place there: `(1, 0)` from
 the point `(2, 0)` of the circle is the marked point `(3, 0)`.
 
@@ -173,7 +174,7 @@ def dotOnShapes : Scene Rat where
       along "dot" "circle" |>.during 2 |>.rate .linear,
       turnAbout "dot" (1, 0) 1 |>.during 2 ]
 
-/-- R-09 LinkedDots: two dots move on their own, and the segment between them follows, because
+/-- LinkedDots: two dots move on their own, and the segment between them follows, because
 its ends are the two dots by name.
 
 Manim: `MovingDots` (`ValueTracker`, `add_updater`). -/
@@ -194,7 +195,7 @@ def target : Rat × Rat := (2, 2)
 /-- The place of dot `i` of the group of `groupToTarget` at the start. -/
 def groupDot (i : Nat) : Rat × Rat := ((i : Rat) - 3, -1)
 
-/-- R-10 GroupToTarget: a row of dots shifts so that its third dot lands on a target. The shift
+/-- GroupToTarget: a row of dots shifts so that its third dot lands on a target. The shift
 is the difference of the two points.
 
 Manim: `MovingGroupToDestination`. -/
@@ -210,7 +211,7 @@ def groupToTarget : Scene Rat where
 /-- The forward half of `spinningLine`. -/
 def spin : Clip Rat := turnAbout "line" (0, 0) (1 / 4) |>.during 2 |>.rate .easeIn
 
-/-- R-12 SpinningLine: a line turns a quarter of a turn, and then back: the second clip is the
+/-- SpinningLine: a line turns a quarter of a turn, and then back: the second clip is the
 first one backward.
 
 Manim: `RotationUpdater`. -/
@@ -222,7 +223,7 @@ def spinningLine : Scene Rat where
   play := [ spin, spin.reverse ]
   loop := some .cut
 
-/-- R-15 MinimumSeeker: a dot slides down a parabola to its minimum.
+/-- MinimumSeeker: a dot slides down a parabola to its minimum.
 
 Manim: `ArgMinExample` (`ValueTracker`, a dot on a graph). -/
 def minimumSeeker : Scene Rat where
@@ -240,7 +241,7 @@ def area : Rat := 2
 /-- The rectangle with a corner at the origin and the opposite corner at `(x, area / x)`. -/
 def underHyperbola (x : Rat) : List (Rat × Rat) := [(0, 0), (x, 0), (x, area / x), (0, area / x)]
 
-/-- R-17 RectangleUnderHyperbola: a rectangle with a corner on `x y = 2` changes shape; its area
+/-- RectangleUnderHyperbola: a rectangle with a corner on `x y = 2` changes shape; its area
 stays 2. The curve is a line through points of the hyperbola.
 
 Manim: `PolygonOnAxes`. -/
@@ -260,7 +261,7 @@ def rectangleUnderHyperbola : Scene Rat where
   play := [ set "x" 4 |>.during 4 |>.rate .thereAndBack ]
   loop := some .cut
 
-/-- P-01 ExactClock: in twelve seconds the long hand makes a full turn and the short hand a
+/-- ExactClock: in twelve seconds the long hand makes a full turn and the short hand a
 twelfth of a turn, clockwise, at constant speed: at every rational time each hand is at an exact
 fraction of a turn. -/
 def exactClock : Scene Rat where
@@ -276,7 +277,7 @@ def exactClock : Scene Rat where
         [ turnAbout "minute" (0, 0) (-1) |>.during 12 |>.rate .linear,
           turnAbout "hour" (0, 0) (-1 / 12) |>.during 12 |>.rate .linear ] ]
 
-/-- P-03 OneFileTwoThemes: three shapes change color between roles of the theme. The scene names
+/-- OneFileTwoThemes: three shapes change color between roles of the theme. The scene names
 no color, so one value gives the light and the dark picture. -/
 def twoThemes : Scene Rat where
   title := "One scene in the light and in the dark theme"
@@ -288,7 +289,7 @@ def twoThemes : Scene Rat where
     [ lagged (1 / 2) [paint "a" (.accent 1), paint "b" (.accent 2), paint "c" (.accent 0)],
       lagged (1 / 2) [paint "a" .ink, paint "b" .faint, paint "c" (.series 3)] ]
 
-/-- The scenes by name: the samples, then the scenes of the reel. -/
+/-- The scenes by name: the samples, then the others. -/
 def scenes : List (String × Scene Rat) :=
   [("squareToCircle", squareToCircle), ("movingAround", movingAround),
     ("pythagoras", pythagoras), ("tangent", tangent), ("row", row), ("migration", migration),

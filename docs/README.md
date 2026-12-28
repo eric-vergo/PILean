@@ -7,7 +7,7 @@ who want the reasons or the details of the code.
 |---|---|
 | [`DESIGN.md`](DESIGN.md) | How the library is built: the modules, what is exact and what is floating point, and the details of each part. |
 | [`TRUST.md`](TRUST.md) | How a file records its source, how a build is checked, and how an author attaches a theorem to a figure. |
-| [`TIKZ-RANGE.md`](TIKZ-RANGE.md) | Which capabilities of TikZ, pgfplots, tikz-cd, tkz-euclide and Manim PILean has, row by row. The manual's page of the range is generated from it. |
+| [`TIKZ-RANGE.md`](TIKZ-RANGE.md) | Which capabilities of TikZ, pgfplots, tikz-cd, tkz-euclide and Manim PILean has, row by row, and the names that give them. The manual's page of the range is generated from it. |
 
 The design notes of single parts are in [`design/`](design/):
 

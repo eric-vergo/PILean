@@ -6,7 +6,7 @@ core (`docs/design/picture-core.md`). The modules are `PILean/Scene/Rate.lean` (
 numbers that the field does not hold), `Effect.lean` (the drawing of effects), `Semantics.lean`
 (the denotation, the problems and the table of clips), `Number.lean` (displayed numbers),
 and `Build.lean` (the surface); `import PILean.Scene`
-gives all of them. The sample scenes and the scenes of the reel are in
+gives all of them. The sample scenes and scenes of the examples of Manim's gallery are in
 `PILeanTest/Scenes.lean`, with their checks in `PILeanTest/SceneChecks.lean`; the scenes with a
 camera that follows, insets, trails, numbers and effects are in `PILeanTest/SceneCamera.lean`, with
 `SceneCameraChecks.lean`.
@@ -251,8 +251,7 @@ pictures there have the floating reason `turn` (`Picture.inexact`). `growFrom n 
 object's own pose; the fraction of its size from which an object grows is positive, else the clip
 is `invalid`. `spiralIn parts c` brings objects in on spirals about `c`, by a slide and a
 turn. `blink n` is `vanish` and `appear` in turn. `growArrow n` is `create`: a tip is
-placed at the end of the drawn part, so it rides on the growing end. The defaults are tuned on the
-style sheet (package S1).
+placed at the end of the drawn part, so it rides on the growing end.
 
 **Effects** (`Scene.Effect`) draw attention to an object and leave it as it is. What an effect shows
 is a function of the progress like any act, and an illustration: the clip has the reason `effect`
@@ -344,8 +343,8 @@ updater that runs frame by frame: the picture at `t` is the functions applied to
 approximation by the scene core. The three forms are
 one rule, and a picture is classified the same way through each of them. What the function
 draws is judged by the picture core (`Picture.inexact`). A key-frame motion that is drawn between
-its key frames by an easing that is not exact gives its reasons in `Embedded.between` (package A1
-gives `keyFrames`); then it is exact at its key frames only. Reasons only take exactness away, so
+its key frames by an easing that is not exact gives its reasons in `Embedded.between`
+(`keyFrames`); then it is exact at its key frames only. Reasons only take exactness away, so
 key times claim nothing that the drawing does not give.
 
 **Displayed numbers** are dependent elements. `readout name x at_ places pre post` is a node that

@@ -10,11 +10,13 @@
 #
 # docs/TIKZ-RANGE.md is the master copy. The page has the same tables, cell for cell, and its
 # own prose in Simplified Technical English, which is in tools/range-page/: `head.lean` (the
-# start of the page), `intros.tsv` (titles and introductions of the sections, by the heading of
-# the Markdown file) and `tail.lean` (the end of the page). The tests of the manual compare the
-# tables of the two files again (`manual/ManualTest.lean`).
+# start of the page) and `intros.tsv` (titles and introductions of the sections, by the heading of
+# the Markdown file). The tests of the manual compare the tables of the two files again, and look
+# up each name of the column "PILean" in Lean (`manual/ManualTest.lean`).
 #
 # Standard library only. Run it from the root of the repository.
+import glob
+import os
 import re
 import sys
 
@@ -65,11 +67,14 @@ while i < len(lines):
     i += 1
 
 # ---- the counts ----------------------------------------------------------------------------------
-KEYS = ("rows", "present", "partial", "absent", "delivered", "unsupported")
+KEYS = ("rows", "present", "partial", "absent", "outside")
+HEAD = ["Capability", "Reference", "PILean", "Where to look", "What is exact"]
 order, stats = [], {}
 for h2_, h3_, head, rows in tables:
     if head[0] != "Capability":
         continue
+    if head != HEAD:
+        sys.exit(f"{MD}: a table of '{h2_}' has the columns {head}")
     key = h2_.split(":")[0]
     if key not in stats:
         order.append(key)
@@ -78,47 +83,37 @@ for h2_, h3_, head, rows in tables:
     s = stats[key]
     for r in rows:
         s["rows"] += 1
-        today = r[2].split(":")[0].split(" ")[0].split("(")[0].strip()
-        if today not in ("present", "partial", "absent"):
-            sys.exit(f"{MD}: the cell 'PILean today' of '{r[0][:50]}' starts with '{today}'")
-        s[today] += 1
-        if r[3].startswith("not supported this round"):
-            s["unsupported"] += 1
-            if r[4] != "none" or r[5] != "none":
-                sys.exit(f"{MD}: the unsupported row '{r[0][:50]}' has an example or a link")
-        else:
-            if not re.match(r"^(kept|[A-Z][0-9])", r[3]):
-                sys.exit(f"{MD}: the cell 'This round' of '{r[0][:50]}' names no package")
-            s["delivered"] += 1
-            if r[4] == "none" or r[5] == "none":
-                sys.exit(f"{MD}: the delivered row '{r[0][:50]}' has no example or no link")
+        state = re.match(r"[a-z]*", r[2]).group()
+        if state not in ("present", "partial", "absent"):
+            sys.exit(f"{MD}: the cell 'PILean' of '{r[0][:50]}' starts with '{state}'")
+        s[state] += 1
+        if state != "absent" and not re.match(r"^(present|partial): .*", r[2]):
+            sys.exit(f"{MD}: the cell 'PILean' of '{r[0][:50]}' tells nothing after '{state}'")
+        if state == "absent" and (r[3] != "none" or r[4] != "none"):
+            sys.exit(f"{MD}: the absent row '{r[0][:50]}' has a picture or exact data")
+        if state != "absent" and r[3] == "none":
+            sys.exit(f"{MD}: the row '{r[0][:50]}' does not tell where to look")
+        for path in re.findall(r"`([^`]*/[^`]*)`", r[3]):
+            if not (glob.glob(path + ".*") or os.path.exists(path)):
+                sys.exit(f"{MD}: there is no file {path} (row '{r[0][:50]}')")
+        if "outside the scope" in r[2]:
+            s["outside"] += 1
 total = {k: sum(stats[t][k] for t in order) for k in KEYS}
-count_head = ["Table", "Rows", "Present today", "Partial today", "Absent today",
-              "Delivered this round", "Not supported this round"]
+count_head = ["Table", "Rows", "Present", "Partial", "Absent", "Outside the scope"]
 count_rows = [[stats[t]["name"]] + [str(stats[t][k]) for k in KEYS] for t in order]
 count_rows.append(["All capability tables"] + [str(total[k]) for k in KEYS])
-size = {h3_ or h2_: len(rows) for h2_, h3_, head, rows in tables if head[0] != "Capability"}
-show, gallery = size["7.2 The twelve showpieces"], size["The gallery list (package G1)"]
-reel = size["Scenes that match Manim's two-dimensional gallery examples"]
-own = size["Scenes of PILean's own"]
 count_lines = [
     "## Counts",
     "",
-    "The counts are of the rows of the tables above. \"Delivered\" counts the rows that name a",
-    "package, the rows marked \"kept\" among them.",
+    "The counts are of the rows of the tables above. Each row is present, partial or absent. The",
+    "last column counts the rows that contain \"outside the scope\"; they are partial or absent.",
     "",
     "| " + " | ".join(count_head) + " |",
     "|" + "---|" * len(count_head),
-] + ["| " + " | ".join(r) + " |" for r in count_rows] + [
-    "",
-    f"Other lists: {show} Mathlib showpieces; {gallery} gallery pictures;",
-    f"{reel} reel scenes that match Manim's gallery and {own} scenes of PILean's own.",
-    "Of the 27 examples of Manim's gallery, 22 have a scene and 5 are three-dimensional.",
-    "",
-]
+] + ["| " + " | ".join(r) + " |" for r in count_rows] + [""]
 start = lines.index("## Counts")
-end = next(k for k in range(start + 1, len(lines)) if lines[k].startswith("## "))
-new_text = "\n".join(lines[:start] + count_lines + lines[end:])
+end = next((k for k in range(start + 1, len(lines)) if lines[k].startswith("## ")), len(lines))
+new_text = "\n".join(lines[:start] + count_lines + lines[end:]).rstrip("\n") + "\n"
 
 # ---- the manual page -------------------------------------------------------------------------------
 # Outside a code span, the characters that Verso reads as markup are refused, so that the
@@ -204,9 +199,7 @@ for h2_, h3_, head, rows in tables:
 page += ["", "# Counts", "%%%", 'tag := "range-counts"', "%%%", ""]
 page += wrap(intro["text:Counts"], "", "")
 page += [""] + verso_table(count_head, count_rows, "counts")
-page += [""] + wrap(intro["text:Counts2"].format(show=show, gal=gallery, reel=reel, own=own), "", "")
-used |= {"text:Counts", "text:Counts2"}
-page += [""] + read(f"{PARTS}/tail.lean").rstrip("\n").split("\n")
+used.add("text:Counts")
 unused = set(intro) - used
 if unused:
     sys.exit(f"{PARTS}/intros.tsv: entries without a section: {sorted(unused)}")
