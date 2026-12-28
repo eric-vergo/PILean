@@ -100,7 +100,7 @@ example : hopf.problems = [] ∧ hopf.linking 0 1 = 1 := by
 ```
 
 {name}`PILean.Topology.LinkDiagram.problems` lists the errors in the data. An example is a crossing
-with two strands over.
+with two strands over. The picture of such data has a problem.
 
 The line of the strand below stops near the crossing. Nothing with the color of the page is drawn
 there. Thus the lines of the picture are the arcs of the diagram, and the background can have each
@@ -123,8 +123,8 @@ the determinants of the links with the known values. The links 7²₃ and 7²₄
 the tests compare their components.
 
 Strands can meet at a point that is not a crossing of the data. The drawing does not test this.
-{name}`PILean.Topology.LinkDiagram.strayMeetings` examines the exact curves and lists such points.
-Use it for a diagram of your own.
+{name}`PILean.Topology.LinkDiagram.strayMeetings` examines the exact curves. It lists the pairs of
+curves that can have such a point, by their numbers. Use it for a diagram of your own.
 
 # Reidemeister Moves
 %%%
@@ -321,7 +321,7 @@ tag := "topology-coverings"
 %%%
 
 A {name}`PILean.Topology.RoseCover` is a finite covering of a wedge of circles. For each circle you
-give the permutation of the sheets.
+give the permutation of the sheets. If a list is not a permutation, the picture has a problem.
 
 ```lean
 /-- A covering of the figure eight with three sheets. -/

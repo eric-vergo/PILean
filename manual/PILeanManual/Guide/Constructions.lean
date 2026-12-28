@@ -136,6 +136,16 @@ in the field. A function whose name ends with `?` gives an option: it has no val
 does not hold the root. The function with the same name without `?` is for data whose result exists.
 Lean tests this with a calculation when it compiles the file.
 
+Four functions without `?` have no such test: {name}`PILean.Picture.Geo.foot`,
+{name}`PILean.Picture.Geo.reflectLine`, {name}`PILean.Picture.Geo.circumcenter` and
+{name}`PILean.Picture.Geo.orthocenter`. They need no square root, and they give a point for all
+data. The point has no meaning if the line goes through two equal points, or if the three vertices
+are on one line. {name}`PILean.Picture.Geo.foot?`, {name}`PILean.Picture.Geo.reflectLine?`,
+{name}`PILean.Picture.Geo.circumcenter?` and {name}`PILean.Picture.Geo.orthocenter?` have no value
+for such data. Use them for data that you did not write yourself. The point
+{name}`PILean.Picture.Geo.ninePointCenter` has no test too: it is the middle between
+{name}`PILean.Picture.Geo.circumcenter` and {name}`PILean.Picture.Geo.orthocenter`.
+
 The sides of the triangle of the last picture are 13, 14 and 15. Thus the centers of its incircle
 and of its three excircles are rational points.
 
@@ -237,8 +247,8 @@ def compassBisector : Picture (QSqrt 3) where
 
 {name}`PILean.Picture.compass` draws the short arc that a compass makes about a point.
 
-If you draw a construction that has no result, the picture has a problem, and a picture with a
-problem gives no file:
+If you draw a line, a circle or a triangle of a construction that has no result, the picture has a
+problem, and a picture with a problem gives no file:
 
 ```lean (name := noIncircle)
 #eval ({ elems := [(incircle (0, 0) (1, 0) (0, 1)).draw] } :
@@ -470,6 +480,8 @@ tag := "constructions-marks"
 
 A mark of equal lengths, equal angles, equal arcs or parallel lines is a statement about the data.
 The picture tests the statement in the field. If the statement is false, the picture has a problem.
+If the element with the mark, or a scope around it, is transformed, the picture tests the statement
+again for the points after the transformation.
 
 * {name}`PILean.Picture.equalLengths` takes a list of segments. It draws the segments with the
   marks.

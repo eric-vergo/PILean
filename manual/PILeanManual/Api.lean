@@ -137,6 +137,7 @@ import PILeanManual.Api.PILean.Pdf.Object
 import PILeanManual.Api.PILean.Pdf.Read
 import PILeanManual.Api.PILean.Pdf.Write
 import PILeanManual.Api.PILean.Picture
+import PILeanManual.Api.PILean.Picture.Applies
 import PILeanManual.Api.PILean.Picture.Basic
 import PILeanManual.Api.PILean.Picture.Boolean
 import PILeanManual.Api.PILean.Picture.Build
@@ -450,6 +451,7 @@ These are the modules, grouped by their folder:
   {ref "api-PILean.Pdf.Write"}[`PILean.Pdf.Write`]
 * *Picture*:
   {ref "api-PILean.Picture"}[`PILean.Picture`],
+  {ref "api-PILean.Picture.Applies"}[`PILean.Picture.Applies`],
   {ref "api-PILean.Picture.Basic"}[`PILean.Picture.Basic`],
   {ref "api-PILean.Picture.Boolean"}[`PILean.Picture.Boolean`],
   {ref "api-PILean.Picture.Build"}[`PILean.Picture.Build`],
@@ -866,6 +868,8 @@ These are the modules, grouped by their folder:
 {include 1 PILeanManual.Api.PILean.Pdf.Write}
 
 {include 1 PILeanManual.Api.PILean.Picture}
+
+{include 1 PILeanManual.Api.PILean.Picture.Applies}
 
 {include 1 PILeanManual.Api.PILean.Picture.Basic}
 

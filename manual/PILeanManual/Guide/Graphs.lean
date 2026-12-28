@@ -76,7 +76,7 @@ The layouts do these things with unusual input:
 
 * An edge that names a node outside `nodes` is removed. {name}`PILean.Graph.validEdges` keeps the
   other edges, each with its position.
-* A self-loop is kept, and it is drawn as a small loop next to its node.
+* A self-loop is kept, and it is drawn as a small loop next to its node with its label.
 * Parallel edges are kept, and they are drawn side by side.
 * A node that is in more than one cluster belongs to the deepest of them.
 * The `parent` of a cluster must come before the cluster in `clusters`.
@@ -343,7 +343,13 @@ first node at the top. The edges are straight, and parallel edges are bent apart
 {name}`PILean.Graph.treeLayout` draws a rooted tree with one level for each depth. Each parent is
 centered over its children.
 
-The two layouts do no search, and their work is linear in the nodes and edges. They use the sizes
+The tree layout is for trees and for graphs with only some more edges. If a node is in the way of an
+edge that is not in the tree, the edge is a curve round the node. In a graph with many such edges,
+there can be an edge without a free way. {name}`PILean.Graph.clearanceProblems` gives a list of the
+edges that go through a node: examine it if your graph is not a tree.
+
+The two layouts do no search for the places of the nodes, and this work is linear in the nodes and
+edges. They use the sizes
 and gaps of {name}`PILean.Graph.LayeredOptions`. They give the same {name}`PILean.Graph.Layout`, so
 the same drawing code applies.
 

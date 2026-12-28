@@ -260,7 +260,8 @@ def newton : Picture Rat where
 ```
 
 A picture without a point, or a Delaunay picture without a triangle, is not drawn. For example,
-points on one line have no Delaunay picture. A Newton polygon also needs a prime number and a
+points on one line have no Delaunay picture. The convex hull of one point is a dot, and that of
+points on one line is a segment. A Newton polygon also needs a prime number and a
 coefficient that is not zero.
 
 The slopes of a Newton polygon give the valuations of the roots of the polynomial. This is a fact of

@@ -359,21 +359,32 @@ tag := "pictures-problems"
 %%%
 
 The picture core does not guess. An error that it finds in a picture is a value of the type
-{name}`PILean.Picture.Problem`. A modifier that does not apply to an element is such an error:
-no modifier is ignored.
+{name}`PILean.Picture.Problem`. A modifier that does not apply to an element, or that cannot
+change what you see of it, is such an error. Examples are an arrow tip on a closed path, a dash
+pattern on a text without an outline, and a change of a named style that nothing uses. A style that
+you give to a scope is for the elements in it that can show it: it is not an error if there is none.
+
+An element that leaves nothing on the page is an error too: a line between two equal points, a line
+that `shorten` cuts to nothing, an arrow between two nodes that overlap. A scene is different: a
+thing that moves can have no length at a moment, and this is not an error. An operation on two
+regions can also give nothing: the common part of two regions that are apart is empty.
 
 Modifiers apply in the sequence in which you write them. A modifier that moves or clips an
 element puts the element in a scope. A modifier of the element itself, for example
 {name}`PILean.Picture.Elem.named` or {name}`PILean.Picture.Elem.label`, then applies to the
 element in that scope. If you clip an element and then move it, the clip region moves with the
-element. If you move an element and then clip it, the clip region does not move.
+element. If you move an element and then clip it, the clip region does not move. The place that
+{name}`PILean.Picture.Elem.placedAt` gives also moves with the transformations that you write after
+it. If a name gives this place, only a translation can move it, and another transformation is an
+error.
 
 A transformation of an element moves the full element. If a name gives an end of the element, the
 end moves with the element: `segment "a" "b" |>.shift (0, 5)` is the line between the two named
-points, moved up by 5 units. An arrow between two nodes stops at the borders of the nodes, thus
-the nodes give its ends. You cannot move such an arrow: the transformation is an error. In a
-scope that you write, a transformation changes the coordinates of the scope, and a name keeps its
-position.
+points, moved up by 5 units. An image turns with its element, and so does the corner of a line that
+{name}`PILean.Picture.Path.hvTo` makes. A text stays upright. An arrow between two nodes stops at
+the borders of the nodes, thus the nodes give its ends. You cannot move such an arrow: the
+transformation is an error. In a scope that you write, a transformation changes the coordinates of
+the scope, and a name keeps its position.
 
 ```lean (name := pictureProblems)
 def problemsOf (es : List (Elem Rat)) : List String :=
@@ -383,6 +394,7 @@ def problemsOf (es : List (Elem Rat)) : List String :=
 #eval problemsOf [arrow "A" "B", node "A" "$A$", node "B" "$B$"]
 #eval problemsOf [node "A" "$A$", node "A" "$B$"]
 #eval problemsOf [dot at(0, 0) |>.bend]
+#eval problemsOf [circle at(0, 0) at(1, 0) |>.tips { head := [{}] }]
 #eval problemsOf [node "A" "$A$", node "B" "$B$" |>.rightOf "A",
   arrow "A" "B" |>.shift (0, 1)]
 #eval problemsOf [rightAngle at(4, 0) at(0, 0) at(4, 3)]

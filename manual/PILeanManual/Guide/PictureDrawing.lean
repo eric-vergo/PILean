@@ -165,7 +165,12 @@ def styled : Picture Rat where
   tip moves with the end. The line of the path stops in the tip. A tee barb is a bar behind the
   end of the line.
 * An arrow between two nodes (`arrow`, `edge`) stops at the borders of the nodes. A `segment`
-  to a node goes to the center of the node.
+  to a node goes to the center of the node. If the nodes overlap, the arrow has no room, and the
+  drawing has an error.
+* A label on a path is at a fraction of the length of the full path, also if the path has more than
+  one part. `shorten` and `trim` cut each part by itself.
+* For a label along a path (`sloped`), the sides `left` and `right` are sides of the path, and the
+  sides above and below are sides of the page.
 * A decoration follows its path by the length of the path. A full number of periods is on the
   path.
 * A pattern has lengths in points. The lines of a pattern are at fixed positions of the page.
