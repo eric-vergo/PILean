@@ -685,6 +685,12 @@ def Impl.rasterIn (frame : Affine) (unit : Float) (lo hi : Point) (im : Pixels) 
     | some back => #[Shape.group (rasterShapes (back.apply lo) (back.apply hi) im) map]
     | none => #[]
 
+/-- The words for a path whose locations have points on the page and that has no outline
+(`OnPage.outline`). -/
+def Impl.noRegion : String :=
+  "a Boolean operation of paths has no outline, as the paths have too many sides together, or \
+    their sides do not join into closed polygons"
+
 /-- What is wrong with the path of the mark `mk`, drawn as the outline `o` with the shapes `shapes`,
 in the words of an error:
 
@@ -904,7 +910,9 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
         { id := mk.id, center := some nd.center, outline := o } lost
   | .path p =>
     match g.outline p with
-    | none => return finish ps #[] { id := mk.id } noPoint
+    | none =>
+      let why := if (g.pagePath p).isNone then noPoint else [s!"{mk.id}: {noRegion}"]
+      return finish ps #[] { id := mk.id } why
     | some (o, rule) =>
       let decorations := match st.decoration with
         | some d => ps.decorations.insert mk.id d
@@ -1102,7 +1110,8 @@ def Impl.wrapGroup {K : Type} [Scalar K] [Approx K] (g : OnPage K) (gr : GroupOf
       else some (o, rule)
     match clip with
     | some (o, rule) => (#[{ shape := Shape.group shapes Affine.id opacity (some o) rule }], [])
-    | none => (#[], [s!"{gr.id}: the clip path of the scope has no outline"])
+    | none => (#[], [s!"{gr.id}: the clip path of the scope has no outline: \
+        {if (g.pagePath p).isNone then "a location has no point on the page" else noRegion}"])
 
 /-- The items with the changes `cs` of the parts of their texts: each named part is moved by its
 pose, about the center of its box, and the fraction of it that is written is drawn. The second

@@ -191,6 +191,14 @@ def colorAt (es : List (Elem Rat)) (x y : Float) : List Nat :=
   let i := 4 * (q.y.floor.toUInt64.toNat * im.width + q.x.floor.toUInt64.toNat)
   (List.range 4).map fun k => (im.data[i + k]?.getD 0).toNat
 
+/-- The area of the ink of the drawing of the elements, in square units: the sum of the cover of
+its pixels, of which 160 / 3 are a unit. -/
+def inkArea (es : List (Elem Rat)) : Float := Id.run do
+  let im := (drawn es).image 1
+  let mut sum : Nat := 0
+  for i in [0:im.width * im.height] do sum := sum + (im.data[4 * i + 3]?.getD 0).toNat
+  return sum.toFloat / 255 / (160 / 3) ^ 2
+
 /-- The checks of transformations. -/
 def transformChecks : Array (String × Bool) :=
   let step : Elem Rat := draw ((Path.start at(0, 0)).hvTo at(3, 1)) |>.named "s"
@@ -350,6 +358,21 @@ def drawnChecks : Array (String × Bool) :=
             | some b => (b.x1 - b.x0) / 2 > 1.2 * half.1 && (b.y1 - b.y0) / 2 > 1.2 * half.2
             | none => false
           | none => false),
+    ("regions: the area of a difference, of a union and of what is outside of a clip path is the \
+      same at each eighth of a turn",
+      let box : Path (Coord Rat) := .rect at(-2, -2) at(2, 2)
+      let quarter : Float := 0.7853981633974483
+      let is := fun (e : Elem Rat) (a : Float) => (List.range 8).all fun k =>
+        let es := [e.rotate ((k : Rat) / 8)]
+        fine es && (inkArea es - a).abs < 0.01
+      -- the disk of the diameter 1 inside the box, on a side of it and at a corner of it
+      is (fill (box \ .disk at(0, 0) (1 / 2)) black) (16 - quarter) &&
+        is (fill (box \ .disk at(2, 0) (1 / 2)) black) (16 - quarter / 2) &&
+        is (fill (box \ .disk at(2, 2) (1 / 2)) black) (16 - quarter / 4) &&
+        is (fill (box ∪ .disk at(2, 0) (1 / 2)) black) (16 + quarter / 2) &&
+        is (fill (box ∪ .disk at(2, 2) (1 / 2)) black) (16 + 3 * quarter / 4) &&
+        is (fill box black |>.clipOut (.disk at(0, 0) (1 / 2))) (16 - quarter) &&
+        is (fill box black |>.clipOut (.disk at(2, 0) (1 / 2))) (16 - quarter / 2)),
     ("clips: the outside of a clip path is as large as what is clipped",
       has ((drawn [fill (.rect at(-1000, 0) at(1000, 100))
         |>.clipOut (.disk at(0, 50) 30)]).svg) "<clipPath" &&

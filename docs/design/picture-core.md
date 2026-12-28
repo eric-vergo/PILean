@@ -922,7 +922,8 @@ page has the lengths of the picture in points.
   meet, and the parts that have the result on one side are joined. The work grows with the
   square of the number of sides (more than ten seconds near 15,000 sides or 40,000 crossings in
   a measurement), so operands of more than 8,000 sides together (`Region.maxSides`) are an
-  error of the drawing.
+  error of the drawing. When the sides do not join into closed polygons on any of the grids of
+  the operation (`Region.grids`), that is an error too: no outline is closed by a guess.
 
 * **Parts of a text.** The changes of style of the parts (`parts`: the ink and the opacity) are
   drawn on the pieces of the typesetter (`TextEngine.pieces?`); a part that the text does not have

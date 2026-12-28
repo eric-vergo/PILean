@@ -29,7 +29,9 @@ and its two resolved operands; the outline that is drawn comes from this module.
   direction that has the result on its left, once.
 * The kept parts are joined into closed polygons: at a point with several ways on, the way that
   turns most to the left is taken, so that two parts of the result that touch at a point are two
-  polygons.
+  polygons. When a chain of parts ends at a point that is not its start, the operation is done
+  again on another grid (`grids`); when that does not help on any of them, it has no outline, and
+  the drawing has an error.
 
 The result has the non-zero fill rule (it is also right under the even-odd rule).
 
@@ -37,7 +39,8 @@ The result has the non-zero fill rule (it is also right under the even-odd rule)
 
 * `Region.Op`, `Region.winding`, `Region.inside`.
 * `Region.combine`: the outline of an operation on two outlines.
-* `Region.combine?`, `Region.maxSides`: the same, refused over a number of sides.
+* `Region.combine?`, `Region.maxSides`: the same, `none` over a number of sides and when the parts
+  of the sides do not join into closed polygons.
 
 ## Cost
 
@@ -97,8 +100,9 @@ def polygons (o : Outline) (tol : Float) : Array (Array Point) :=
 /-- The point on the grid of the step `g`. -/
 def snap (g : Float) (p : Point) : Point := ⟨(p.x / g).round * g, (p.y / g).round * g⟩
 
-/-- The key of a point of the grid, for a table. -/
-def key (p : Point) : UInt64 × UInt64 := (p.x.toBits, p.y.toBits)
+/-- The key of a point of the grid, for a table. The two zeros `0.0` and `-0.0` are one number
+with two patterns of bits; the sum with 0 is `0.0` for both, so they have one key. -/
+def key (p : Point) : UInt64 × UInt64 := ((p.x + 0).toBits, (p.y + 0).toBits)
 
 /-- The sides of polygons, as pairs of points. -/
 def sides (polys : Array (Array Point)) : Array (Point × Point) := Id.run do
@@ -158,26 +162,32 @@ def pseudoAngle (r d : Point) : Float :=
     if cross r d ≥ 0 then 1 - c else 3 + c
 
 /-- The closed polygons that the directed parts `es` make: from a part, the way on is the part
-that turns most to the left. -/
-def chain (es : Array (Point × Point)) : Array (Array Point) := Id.run do
+that turns most to the left. The second result is true when every part is on a polygon that comes
+back to its start. A chain of parts that ends at another point is not closed: it is left out of the
+polygons, and the second result is false. -/
+def chain (es : Array (Point × Point)) : Array (Array Point) × Bool := Id.run do
   let mut from_ : Std.HashMap (UInt64 × UInt64) (Array Nat) := {}
   for i in [0:es.size] do
     let k := key (es[i]?.getD default).1
     from_ := from_.insert k ((from_.getD k #[]).push i)
   let mut used : Array Bool := Array.replicate es.size false
   let mut out := #[]
+  let mut whole := true
   for i in [0:es.size] do
     if !(used[i]?.getD true) then
       let (start, _) := es[i]?.getD default
       let mut loop : Array Point := #[]
       let mut cur := i
       let mut live := true
+      let mut closed := false
       for _ in [0:es.size + 1] do
         if live then
           used := used.set! cur true
           let (a, b) := es[cur]?.getD default
           loop := loop.push a
-          if b.x == start.x && b.y == start.y then live := false
+          if b.x == start.x && b.y == start.y then
+            live := false
+            closed := true
           else
             let back := a - b
             let mut best : Option (Nat × Float) := none
@@ -192,16 +202,17 @@ def chain (es : Array (Point × Point)) : Array (Array Point) := Id.run do
             match best with
             | some (j, _) => cur := j
             | none => live := false
-      if loop.size ≥ 3 then out := out.push loop
-  return out
+      if !closed then whole := false
+      else if loop.size ≥ 3 then out := out.push loop
+  return (out, whole)
 
 /-- The outline of the operation `op` on the regions of the outlines `p` and `q`, with their fill
 rules: closed polygons, with the result on their left. Each curve is within `tol` of its polygon;
 `grid` is the step of the grid of the points and `probe` the distance at which the two sides of a
-part are tested. -/
-def combine (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero)
-    (tol : Float := 0.02) (grid : Float := 1 / 1048576) (probe : Float := 1 / 8192) :
-    Outline := Id.run do
+part are tested. The second result is false when the parts do not all join into closed polygons
+(`chain`). -/
+def combineOn (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule) (tol grid probe : Float) :
+    Outline × Bool := Id.run do
   let pp := (polygons p tol).map (·.map (snap grid))
   let qq := (polygons q tol).map (·.map (snap grid))
   let parts := (cutSides (sides pp ++ sides qq) (4 * grid)).map fun (a, b) =>
@@ -222,22 +233,44 @@ def combine (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero
         if !seen.contains k then
           seen := seen.insert k ()
           kept := kept.push e
+  let (polys, whole) := chain kept
   let mut cmds : Array OutlineCmd := #[]
-  for poly in chain kept do
+  for poly in polys do
     cmds := cmds.push (.move (poly[0]?.getD ⟨0, 0⟩))
     for i in [1:poly.size] do cmds := cmds.push (.line (poly[i]?.getD ⟨0, 0⟩))
     cmds := cmds.push .close
-  return ⟨cmds⟩
+  return (⟨cmds⟩, whole)
+
+/-- The steps of the grid that `combineClosed` takes, in this order. Two points that are one point
+of the exact outlines can be two points of a grid when they are near the middle between its lines,
+and they are then one point of another grid. -/
+def grids : List Float := [1 / 1048576, 1 / 65536, 1 / 16777216, 1 / 262144]
+
+/-- The outline of the operation (`combineOn`) on the first of the `grids` on which all its parts
+join into closed polygons; `none` when there is none. -/
+def combineClosed (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero)
+    (tol : Float := 0.02) : Option Outline :=
+  grids.findSome? fun grid =>
+    let (o, whole) := combineOn op p q ruleP ruleQ tol grid (1 / 8192)
+    if whole then some o else none
+
+/-- The outline of the operation (`combineClosed`), without a limit for the number of sides, for
+operands that are known. It is empty when the parts do not join into closed polygons; `combine?`
+tells this from an empty region. -/
+def combine (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero)
+    (tol : Float := 0.02) : Outline :=
+  (combineClosed op p q ruleP ruleQ tol).getD {}
 
 /-- The most sides of the polygons of the two operands together for which `combine?` computes
 an operation. -/
 def maxSides : Nat := 8000
 
-/-- The outline of the operation (`combine`), or `none` when the polygons of the two operands
-have more than `maxSides` sides together. -/
+/-- The outline of the operation (`combineClosed`), or `none` when the polygons of the two operands
+have more than `maxSides` sides together, and when the parts of the sides do not join into closed
+polygons on any of the `grids`: an outline that is not closed is never closed by a guess. -/
 def combine? (op : Op) (p q : Outline) (ruleP ruleQ : Raster.FillRule := .nonZero)
     (tol : Float := 0.02) : Option Outline :=
   let count := fun (o : Outline) => (polygons o tol).foldl (fun n poly => n + poly.size) 0
-  if count p + count q > maxSides then none else some (combine op p q ruleP ruleQ tol)
+  if count p + count q > maxSides then none else combineClosed op p q ruleP ruleQ tol
 
 end PILean.Picture.Region

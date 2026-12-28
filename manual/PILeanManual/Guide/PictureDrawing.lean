@@ -178,7 +178,7 @@ def styled : Picture Rat where
 * A pattern has lengths in points. The lines of a pattern are at fixed positions of the page.
 * The union, the intersection and the difference of two paths are paths: `a ∪ b`, `a ∩ b` and
   `a \ b`. The picture core draws the result for all pairs of paths. Paths with more than 8,000
-  sides together are an error.
+  sides together are an error, and so is a result whose sides do not join into closed polygons.
 
 The path of an element is exact. The outline of a tip, of a decoration or of a pattern and the
 colors of a shading are calculated in floating point.

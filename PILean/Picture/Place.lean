@@ -476,7 +476,8 @@ def BoolOp.region : BoolOp → Region.Op
 * a Boolean operation is drawn by the outline that `Path.outline?` gives for it in floating
   point (two disks, two convex polygons), and in every other case by `Region.combine?`.
 
-`none` when a Boolean operation has operands of more sides than `Region.maxSides`. -/
+`none` when a Boolean operation has no outline (`Region.combine?`): its operands have more sides than
+`Region.maxSides`, or the sides do not join into closed polygons. -/
 def Impl.pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap String NodeGeom)
     (paths : Std.HashMap String Outline) : Path Point → Option (Outline × Raster.FillRule)
   | .segs ss r => some (segsOutline ss, r.raster)
@@ -498,7 +499,7 @@ def Impl.pathOutline (shapes : List (String × ShapeDef)) (nodes : Std.HashMap S
       | _, _ => none
 
 /-- The outline on the page, with its fill rule, of a resolved path; `none` when a location has
-no point, and when a Boolean operation has too many sides. -/
+no point, and when a Boolean operation has no outline (`Region.combine?`). -/
 def OnPage.outline {K : Type} [Scalar K] [Approx K] (g : OnPage K) (p : Path (PLoc K)) :
     Option (Outline × Raster.FillRule) :=
   (g.pagePath p).bind (pathOutline g.shapes g.nodes g.paths)

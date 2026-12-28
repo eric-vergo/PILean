@@ -1248,7 +1248,7 @@ def Stage.itemsAt (st : Stage K) (pic : Picture K) (state : State K) (unit : Flo
           let out := Region.combine? .diff (Outline.rect (-20000) (-20000) 40000 40000) o
             .nonZero rule
           if out.isNone then
-            errors := errors ++ [s!"{g.id}: the clip path of the scope has no outline"]
+            errors := errors ++ [s!"{g.id}: {Impl.noRegion}"]
           clip := some ((out.getD {}).transform m, .nonZero)
         else clip := some (o.transform m, rule)
       | none => errors := errors ++ [s!"{g.id}: the clip path of the scope has no outline"]

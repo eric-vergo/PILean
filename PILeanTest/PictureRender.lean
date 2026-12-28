@@ -703,6 +703,31 @@ def curveChecks : Array (String × Bool) :=
       let two := (sq 0 0 4).append (sq 1 1 2)
       close (area (Region.combine .inter two (sq 0 0 4) .evenOdd)) 12 &&
         close (area (Region.combine .inter two (sq 0 0 4) .nonZero)) 16),
+    ("region: a point on an axis is one point, also from the side of the negative numbers",
+      Region.key ⟨-0.0, 1⟩ == Region.key ⟨0.0, 1⟩ && Region.key ⟨1, -0.0⟩ == Region.key ⟨1, 0.0⟩ &&
+        -- a square around the origin whose sides start at the two zeros
+        (Region.chain #[(⟨-0.0, -1⟩, ⟨1, 0.0⟩), (⟨1, -0.0⟩, ⟨0.0, 1⟩), (⟨-0.0, 1⟩, ⟨-1, 0.0⟩),
+          (⟨-1, -0.0⟩, ⟨0.0, -1⟩)]).2),
+    ("region: a chain of sides that does not come back to its start is reported, not closed",
+      let open_ : Array (Point × Point) := #[(⟨0, 0⟩, ⟨1, 0⟩), (⟨1, 0⟩, ⟨1, 1⟩), (⟨1, 1⟩, ⟨0, 1⟩)]
+      Region.chain open_ == (#[], false) &&
+        Region.chain (open_.push (⟨0, 1⟩, ⟨0, 0⟩)) ==
+          (#[#[⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩, ⟨0, 1⟩]], true)),
+    ("region: a disk at a corner of a square, at each sixteenth of a turn",
+      (List.range 16).all fun k =>
+        let t := k.toFloat * pi / 8
+        let turn : Affine := { a := t.cos, b := t.sin, c := -t.sin, d := t.cos }
+        let (p, q) := ((sq (-80) (-80) 160).transform turn, (disc 80 80 30).transform turn)
+        [(Region.Op.diff, 25600 - pi * 225), (.union, 25600 + pi * 675), (.inter, pi * 225)].all
+          fun (op, a) => match Region.combine? op p q with
+            | some o => close (area o) a 2
+            | none => false),
+    ("region: each filled tip has a half of it on each side",
+      tipKinds.all fun k => [TipHalf.left, .right].all fun side =>
+        let filled := fun (h : TipHalf) =>
+          (Tips.shape { kind := k, half := h } 2).pieces.filter (·.fill)
+        (filled side).size == (filled .both).size &&
+          (filled side).all fun pc => (area pc.outline).abs > 0),
     ("region: the lens of the sample is drawn by its exact outline, with arcs",
       let d := lens.drawing {}
       match d.items.find? (·.id == "lens") with
