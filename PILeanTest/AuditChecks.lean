@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Trust.AuditSources
 import Std.Internal.UV.TCP
@@ -374,6 +374,12 @@ that a build which would fetch a package from the network fails instead (the tes
 network). -/
 def noNetwork : Array (String × Option String) := #[("GIT_ALLOW_PROTOCOL", some "file")]
 
+/-- Arguments for copying a file or tree into a fresh audit fixture. Copy links as links.
+On macOS, ask `cp` to clone the files when the filesystem supports it. -/
+def fixtureCopyArgs (src dst : System.FilePath) : Array String :=
+  let flags := if System.Platform.isOSX then #["-c", "-R", "-P"] else #["-R", "-P"]
+  flags ++ #[src.toString, dst.toString]
+
 /-- Copies the folder `src` to `dst`, recursively. -/
 partial def copyTree (src dst : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dst
@@ -514,10 +520,12 @@ def fixtureChecks : IO (Array (String × Bool)) := do
     for p in ["fig", "helper"] do IO.FS.writeFile (tmp / p / "lean-toolchain") toolchain
     -- PILean's packages (LeAnTeX) with their builds, so that the fixture's build fetches nothing
     IO.FS.createDirAll (tmp / "fig" / ".lake")
-    let cp ← IO.Process.output
-      { cmd := "/bin/cp", args := #["-c", "-R", (repo / ".lake" / "packages").toString,
-          (tmp / "fig" / ".lake" / "packages").toString] }
-    unless cp.exitCode == 0 do return #[("audit: the fixture gets PILean's packages", false)]
+    let cp ← IO.Process.output {
+      cmd := "/bin/cp"
+      args := fixtureCopyArgs (repo / ".lake" / "packages") (tmp / "fig" / ".lake" / "packages") }
+    unless cp.exitCode == 0 do
+      IO.eprintln (cp.stdout ++ cp.stderr)
+      return #[("audit: the fixture gets PILean's packages", false)]
     IO.FS.writeFile (tmp / "helper" / "lakefile.lean") (lakefileOf "helper" "Helper" [])
     IO.FS.writeFile (tmp / "fig" / "lakefile.lean") (lakefileOf "fig" "Fig"
       [s!"require pilean from \"{repo}\"\n", "require helper from \"../helper\"\n"])

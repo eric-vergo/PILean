@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILeanTest.AuditChecks
 
@@ -21,6 +21,7 @@ import PILeanTest.AuditChecks
   build folder is read; a damaged `.olean` file and a folder that holds modules of PILean's
   library and of another library are refusals; a build folder that is a file is a refusal; the
   files of a manifest are located inside its folder and never through a symbolic link.
+* `copyChecks`: the audit fixtures keep symbolic links and independent files.
 * `identityChecks`: in a copy of the repository, a change to a source file that leaves every
   `.olean` file the same still changes the identity after an incremental build, to the identity
   computed again over the files; and a change after the build is refused at run time, by
@@ -361,6 +362,35 @@ partial def identityOver (root : System.FilePath) : IO String := do
   let srcs ← files.mapM fun (p : String) => return (p, ← IO.FS.readFile (root / p))
   return auditIdentityOf leanVersionLine srcs
 
+/-- The copies used by the audit tests preserve symbolic links and leave the originals alone. -/
+def copyChecks : IO (Array (String × Bool)) := IO.FS.withTempDir fun tmp => do
+  let tmp ← IO.FS.realPath tmp
+  let src := tmp / "source tree"
+  let dst := tmp / "copied tree"
+  let file := src / ".lake" / "file"
+  IO.FS.createDirAll (src / ".lake")
+  IO.FS.writeFile file "original"
+  run! "/bin/ln" #["-s", ".lake/file", (src / "link").toString]
+  let args := fixtureCopyArgs src dst
+  run! "/bin/cp" args
+  run! "/bin/cp" (fixtureCopyArgs (src / "link") (dst / "direct"))
+  let readLink (p : System.FilePath) : IO Bool := do
+    let o ← IO.Process.output { cmd := "/usr/bin/readlink", args := #[p.toString] }
+    return o.exitCode == 0 && o.stdout == ".lake/file\n"
+  let nested ← readLink (dst / "link")
+  let direct ← readLink (dst / "direct")
+  let bytes ← IO.FS.readFile (dst / ".lake" / "file")
+  IO.FS.writeFile (dst / ".lake" / "file") "changed"
+  let original ← IO.FS.readFile file
+  let failed ← (run! "/bin/cp" (fixtureCopyArgs (tmp / "absent") (tmp / "other"))).toBaseIO
+  return #[
+    ("audit copy: only macOS requests a clone", args.contains "-c" == System.Platform.isOSX),
+    ("audit copy: a nested file is copied independently",
+      bytes == "original" && original == "original"),
+    ("audit copy: a symbolic link inside the tree keeps its target", nested),
+    ("audit copy: a symbolic link given as the source keeps its target", direct),
+    ("audit copy: a missing source is reported", failed matches .error _)]
+
 /-- In a copy of the repository with its build, a comment added to a source file that no `.olean`
 file changes for still changes the identity after an incremental build of `pilean-audit`, to the
 identity computed again over the files; a change after the build is refused at run time. -/
@@ -372,12 +402,12 @@ def identityChecks : IO (Array (String × Bool)) := do
     IO.FS.createDirAll (copy / ".lake")
     for p in ["PILean", "PILeanTest", "PILeanTestAux.lean", "PILean.lean", "lakefile.lean",
         "lean-toolchain", "lake-manifest.json"] do
-      run! "/bin/cp" #["-c", "-R", p, (copy / p).toString]
+      run! "/bin/cp" (fixtureCopyArgs p (copy / p))
     run! "/bin/cp" #["verso/manual/PILeanVersoManual/Table.lean",
       (copy / "verso" / "manual" / "PILeanVersoManual" / "Table.lean").toString]
-    run! "/bin/cp" #["-c", "-R", ".lake/build", (copy / ".lake" / "build").toString]
+    run! "/bin/cp" (fixtureCopyArgs ".lake/build" (copy / ".lake" / "build"))
     -- the packages (LeAnTeX) with their builds, so that the build needs no network
-    run! "/bin/cp" #["-c", "-R", ".lake/packages", (copy / ".lake" / "packages").toString]
+    run! "/bin/cp" (fixtureCopyArgs ".lake/packages" (copy / ".lake" / "packages"))
     let file := copy / "PILean" / "Trust" / "Sha256Proofs.lean"
     IO.FS.writeFile file ((← IO.FS.readFile file) ++ "\n-- A comment that changes no `.olean` file.\n")
     -- git may use local files only: a build that fetched a package would fail
