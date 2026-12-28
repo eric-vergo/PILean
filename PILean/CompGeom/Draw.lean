@@ -44,22 +44,30 @@ def Impl.checked (ok : Bool) (what : String) (p : Picture.Path (Coord Rat)) (sty
 /-- A dot at each point. -/
 def drawSites (ps : List Pt) : Elem Rat := .scope {} (ps.map fun p => dot (.pt p))
 
-/-- The closed path through the vertices: a polygon, a segment for two vertices, and a point for
-one. -/
+/-- The closed path through the vertices: a polygon, and a segment for two vertices. For one vertex
+the path has no line (`Impl.checkedPolygon`). -/
 def polygonPath : List Pt → Picture.Path (Coord Rat)
   | [] => .segs []
   | [v, w] => .segment (.pt v) (.pt w)
   | vs => .polygon (vs.map .pt)
 
-/-- The convex polygon with the vertices `vs`. A list that is not a convex polygon,
-counterclockwise, is a problem of the picture. -/
-def drawPolygon (vs : List Pt) : Elem Rat :=
-  Impl.checked (IsConvex vs) "a convex polygon" (polygonPath vs)
+/-- `Impl.checked` for the polygon with the vertices `vs`. One vertex is a dot, which is all that a
+polygon with one point has. -/
+def Impl.checkedPolygon (ok : Bool) (what : String) (vs : List Pt) (style : StyleDelta := {}) :
+    Elem Rat :=
+  match ok, vs with
+  | true, [v] => dot (.pt v)
+  | _, _ => Impl.checked ok what (polygonPath vs) style
 
-/-- The convex hull of the points. -/
+/-- The convex polygon with the vertices `vs`: a segment for two vertices, and a dot for one. A list
+that is not a convex polygon, counterclockwise, is a problem of the picture. -/
+def drawPolygon (vs : List Pt) : Elem Rat :=
+  Impl.checkedPolygon (!vs.isEmpty && decide (IsConvex vs)) "a convex polygon" vs
+
+/-- The convex hull of the points: a segment for points on one line, and a dot for one point. A list
+without a point is a problem of the picture. -/
 def drawHull (ps : List Pt) : Elem Rat :=
-  Impl.checked (!ps.isEmpty && decide (IsHull ps (hull ps))) "a convex hull" (polygonPath (hull
-      ps))
+  Impl.checkedPolygon (!ps.isEmpty && decide (IsHull ps (hull ps))) "a convex hull" (hull ps)
 
 /-- The Minkowski sum of the convex hulls of two sets of points. -/
 def drawMinkowski (ps qs : List Pt) : Elem Rat := drawHull (sums ps qs)
@@ -93,10 +101,12 @@ def drawEmptyCircles (ps : List Pt) : Elem Rat :=
 
 /-- The Voronoi diagram of the points in the box with the corners `lo` and `hi`: a polygon for each
 point, in the order of the points. `cellTint` gives the color of the cell with each index; by
-default the cells have no color. -/
+default the cells have no color. A list without a point is a problem of the picture. -/
 def drawVoronoi (lo hi : Pt) (ps : List Pt) (cellTint : Nat → Option Ink := fun _ => none) :
     Elem Rat :=
-  .scope {} ((voronoi lo hi ps).zipIdx.map fun (c, i) =>
+  if ps.isEmpty then .leaf (.misused "a Voronoi diagram (it has no point)"
+    (.path "" (.segs []) {}))
+  else .scope {} ((voronoi lo hi ps).zipIdx.map fun (c, i) =>
     Impl.checked (IsVoronoiCell lo hi ps c.1 c.2) "a Voronoi cell" (polygonPath c.2)
       { fill := (cellTint i).map (.flat ·) })
 

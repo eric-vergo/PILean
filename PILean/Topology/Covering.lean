@@ -227,6 +227,14 @@ def edgeWithTip (z : Cubic) (ink : Option Ink) (mark : Elem K → Elem K := id) 
   [LinkDiagram.inked ink (mark (Picture.draw (Cubic.path [z]))),
     LinkDiagram.inked ink (LinkDiagram.tipOn on)]
 
+/-- The element `e` of the covering; when the data is not a covering (`IsCovering`), a problem of
+the picture in place of it. -/
+def reported (c : RoseCover) (e : Elem K) : Elem K :=
+  if c.IsCovering then e
+  else .leaf (.misused ": the covering: each list of `perms` must be a permutation of the numbers \
+      of the sheets, and there must be a sheet"
+    (.path "" (.segment (.pt origin) (.pt (Scalar.ofRat 1, Scalar.ofRat 0))) {}))
+
 /-- The covering graph as an element of a picture, with the middle of its circle of sheets at the
 origin. The lifts of a circle have one color, `palette` in turn; when there are more circles than
 inks, the lines of the second round of the palette are dashed and those of the third one dotted.
@@ -234,9 +242,10 @@ inks, the lines of the second round of the palette are dashed and those of the t
 third sheet, if one of `bends` allows that (`autoBend`). When none does, the bend is `1 / 5` and
 `isClear` fails: the covering is still drawn, and a lift can go through the dot of a third
 sheet. A bend that you give is kept. The tips are at the middle of the lifts, or nearer to their
-start when the middles are nearly at one place (`tipsEarly`). -/
+start when the middles are nearly at one place (`tipsEarly`). Data that is not a covering
+(`IsCovering`) is a problem of the picture. -/
 def drawCover (c : RoseCover) (palette : List Ink := strandInks) (bend : Rat := c.autoBend) :
-    Elem K :=
+    Elem K := c.reported <|
   let early := (List.range c.perms.length).filter (c.tipsEarly · bend)
   let edges := withReduced (c.lifts, early) fun (lifts, early) => lifts.flatMap fun (g, x, _) =>
     let z := c.liftCurve g x bend
@@ -301,7 +310,8 @@ def drawSheetNames (c : RoseCover) (names : List String) : Elem K :=
       (c.nameSide x)
 
 /-- The covering over its base, with the projection between them. The parameters are those of
-`drawCover` and `drawBase`, and `sheetNames` are the names of the sheets (`drawSheetNames`).
+`drawCover` and `drawBase`, and `sheetNames` are the names of the sheets (`drawSheetNames`). Data
+that is not a covering (`IsCovering`) is a problem of the picture.
 
 The drawing does not refuse data whose lifts go through the dot of a third sheet. That happens with
 a `bend` or with `points` that you give, and when none of `bends` is good, for example with many
@@ -309,7 +319,7 @@ sheets or many circles. The test for it is `c.isClear c.autoBend`, or `c.isClear
 own bend. -/
 def draw (c : RoseCover) (names : List String := c.circleNames)
     (palette : List Ink := strandInks) (bend : Rat := c.autoBend)
-    (sheetNames : List String := []) : Elem K :=
+    (sheetNames : List String := []) : Elem K := c.reported <|
   -- the lowest point of a sheet or of the middle of a lift
   let low := c.lifts.foldl (init := 0) fun y (g, x, _) =>
     let z := c.liftCurve g x bend

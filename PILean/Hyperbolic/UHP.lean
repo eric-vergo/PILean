@@ -257,13 +257,19 @@ def polygonPath (vs : List (Vertex K)) (top : K) : Picture.Path (Coord K) :=
 def Impl.notAbove : String :=
     "a construction of the upper half-plane (a point is not above the axis)"
 
+/-- The words of the problem of a geodesic through one point. -/
+def Impl.onePoint : String := "a geodesic through two points (the two points are one point)"
+
+/-- True if the points are above the axis or on it. -/
+def Impl.closed (ps : List (K × K)) : Bool := ps.all fun p => !Scalar.pos (-p.2)
+
 /-- True if the points are above the axis. -/
 def Impl.above (ps : List (K × K)) : Bool := ps.all fun p => Scalar.pos p.2
 
 /-- The segment of the geodesic from `p` to `q`: one exact arc. An end on the axis is allowed. -/
 def segment (p q : K × K) : Elem K :=
-  Picture.Impl.checked ([p, q].all fun p => !Scalar.pos (-p.2)) Impl.notAbove
-    (.segs (.move (.pt p) :: segsTo p q))
+  Picture.Impl.checked (Impl.closed [p, q] && !veq p q)
+    (if veq p q then Impl.onePoint else Impl.notAbove) (.segs (.move (.pt p) :: segsTo p q))
 
 /-- The whole geodesic `g`: a half circle, or a vertical line up to the height `top`. When the field
 does not hold the ends, the picture has a problem; then use `UHP.segment` or a larger field. A
@@ -281,20 +287,26 @@ def geodesic (g : Geodesic K) (top : K := Scalar.ofRat 3) : Elem K :=
       else .leaf (.path "" (.segs [.move (.pt (a, zero)), .arc (.pt (g.center, zero)) (.pt (b,
           zero)) false]))
 
-/-- The whole geodesic through two points (`UHP.geodesic`). A vertical one goes up to the height
-`top`, or higher when a point is not below `top` (`UHP.cutHeight`), so it always shows both
-points. -/
+/-- The whole geodesic through two points (`UHP.geodesic`), each above the axis or on it. A vertical
+one goes up to the height `top`, or higher when a point is not below `top` (`UHP.cutHeight`), so it
+always shows both points. -/
 def line (p q : K × K) (top : K := Scalar.ofRat 3) : Elem K :=
-  geodesic (.through p q) (cutHeight top [(p, p), (q, q)])
+  if veq p q then Picture.Impl.checked false Impl.onePoint (.segment (.pt p) (.pt q))
+  else if !Impl.closed [p, q] then
+    Picture.Impl.checked false Impl.notAbove (.segment (.pt p) (.pt q))
+  else geodesic (.through p q) (cutHeight top [(p, p), (q, q)])
 
 /-- The polygon with the vertices `vs`, of which each can be a point, a point of the axis or
 infinity: its sides are geodesic segments. With a vertex at infinity it is filled up to the height
 `top`, or higher when a side is not below `top` (`UHP.cutHeight`), and the cut has no line. Two
-vertices at infinity are a problem of the picture. -/
+vertices at infinity, and a list without a vertex above the axis or on it, are problems of the
+picture. -/
 def polygonOf (vs : List (Vertex K)) (top : K := Scalar.ofRat 3) : Elem K :=
   let ideal := (vs.filter (·.point?.isNone)).length
-  Picture.Impl.checked (vs.all Vertex.ok && ideal ≤ 1)
-    (if ideal ≤ 1 then Impl.notAbove else "a polygon with two vertices at infinity")
+  let empty := vs.length ≤ ideal
+  Picture.Impl.checked (vs.all Vertex.ok && ideal ≤ 1 && !empty)
+    (if ideal > 1 then "a polygon with two vertices at infinity"
+      else if empty then "a polygon (it has no vertex)" else Impl.notAbove)
     (polygonPath vs top)
 
 /-- The polygon with the vertices `vs`: its sides are geodesic segments. A vertex `(x, 0)` is on the

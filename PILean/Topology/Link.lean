@@ -470,17 +470,25 @@ def determinant (d : LinkDiagram) : Nat :=
 
 /-! ### Meetings away from the crossings -/
 
-/-- True if the curves can have a common point that is not an end of both: they are halved `depth`
-times, and two parts without a common end are not separated (`Cubic.apart`). False means that there
-is no such point, except within the last halves at a common end. -/
-def canMeet : Nat → Cubic → Cubic → Bool
-  | 0, p, q => !(p.apart q || p.a = q.a || p.a = q.b || p.b = q.a || p.b = q.b)
+/-- True if the curves can have a common point other than one of the points `joints`: they are
+halved `depth` times, and two parts are not separated (`Cubic.apart`) and do not both end at one of
+the joints. False means that there is no such point, except within the last halves at a joint. -/
+def canMeetBut (joints : List QPoint) : Nat → Cubic → Cubic → Bool
+  | 0, p, q =>
+    !(p.apart q || joints.any fun j => (p.a = j || p.b = j) && (q.a = j || q.b = j))
   | n + 1, p, q =>
     if p.apart q then false
     else
       let (p1, p2) := p.halves
       let (q1, q2) := q.halves
-      canMeet n p1 q1 || canMeet n p1 q2 || canMeet n p2 q1 || canMeet n p2 q2
+      canMeetBut joints n p1 q1 || canMeetBut joints n p1 q2 || canMeetBut joints n p2 q1 ||
+        canMeetBut joints n p2 q2
+
+/-- True if the curves can have a common point that is not an end of both (`canMeetBut`): the only
+points that are left out are the common ends of `p` and `q` themselves, and not those of the parts
+into which they are halved. -/
+def canMeet (depth : Nat) (p q : Cubic) : Bool :=
+  canMeetBut ([p.a, p.b].filter fun j => j = q.a || j = q.b) depth p q
 
 /-- The pairs of curves of the diagram, by their numbers, that can meet away from the stops. -/
 def strayMeetings (d : LinkDiagram) (depth : Nat := 6) : List (Nat × Nat) :=
@@ -559,14 +567,24 @@ def inRound (palette : List Ink) (k : Nat) (e : Elem K) : Elem K :=
     | 1 => e.dashed
     | _ => e.dotted
 
-/-- The diagram as an element of a picture: a line for each arc, cut near its undercrossings.
+/-- The element `e` of the diagram, with the problems of the data of the diagram
+(`LinkDiagram.problems`) in place of the diagram when it has any: the lines of such data are not a
+diagram. -/
+def reported (d : LinkDiagram) (e : Elem K) : Elem K :=
+  match d.problems with
+  | [] => e
+  | ps => .leaf (.misused (": the link diagram: " ++ "; ".intercalate ps)
+      (.path "" (.segment (.pt origin) (.pt (Scalar.ofRat 1, Scalar.ofRat 0))) {}))
+
+/-- The diagram as an element of a picture: a line for each arc, cut near its undercrossings. Data
+that is not a diagram (`LinkDiagram.problems`) is a problem of the picture.
 
 * `gap` is the length in points that is cut at an undercrossing.
 * `palette` has the inks of the strands, in turn; with none, the lines take the ink of the scope.
 * `arrows` puts a mark of the direction on each strand. -/
 def draw (d : LinkDiagram) (gap : Rat := 7 / 2) (palette : List Ink := [])
     (arrows : Bool := false) : Elem K :=
-  withReduced d fun d => withReduced d.arcs fun as =>
+  withReduced d fun d => withReduced d.arcs fun as => d.reported <|
     let lines := as.map fun a => inked (inkOf palette a.strand) (a.draw d gap)
     let tips := if arrows then
         (List.range d.strands.length).filterMap fun k =>
@@ -576,9 +594,9 @@ def draw (d : LinkDiagram) (gap : Rat := 7 / 2) (palette : List Ink := [])
     .scope { style := { width := some (7 / 5), join := some .round } } (lines ++ tips)
 
 /-- The diagram with an ink for each arc: arc number `i` of `d.arcs` has the ink `inks i`. This is how
-a coloring of a diagram is drawn. `gap` is as in `LinkDiagram.draw`. -/
+a coloring of a diagram is drawn. `gap` is as in `LinkDiagram.draw`, and so are the problems. -/
 def drawColored (d : LinkDiagram) (inks : Nat → Ink) (gap : Rat := 7 / 2) : Elem K :=
-  withReduced d fun d => withReduced d.arcs fun as =>
+  withReduced d fun d => withReduced d.arcs fun as => d.reported <|
     .scope { style := { width := some (7 / 5), join := some .round } }
       ((List.range as.length).map fun i =>
         inked (some (inks i)) ((as.getD i default).draw d gap))

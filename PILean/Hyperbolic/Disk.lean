@@ -144,7 +144,8 @@ def boundary : Elem K := .leaf (.path "" (.circle (.pt origin) (.pt (one, zero))
 /-- The segment of the geodesic from `p` to `q`: one exact arc. An end on the unit circle is
 allowed. -/
 def segment (p q : K × K) : Elem K :=
-  Picture.Impl.checked (Impl.closed [p, q]) Impl.outside (.segs (.move (.pt p) :: segsTo p q))
+  Picture.Impl.checked (Impl.closed [p, q] && !veq p q)
+    (if veq p q then UHP.Impl.onePoint else Impl.outside) (.segs (.move (.pt p) :: segsTo p q))
 
 /-- The whole geodesic `g`. When the field does not hold its ends, the picture has a problem. -/
 def geodesic (g : Geodesic K) : Elem K :=
@@ -154,8 +155,12 @@ def geodesic (g : Geodesic K) : Elem K :=
       "a whole geodesic (the field does not hold its ends on the unit circle)"
       (.segment (.pt origin) (.pt origin))
 
-/-- The whole geodesic through two points (`Disk.geodesic`). -/
-def line (p q : K × K) : Elem K := geodesic (.through p q)
+/-- The whole geodesic through two points of the closed disk (`Disk.geodesic`). -/
+def line (p q : K × K) : Elem K :=
+  if veq p q then Picture.Impl.checked false UHP.Impl.onePoint (.segment (.pt p) (.pt q))
+  else if !Impl.closed [p, q] then
+    Picture.Impl.checked false Impl.outside (.segment (.pt p) (.pt q))
+  else geodesic (.through p q)
 
 /-- The closed path through the points along geodesics. -/
 def polygonPath : List (K × K) → Picture.Path (Coord K)
@@ -167,7 +172,8 @@ def polygonPath : List (K × K) → Picture.Path (Coord K)
 /-- The polygon with the vertices `vs`: its sides are geodesic segments. A vertex can be on the unit
 circle. -/
 def polygon (vs : List (K × K)) : Elem K :=
-  Picture.Impl.checked (Impl.closed vs) Impl.outside (polygonPath vs)
+  Picture.Impl.checked (Impl.closed vs && !vs.isEmpty)
+    (if vs.isEmpty then "a polygon (it has no vertex)" else Impl.outside) (polygonPath vs)
 
 /-- The hyperbolic circle with the center `o` through `p`. -/
 def circle (o p : K × K) : Elem K :=
