@@ -96,6 +96,7 @@ def rendererSources : Array (String × String) :=
     ("PILean.Pdf.Read", include_str "../Pdf/Read.lean"),
     ("PILean.Pdf.Write", include_str "../Pdf/Write.lean"),
     ("PILean.Picture", include_str "../Picture.lean"),
+    ("PILean.Picture.Applies", include_str "../Picture/Applies.lean"),
     ("PILean.Picture.Basic", include_str "../Picture/Basic.lean"),
     ("PILean.Picture.Boolean", include_str "../Picture/Boolean.lean"),
     ("PILean.Picture.Build", include_str "../Picture/Build.lean"),

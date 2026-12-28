@@ -301,7 +301,8 @@ structure CDOptions where
   scale : Rat := 28
   /-- The distance in points between straight arrows that join the same two objects. -/
   parallel : Rat := 6
-  /-- The size in points of the labels of the arrows. -/
+  /-- The size in points of the labels in gaps of the arrows. A label beside an arrow has the text
+  size of the scope of the diagram. -/
   labelSize : Rat := 8
   deriving DecidableEq, Repr, Inhabited
 
@@ -574,7 +575,8 @@ def lineStyle (w : Wire) (labelSize : Rat) : StyleDelta :=
     rounded := match w.style.path with
       | .through _ r => if r = 0 then none else some r
       | _ => none
-    textSize := some labelSize }
+    textSize := some labelSize
+    general := true }
 
 /-- The labels of a piece of the arrow from the parameter `lo` to `hi` that are beside it, each with
 its fraction of the piece. The last piece has a label at its end. -/

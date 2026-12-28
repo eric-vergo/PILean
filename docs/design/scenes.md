@@ -406,6 +406,7 @@ to an object follows it in the same way (the segment of `linkedDots`).
 
 The camera is a `Frame`: a center, a height and an aspect ratio, all rational. `Scene.at` puts the
 frame's box into `Picture.view` and sets `Picture.scaleLengths`, so strokes scale with the zoom.
+It also sets `Picture.moment`: what moves can have no length at a moment, and that is no problem.
 
 | Clip | At the progress `p` | In the scene core |
 |---|---|---|

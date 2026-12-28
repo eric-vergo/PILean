@@ -375,9 +375,9 @@ def OnPage.loc (g : OnPage K) : Nat → PLoc K → Option Point
 
 /-- The map from the coordinates of a frame to the page, for the steps of the frame in their
 order (the first step is applied first, so the steps after a step are those of the scopes
-around it). An `origin` step is the last step of its scope (`fullSteps`): it puts the origin at
-the place of its coordinate, which is in the coordinates of the steps after it, and it keeps
-the linear part of those steps. `none` when the depth `fuel` is used up before the last step, or
+around it, or of the same scope). An `origin` step puts the origin at the place of its coordinate,
+which is in the coordinates of the steps after it, and it keeps the linear part of those steps.
+`none` when the depth `fuel` is used up before the last step, or
 when the coordinate of an `origin` step has no point. -/
 def OnPage.frame (g : OnPage K) : Nat → List (Xform.Step K) → Option Affine
   | _, [] => some (Affine.scale g.L.unit g.L.unit)

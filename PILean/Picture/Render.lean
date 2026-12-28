@@ -173,6 +173,8 @@ structure Impl.Cx where
   pics : List (String × Array Shape × (Float × Float)) := []
   /-- The matchings of outlines that are known (`DrawOptions.matchings`). -/
   matchings : Morph.Table := {}
+  /-- True for the picture of a moment (`Picture.moment`). -/
+  moment : Bool := false
 
 namespace Impl.Cx
 
@@ -223,6 +225,7 @@ baseline at `origin` and its baseline in the direction `dir` (a unit vector; `y`
 typesetter breaks its lines at the width `width` when there is one; an estimator sets one line. -/
 def text (cx : Cx) (s : String) (size : Float) (ink : Rgba) (origin : Point)
     (dir : Point := ⟨1, 0⟩) (width : Option Rat := none) : Array Shape :=
+  let s := if cx.engine.set?.isSome then s else TextAlign.strip s
   let str := if cx.engine.native then plainText s else s
   if str.isEmpty then #[]
   else
@@ -249,13 +252,13 @@ def textInk (cx : Cx) (st : StyleDelta) : Rgba :=
 
 /-- The width, the height above the baseline and the depth of a text in a style. -/
 def textBox (cx : Cx) (st : StyleDelta) (s : String) : Float × Float × Float :=
-  let b := cx.m.text s st.textSize st.textWidth
+  let b := cx.m.text (st.aligned s) st.textSize st.textWidth
   (max 0 (toFloat b.width), toFloat b.height, toFloat b.depth)
 
 /-- The shapes of the text `s` in the style `st`, with the center of its box at `c`. -/
 def textAt (cx : Cx) (st : StyleDelta) (s : String) (c : Point) : Array Shape :=
   let (w, h, d) := cx.textBox st s
-  cx.text s (cx.textSize st) (cx.textInk st) ⟨c.x - w / 2, c.y - (h - d) / 2⟩
+  cx.text (st.aligned s) (cx.textSize st) (cx.textInk st) ⟨c.x - w / 2, c.y - (h - d) / 2⟩
     (width := st.textWidth)
 
 /-- The style of the leaf of a text with the names `names`: the style `st` of the node with the
@@ -272,7 +275,9 @@ def textItems (cx : Cx) (st : StyleDelta) (parts : List (String × StyleDelta)) 
   let pen := 0.02 * cx.textSize st
   let whole := (cx.textAt st s c).map fun shape => ({ shape, pen } : Morph.Item)
   let style : TextStyle := { size := TextEngine.ratOfSize (cx.textSize st), width := st.textWidth }
-  match (cx.engine.pieces?.map fun f => f s style : Option (Except String (Array TextPiece))) with
+  let pieces? : Option (Except String (Array TextPiece)) :=
+    cx.engine.pieces?.map fun f => f (st.aligned s) style
+  match pieces? with
   | some (.ok ps) =>
     if ps.isEmpty then whole
     else
@@ -520,7 +525,7 @@ structure Impl.LabelDraw where
   dist : Float := 0
 
 /-- The label `l` of the element `of` drawn in the style `st`: beside a node, or on a path at a
-fraction of its length (`Impl.LabelDraw`). -/
+fraction of its length, which is that of all its subpaths together (`Impl.LabelDraw`). -/
 def Impl.labelDraw (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l : Label)
     (deco : Option Decoration := none) : LabelDraw :=
   let (tw, th, td) := cx.textBox st l.text
@@ -551,17 +556,16 @@ def Impl.labelDraw (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l :
             else cx.textAt st l.text (boxOnSide far side.dir dist hw hh),
           place := some far, dist }
   | none =>
+    let t := toFloat (if l.pos < 0 then 0 else if l.pos > 1 then 1 else l.pos)
     match g.paths[of]? with
     | none => {}
     | some o =>
-      match (Curve.subs o)[0]? with
+      match Curve.placeAtLength (Curve.subs o) t with
       | none => {}
-      | some s =>
+      | some (p, dir) =>
         -- the side `auto` is the left of the path, or its right when its decoration is mirrored
         let mirrored := (deco.map (·.mirror)).getD false
         let side : Side := if l.side == .auto then (if mirrored then .right else .left) else l.side
-        let t := toFloat (if l.pos < 0 then 0 else if l.pos > 1 then 1 else l.pos)
-        let (p, dir) := s.pointAt (t * s.length)
         let left := Curve.perp dir
         -- a label on the side of the decoration of its path stands beyond the decoration
         let dist := match deco with
@@ -576,11 +580,13 @@ def Impl.labelDraw (cx : Cx) (g : OnPage K) (st : StyleDelta) (of : String) (l :
           let flip := dir.x < 0
           let along : Point := if flip then ⟨-dir.x, -dir.y⟩ else dir
           let up := Curve.perp along
-          let sideSign : Float := match side with
-            | .right | .below | .belowLeft | .belowRight => -1
+          -- left and right are sides of the path, above and below are sides of the page
+          let off : Float := match side with
+            | .right => if flip then 1 else -1
+            | .left | .auto => if flip then -1 else 1
             | .center => 0
-            | _ => 1
-          let off := sideSign * (if flip then -1 else 1)
+            | .below | .belowLeft | .belowRight => -1
+            | .above | .aboveLeft | .aboveRight => 1
           let c := p + ((off * (dist + hh)) * up)
           { text := cx.text l.text (cx.textSize st) (cx.textInk st)
               (c - (hw * along) - (((th - td) / 2) * up)) along, place := some p, dist }
@@ -662,6 +668,94 @@ def Impl.rasterShapes (lo hi : Point) (im : Pixels) : Array Shape := Id.run do
           (some (.solid c)))
       i := e
   return out
+
+/-- The shapes of a raster image between the points `lo` and `hi` of the page in a scope whose
+coordinates go to the page by the map `frame`, with `unit` points to a world unit. The two points
+are the corners of the image in the coordinates of the scope: a turn, a mirror image or a shear of
+the scope is one of the image too. -/
+def Impl.rasterIn (frame : Affine) (unit : Float) (lo hi : Point) (im : Pixels) : Array Shape :=
+  if frame.b == 0 && frame.c == 0 && frame.a > 0 && frame.d > 0 then rasterShapes lo hi im
+  else
+    -- the image is drawn in the scope, in lengths of about a point, and the map is applied to it
+    let map := frame.comp (Affine.scale (1 / unit) (1 / unit))
+    match map.inverse? with
+    | some back => #[Shape.group (rasterShapes (back.apply lo) (back.apply hi) im) map]
+    | none => #[]
+
+/-- What is wrong with the path of the mark `mk`, drawn as the outline `o` with the shapes `shapes`,
+in the words of an error:
+
+* an edge that is cut at the border of a node at one end or at both ends, and whose cuts are not in
+  the order of its ends: the nodes overlap, or one end is in the node of the other;
+* a path with a line or a fill that leaves nothing on the page, because it is shortened to nothing,
+  because its `trim` goes from a greater fraction to a smaller one, or because it has no length.
+
+A `trim` between two equal fractions draws nothing and is not an error (the start of a line that is
+being drawn), and neither are an empty Boolean operation and a path in a scope whose transformation
+takes the plane to a line or a point. -/
+def Impl.pathErrors (g : OnPage K) (mk : PlacedMark K) (st : StyleDelta) (p : Path (PLoc K))
+    (o : Outline) (shapes : Array Shape) : List String :=
+  let node? := fun (l : PLoc K) => match l with
+    | .deferred _ (.border n _) _ => (g.nodes[n]?).map fun (nd : NodeGeom) => (n, nd)
+    | _ => none
+  let ends? : Option (PLoc K × PLoc K) := match p with
+    | .segs [.move a, .line b] _ | .segs [.move a, .bend b _] _ => some (a, b)
+    | _ => none
+  let subs := Curve.subs o
+  let crossed : List String := match ends? with
+    | none => []
+    | some (a, b) =>
+      let tip := fun (c : Option OutlineCmd) => (c.bind (·.points.getLast?)).getD ⟨0, 0⟩
+      let first := tip o.cmds[0]?
+      let last := tip o.cmds.back?
+      let back := fun (x y : Point) => !(Curve.dot (last - first) (y - x) > 0)
+      -- the borders of two nodes on the line of their centers: a bent edge between nodes that
+      -- overlap starts and ends where their borders cross, so its own ends do not show it
+      let overlap := fun (m n : NodeGeom) =>
+        !(Curve.dot (n.border g.shapes m.center - m.border g.shapes n.center)
+          (n.center - m.center) > 0)
+      match node? a, node? b with
+      | some (m, x), some (n, y) =>
+        if m == n then []
+        else if back x.center y.center || overlap x y then
+          [s!"{mk.id}: the nodes {m} and {n} overlap, so the edge between them has no room"]
+        else []
+      | some (n, x), none =>
+        if back x.center last then
+          [s!"{mk.id}: the end of the edge is in the node {n} where it starts"]
+        else []
+      | none, some (n, y) =>
+        if back first y.center then
+          [s!"{mk.id}: the start of the edge is in the node {n} where it ends"]
+        else []
+      | none, none => []
+  let flat := ((g.frame g.depth mk.frame.steps).map (·.inverse?.isNone)).getD true
+  let inked := (Cx.stroked st && 0 < st.width.getD 1) || (st.fill.getD .none) != .none
+  let region := match p with
+    | .op .. => true
+    | _ => false
+  if !crossed.isEmpty then crossed
+  else if !shapes.isEmpty || !inked || region || flat then []
+  else match st.trim, st.shorten with
+    | some (a, b), _ =>
+      if a == b then []
+      else [s!"{mk.id}: nothing of the path is drawn from the fraction {a} to the fraction {b} of \
+        its length (`trim`)"]
+    | none, some (a, b) =>
+      if subs.any (·.length > 0) then
+        [s!"{mk.id}: the path is shorter than the lengths {a} and {b} that `shorten` cuts from it"]
+      else [s!"{mk.id}: the path has no length, so it draws nothing"]
+    | none, none => [s!"{mk.id}: the path has no length, so it draws nothing"]
+
+/-- The half width and the half height of the outline `shape` around a box with the half sizes `w`
+and `h`, as `nodeBox` has them for the box of a text: the outline holds the box. -/
+def Impl.around (shape : NodeShape) (w h : Float) : Float × Float :=
+  match shape with
+  | .circle => let r := max w h + toFloat circleSlack * min w h; (r, r)
+  | .ellipse => (toFloat ellipseSlack * w, toFloat ellipseSlack * h)
+  | .diamond a =>
+    if a = 0 then (2 * w, 2 * h) else (w + toFloat a * h, h + w / toFloat a)
+  | _ => (w, h)
 
 /-- True if every point of the shape is a finite number. -/
 partial def Impl.finiteShape : Shape → Bool
@@ -777,8 +871,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       | .path p .. => acc.append p
       | _ => acc) {}
     return done ps shapes { id := mk.id, outline }
-  | .fit around sep shape =>
-    let pts : List Point := around.flatMap fun n =>
+  | .fit names sep shape =>
+    let pts : List Point := names.flatMap fun n =>
       match g.nodes[n]? with
       | some nd => [⟨nd.center.x - nd.hw, nd.center.y - nd.hh⟩,
           ⟨nd.center.x + nd.hw, nd.center.y + nd.hh⟩]
@@ -789,7 +883,7 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
         | none, _ => match ps.partBox n with
           | some b => [⟨b.x0, b.y0⟩, ⟨b.x1, b.y1⟩]
           | none => []
-    let lost := around.filterMap fun n =>
+    let lost := names.filterMap fun n =>
       if (g.nodes[n]?).isNone && (g.names.find? (keyOf n)).isNone && (ps.partBox n).isNone then
         some s!"{mk.id}: the text has no part {n}"
       else none
@@ -799,8 +893,8 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       let sep := toFloat sep
       let center : Point := ⟨(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2⟩
       let grow := toFloat (st.outerSep.getD (cx.th.lineWidth / 2))
-      let nd : NodeGeom :=
-        { center, hw := (b.x1 - b.x0) / 2 + sep, hh := (b.y1 - b.y0) / 2 + sep, shape, grow }
+      let (hw, hh) := around shape ((b.x1 - b.x0) / 2 + sep) ((b.y1 - b.y0) / 2 + sep)
+      let nd : NodeGeom := { center, hw, hh, shape, grow }
       let o := nd.outline cx.shapes
       return finish { ps with geo := { g with nodes := g.nodes.insert mk.id nd } }
         (cx.outline { st with tips := none } o .nonZero false)
@@ -812,17 +906,19 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       let decorations := match st.decoration with
         | some d => ps.decorations.insert mk.id d
         | none => ps.decorations
-      return done { ps with geo := { g with paths := g.paths.insert mk.id o }, decorations }
-        (cx.outline st o rule) { id := mk.id, outline := o, path := true }
+      let shapes := cx.outline st o rule
+      return finish { ps with geo := { g with paths := g.paths.insert mk.id o }, decorations }
+        shapes { id := mk.id, outline := o, path := true }
+        (if cx.moment then [] else pathErrors g mk st p o shapes)
   | .annot a => return done ps (annotShapes cx g ps.items st a) { id := mk.id }
   | .raster lo hi image =>
-    match g.point lo, g.point hi with
-    | some a, some b =>
+    match g.point lo, g.point hi, g.frame g.depth mk.frame.steps with
+    | some a, some b, some frame =>
       if image.width * image.height > maxRasterCells then
         return finish ps #[] { id := mk.id }
           [s!"{mk.id}: a raster image of more than {maxRasterCells} pixels is not drawn"]
-      else return done ps (rasterShapes a b image) { id := mk.id }
-    | _, _ => return finish ps #[] { id := mk.id } noPoint
+      else return done ps (rasterIn frame g.L.unit a b image) { id := mk.id }
+    | _, _, _ => return finish ps #[] { id := mk.id } noPoint
 
 end Marks
 
@@ -969,8 +1065,8 @@ structure Impl.TreeDraw where
   deriving Inhabited
 
 /-- The items in the clip and at the opacity of the group `gr`: clipped to its clip path (to the
-outside of it for an inverse clip: the region of a large box without the path) and drawn at its
-opacity. A clip path without an outline is an error, and its group is not drawn. -/
+outside of it for an inverse clip: the region of a large box around the items without the path) and
+drawn at its opacity. A clip path without an outline is an error, and its group is not drawn. -/
 def Impl.wrapGroup {K : Type} [Scalar K] [Approx K] (g : OnPage K) (gr : GroupOf Point K)
     (inner : Array Morph.Item) : Array Morph.Item × List String :=
   let opacity := (gr.opacity.map toFloat).getD 1
@@ -981,7 +1077,12 @@ def Impl.wrapGroup {K : Type} [Scalar K] [Approx K] (g : OnPage K) (gr : GroupOf
   | some p, _ =>
     let clip : Option (Outline × Raster.FillRule) := (g.outline p).bind fun (o, rule) =>
       if gr.clipInverse then
-        (Region.combine? .diff (Outline.rect (-20000) (-20000) 40000 40000) o .nonZero
+        let large : Box := ⟨-20000, -20000, 20000, 20000⟩
+        let box := shapes.foldl (init := large) fun b s => match markBox s with
+          | some c => if c.x0.isFinite && c.y0.isFinite && c.x1.isFinite && c.y1.isFinite then
+              b.union ⟨c.x0 - 100, c.y0 - 100, c.x1 + 100, c.y1 + 100⟩ else b
+          | none => b
+        (Region.combine? .diff (Outline.rect box.x0 box.y0 box.width box.height) o .nonZero
           rule).map fun out => (out, Raster.FillRule.nonZero)
       else some (o, rule)
     match clip with
@@ -1262,7 +1363,7 @@ def Impl.markTexts (cx : Cx) (ms : List (Mark K)) : List (String × Float × Opt
     let st := cx.th.expand mk.style
     let size := cx.textSize st
     let own : List (String × Float × Option Rat) := match mk.shape with
-      | .node _ _ _ t _ => if t.isEmpty then [] else [(t, size, st.textWidth)]
+      | .node _ _ _ t _ => if t.isEmpty then [] else [(st.aligned t, size, st.textWidth)]
       | .label _ l => if l.text.isEmpty then [] else [(l.text, size, none)]
       | _ => []
     let deco := ((st.decoration.map decorationTexts).getD []).filter (!·.isEmpty) |>.map
@@ -1287,10 +1388,10 @@ def Impl.textReport (pic : Picture K) (m : Measure) (cx : Cx) : List String × L
     | none, some f => some (f t (TextEngine.styleOf size 1))
     | none, none => none : Option (Except String TextSet))
   let errs := texts.filterMap fun (t, size, w) => match result t size w with
-    | some (.error e) => some (TextEngine.describe t e)
+    | some (.error e) => some (TextEngine.describe (TextAlign.strip t) e)
     | _ => none
   let warns := texts.flatMap fun (t, size, w) => match result t size w with
-    | some (.ok r) => r.warnings.toList.map fun x => s!"the text {repr t}: {x}"
+    | some (.ok r) => r.warnings.toList.map fun x => s!"the text {repr (TextAlign.strip t)}: {x}"
     | _ => []
   (errs.eraseDups, warns.eraseDups)
 
@@ -1409,7 +1510,8 @@ def Impl.lensShapes (cx : Cx) (unit pt : Float) (box : Box) (pageRect : Outline)
 def Impl.context (pic : Picture K) (m : Measure) (opts : DrawOptions) : Cx :=
   let th := opts.theme
   let cx0 : Cx :=
-    { th, engine := opts.engine, m, shapes := pic.shapes, matchings := opts.matchings }
+    { th, engine := opts.engine, m, shapes := pic.shapes, matchings := opts.matchings,
+      moment := pic.moment }
   -- the small pictures, one world unit to the point
   let pics := pic.pics.map fun (n, d) =>
     let sub : Picture Rat := { elems := d.body, styles := pic.styles, shapes := pic.shapes }

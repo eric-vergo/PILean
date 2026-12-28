@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Picture.Basic
+import PILean.Picture.Applies
 import PILean.Picture.Name
 import PILean.Picture.TeXParts
 import PILean.Picture.Page
@@ -115,7 +115,7 @@ box. -/
 structure BoxSpec where
   /-- The outline. -/
   shape : NodeShape := .plain
-  /-- The text. -/
+  /-- The text, with the alignment of its lines (`StyleDelta.aligned`). -/
   text : String := ""
   /-- The size of the text. -/
   textSize : Option Rat := none
@@ -129,8 +129,8 @@ structure BoxSpec where
 
 /-- The box specification of a node with the text `text` in the style `st`. -/
 def BoxSpec.ofStyle (st : StyleDelta) (text : String) : BoxSpec :=
-  { shape := st.shape.getD .plain, text, textSize := st.textSize, textWidth := st.textWidth,
-    innerSep := st.innerSep, minSize := st.minSize }
+  { shape := st.shape.getD .plain, text := st.aligned text, textSize := st.textSize,
+    textWidth := st.textWidth, innerSep := st.innerSep, minSize := st.minSize }
 
 /-- A rational bound above `√2 - 1`: with it, the circle of a node holds the box of its text. -/
 def circleSlack : Rat := 41422 / 100000
@@ -762,6 +762,13 @@ structure Ctx (K : Type) where
   /-- The reason that the transformation is not exact, if it is not: every location in the scope
   is then left to the renderer. -/
   why : Option Reason := none
+  /-- True if the transformation has a turn that the field does not hold. Then `aff` is without the
+  steps of the scopes that have such a turn; `conformal` and `mirror` are for all the steps. -/
+  turned : Bool := false
+  /-- True where a path that draws nothing is not a fault of its own: in the picture of a moment
+  (`Picture.moment`), and inside a leaf that is marked `misused`, whose path can be a stand-in and
+  whose problem has told the fault. -/
+  mayVanish : Bool := false
   /-- The ids of the scopes with a clip or an opacity, from the outside in. -/
   groups : List String := []
   /-- The reason of a scope declared an illustration. -/
@@ -855,6 +862,19 @@ def Ctx.lin (ctx : Ctx K) (v : K × K) : K × K :=
   | none => v
   | some m => m.lin v
 
+/-- True if the transformation of the scopes does not keep each axis on itself, or if the field does
+not hold it. -/
+def Ctx.slanted (ctx : Ctx K) : Bool :=
+  ctx.turned || match ctx.aff with
+    | some m => !(Scalar.isZero m.b && Scalar.isZero m.c)
+    | none => false
+
+/-- True if the transformation of the scopes takes the plane to a line or to a point. -/
+def Ctx.singular (ctx : Ctx K) : Bool :=
+  match ctx.aff with
+  | some m => Scalar.isZero m.det
+  | none => false
+
 /-- A location left to the renderer for the reason `why`, in the frame of the context. -/
 def Ctx.defer (ctx : Ctx K) (why : Reason) (c : Coord K) : SLoc K := .deferred why c ctx.frame
 
@@ -870,8 +890,9 @@ def Impl.scopeName : String :=
     with the scope; name an element inside the scope, or transform the element itself)"
 
 /-- The modifier in the problem `misused` of a map that is not diagonal (that does not keep each
-axis on itself), around a corner (`Coord.corner`, the corners of `Path.rect` given by names) of a
-location given by a name. -/
+axis on itself), around a corner of a location that is not a point of the scope: `Coord.corner` and
+the corners of `Path.rect` for a location given by a name, and the corner of `Seg.hv` and `Seg.vh`
+for a line that does not go from a point to a point. -/
 def Impl.slantedCorner : String :=
   "a transformation that does not keep the axes (a corner of a location given by a name)"
 
@@ -1067,11 +1088,8 @@ def Coord.run (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) : Coord K →
     -- transformed element. Under a slanted map a rectangle through it collapses; under a quarter
     -- turn or a swap of the axes the corner is the opposite one, and a rectangle is traced the
     -- other way
-    let slanted : Bool := match ctx.aff with
-      | some m => !(Scalar.isZero m.b && Scalar.isZero m.c)
-      | none => ctx.why.isSome
     let bad : List Problem :=
-      if (a.hasName || b.hasName) && slanted then [.misused at_ slantedCorner] else []
+      if (a.hasName || b.hasName) && ctx.slanted then [.misused at_ slantedCorner] else []
     ⟨ctx.lift2 full ea.loc eb.loc fun p q =>
         .exact ⟨(p.world.1, q.world.2), ⟨p.page.x, q.page.y⟩⟩,
       full, ea.problems ++ eb.problems ++ bad⟩
@@ -1161,16 +1179,16 @@ def Coord.problems (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) (c : Coo
 
 /-- The resolved segment of an authored segment, in the context. The transformation of the scope
 is applied to the points. A mirror image turns a bend, an arc and a circle the other way. A
-transformation
-that is not a similarity makes an ellipse of a circle given by two world points, and leaves a
-bend, an arc and a circle given otherwise to the renderer (`Reason.frame`); so does a
-transformation that does not keep directions for a curve given by directions. -/
+transformation that is not a similarity makes an ellipse of a circle given by two world points, with
+the direction of the circle, and leaves a bend, an arc and a circle given otherwise to the renderer
+(`Reason.frame`); so does a transformation that does not keep directions for a curve given by
+directions. A transformation that the field does not hold is treated in the same way, with its
+locations left to the renderer. -/
 def resolveSeg (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Seg (Coord K)) : Seg (SLoc K) :=
   let ev := Coord.eval tbl ctx
   let framed (s : Seg (Coord K)) : Seg (SLoc K) :=
     s.map fun c => ctx.defer .frame (c.run tbl ctx "").full
-  if ctx.why.isSome then s.map ev
-  else match s with
+  match s with
     | .bend c t => if !ctx.conformal then framed s else .bend (ev c) (if ctx.mirror then -t else t)
     | .arc o c ccw =>
       if !ctx.conformal then framed s else .arc (ev o) (ev c) (if ctx.mirror then !ccw else ccw)
@@ -1181,14 +1199,46 @@ def resolveSeg (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Seg (Coord K)) : Seg (
       if ctx.conformal then .circle (ev o) (ev c) (if ctx.mirror then !ccw else ccw)
       else match o, c with
         | .pt po, .pt pc =>
-          .ellipse (ev o) (ev c) (.exact (ctx.point (vadd po (vperp (vsub pc po)))))
+          let side := vperp (vsub pc po)
+          .ellipse (ev o) (ev c) (ev (.pt (if ccw then vadd po side else vsub po side)))
         | _, _ => framed s
     | s => s.map ev
+
+/-- The point of a coordinate that is a point of the scope. -/
+def Impl.ptOf : Coord K → Option (K × K)
+  | .pt p => some p
+  | _ => none
+
+/-- The segments `ss` with the lines `hv` and `vh` between two points of the scope as two lines
+through their corner, from the current point `cur` of a subpath that started at `start` (`none` for
+a location that is not a point of the scope). So the corner is a point of the scope, and moves with
+the transformations of the scope. -/
+def Impl.withCorners : List (Seg (Coord K)) → Option (K × K) → Option (K × K) → List (Seg (Coord K))
+  | [], _, _ => []
+  | s :: ss, cur, start =>
+    match s with
+    | .hv c => match cur, ptOf c with
+      | some p, some q => .line (.pt (q.1, p.2)) :: .line c :: withCorners ss (some q) start
+      | _, q => s :: withCorners ss q start
+    | .vh c => match cur, ptOf c with
+      | some p, some q => .line (.pt (p.1, q.2)) :: .line c :: withCorners ss (some q) start
+      | _, q => s :: withCorners ss q start
+    | .move c | .circle _ c _ | .ellipse _ c _ => s :: withCorners ss (ptOf c) (ptOf c)
+    | .line c | .quad _ c | .cubic _ _ c | .conic _ c _ | .bend c _ | .outIn c .. =>
+      s :: withCorners ss (ptOf c) start
+    | .arc .. | .arcBy .. => s :: withCorners ss none start
+    | .close => s :: withCorners ss start start
+
+/-- The segments of a path as the context resolves them: under a transformation that does not keep
+the axes, a horizontal and a vertical line become the two lines of the scope (`Impl.withCorners`).
+-/
+def Ctx.segments (ctx : Ctx K) (ss : List (Seg (Coord K))) : List (Seg (Coord K)) :=
+  if ctx.slanted then withCorners ss none none else ss
 
 /-- The resolved path of an authored path, in the context: its coordinates evaluated, and the
 outline of a named path put in its place. -/
 def resolvePath (tbl : Trie (PEntry K)) (ctx : Ctx K) : Path (Coord K) → Path (SLoc K)
-  | .segs ss r => .segs (ss.map (resolveSeg tbl ctx)) r
+  | .segs ss r => .segs ((ctx.segments ss).map (resolveSeg tbl ctx)) r
   | .ofName n =>
     match ctx.lookup tbl n with
     | some (_, .path p) => p
@@ -1196,13 +1246,19 @@ def resolvePath (tbl : Trie (PEntry K)) (ctx : Ctx K) : Path (Coord K) → Path 
     | none => .ofName n
   | .op o p q => .op o (resolvePath tbl ctx p) (resolvePath tbl ctx q)
 
-/-- The problems of an authored path: those of its coordinates, a name that is not of a path or a
+/-- The problems of an authored path: those of its coordinates, a horizontal and a vertical line
+whose corner does not move with a transformation (`Ctx.segments`), a name that is not of a path or a
 node, and the outline of a named element in an element that was itself transformed (the named
 element decides the outline, so the transformation is `misused`). -/
 def pathProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (at_ : String) :
     Path (Coord K) → List Problem
-  | .segs ss _ => ss.flatMap fun s => s.coords.flatMap (Coord.problems tbl ctx at_) ++
-      ctx.movedProblems at_ s.coords (resolveSeg tbl ctx s).coords
+  | .segs ss _ =>
+    (ss.flatMap fun s => s.coords.flatMap (Coord.problems tbl ctx at_) ++
+      ctx.movedProblems at_ s.coords (resolveSeg tbl ctx s).coords) ++
+    if ctx.slanted && (ctx.segments ss).any fun
+        | .hv _ | .vh _ => true
+        | _ => false
+    then [.misused at_ slantedCorner] else []
   | .ofName n =>
     match ctx.lookup tbl n with
     | some (_, .path _) | some (_, .node ..) | some (_, .fit ..) =>
@@ -1502,6 +1558,50 @@ def Ctx.scopeNameProblems (ctx : Ctx K) (at_ : String) (cs : List (Coord K))
       [.misused at_ scopeName]
     else []
 
+/-- True if the locations are one exact position. -/
+def Impl.onePoint : List (SLoc K) → Bool
+  | .exact p :: ls => ls.all fun
+    | .exact q => veq p.world q.world && p.page == q.page
+    | _ => false
+  | _ => false
+
+/-- What is wrong when the path `p`, which the context resolves to `q`, draws nothing whatever its
+style is: it has no line and no curve, all its points are one point, or it is an edge from a node
+to itself. A line of no length whose ends are not `.butt` in its style `sty` is a dot. A scope
+whose transformation takes the plane to a line or a point (a scaling by zero, the first picture of
+a thing that grows) is not a fault of the path. -/
+def Ctx.emptyPath (ctx : Ctx K) (p : Path (Coord K)) (q : Path (SLoc K)) (sty : StyleDelta) :
+    Option String :=
+  if ctx.mayVanish then none
+  else match p, q with
+  | .segs ss _, .segs qs _ =>
+    let still := ss.all fun
+      | .move _ | .close => true
+      | _ => false
+    let dotted := sty.stroked.getD true && (sty.cap.getD .butt) != .butt
+    if still then some "the path has no line and no curve, so it draws nothing"
+    else if !ctx.singular && !dotted && onePoint (qs.flatMap Seg.coords) then
+      some "all points of the path are one point, so it draws nothing"
+    else match ss with
+      | [.move (.border a _), .line (.border b _)] | [.move (.border a _), .bend (.border b _) _] =>
+        if a == b then some "an edge from a node to itself has no length (`loop` draws a loop)"
+        else none
+      | _ => none
+  | _, _ => none
+
+/-- What is wrong with a mark of geometry at the locations of `a` whatever they are: a side of an
+angle, or the direction of a corner, that is a point (`Ctx.emptyPath` for the exception). -/
+def Ctx.pointSide (ctx : Ctx K) (a : Annot (SLoc K)) : Option String :=
+  if ctx.singular || ctx.mayVanish then none
+  else match a with
+  | .rightAngle a v b | .angle a v b _ =>
+    if onePoint [a, v] || onePoint [b, v] then
+      some "an angle has two sides, and a side of this one is a point"
+    else none
+  | .corner p q =>
+    if onePoint [p, q] then some "the corner has no direction, because its two points are one point"
+    else none
+
 /-- The state with the leaf `l`, element number `i` of its scope, added: its marks, its name and
 its problems. `id` is the id of the element.
 
@@ -1510,7 +1610,8 @@ or a label put exactly at a border cut is a convention of drawing. A node placed
 its own curved outline is `derived`. A box that fits around elements, in an element that was
 itself transformed, is the problem `misused`: the elements decide the box. In a mirror image the
 rays of an angle mark change places (`Annot.mirrored`), so the mark shows the same angle. A modifier
-that does not apply is told once for the element. -/
+that does not apply is told once for the element, and so is each change of its own style that it
+cannot show (`Leaf.idle`). -/
 def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
   | .path name p style labels, st =>
     let q := resolvePath st.names ctx p
@@ -1522,8 +1623,11 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let marks := ctx.labelMarks id (fun l => alongWhy q l.pos) 0 labels
       (ctx.mark id (.path q) style [] (pathWhy q ++ marked) every :: st.marks)
     ({ st with marks }.report (pathProblems st.names ctx id p ++
+      ((ctx.emptyPath p q sty).map (Problem.degenerate id)).toList ++
       ctx.scopeNameProblems id p.coords p.names ++
-      ctx.styleProblems id sty)).name ctx name id (.path q)
+      ctx.styleProblems id sty ++
+      ((Leaf.path name p style labels).idle sty).map (Problem.misused id))).name
+      ctx name id (.path q)
   | .node name pos text a style labels parts, st =>
     let sty := ctx.styleOf style ["every node"]
     let box : BoxRef := ⟨st.nboxes, BoxSpec.ofStyle sty text⟩
@@ -1541,7 +1645,9 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     ({ st with marks, boxes := box :: st.boxes, nboxes := st.nboxes + 1 }.report
       (e.problems ++ ctx.movedProblems id [pos] [center] ++
         ctx.scopeNameProblems id [pos] ++
-        ctx.styleProblems id sty)).name ctx name id (.node center box shape text)
+        ctx.styleProblems id sty ++
+        ((Leaf.node name pos text a style labels parts).idle sty).map
+          (Problem.misused id))).name ctx name id (.node center box shape text)
   | .coord name c, st =>
     let l := Coord.eval st.names ctx c
     ((st.note id l.inexact).report (c.problems st.names ctx id ++
@@ -1557,7 +1663,9 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | some (_, .node ..) | some (_, .coord _) | some (_, .fit ..) | some (_, .path _) => none
       | some (fid, _) => some (.wrongKind id fid "a node, a coordinate or a path")
     let problems := problems ++ (if ctx.moved.isFixed then [] else [.misused id movedOutline]) ++
-      ctx.scopeNameProblems id [] around
+      ctx.scopeNameProblems id [] around ++
+      ((Leaf.fit name around sep style : Leaf K).idle (ctx.styleOf style ["every node"])).map
+        (Problem.misused id)
     let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
     let why : List Reason := found.filterMap fun (n, r) =>
       match r with
@@ -1571,15 +1679,18 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
   | .annot name a style, st =>
     let ls := a.map (Coord.eval st.names ctx)
     let b := if ctx.mirror then ls.mirrored else ls
-    let check := match b with
-      | .rightAngle x v y => rightAngleCheck ctx.pageScale x v y
-      | _ => some true
-    let bad := if check == some false then [.falseMark id "a right angle"] else []
+    let check := match b, ctx.singular with
+      | .rightAngle x v y, false => rightAngleCheck ctx.pageScale x v y
+      | _, _ => some true
+    let bad : List Problem := match ctx.pointSide b with
+      | some what => [.degenerate id what]
+      | none => if check == some false then [.falseMark id "a right angle"] else []
     let why : List Reason := if check.isNone then [.unchecked] else []
     ({ st with marks := ctx.mark id (.annot b) style [] why :: st.marks }.report
       (a.coords.flatMap (Coord.problems st.names ctx id) ++
         ctx.movedProblems id a.coords ls.coords ++ ctx.scopeNameProblems id a.coords ++
-        bad)).name ctx name id .other
+        bad ++ ((Leaf.annot name a style).idle (ctx.styleOf style)).map
+          (Problem.misused id))).name ctx name id .other
   | .raster name lo hi image, st =>
     let shape := Mark.ShapeOf.raster (Coord.eval st.names ctx lo) (Coord.eval st.names ctx hi) image
     ({ st with marks := ctx.mark id shape {} :: st.marks }.report
@@ -1587,42 +1698,102 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
         ctx.movedProblems id [lo, hi] shape.locs ++
         ctx.scopeNameProblems id [lo, hi])).name ctx name id .other
   | .misused modifier l, st =>
-    let st := St.addLeaf ctx id l st
+    let st := St.addLeaf { ctx with mayVanish := true } id l st
     if st.problems.contains (.misused id modifier) then st else st.report [.misused id modifier]
-
-/-- The last `origin` step of the steps, which is the one that places the scope (`stepsAff`). -/
-def lastOrigin : List (Xform.Step K) → Option (Coord K) → Option (Coord K)
-  | [], o => o
-  | .origin c :: ss, _ => lastOrigin ss (some c)
-  | _ :: ss, o => lastOrigin ss o
 
 /-- The transformation of a scope, composed from its steps, after the map `m` (`none` for the
 identity): the affine map of the steps, or the reason `turn` when the field does not hold a
-rotation, and the coordinate of the last `origin` step (the last of all the steps also when a
-rotation is not held, as `fullSteps` has it in the frame). -/
-def stepsAff : List (Xform.Step K) → Option (Aff K) → Option (Coord K) →
-    Except Reason (Option (Aff K)) × Option (Coord K)
-  | [], m, o => (.ok m, o)
-  | .origin c :: ss, m, _ => stepsAff ss m (some c)
-  | s :: ss, m, o =>
+rotation. An `origin` step is the identity here (`splitOrigin`, `Ctx.enter`). -/
+def stepsAff : List (Xform.Step K) → Option (Aff K) → Except Reason (Option (Aff K))
+  | [], m => .ok m
+  | .origin _ :: ss, m => stepsAff ss m
+  | s :: ss, m =>
     match Aff.ofStep? s, m with
-    | some n, some m => stepsAff ss (some (n.comp m)) o
-    | some n, none => stepsAff ss (some n) o
-    | none, _ => (.error .turn, lastOrigin ss o)
+    | some n, some m => stepsAff ss (some (n.comp m))
+    | some n, none => stepsAff ss (some n)
+    | none, _ => .error .turn
 
-/-- The steps of one scope as its frame has them: the steps that are not `origin` steps, in
-order, then the `origin` step that places the scope (the last one), with its coordinate given
-its full names. The map of a scope does not depend on where its `origin` step stands among its
-steps (`stepsAff`); in a frame it is the last step of its scope, so the steps after it are those
-of the scopes around, in whose coordinates its coordinate is written. -/
-def fullSteps (tbl : Trie (PEntry K)) (ctx : Ctx K) (ss : List (Xform.Step K)) :
-    List (Xform.Step K) :=
-  (ss.filter fun
+/-- The steps of a scope before its last `origin` step, the coordinate of that step, which places
+the scope, and the steps after it; `none` when there is no such step. -/
+def splitOrigin :
+    List (Xform.Step K) → Option (List (Xform.Step K) × Coord K × List (Xform.Step K))
+  | [] => none
+  | s :: ss =>
+    match splitOrigin ss, s with
+    | some (before, c, after), _ => some (s :: before, c, after)
+    | none, .origin c => some ([], c, ss)
+    | none, _ => none
+
+/-- `splitOrigin` for the resolution of the scope. The steps after the `origin` step move the place
+of the scope. A place given by a name is not moved by them: such steps are before the `origin` step
+in the result, which is the same for translations, and other steps are a problem
+(`Scope.stepProblems`). -/
+def placing (ss : List (Xform.Step K)) :
+    Option (List (Xform.Step K) × Coord K × List (Xform.Step K)) :=
+  (splitOrigin ss).map fun (before, c, after) =>
+    if c.hasName then (before ++ after, c, []) else (before, c, after)
+
+/-- The steps that are not `origin` steps. -/
+def Impl.noOrigin (ss : List (Xform.Step K)) : List (Xform.Step K) :=
+  ss.filter fun
     | .origin _ => false
-    | _ => true) ++
-  match lastOrigin ss none with
-  | some c => [.origin (c.run tbl ctx "").full]
-  | none => []
+    | _ => true
+
+/-- True if the step is a similarity; a rotation is one also when the field does not hold it. -/
+def Impl.stepConformal (s : Xform.Step K) : Bool := ((Aff.ofStep? s).map Aff.conformal).getD true
+
+/-- True if the step turns the plane over. -/
+def Impl.stepMirror (s : Xform.Step K) : Bool := ((Aff.ofStep? s).map Aff.mirror).getD false
+
+/-- The context with its coordinates under the steps `ss`, which are not `origin` steps. When the
+field does not hold a turn among them, the map of the context stays, and the context knows only
+whether the steps keep circles and whether they turn the plane over (`Ctx.turned`). -/
+def Ctx.under (ctx : Ctx K) (ss : List (Xform.Step K)) : Ctx K :=
+  match stepsAff ss none with
+  | .ok none => { ctx with frame := ctx.frame.comp ⟨ss⟩ }
+  | .ok (some n) =>
+    { ctx with
+      aff := match ctx.aff with
+        | some m => some (m.comp n)
+        | none => some n
+      conformal := ctx.conformal && n.conformal
+      mirror := ctx.mirror != n.mirror
+      homothetic := ctx.homothetic && n.homothetic
+      frame := ctx.frame.comp ⟨ss⟩ }
+  | .error why =>
+    { ctx with
+      conformal := ctx.conformal && ss.all stepConformal
+      mirror := ss.foldl (fun m s => m != stepMirror s) ctx.mirror
+      homothetic := false
+      frame := ctx.frame.comp ⟨ss⟩
+      turned := true
+      why := ctx.why.or (some why) }
+
+/-- The context of the coordinates of the scope `s` in the context `ctx` around it, with nothing but
+its transformation changed.
+
+The steps before the `origin` step that places the scope are of the scope itself. Its coordinate is
+in the coordinates of the steps after it (`placing`), so they move the place of the scope too. The
+`origin` step keeps the linear part of all the steps: the origin of the scope goes to the
+coordinate, moved by the translation of the steps before. A coordinate that is not an exact position
+leaves every location in the scope to the renderer. -/
+def Ctx.placed (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) : Ctx K :=
+  match placing s.xform.steps with
+  | none => ctx.under s.xform.steps
+  | some (before, c, after) =>
+    let around := if after.isEmpty then ctx else ctx.under (noOrigin after)
+    let e := c.run tbl around ""
+    let own := noOrigin before
+    let inner := around.under own
+    let frame := around.frame.comp ⟨own ++ [.origin e.full]⟩
+    match Coord.eval tbl around c with
+    | .exact p =>
+      let local_ : Aff K := match stepsAff own none with
+        | .ok (some n) => n
+        | _ => Aff.id
+      let at_ := vadd (around.lin (local_.apply origin)) p.world
+      { inner with aff := some ((inner.aff.getD Aff.id).withOrigin at_), page := p.page, frame }
+    | l => { inner with why := inner.why.or (l.why?.map Reason.input), frame }
 
 /-- The context inside the scope `s`, which is element number `i` of the scope of `ctx` and has
 the id `id`.
@@ -1630,75 +1801,50 @@ the id `id`.
 A scope that the author made transforms its coordinates: inside it a name of an element outside the
 scope keeps its place, and an element that takes a location from such a name is `misused`
 (`Ctx.ownScope`, `Ctx.scopeNameProblems`). A wrapper (`Scope.wrapper`) is the transformation of one
-element: a location that the element takes
-from a name moves with it (`Ctx.moved`, `Ctx.named`), by the map of the wrappers carried to the
-coordinates of the picture through the map of the scope around. -/
+element: a location that the element takes from a name moves with it (`Ctx.moved`, `Ctx.named`), by
+the map of the wrappers carried to the coordinates of the picture through the map of the scope
+around. -/
 def Ctx.enter (ctx : Ctx K) (tbl : Trie (PEntry K)) (s : Scope K) (i : Nat) (id : String) :
     Ctx K :=
-  let (local?, org) := stepsAff s.xform.steps none none
-  let local_ : Option (Aff K) := match local? with
-    | .ok m => m
-    | .error _ => none
-  let turnWhy : Option Reason := match local? with
-    | .ok _ => none
-    | .error why => some why
-  let at_ : Option (SLoc K) := org.map (Coord.eval tbl ctx)
-  let originWhy : Option Reason := (at_.bind LocOf.why?).map Reason.input
-  let composed : Option (Aff K) := match ctx.aff, local_ with
-    | some m, some n => some (m.comp n)
-    | some m, none => some m
-    | none, n => n
-  let (aff, page) : Option (Aff K) × Page := match at_ with
-    | some (.exact p) =>
-      let inner := local_.getD Aff.id
-      (some ((composed.getD Aff.id).withOrigin (vadd (ctx.lin (inner.apply origin)) p.world)),
-        p.page)
-    | _ => (composed, ctx.page)
-  let kind := local_.getD Aff.id
+  let inner := if s.xform.steps.isEmpty then ctx else ctx.placed tbl s
   let scopes := match nameKey? s.name with
     | some k => (id, Key.join ((ctx.scopes.head?.map (·.2)).getD []) k) :: ctx.scopes
     | none => ctx.scopes
   let moved : Moved K :=
     if !s.wrapper then .fixed
     else if s.xform.steps.isEmpty then ctx.moved
-    else if ctx.why.isSome || turnWhy.isSome || originWhy.isSome then .lost
-    else match aff, ctx.base with
+    else if inner.why.isSome then .lost
+    else match inner.aff, ctx.base with
       | none, _ => .fixed
-      | some a, none => .by_ a (page - ctx.basePage)
+      | some a, none => .by_ a (inner.page - ctx.basePage)
       | some a, some b =>
         match b.inv? with
-        | some bi => .by_ (a.comp bi) (page - ctx.basePage)
+        | some bi => .by_ (a.comp bi) (inner.page - ctx.basePage)
         | none => .lost
-  { place := ctx.place.enter s.name i
+  { inner with
+    place := ctx.place.enter s.name i
     scopes
-    declared := ctx.declared
-    shapes := ctx.shapes
-    pics := ctx.pics
     style := s.style.over ctx.style
     styles := s.styles.map (fun (n, d) => (n, d.over ((ctx.styles.lookup n).getD {}))) ++ ctx.styles
-    aff
-    conformal := ctx.conformal && (local_.isNone || kind.conformal)
-    mirror := ctx.mirror != (local_.isSome && kind.mirror)
-    homothetic := ctx.homothetic && (local_.isNone || kind.homothetic)
-    page
-    frame := ctx.frame.comp ⟨fullSteps tbl ctx s.xform.steps⟩
-    why := (ctx.why.or turnWhy).or originWhy
     groups := if s.clip.isSome || s.opacity.isSome || s.change.isSome then ctx.groups ++ [id]
       else ctx.groups
     illustration := (s.illustration.or (s.change.map Change.why)).or ctx.illustration
-    base := if s.wrapper then ctx.base else aff
-    basePage := if s.wrapper then ctx.basePage else page
+    base := if s.wrapper then ctx.base else inner.aff
+    basePage := if s.wrapper then ctx.basePage else inner.page
     moved
-    pageScale := ctx.pageScale
+    meets := []
     ownScope := if !s.wrapper && !s.xform.steps.isEmpty then some (id, tbl) else ctx.ownScope }
 
 /-- The state with the group of the scope `s` with the id `id` added, when the scope has a clip, an
-opacity or a change: its clip path is resolved in the context `inner` of its elements. -/
+opacity or a change: its clip path is resolved in the context `inner` of its elements. A name of an
+element outside a scope that the author transformed keeps its place, so the clip path would not move
+with the scope: it is `misused`, as in an element of the scope (`Ctx.scopeNameProblems`). -/
 def St.addGroup (st : St K) (inner : Ctx K) (s : Scope K) (id : String) : St K :=
   match s.clip, s.opacity, s.change with
   | none, none, none => st
   | clip, opacity, change =>
-    { st.report ((clip.map (pathProblems st.names inner id)).getD []) with
+    { st.report ((clip.map fun p => pathProblems st.names inner id p ++
+        inner.scopeNameProblems id p.coords p.names).getD []) with
       groups := { id, clip := clip.map (resolvePath st.names inner),
                   clipInverse := s.clipInverse, opacity, change,
                   why := ((clip.map (resolvePath st.names inner)).map pathWhy).getD [] ++
@@ -1729,18 +1875,59 @@ def St.cacheMeets (st : St K) (ctx : Ctx K) (cs : List (Coord K)) : St K :=
         if (ms.lookup (fp, fq)).isSome then ms else ((fp, fq), meetResult pp qq) :: ms
       | _, _ => ms) st.meets }
 
-/-- The problems of the `origin` steps of the scope `s` with the id `id` (the last one places the
-scope, `lastOrigin`), whose coordinates are written in the context `ctx` around the scope: the
-problems of each coordinate, or `misused` when a coordinate takes a location from a name and a
-wrapper around the scope moves it (`Ctx.moved`). The renderer puts the scope at the named location as the name gives it,
-so a wrapper cannot move that location; the problem keeps the drawing and the plan the same. -/
-def Scope.originProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Scope K) (id : String) :
+/-- The problems of the steps of the scope `s` with the id `id`:
+
+* a reflection in a line through one point;
+* the problems of the coordinates of its `origin` steps (the last one places the scope,
+  `splitOrigin`), which are written in the context `ctx` around the scope;
+* a coordinate of an `origin` step that takes a location from a name, when a wrapper around the
+  scope moves it (`Ctx.moved`), or when a step after it is not a translation. The renderer puts the
+  scope at the named location as the name gives it, so no such map can move that location; the
+  problem keeps the drawing and the plan the same. -/
+def Scope.stepProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Scope K) (id : String) :
     List Problem :=
+  let flat := s.xform.steps.any fun
+    | .reflect a b => veq a b
+    | _ => false
   let cs := s.xform.steps.filterMap fun
     | .origin c => some c
     | _ => none
-  if cs.any (·.hasName) && !ctx.moved.isFixed then [.misused id movedOrigin]
+  let turnedAfter := match splitOrigin s.xform.steps with
+    | some (_, c, after) => c.hasName && after.any fun
+      | .shift _ => false
+      | _ => true
+    | none => false
+  (if flat then [.degenerate id "a reflection in a line that goes through one point: a line needs \
+    two points"] else []) ++
+  if (cs.any (·.hasName) && !ctx.moved.isFixed) || turnedAfter then [.misused id movedOrigin]
   else cs.flatMap fun c => (c.run tbl ctx id).problems
+
+/-- The problems of the scope `s` with the elements `body` and the id `id`, in the context `ctx`
+around it and the context `inner` of its elements: the modifiers that do not apply to a scope; a
+named style that refers to itself, or that is changed and that nothing in the scope uses; those of
+its steps; and a property that its marks state and that the images of the points do not have. -/
+def Scope.problems (tbl : Trie (PEntry K)) (ctx inner : Ctx K) (s : Scope K) (body : List (Elem K))
+    (id : String) : List Problem :=
+  let cycles := if s.styles.isEmpty then []
+    else (StyleDelta.cyclic inner.styles).eraseDups.filter fun n =>
+      !(StyleDelta.cyclic ctx.styles).contains n
+  let unused := s.styles.filterMap fun (n, _) =>
+    if inner.style.use.contains n || inner.styles.any (·.2.use.contains n) ||
+      Elem.anyUsesStyle n body then none
+    else some s!"a change of the style {n} (no element in it uses this style)"
+  let falseClaims := match inner.aff with
+    | some m =>
+      if Scalar.floating K || inner.conformal || inner.turned then []
+      else s.claims.filterMap fun c =>
+        if (c.map m.apply).holds then none else some (.falseMark id c.what)
+    | none => []
+  (s.misused ++ unused).map (.misused id) ++ cycles.map .styleCycle ++
+    s.stepProblems tbl ctx id ++ falseClaims
+
+/-- The reasons of the scope `s` in the context `inner` of its elements: `unchecked` when its marks
+state a property and the field does not hold a transformation that can make it false. -/
+def Scope.notes (inner : Ctx K) (s : Scope K) : List Reason :=
+  if inner.turned && !inner.conformal && !s.claims.isEmpty then [.unchecked] else []
 
 mutual
 
@@ -1755,12 +1942,9 @@ def Elem.resolveInto (ctx : Ctx K) (i : Nat) : Elem K → St K → St K
     | 0 => st.report [.tooDeep id]
     | _ + 1 =>
       let inner := ctx.enter st.names s i id
-      let cycles := if s.styles.isEmpty then []
-        else (StyleDelta.cyclic inner.styles).eraseDups.filter fun n =>
-          !(StyleDelta.cyclic ctx.styles).contains n
       Elem.resolveListInto inner 0 body
-        (((st.report (s.misused.map (.misused id) ++ cycles.map .styleCycle ++
-          s.originProblems st.names ctx id)).name ctx s.name id .scope).addGroup inner s id)
+        ((((st.report (s.problems st.names ctx inner body id)).note id (s.notes inner)).name
+          ctx s.name id .scope).addGroup inner s id)
 
 /-- The state with the elements added, numbered from `i`. -/
 def Elem.resolveListInto (ctx : Ctx K) (i : Nat) : List (Elem K) → St K → St K
@@ -1825,7 +2009,8 @@ def pageScale? (pic : Picture K) : Option K :=
 /-- The context at the top of the picture. -/
 def rootCtx (pic : Picture K) : Ctx K :=
   { declared := Elem.declareListInto [] maxDepth pic.elems .nil, shapes := pic.shapes,
-    pics := pic.pics.map (·.1), styles := pic.styles, pageScale := pic.pageScale? }
+    pics := pic.pics.map (·.1), styles := pic.styles, pageScale := pic.pageScale?,
+    mayVanish := pic.moment }
 
 /-- The problems of the baseline of the picture in the names `names`: a name that no element has,
 and a name of an element that is not a node or a coordinate. -/

@@ -795,6 +795,7 @@ def basePicture (v : String → Rat) (f : Frame) : Picture K :=
     width := s.width
     view := some ((Scalar.ofRat x₀, Scalar.ofRat y₀), (Scalar.ofRat x₁, Scalar.ofRat y₁))
     scaleLengths := true
+    moment := true
     title := s.title
     description := s.description }
 
@@ -1125,7 +1126,8 @@ def paintStyle (paints : List (Role × Rat)) (st : StyleDelta) (around : StyleDe
     fill := (st.fill.or around.fill).map fun
       | .flat i solid => .flat (mix i) solid
       | f => f
-    textInk := some (mix ((st.textInk.or around.textInk).getD .ink)) }
+    textInk := some (mix ((st.textInk.or around.textInk).getD .ink))
+    general := true }
 
 /-- The reason that the picture core lists for the elements inside a morph. -/
 def morphWhy : String := "the shapes between the two ends of a morph"
@@ -1163,7 +1165,8 @@ def Delta.trimmed (δ : Delta K) (e : Elem K) : Elem K :=
   if δ.trim == (0, 1) && δ.fill.isNone then e
   else e.mapStyle fun st =>
     { st with trim := some δ.trim
-              fillOpacity := some (δ.fill.getD (δ.trim.2 - δ.trim.1) * st.fillOpacity.getD 1) }
+              fillOpacity := some (δ.fill.getD (δ.trim.2 - δ.trim.1) * st.fillOpacity.getD 1)
+              general := true }
 
 /-- The element on the layer of the state. -/
 def Delta.layered (δ : Delta K) (e : Elem K) : Elem K :=
@@ -1962,7 +1965,8 @@ and the trail does not fade, the ends are round, which closes the joint of two p
 def Trail.line {K : Type} (tr : Trail K) : StyleDelta :=
   { tr.style with
     cap := if tr.fade.isNone then some (tr.style.cap.getD .round) else tr.style.cap
-    join := some (tr.style.join.getD .round) }
+    join := some (tr.style.join.getD .round)
+    general := true }
 
 /-- The trail at the time `t`, as a scope with its name: what the point has traced up to `t`, or,
 for a trail that fades, what it has traced in the last `fade` seconds, in parts of equal times, the

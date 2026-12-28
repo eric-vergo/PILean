@@ -273,6 +273,7 @@ def Stroke.look (st : StyleDelta) : Stroke → StyleDelta
 the shape on `st`. The body of an arrow has the named style `every edge`, as an edge of a picture
 has. -/
 def Shape.toLeaf (n : String) (s : Shape) (st : StyleDelta := {}) : Leaf Rat :=
+  let st := { st with general := true }
   match s with
   | .dot p => .node n (.pt p) "" .center { st with shape := some .dot }
   | .segment p q => .path n (.segment (.pt p) (.pt q)) st

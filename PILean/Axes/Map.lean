@@ -190,7 +190,7 @@ def step? (m : AxisMap K) (s : Xform.Step K) : Option (List (Xform.Step K)) :=
 
 /-- True if the transformation carries circles to circles, or if the field does not hold it. -/
 def Impl.round (x : Xform K) : Bool :=
-  match (stepsAff x.steps none none).1 with
+  match stepsAff x.steps none with
   | .ok (some a) => a.conformal
   | _ => true
 
@@ -217,9 +217,10 @@ def Impl.leaf (m : AxisMap K) (round : Bool) (l : Leaf K) : Leaf K :=
     | l => some l
   image.getD (.misused inexactText l)
 
-/-- The options of the image of a scope: its transformation and its clip mapped. A scope without an
-exact image is marked `misused`, and has no transformation and no clip. -/
+/-- The options of the image of a scope: its transformation, its claims and its clip mapped. A scope
+without an exact image is marked `misused`, and has no transformation and no clip. -/
 def Impl.scope (m : AxisMap K) (round : Bool) (s : Scope K) : Scope K :=
+  let s := { s with claims := s.claims.map (Claim.map m.apply) }
   match Impl.traverseList m.step? s.xform.steps, s.clip.map (Impl.pathIn? m round) with
   | some ss, none => { s with xform := ⟨ss.flatten⟩ }
   | some ss, some (some p) => { s with xform := ⟨ss.flatten⟩, clip := some p }

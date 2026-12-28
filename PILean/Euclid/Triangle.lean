@@ -66,7 +66,9 @@ end Tri
 
 /-! ### Centers in every field -/
 
-/-- The center of the nine-point circle: the middle of the circumcenter and the orthocenter. -/
+/-- The center of the nine-point circle: the middle of the circumcenter and the orthocenter. Like
+these two it is for three points that are not on one line. The circle itself, `ninePointCircle`, is
+a problem of the picture for three points of one line. -/
 def ninePointCenter (a b c : K × K) : K × K := midpoint (circumcenter a b c) (orthocenter a b c)
 
 /-- The symmedian point (the point of Lemoine): the weights of the vertices are the squares of the
@@ -191,12 +193,17 @@ def spiekerCircle (a b c : K × K) : Circ K :=
 /-- The triangle of the middles of the sides, each opposite to its vertex. -/
 def medialTriangle (a b c : K × K) : Tri K := ⟨midpoint b c, midpoint c a, midpoint a b⟩
 
-/-- The triangle of the feet of the altitudes. -/
-def orthicTriangle (a b c : K × K) : Tri K := ⟨foot a b c, foot b c a, foot c a b⟩
+/-- The triangle of the feet of the altitudes. Three points of one line have none: the result is
+then one point three times, for which `Tri.ok` is false. -/
+def orthicTriangle (a b c : K × K) : Tri K :=
+  if collinear a b c then ⟨a, a, a⟩ else ⟨foot a b c, foot b c a, foot c a b⟩
 
-/-- The triangle of the middles between the vertices and the orthocenter. -/
+/-- The triangle of the middles between the vertices and the orthocenter. Three points of one line
+have none: the result is then one point three times, for which `Tri.ok` is false. -/
 def eulerTriangle (a b c : K × K) : Tri K :=
-  (⟨a, b, c⟩ : Tri K).map (midpoint · (orthocenter a b c))
+  match orthocenter? a b c with
+  | none => ⟨a, a, a⟩
+  | some h => (⟨a, b, c⟩ : Tri K).map (midpoint · h)
 
 /-- The triangle of the tangents of the circumcircle at the vertices; `none` for a right triangle,
 which has two parallel tangents. -/

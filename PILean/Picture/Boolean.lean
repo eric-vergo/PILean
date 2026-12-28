@@ -148,13 +148,20 @@ def Path.polygon? : Path (K × K) → Option (List (K × K))
   | .segs (.move c :: ss) _ => polygonGo ss [c]
   | _ => none
 
-/-- True if the polygon has an inside and turns one way at every vertex: it is convex. A polygon
-whose vertices are on one line is not. -/
+/-- True if no two points of the list are equal. -/
+def Impl.allApart : List (K × K) → Bool
+  | [] => true
+  | p :: ps => !ps.any (veq p) && allApart ps
+
+/-- True if the polygon is convex and goes round once: it has an inside, no two of its vertices are
+one point, and every vertex is on the inner side of the line of each side, or on it. A star polygon,
+which turns one way at every vertex and goes round more than once, is not convex, and neither is a
+polygon whose vertices are on one line. The vertices can go either way round. -/
 def isConvex (poly : List (K × K)) : Bool :=
-  !Scalar.isZero (Boolean.area2 poly) &&
-  let turns := ((Boolean.sides poly).zip poly.tail).map fun (s, n) =>
-    vcross (vsub s.2 s.1) (vsub n s.2)
-  (turns.all (fun t => !Scalar.pos (-t)) || turns.all (fun t => !Scalar.pos t))
+  let area := Boolean.area2 poly
+  let round := if Scalar.pos area then poly else poly.reverse
+  !Scalar.isZero area && Impl.allApart poly &&
+    (Boolean.sides round).all fun s => round.all (Boolean.leftOf s.1 s.2)
 
 /-- The exact outline of a path of world points, when the picture core computes it in the field:
 the path itself when it has no operation; the outline of an operation on two disks; the

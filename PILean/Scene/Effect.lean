@@ -452,7 +452,8 @@ def Effect.overlay (e : Effect) (p : Rat) (pose : Elem K → Elem K) (shape : El
     let part : Rat × Rat := (max 0 (hi - share), min 1 hi)
     [pose (Elem.outlines (fun st => { st with
       stroke := some (.role role), stroked := some true, width := some 3, trim := some part
-      fillOpacity := some 0, textOpacity := some 0, tips := some {}, shadow := none }) shape)]
+      fillOpacity := some 0, textOpacity := some 0, tips := some {}, shadow := none
+      general := true }) shape)]
   | .wave .. => []
   | .broadcast role count radius =>
     -- circle `i` runs for half of the clip and starts at `i / (2 (count - 1))` of it

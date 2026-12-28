@@ -2,7 +2,7 @@
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
-import PILean.Picture.Scalar
+import PILean.Picture.Basic
 
 /-!
 # Exact geometry in the field of a picture
@@ -36,6 +36,7 @@ circle through a point of the field (`radiusSq`).
   no result.
 * `radiusSq`, `lineCircle?`, `circleCircle?`, `tangentPoints?`.
 * `isRightAngle`, `collinear`, `onCircle`.
+* `sameLengths`, `sameAngles`, `Claim.holds`: the properties that a mark of geometry states.
 -/
 
 namespace PILean.Picture
@@ -54,7 +55,8 @@ def midpoint (p q : K × K) : K × K := vlerp p q (1 / 2)
 /-- The point `t` of the way from `p` to `q`, for `t` in the field. -/
 def between (p q : K × K) (t : K) : K × K := (p.1 + t * (q.1 - p.1), p.2 + t * (q.2 - p.2))
 
-/-- The foot of the perpendicular from `p` to the line through `a` and `b`. -/
+/-- The foot of the perpendicular from `p` to the line through `a` and `b`, which are two different
+points (`foot?` tests this). -/
 def foot (p a b : K × K) : K × K :=
   let d := vsub b a
   let t := vdot (vsub p a) d / vdot d d
@@ -102,7 +104,8 @@ def cubicPoint (a c₁ c₂ b : K × K) (t : K) : K × K :=
 /-- The point `p` reflected in the point `o`. -/
 def reflectPoint (p o : K × K) : K × K := (o.1 + o.1 - p.1, o.2 + o.2 - p.2)
 
-/-- The point `p` reflected in the line through `a` and `b`. -/
+/-- The point `p` reflected in the line through `a` and `b`, which are two different points
+(`reflectLine?` tests this). -/
 def reflectLine (p a b : K × K) : K × K := reflectPoint p (foot p a b)
 
 /-- The point `p` under the homothety of the center `o` and the ratio `k`. -/
@@ -134,7 +137,8 @@ def centroid (a b c : K × K) : K × K :=
   let third : K := Scalar.ofRat (1 / 3)
   (third * (a.1 + b.1 + c.1), third * (a.2 + b.2 + c.2))
 
-/-- The center of the circle through three points that are not on a line. -/
+/-- The center of the circle through three points that are not on one line (`circumcenter?` tests
+this). -/
 def circumcenter (a b c : K × K) : K × K :=
   let two : K := Scalar.ofRat 2
   let d := two * (a.1 * (b.2 - c.2) + b.1 * (c.2 - a.2) + c.1 * (a.2 - b.2))
@@ -142,7 +146,8 @@ def circumcenter (a b c : K × K) : K × K :=
   ((na * (b.2 - c.2) + nb * (c.2 - a.2) + nc * (a.2 - b.2)) / d,
    (na * (c.1 - b.1) + nb * (a.1 - c.1) + nc * (b.1 - a.1)) / d)
 
-/-- The point where the altitudes of a triangle meet. -/
+/-- The point where the altitudes of a triangle meet. Its vertices are not on one line
+(`orthocenter?` tests this). -/
 def orthocenter (a b c : K × K) : K × K :=
   let o := circumcenter a b c
   let two : K := Scalar.ofRat 2
@@ -150,8 +155,10 @@ def orthocenter (a b c : K × K) : K × K :=
 
 /-! ### Tests -/
 
-/-- True if the rays from `v` to `a` and to `b` make a right angle. -/
-def isRightAngle (a v b : K × K) : Bool := Scalar.isZero (vdot (vsub a v) (vsub b v))
+/-- True if the rays from `v` to `a` and to `b` make a right angle. A side that is a point makes no
+angle. -/
+def isRightAngle (a v b : K × K) : Bool :=
+  Scalar.isZero (vdot (vsub a v) (vsub b v)) && !veq a v && !veq b v
 
 /-- True if the three points are on one line. -/
 def collinear (a b c : K × K) : Bool := Scalar.isZero (vcross (vsub b a) (vsub c a))
@@ -246,5 +253,51 @@ def tangentPoints? (p o : K × K) (q : K) : Option (List (K × K)) :=
   circleCircle? o q m (radiusSq m o)
 
 end Geo
+
+open Geo
+
+variable {K : Type} [Scalar K]
+
+/-! ### Properties that a mark states -/
+
+/-- True if the segments have one length: the squares of the lengths are equal, and not zero. -/
+def sameLengths : List ((K × K) × (K × K)) → Bool
+  | [] => true
+  | s :: ss => !Scalar.isZero (radiusSq s.1 s.2) &&
+      ss.all fun t => keq (radiusSq t.1 t.2) (radiusSq s.1 s.2)
+
+/-- The square of the cosine of the angle at `v`, as a fraction with its denominator, with the sign
+of the cosine: the angle is a right angle for the sign zero. The two numbers determine the angle
+between the rays (from zero to a half turn), and no square root is needed. -/
+def cosineSq (a v b : K × K) : K × K :=
+  let x := vsub a v
+  let y := vsub b v
+  let d := vdot x y
+  (if Scalar.pos d then d * d else -(d * d), vnormSq x * vnormSq y)
+
+/-- True if the angles between the rays are equal: no side is a point, and the cosines have one sign
+and one square. The direction of an angle does not count. -/
+def sameAngles : List ((K × K) × (K × K) × (K × K)) → Bool
+  | [] => true
+  | s :: ss =>
+    let c := cosineSq s.1 s.2.1 s.2.2
+    !Scalar.isZero c.2 && ss.all fun t =>
+      let e := cosineSq t.1 t.2.1 t.2.2
+      !Scalar.isZero e.2 && keq (c.1 * e.2) (e.1 * c.2)
+
+/-- True if the points have the property. -/
+def Claim.holds : Claim (K × K) → Bool
+  | .equalLengths segs => sameLengths segs
+  | .equalAngles angles => sameAngles angles
+  | .equalArcs arcs => sameLengths (arcs.flatMap fun s => [(s.1, s.2.1), (s.1, s.2.2)]) &&
+      sameAngles (arcs.map fun s => (s.2.1, s.1, s.2.2))
+  | .rightAngle a v b => isRightAngle a v b
+
+/-- The property in words, as the object of "marks". -/
+def Claim.what {P : Type} : Claim P → String
+  | .equalLengths _ => "equal lengths"
+  | .equalAngles _ => "equal angles"
+  | .equalArcs _ => "equal arcs"
+  | .rightAngle .. => "a right angle"
 
 end PILean.Picture

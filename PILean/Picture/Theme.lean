@@ -226,6 +226,7 @@ def Theme.measure (th : Theme) (engine : TextEngine) : Measure :=
   | none =>
     { text s size _ :=
         let sz := toFloat (size.getD th.textSize)
+        let s := TextAlign.strip s
         let str := if engine.native then plainText s else s
         ⟨Theme.ratOf (engine.measure str sz), Theme.ratOf (engine.ascent * sz),
           Theme.ratOf (engine.descent * sz)⟩

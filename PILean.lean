@@ -151,6 +151,7 @@ import PILean.Trust.Files
 import PILean.Trust.Verify
 import PILean.Version
 import PILean.Picture
+import PILean.Picture.Applies
 import PILean.Picture.Basic
 import PILean.Picture.Boolean
 import PILean.Picture.Build

@@ -293,15 +293,18 @@ where
   lastOf (ps : Array Bez) : Point := (ps.back?.getD default).last
 
 /-- The point at the fraction `t` of the length of the subpaths together, one after the other in
-their order; `none` for no subpath. -/
-def pointAtLength (ss : Array Sub) (t : Float) : Option Point :=
+their order, and the direction of the subpath there; `none` for no subpath. -/
+def placeAtLength (ss : Array Sub) (t : Float) : Option (Point × Point) :=
   let total := ss.foldl (fun acc s => acc + s.length) 0
-  let rec go : List Sub → Float → Option Point
+  let rec go : List Sub → Float → Option (Point × Point)
     | [], _ => none
-    | [s], l => some (s.pointAt l).1
-    | s :: s' :: ss, l =>
-      if l ≤ s.length then some (s.pointAt l).1 else go (s' :: ss) (l - s.length)
+    | [s], l => some (s.pointAt l)
+    | s :: s' :: ss, l => if l ≤ s.length then some (s.pointAt l) else go (s' :: ss) (l - s.length)
   go ss.toList (t * total)
+
+/-- The point of `placeAtLength`. -/
+def pointAtLength (ss : Array Sub) (t : Float) : Option Point :=
+  (placeAtLength ss t).map (·.1)
 
 /-! ### Arcs and conics -/
 

@@ -25,16 +25,20 @@ element of a picture, and every modifier of the picture core applies to it.
 Each of these is a problem of the picture
 (`Picture.problems`), and a picture with a problem has no output:
 
-* a mark of equal lengths, equal angles, equal arcs or parallel lines, when the exact data do not
-  have the property;
+* a mark of equal lengths, equal angles, a right angle, equal arcs or parallel lines, when the exact
+  data do not have the property;
+* a mark of equal lengths, equal angles, a right angle or equal arcs in a scope whose transformation
+  makes the property false (parallel lines stay parallel);
 * a line or a circle of a construction without a result;
 * a parabola or a hyperbola without a box, a conic that misses its box, and one that is two lines,
   one line or one point;
 * a conic with a part in its box that the calculated points do not show;
 * a sector whose two radii differ.
 
-The element is then marked as one to which the mark does not apply (`Leaf.misused`). The mark of a
-right angle, `rightAngle`, is of the picture core and is checked there.
+The element is then marked as one to which the mark does not apply (`Leaf.misused`). The property
+that the data have is kept as data of the scope of the marks (`Scope.claims`), and the resolver
+tests it again with the final transformation: a property that does not hold there is the problem
+`falseMark`. The mark of a right angle, `rightAngle`, is of the picture core and is checked there.
 
 ## What is exact, and what is an illustration
 
@@ -47,7 +51,7 @@ or of a conic that its equation gives, is an illustration: the element says so, 
 
 * `Geo.Line.draw`, `Geo.Line.drawIn`, `Geo.Circ.draw`, `Geo.Circ.path`, `Geo.Cline.drawIn`,
   `Geo.Tri.draw`, `Geo.Conic.draw`.
-* `sameLengths`, `equalLengths`; `sameAngles`, `equalAngles`; `sameArcs`, `equalArcs`;
+* `equalLengths`; `equalAngles`; `sameArcs`, `equalArcs`;
   `allParallel`, `parallelMarks`.
 * `rightAngleDot`, `tickedAngles`; `perpBisectorTrace`, `perpendicularTrace`, `bisectorTrace`,
   `parallelTrace`.
@@ -76,6 +80,12 @@ def given {α : Type} (o : Option α) (f : α → List (Elem K)) : Elem K :=
 def Impl.checked (ok : Bool) (what : String) (p : Path (Coord K)) (style : StyleDelta := {}) :
     Elem K :=
   if ok then .leaf (.path "" p style) else .leaf (.misused what (.path "" p style))
+
+/-- The options of a scope whose marks state the properties `claims`, which its data have when `ok`
+is true: the picture then tests them again after the transformations of the scope
+(`Scope.claims`). Data without the properties are a problem of the marks themselves. -/
+def Impl.claim (ok : Bool) (claims : List (Claim (K × K))) : Scope K :=
+  { claims := if ok then claims else [] }
 
 namespace Geo
 
@@ -193,42 +203,17 @@ end Geo
 
 /-! ### Marks that the data must satisfy -/
 
-/-- True if the segments have one length: the squares of the lengths are equal, and not zero. -/
-def sameLengths : List ((K × K) × (K × K)) → Bool
-  | [] => true
-  | s :: ss => !Scalar.isZero (radiusSq s.1 s.2) &&
-      ss.all fun t => keq (radiusSq t.1 t.2) (radiusSq s.1 s.2)
-
 /-- The segments, each with `ticks` short strokes across its middle: the mark of equal lengths. The
-picture has a problem when the exact lengths are not equal. `gap` is the distance of two strokes, as
-a fraction of the segment. -/
+picture has a problem when the exact lengths are not equal, in the data or after the transformations
+of the picture. `gap` is the distance of two strokes, as a fraction of the segment. -/
 def equalLengths (segs : List ((K × K) × (K × K))) (ticks : Nat := 1) (gap : Rat := 1 / 32) :
     Elem K :=
   let n := max ticks 1
   let marks := (List.range n).map fun (i : Nat) =>
     ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) * gap, .tick 7) : Rat × Marking)
-  .scope {} (segs.map fun s =>
+  .scope (Impl.claim (sameLengths segs) [.equalLengths segs]) (segs.map fun s =>
     Impl.checked (sameLengths segs) "a mark of equal lengths (the lengths are not equal)"
       (.segment (.pt s.1) (.pt s.2)) { decoration := some { kind := .markings marks } })
-
-/-- The square of the cosine of the angle at `v`, as a fraction with its denominator, with the sign
-of the cosine: the angle is a right angle for the sign zero. The two numbers determine the angle
-between the rays (from zero to a half turn), and no square root is needed. -/
-def cosineSq (a v b : K × K) : K × K :=
-  let x := vsub a v
-  let y := vsub b v
-  let d := vdot x y
-  (if Scalar.pos d then d * d else -(d * d), vnormSq x * vnormSq y)
-
-/-- True if the angles between the rays are equal: no side is a point, and the cosines have one sign
-and one square. The direction of an angle does not count. -/
-def sameAngles : List ((K × K) × (K × K) × (K × K)) → Bool
-  | [] => true
-  | s :: ss =>
-    let c := cosineSq s.1 s.2.1 s.2.2
-    !Scalar.isZero c.2 && ss.all fun t =>
-      let e := cosineSq t.1 t.2.1 t.2.2
-      !Scalar.isZero e.2 && keq (c.1 * e.2) (e.1 * c.2)
 
 /-- The mark of the angle at `v` between the rays to `a` and to `b` that is at most a half turn. -/
 def innerAngle (a v b : K × K) (arcs : Nat := 1) : Elem K :=
@@ -248,14 +233,14 @@ def shareSide : List ((K × K) × (K × K) × (K × K)) → Bool
 /-- The marks of equal angles: `arcs` arcs at the vertex of each angle, which is the middle one of
 its three points. When two of the angles have a side in common, their arcs would join into one, so
 each angle then has one arc with `arcs` short strokes across it. The picture has a problem when the
-exact angles are not equal. -/
+exact angles are not equal, in the data or after the transformations of the picture. -/
 def equalAngles (angles : List ((K × K) × (K × K) × (K × K))) (arcs : Nat := 1) : Elem K :=
   let n := max arcs 1
   -- the strokes are at equal steps on the arc: 1/2, or 3/8 and 5/8, …
   let marks := (List.range n).map fun (i : Nat) =>
     ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) / 4, .tick 6) : Rat × Marking)
   let strokes : StyleDelta := { decoration := some { kind := .markings marks } }
-  .scope {} (angles.map fun s =>
+  .scope (Impl.claim (sameAngles angles) [.equalAngles angles]) (angles.map fun s =>
     match (if shareSide angles then (innerAngle s.1 s.2.1 s.2.2).style strokes
       else innerAngle s.1 s.2.1 s.2.2 arcs) with
     | .leaf l => if sameAngles angles then .leaf l
@@ -266,8 +251,7 @@ def equalAngles (angles : List ((K × K) × (K × K) × (K × K))) (arcs : Nat :
 counterclockwise and is not longer than a half circle; the radii are equal, and so are the
 angles. -/
 def sameArcs (arcs : List ((K × K) × (K × K) × (K × K))) : Bool :=
-  sameLengths (arcs.flatMap fun s => [(s.1, s.2.1), (s.1, s.2.2)]) &&
-    sameAngles (arcs.map fun s => (s.2.1, s.1, s.2.2)) &&
+  (Claim.equalArcs arcs).holds &&
     arcs.all fun s => !Scalar.pos (vcross (vsub s.2.2 s.1) (vsub s.2.1 s.1))
 
 /-- The arcs, each with `ticks` short strokes across its middle: the mark of equal arcs. A triple is
@@ -279,7 +263,7 @@ def equalArcs (arcs : List ((K × K) × (K × K) × (K × K))) (ticks : Nat := 1
   let n := max ticks 1
   let marks := (List.range n).map fun (i : Nat) =>
     ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) * gap, .tick 7) : Rat × Marking)
-  .scope {} (arcs.map fun s =>
+  .scope (Impl.claim (sameArcs arcs) [.equalArcs arcs]) (arcs.map fun s =>
     Impl.checked (sameArcs arcs) "a mark of equal arcs (the arcs are not equal)"
       (.segs [.move (.pt s.2.1), .arc (.pt s.1) (.pt s.2.2)])
       { decoration := some { kind := .markings marks } })
@@ -373,7 +357,7 @@ def rightAngleDot (a v b : K × K) (t : Rat := 1 / 5) : Elem K :=
   let left := Scalar.pos (vcross x (vsub b v))
   let y := if left then vperp x else vsmul (-one) (vperp x)
   let ok := Scalar.isZero (vdot x (vsub b v)) && !veq a v && !veq b v
-  .scope {}
+  .scope (Impl.claim ok [.rightAngle a v b])
     [ Impl.checked ok "a mark of a right angle (the angle is not a right angle)"
         (.segs [.move (.pt (vadd v x)), .arc (.pt v) (.pt (vadd v y)) left]),
       dot (.pt (vadd v (vsmul (Scalar.ofRat (2 / 5)) (vadd x y)))) ]
@@ -388,7 +372,7 @@ def tickedAngles (angles : List ((K × K) × (K × K) × (K × K))) (ticks : Nat
   let n := max ticks 1
   let marks := (List.range n).map fun (i : Nat) =>
     ((1 / 2 + ((i : Rat) - ((n : Rat) - 1) / 2) / 8, .tick 7) : Rat × Marking)
-  .scope {} (angles.map fun s =>
+  .scope (Impl.claim (sameAngles angles) [.equalAngles angles]) (angles.map fun s =>
     let v := s.2.1
     let x := vsub s.1 v
     let y := vsub s.2.2 v
@@ -414,14 +398,16 @@ def perpBisectorTrace (a b : K × K) (k : Rat := 2 / 3) : Elem K :=
 /-- The compass traces of the perpendicular from `x` to the line through `a` and `b`: an arc about
 `x` cuts the line in two points, and arcs of one radius about these points meet in the reflection of
 `x`. The two points are at the fraction `k` of the distance from `x` to the line from the foot. A
-point `x` of the line is a problem of the picture. -/
+point `x` of the line is a problem of the picture, and so is a line through one point. -/
 def perpendicularTrace (x a b : K × K) (k : Rat := 1 / 2) : Elem K :=
-  let f := Geo.foot x a b
-  let w := vsmul (Scalar.ofRat k) (vperp (vsub x f))
-  let p := vadd f w
-  let q := vsub f w
-  let x' := reflectLine x a b
-  .scope {} [compass x p, compass x q, compass p x', compass q x']
+  match foot? x a b with
+  | none => .leaf (.misused Geo.Impl.noLine (.path "" (.segment (.pt a) (.pt b))))
+  | some f =>
+    let w := vsmul (Scalar.ofRat k) (vperp (vsub x f))
+    let p := vadd f w
+    let q := vsub f w
+    let x' := reflectPoint x f
+    .scope {} [compass x p, compass x q, compass p x', compass q x']
 
 /-- The compass traces of the bisector of the angle at `v` between the rays to `a` and to `b`: an
 arc about `v` cuts the two rays in two points, and arcs of the same radius about these points meet

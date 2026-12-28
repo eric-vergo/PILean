@@ -21,7 +21,7 @@ angle is a `Turn`. A reference to an element is a string, its name (`PILean.Pict
 * `Seg`, `Path`, `BoolOp`: path segments and paths, generic in the type of their coordinates, with
   the Boolean operations `∪`, `∩`, `\` as constructors.
 * `Xform`: a transformation of a scope, as steps.
-* `Label`, `Annot`, `Pixels`, `Leaf`, `Scope`, `Elem`: the elements.
+* `Label`, `Annot`, `Claim`, `Pixels`, `Leaf`, `Scope`, `Elem`: the elements.
 * `ShapeDef`, `PicDef`, `Picture`: the picture with its named styles, shapes and small pictures.
 * `Lens`: a second view of a picture, a region drawn again in a box of the page.
 
@@ -181,7 +181,7 @@ inductive Seg (C : Type) where
   | move (c : C)
   /-- A line to `c`. -/
   | line (c : C)
-  /-- A horizontal line, then a vertical line to `c`, in the coordinates of the picture. -/
+  /-- A horizontal line, then a vertical line to `c`, in the coordinates of the scope. -/
   | hv (c : C)
   /-- A vertical line, then a horizontal line to `c`. -/
   | vh (c : C)
@@ -420,7 +420,8 @@ inductive Xform.Step (K : Type) where
   /-- The linear map with the matrix `(a c; b d)`: `(x, y)` goes to `(a x + c y, b x + d y)`. -/
   | matrix (a b c d : K)
   /-- The translation that puts the origin at the coordinate `c` of the scope around: a scope
-  placed at a point. -/
+  placed at a point. The steps after it move the scope and this point together. The last step of
+  this kind places the scope. -/
   | origin (c : Coord K)
   deriving DecidableEq, Repr
 
@@ -494,6 +495,29 @@ counterclockwise from its first ray to its second one. -/
 def Annot.mirrored {C : Type} : Annot C → Annot C
   | .angle a v b n => .angle b v a n
   | a => a
+
+/-- A property of points that a mark of geometry states, as data of a scope (`Scope.claims`). `P` is
+the type of a point. A transformation of the scope can make the property false: the resolver tests
+it again on the images of the points. -/
+inductive Claim (P : Type) where
+  /-- The segments have one length, which is not zero. -/
+  | equalLengths (segs : List (P × P))
+  /-- The angles are equal: the second point of each triple is the vertex. The direction of an
+  angle does not count. -/
+  | equalAngles (angles : List (P × P × P))
+  /-- The arcs are equal: each triple is the center and the two ends of an arc that is not longer
+  than a half circle. -/
+  | equalArcs (arcs : List (P × P × P))
+  /-- The angle at `v` between the rays to `a` and to `b` is a right angle. -/
+  | rightAngle (a v b : P)
+  deriving DecidableEq, Repr
+
+/-- The property with each point mapped. -/
+def Claim.map {P Q : Type} (f : P → Q) : Claim P → Claim Q
+  | .equalLengths segs => .equalLengths (segs.map fun s => (f s.1, f s.2))
+  | .equalAngles angles => .equalAngles (angles.map fun s => (f s.1, f s.2.1, f s.2.2))
+  | .equalArcs arcs => .equalArcs (arcs.map fun s => (f s.1, f s.2.1, f s.2.2))
+  | .rightAngle a v b => .rightAngle (f a) (f v) (f b)
 
 /-- An element that is not a scope. An element with the name `""` has no name. -/
 inductive Leaf (K : Type) where
@@ -615,6 +639,10 @@ structure Scope (K : Type) where
   /-- The modifiers that were applied to the scope and do not apply to a scope.
   `Picture.plan` reports them. -/
   misused : List String := []
+  /-- The properties that the marks in the scope state, of points in the coordinates of the scope.
+  `Picture.plan` tests them on the images of the points under the transformations of the scope and
+  of the scopes around it. -/
+  claims : List (Claim (K × K)) := []
   deriving DecidableEq, Repr
 
 /-- An element of a picture: a leaf, or a scope with its elements. -/
@@ -742,6 +770,10 @@ structure Picture (K : Type) where
   view : Option ((K × K) × (K × K)) := none
   /-- True if lengths in points (line widths, tips, text) scale with the view. -/
   scaleLengths : Bool := false
+  /-- True for the picture of a moment, as a scene has one at each time. What moves can have no
+  length at a moment, or lie over what it is joined to, so a path that draws nothing and an angle
+  with a side that is a point are not problems there. -/
+  moment : Bool := false
   /-- The name of the coordinate or node whose height is the baseline of the picture in a line of
   text (`""` for none). -/
   baseline : String := ""

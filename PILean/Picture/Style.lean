@@ -483,6 +483,21 @@ inductive TextAlign where
   | justify
   deriving DecidableEq, Repr, Inhabited
 
+/-- The declaration of LaTeX that sets the lines of a paragraph in this way, at the start of its
+text; nothing for justified lines, which are those of a paragraph without a declaration. -/
+def TextAlign.command : TextAlign → String
+  | .left => "\\raggedright "
+  | .center => "\\centering "
+  | .right => "\\raggedleft "
+  | .justify => ""
+
+/-- The text without the declaration of `TextAlign.command` at its start, for an engine that sets a
+text in one line, and for a message. -/
+def TextAlign.strip (s : String) : String :=
+  match [TextAlign.left, .center, .right].find? fun a => a.command.isPrefixOf s with
+  | some a => (s.drop a.command.length).toString
+  | none => s
+
 /-! ### Changes of style -/
 
 /-- A change of style. Each field is `none` to leave the inherited value. An element takes the
@@ -552,11 +567,22 @@ structure StyleDelta where
   textInk : Option Ink := none
   /-- The width at which text is broken into lines. -/
   textWidth : Option Rat := none
-  /-- How the lines of a text are set in its width. -/
+  /-- How the lines of a text are set in the width `textWidth`; `none` is justified. -/
   textAlign : Option TextAlign := none
+  /-- True if the change was made for elements of every kind, by a function that does not know what
+  the element can show, such as the paint of an object of a scene. A field of it that the element
+  cannot show is then not a mistake of the author (`StyleDelta.idle`). -/
+  general : Bool := false
   deriving DecidableEq, Repr, Inhabited
 
 namespace StyleDelta
+
+/-- The text `s` as a text engine sets it in the style: with a width of its lines, the declaration
+of their alignment is before it (`TextAlign.command`). -/
+def aligned (d : StyleDelta) (s : String) : String :=
+  match d.textWidth, d.textAlign with
+  | some _, some a => if s.isEmpty then s else a.command ++ s
+  | _, _ => s
 
 /-- The change `d` after the change `base`: each field of `d` that is set, else that of `base`.
 The named styles of `base` come first. -/
@@ -593,6 +619,7 @@ def over (d base : StyleDelta) : StyleDelta where
   textInk := d.textInk.or base.textInk
   textWidth := d.textWidth.or base.textWidth
   textAlign := d.textAlign.or base.textAlign
+  general := d.general || base.general
 
 /-- The change with the named styles that `styles` defines put in place, to the depth `fuel`. A
 name that `styles` does not define stays in `use`, for the theme. -/

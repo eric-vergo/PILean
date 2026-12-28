@@ -16,6 +16,7 @@ the kernel (`docs/design/text.md`).
 | `PILean.Picture.Name` | the grammar of names, keys, the table of names (`Trie`) |
 | `PILean.Picture.Style` | inks, paints, patterns, shadings, dashes, tips, decorations, node shapes, layers, `StyleDelta` |
 | `PILean.Picture.Basic` | `Anchor`, `Coord`, `Seg`, `Path`, `Xform`, `Leaf`, `Scope`, `Elem`, `Picture` |
+| `PILean.Picture.Applies` | the changes of style that an element cannot show: `Takes`, `Leaf.idle` |
 | `PILean.Picture.Build` | the builders and the modifiers |
 | `PILean.Picture.Page` | offsets on the page as linear forms (`Lin`, `Page`) |
 | `PILean.Picture.Meet` | exact meeting points of paths, in a stated order |
@@ -182,11 +183,11 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 | `forwardReference` | a reference to a name that only a later element has |
 | `duplicateName` | a second element of one name |
 | `badName` | a text that is not a name |
-| `misused` | a modifier on an element that it does not apply to (`dot A |>.bend`, a label of a scope, the style of a node on a path, a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
+| `misused` | a modifier on an element that it does not apply to or that it cannot change (`dot A |>.bend`, a label of a scope, the style of a node on a path, an arrow tip on a closed path, a dash pattern on a text without an outline (`Leaf.idle`), `restyle` of a style that nothing in the element uses, a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
 | `wrongKind` | a reference to an element of a kind that the coordinate cannot use (also a baseline that is not a node or a coordinate, and a box that fits around a scope) |
-| `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right). Without offsets on the page the check is in the coordinates of the picture; with constant offsets in points it is on the page, when the picture fixes the length of its unit there (`unit`, or a view and a width; `pageScale?`). A mark whose check needs a measure, a scale that only the renderer gives, or a location left to the renderer is not checked and has the reason `unchecked` |
+| `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right, or equal lengths, equal angles, equal arcs or a dotted right angle that a transformation makes unequal: `Scope.claims`). Without offsets on the page the check is in the coordinates of the picture; with constant offsets in points it is on the page, when the picture fixes the length of its unit there (`unit`, or a view and a width; `pageScale?`). A mark whose check needs a measure, a scale that only the renderer gives, or a location left to the renderer is not checked and has the reason `unchecked` |
 | `noMeet` | an intersection number `k` of two paths that have fewer intersections |
-| `degenerate` | a construction without a result (parallel lines, a line through one point) |
+| `degenerate` | a construction without a result (parallel lines, a line through one point, a reflection in it), an angle with a side that is a point, and a path without a length: no line and no curve, all points one point (a line with round or square ends is then a dot, and no problem), an edge from a node to itself. In the picture of a moment (`Picture.moment`), as each picture of a scene is, a path without a length and an angle with a side that is a point are no problems |
 | `undefined` | a small picture (a pattern tile, a marking), a node shape or a named anchor that the picture does not define (a named anchor also on a node whose place is left to the renderer) |
 | `styleCycle` | a named style that refers to itself, in the picture or by a change of a scope (`restyle`) |
 | `tooDeep` | a scope nested deeper than `maxDepth` (256); its elements are not resolved |
@@ -351,6 +352,7 @@ structure Picture (K : Type) where
   unit : Option Rat := none                     -- none: fit to the width
   view : Option ((K × K) × (K × K)) := none
   scaleLengths : Bool := false                  -- lengths in points scale with the view
+  moment : Bool := false                        -- a picture of a scene: a path can vanish in it
   baseline : String := ""
   frame : Option StyleDelta := none
   lenses : List (Lens K) := []                  -- second views, in boxes of the page
@@ -427,7 +429,12 @@ Modifiers apply in the order written.
   scope. `label`, `pin`, `pos`, the placements, `bend`, `mirror` and `part` do not apply to a
   scope: each is the problem `misused`. A style of nodes on a path (`shape`, `innerSep`,
   `outerSep`, `minSize`, `textWidth`) and a style of paths on a node (`tips`, `shorten`, `trim`,
-  `decorate`) are `misused` too. No modifier is dropped in silence.
+  `decorate`) are `misused` too, and so is each change of the own style of an element that cannot
+  be seen (`StyleDelta.idle`, `Leaf.takes`). The style of a scope is a default for the elements
+  that can show it, and is not checked. Neither is a change with `StyleDelta.general`: the library
+  makes it for elements of every kind (the paint of an object of a scene, a shape of a `Drawing`,
+  the line of an arrow of a commutative diagram), so what an element cannot show of it is no
+  mistake of the author.
 * A transformation of an element that is not a scope (`shift`, `rotate`, `scale`, `scaleXY`,
   `reflect`, `matrix`, `placedAt`) moves the whole element. An end that the element takes from a
   name is the named location under the transformation: `segment "a" "b" |>.shift v` is the
@@ -458,7 +465,9 @@ the map of the wrappers to the coordinates of the picture through the map of the
 arithmetic is done on a point: a point that is written is the point of the mark. The conventions
 are:
 
-* `corner`, `hv` and `vh` use the coordinates of the picture. A rectangle (`Path.rect`) whose two
+* `corner` uses the coordinates of the picture. So do `hv` and `vh` under a diagonal map. Under
+  another map the two lines go through the image of their corner in the scope
+  (`Impl.withCorners`); when an end is not a point of the scope, they are `misused`. A rectangle (`Path.rect`) whose two
   corners are points takes its other two corners as points of its scope, so it turns with the
   scope as a polygon through its four corners does; with a corner given by a name, the other
   corners are `corner` coordinates. A `corner` of a location given by a name, alone or as a
@@ -469,17 +478,25 @@ are:
   turn or a swap of the axes the corner is the opposite one, and the rectangle is traced the
   other way. Under a diagonal map (a translation, a scaling along the axes, a reflection in an
   axis) the corner of the images is the image of the corner.
+* The last `origin` step of a scope places it. Its coordinate is in the coordinates of the steps
+  after it, so these steps move the place too (`placing`). The steps before it are of the scope
+  itself.
 * An `origin` step whose coordinate takes a location from a name places its scope at the named
   location as the name gives it. Inside a wrapper with steps around the scope (`Ctx.moved` is
   not `fixed`), the wrapper would move that location, which the renderer cannot do in its
-  frames: the scope is then `misused` (`Scope.originProblems`). Every `origin` step of a scope is
+  frames: the scope is then `misused` (`Scope.stepProblems`). So it is when a step after the
+  `origin` step is not a translation. Every `origin` step of a scope is
   checked, not only the last one that places it: the problems of each coordinate are reported. The scene core puts the place of
   an object on a path as the last step of the object's own scope, after its pose.
 * A scope that turns the plane over (a reflection) turns every construction with a sense the
   other way: a bend, an arc, a sweep, and a circle (`Seg.circle` has its sense), so `along` on a
   circle and the order of meeting points follow the mirror image. An angle mark shows the same angle
   in a mirror image: its two rays change places.
-* A map that is not a similarity makes an ellipse of a circle given by two world points. A bend,
+* A raster image takes the map of its scope: its pixels turn, are mirrored and are sheared with it.
+* The names in the clip path of a scope that the author transformed are checked as those of its
+  elements are: a name outside the scope is `misused`.
+* A map that is not a similarity makes an ellipse of a circle given by two world points, with the
+  sense of the circle. A bend,
   an arc and a circle given otherwise are then left to the renderer (reason `frame`).
 * A rotation by a turn that the field does not hold leaves every location of the scope to the
   renderer (reason `turn`). The mark keeps the steps (`Mark.frame`), and a deferred location
@@ -873,8 +890,12 @@ page has the lengths of the picture in points.
   length of the path as it is drawn; `sloped` sets it along the path.
 * **Groups and layers.** Marks are drawn by layer and in the order of the picture inside a
   layer. A scope with a clip or an opacity is a group of the canvas; a clip inside a clip is the
-  part of both in the three writers; an inverse clip is the region of a large box without the
-  clip path.
+  part of both in the three writers; an inverse clip is the region of a large box around the
+  contents without the clip path.
+* **Elements without ink.** A path whose style has a line or a fill and that leaves nothing on the
+  page is an error of the drawing, and so is an edge between two nodes that overlap
+  (`Impl.pathErrors`). A `trim` between two equal fractions, an empty Boolean operation and a scope
+  scaled by zero are not errors.
 * **Raster images** are drawn as cells of the vector canvas, one rectangle for each run of one
   color, so the SVG file stays inert (no `image` element); an image of more than 65,536 pixels
   is an error of the drawing.

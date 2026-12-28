@@ -342,11 +342,14 @@ def shadow (e : Elem K) (s : Shadow := {}) : Elem K := e.style { shadow := some 
 /-- The element with the tips `t`. -/
 def tips (e : Elem K) (t : Tips) : Elem K := e.pathStyle { tips := some t }
 
-/-- The path with the lengths `start` and `end_` cut from its ends. -/
+/-- The path with the lengths `start` and `end_`, in points, cut from its ends. A path that is not
+longer than the two together is a problem of the drawing. -/
 def shorten (e : Elem K) (start end_ : Rat) : Elem K :=
   e.pathStyle { shorten := some (start, end_) }
 
-/-- The path drawn from the fraction `from_` to the fraction `to` of its length. -/
+/-- The path drawn from the fraction `from_` to the fraction `to` of its length. Each subpath of a
+path is cut by itself. For two equal fractions nothing is drawn, which is the start of a path that
+grows; when `from_` is greater than `to`, the drawing has a problem. -/
 def trim (e : Elem K) (from_ to : Rat) : Elem K := e.pathStyle { trim := some (from_, to) }
 
 /-- The path with the decoration `d`. -/
@@ -376,7 +379,8 @@ def textInk (e : Elem K) (i : Ink) : Elem K := e.style { textInk := some i }
 /-- The node with the least width `w` and the least height `h`. -/
 def minSize (e : Elem K) (w h : Rat) : Elem K := e.nodeStyle { minSize := some (w, h) }
 
-/-- The node with its text broken into lines of the width `w`. -/
+/-- The node with its text broken into lines of the width `w`, which are flush left, centered, flush
+right or justified. An engine that is not a typesetter sets the text in one line. -/
 def textWidth (e : Elem K) (w : Rat) (align : TextAlign := .left) : Elem K :=
   e.nodeStyle { textWidth := some w, textAlign := some align }
 
@@ -409,10 +413,14 @@ its other side is the right. -/
 def flipSide : Side → Side
   | .left | .auto => .right | .right => .left | .above => .below | .below => .above | s => s
 
-/-- The path with its labels and its decoration on the other side. -/
+/-- The path with the labels and the decoration that it has now on the other side. A path that has
+none of the two is a problem of the picture. -/
 def mirror (e : Elem K) : Elem K :=
   e.onElement fun
     | .leaf (.path n p st ls) =>
+      if st.decoration.isNone && ls.isEmpty then
+        .leaf (.misused "mirror (the path has no label and no decoration here)" (.path n p st ls))
+      else
       let deco := st.decoration.map fun d => { d with mirror := !d.mirror }
       .leaf (.path n p { st with decoration := deco }
         (ls.map fun l => { l with side := flipSide l.side }))
@@ -514,10 +522,13 @@ def reflect (e : Elem K) (a b : K × K) : Elem K := e.xform ⟨[.reflect a b]⟩
 def matrix (e : Elem K) (a b c d : K) : Elem K := e.xform ⟨[.matrix a b c d]⟩
 
 /-- The element in a scope whose origin is at the coordinate `c`. An element that is not a scope
-moves as a whole, its ends that are given by names too (`Elem.shift`). -/
+moves as a whole, its ends that are given by names too (`Elem.shift`). A transformation after it
+moves the place too. When `c` takes a location from a name, only a translation can move it, and
+another transformation after it is a problem of the picture. -/
 def placedAt (e : Elem K) (c : Coord K) : Elem K := e.xform ⟨[.origin c]⟩
 
-/-- The element in a scope where the named style `n` is changed by `d`. -/
+/-- The element in a scope where the named style `n` is changed by `d`. When nothing in the element
+uses this style, the picture has a problem. -/
 def restyle (e : Elem K) (n : String) (d : StyleDelta) : Elem K :=
   match e with
   | .scope s body => .scope { s with styles := (n, d) :: s.styles } body

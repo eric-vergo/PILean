@@ -96,6 +96,7 @@ def Scope.mapNum (f : K → L) (s : Scope K) : Scope L where
   change := s.change.map (·.mapNum f)
   wrapper := s.wrapper
   misused := s.misused
+  claims := s.claims.map (Claim.map fun p => (f p.1, f p.2))
 
 mutual
 

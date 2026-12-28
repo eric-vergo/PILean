@@ -1220,7 +1220,8 @@ def Stage.itemsAt (st : Stage K) (pic : Picture K) (state : State K) (unit : Flo
     StateM Memory (Array Item × Array Item × List String) := do
   let engine := (← get).engine
   let cx := fun (th : Theme) (pics : List (String × Array Shape × (Float × Float))) =>
-    ({ th, engine, m := st.opts.light.measure engine, shapes := pic.shapes, pics } : Cx)
+    ({ th, engine, m := st.opts.light.measure engine, shapes := pic.shapes, pics,
+       moment := pic.moment } : Cx)
   let (cxLight, cxDark) := (cx st.opts.light st.pics.1, cx st.opts.dark st.pics.2)
   let (placed, light) := drawMarks pic cxLight unit
   let (darkPlaced, dark) := drawMarks pic cxDark unit

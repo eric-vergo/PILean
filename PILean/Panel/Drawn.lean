@@ -142,7 +142,7 @@ def Impl.tooDeep : String :=
 /-! ### Styles -/
 
 /-- The change of style with no line and no fill, to which the parts of a shape are added. -/
-def Impl.bare : StyleDelta := { stroked := some false, fill := some .none }
+def Impl.bare : StyleDelta := { stroked := some false, fill := some .none, general := true }
 
 /-- The style `st` with the line `l`, its lengths scaled by `k`, in the ink `ink`. -/
 def Impl.lineOf (st : StyleDelta) (l : Line) (k : Float) (ink : Rgba) : StyleDelta :=
@@ -263,7 +263,8 @@ it is that of the engine `e`. -/
 def Impl.textElems (e : TextEngine) (u : Rat) (str : String) (p : Point) (size : Float)
     (ink : Rgba) (anchor : Svg.Anchor) (weight rotation : Float) : List (Elem Rat) :=
   let text := latexOf e str weight
-  let style : StyleDelta := { textSize := some (Impl.number size), textInk := some (.rgba ink) }
+  let style : StyleDelta :=
+    { textSize := some (Impl.number size), textInk := some (.rgba ink), general := true }
   if str.isEmpty then []
   else if !(p.isFinite && size.isFinite && rotation.isFinite) then
     [.leaf (.misused Impl.notFinite (.node "" (.pt (0, 0)) text))]

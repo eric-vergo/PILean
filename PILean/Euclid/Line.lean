@@ -182,10 +182,12 @@ def outerBisector (a v b : K × K) : Line K :=
   let l := bisector a v b
   ⟨v, vadd v (vperp l.dir)⟩
 
-/-- The altitude from the vertex `a` of a triangle to the line through `b` and `c`. -/
+/-- The altitude from the vertex `a` of a triangle to the line through `b` and `c`. There is no
+result when `b` and `c` are one point. -/
 def altitude (a b c : K × K) : Line K :=
-  let f := foot a b c
-  if veq f a then perpendicular a b c else ⟨a, f⟩
+  match foot? a b c with
+  | none => ⟨a, a⟩
+  | some f => if veq f a then perpendicular a b c else ⟨a, f⟩
 
 /-- The median from the vertex `a` of a triangle to the middle of `b` and `c`. -/
 def median (a b c : K × K) : Line K := ⟨a, midpoint b c⟩

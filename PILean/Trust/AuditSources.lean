@@ -134,6 +134,7 @@ import PILean.Pdf.Object
 import PILean.Pdf.Read
 import PILean.Pdf.Write
 import PILean.Picture
+import PILean.Picture.Applies
 import PILean.Picture.Basic
 import PILean.Picture.Boolean
 import PILean.Picture.Build
@@ -437,6 +438,7 @@ def auditSources : Array (String × String) := #[
   ("PILean/Pdf/Read.lean", include_str "../../PILean/Pdf/Read.lean"),
   ("PILean/Pdf/Write.lean", include_str "../../PILean/Pdf/Write.lean"),
   ("PILean/Picture.lean", include_str "../../PILean/Picture.lean"),
+  ("PILean/Picture/Applies.lean", include_str "../../PILean/Picture/Applies.lean"),
   ("PILean/Picture/Basic.lean", include_str "../../PILean/Picture/Basic.lean"),
   ("PILean/Picture/Boolean.lean", include_str "../../PILean/Picture/Boolean.lean"),
   ("PILean/Picture/Build.lean", include_str "../../PILean/Picture/Build.lean"),

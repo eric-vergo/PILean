@@ -7,6 +7,7 @@ import PILean.Picture.Geometry
 import PILean.Picture.Name
 import PILean.Picture.Style
 import PILean.Picture.Basic
+import PILean.Picture.Applies
 import PILean.Picture.Build
 import PILean.Picture.Page
 import PILean.Picture.Meet
