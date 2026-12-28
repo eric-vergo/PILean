@@ -31,7 +31,7 @@ name for `MyProject` below.
 In a project's `lakefile.lean`:
 
 ```lean
-require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "with-mathlib"
+require «pilean-mathlib» from git "https://github.com/eric-vergo/PILean" @ "v0.1.0" / "with-mathlib"
 ```
 
 In a `lakefile.toml`, at the end:
@@ -40,7 +40,7 @@ In a `lakefile.toml`, at the end:
 [[require]]
 name = "pilean-mathlib"
 git = "https://github.com/eric-vergo/PILean"
-rev = "<commit>"
+rev = "v0.1.0"
 subDir = "with-mathlib"
 ```
 

@@ -12,7 +12,7 @@ that the author linked to the figure, if any. It needs Verso only; the Verso Blu
 In the manual's `lakefile.lean`:
 
 ```lean
-require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
+require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" @ "v0.1.0" / "verso/manual"
 ```
 
 In a `lakefile.toml`, at the end:
@@ -22,7 +22,7 @@ In a `lakefile.toml`, at the end:
 name = "pilean-verso-manual"
 git = "https://github.com/eric-vergo/PILean"
 subDir = "verso/manual"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on

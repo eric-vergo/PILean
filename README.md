@@ -17,16 +17,16 @@ data from your own Lean definitions, and a mistake in a picture gives a message 
 **[Getting started](https://eric-vergo.github.io/PILean/Getting-Started/)**
 
 This is version 0.1.0. PILean is prototype software: names and defaults can still change, so pin a
-commit.
+version.
 
 ## Install
 
-`lake new pictures` makes a project in the new folder `pictures`. Add PILean to its lakefile at a
-commit (`git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest):
+`lake new pictures` makes a project in the new folder `pictures`. Add PILean to its lakefile at the
+tag of a version:
 
 ```lean
 -- lakefile.lean
-require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
+require pilean from git "https://github.com/eric-vergo/PILean" @ "v0.1.0"
 ```
 
 ```toml
@@ -34,7 +34,7 @@ require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
 [[require]]
 name = "pilean"
 git = "https://github.com/eric-vergo/PILean"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 The project's `lean-toolchain` must be the one of this repository, now

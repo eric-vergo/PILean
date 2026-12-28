@@ -19,7 +19,7 @@ Blueprint. For a plain Verso manual, use the `pilean-verso-manual` adapter in
 In a project's `lakefile.lean`:
 
 ```lean
-require «pilean-verso» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso"
+require «pilean-verso» from git "https://github.com/eric-vergo/PILean" @ "v0.1.0" / "verso"
 ```
 
 In a `lakefile.toml`, at the end:
@@ -29,7 +29,7 @@ In a `lakefile.toml`, at the end:
 name = "pilean-verso"
 git = "https://github.com/eric-vergo/PILean"
 subDir = "verso"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
@@ -422,7 +422,7 @@ commit, write the same bytes.
   figures.
 * A resident build session (`vbp build --resident`) renders the figures of the document it
   started with; a chapter that starts using a new figure needs `build --full`.
-* The repository links have the form `<repo>/blob/<commit>/<prefix><file>#L<line>` (GitHub's);
+* The repository links have the form `<repo>/blob/v0.1.0/<prefix><file>#L<line>` (GitHub's);
   `--figure-source-prefix DIR/` names the folder of the sources within the repository.
 * TeX and PDF output show a note in place of the picture.
 

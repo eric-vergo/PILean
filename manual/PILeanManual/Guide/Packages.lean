@@ -17,11 +17,11 @@ tag := "packages"
 
 The core library uses LeAnTeX to set the text in figures. Each optional package is in a separate
 folder of the repository. It uses the core library from the same repository. To add an optional
-package to a project, write its folder after the commit.
+package to a project, write its folder after the tag.
 
 ```leanText
 require «pilean-verso-manual» from
-  git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
+  git "https://github.com/eric-vergo/PILean" @ "v0.1.0" / "verso/manual"
 ```
 
 In a `lakefile.toml`, the folder is `subDir`:
@@ -31,7 +31,7 @@ In a `lakefile.toml`, the folder is `subDir`:
 name = "pilean-verso-manual"
 git = "https://github.com/eric-vergo/PILean"
 subDir = "verso/manual"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on

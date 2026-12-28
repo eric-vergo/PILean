@@ -11,7 +11,8 @@ import PILeanTest.Bounds
 The README shows three Lean files: a picture, a plot and a scene. This check takes them from
 `README.md` as they are written and elaborates each with Lean in a scratch folder. The files that they
 write must be, byte for byte, the files of `examples/` that the README shows beside them. The README
-and the lakefile must name the version of the library (`PILean.version`).
+and the lakefile must name the version of the library (`PILean.version`), and every document that
+shows how to require PILean must name the tag of that version (`requiring`).
 
 `docs/TRUST.md` shows a recorded export. This check takes it as it is written, elaborates it as the
 module `Quick`, and runs the commands that the text shows after it. `pilean-info` must print the
@@ -22,6 +23,7 @@ fingerprint changes with the library's sources.
 
 ## Main definitions
 
+* `requiring`, `requiredTags`: the documents that require PILean, and the tags that they name.
 * `ioChecks`: the checks.
 -/
 
@@ -75,6 +77,27 @@ shows beside its example. -/
 def pictures : Array (String × String) :=
   #[("triangle.svg", "picture-triangle.svg"), ("functions.svg", "function-plot.svg"),
     ("functions-dark.svg", "function-plot-dark.svg"), ("pythagoras.svg", "pythagoras.svg")]
+
+/-- The documents that show how a project requires PILean or one of its optional packages. -/
+def requiring : Array System.FilePath :=
+  #["README.md", "with-mathlib/README.md", "verso/README.md", "verso/manual/README.md",
+    "manual/PILeanManual/GettingStarted.lean", "manual/PILeanManual/Guide/Packages.lean",
+    "manual/PILeanManual/Guide/MathlibObjects.lean"]
+
+/-- The revisions at which the `require` declarations of a text name the repository of PILean: the
+string after `@` in the form of `lakefile.lean`, and the `rev` of the same block in the form of
+`lakefile.toml`. A declaration without one gives the empty string. -/
+def requiredTags (text : String) : Array String :=
+  let quoted := fun (s : String) => ((s.splitOn "\"")[1]?).getD ""
+  let url := "\"https://github.com/eric-vergo/PILean\""
+  let lean := ((text.splitOn ("git " ++ url)).drop 1).map fun rest =>
+    if rest.startsWith " @ " then quoted rest else ""
+  let toml := ((text.splitOn "[[require]]").drop 1).filterMap fun rest =>
+    let block := (rest.splitOn "```").headD ""
+    if (block.splitOn ("git = " ++ url)).length == 2 then
+      some (quoted (((block.splitOn "\nrev = ")[1]?).getD ""))
+    else none
+  (lean ++ toml).toArray
 
 /-- Runs the examples of the README and the recorded export of `docs/TRUST.md` in a scratch folder, as
 `lake test` runs from the repository's root, and checks what they write and what the tools print. The
@@ -134,7 +157,14 @@ def ioChecks (bin : Option System.FilePath := none) : IO (Array (String × Bool)
     unless r.exitCode == 0 && sameLines (outLines r.stdout) want do agree := false
   IO.FS.removeDirAll scratch
   let lakefile ← IO.FS.readFile "lakefile.lean"
+  let mut tagged := true
+  for file in requiring do
+    let tags := requiredTags (← IO.FS.readFile file)
+    unless !tags.isEmpty && tags.all (· == s!"v{PILean.version}") do
+      IO.eprintln s!"readme: {file} requires PILean at {tags}"
+      tagged := false
   return #[
+    ("readme: the documents require PILean at the tag of its version", tagged),
     ("readme: the README and the lakefile name the version that the library records in its files",
       (readme.splitOn s!"This is version {PILean.version}.").length == 2 &&
         (lakefile.splitOn s!"\n  version := v!\"{PILean.version}\"\n").length == 2),

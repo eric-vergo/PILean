@@ -61,15 +61,14 @@ with another name, write that name for `MyProject` below.
 
 The project must have Lean 4.36.0: its file `lean-toolchain` has the line
 `leanprover/lean4:v4.36.0`. A new project can have a newer version, so change the line. Then add the
-package. Here `<commit>` is a full commit hash of PILean
-({ref "install"}[Adding PILean to a Project] says how to find it). In a `lakefile.lean`, add these
-lines:
+package at the tag of a version of PILean ({ref "install"}[Adding PILean to a Project]). In a
+`lakefile.lean`, add these lines:
 
 ```leanText
 require mathlib from
   git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
 require «pilean-mathlib» from
-  git "https://github.com/eric-vergo/PILean" @ "<commit>" / "with-mathlib"
+  git "https://github.com/eric-vergo/PILean" @ "v0.1.0" / "with-mathlib"
 ```
 
 In a `lakefile.toml`, add these lines at the end:
@@ -84,7 +83,7 @@ rev = "v4.36.0"
 name = "pilean-mathlib"
 git = "https://github.com/eric-vergo/PILean"
 subDir = "with-mathlib"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 Then, in the folder of the project, get the packages and the compiled files of Mathlib:

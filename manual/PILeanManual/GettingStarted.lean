@@ -54,16 +54,14 @@ The settings of the project are in its `lakefile.toml`. (`lake new pictures .lea
 `lakefile.lean` instead.)
 
 Write the Lean version of PILean into the file `lean-toolchain` of the project. It must be the same
-as in the `lean-toolchain` of the repository at the commit that you use. When this manual was built,
+as in the `lean-toolchain` of the repository at the tag that you use. When this manual was built,
 it was {toolchain}[]. A new project can have a newer version. With a different version, the build can
 stop with errors in files of PILean, for example in `PILean/Picture/Basic.lean`.
 
-Then add the repository at a commit. Here `<commit>` is a full commit hash. The command
-`git ls-remote https://github.com/eric-vergo/PILean refs/heads/main` prints the newest commit. In a
-`lakefile.lean`, add this line:
+Then add the repository at the tag of a version. In a `lakefile.lean`, add this line:
 
 ```leanText
-require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
+require pilean from git "https://github.com/eric-vergo/PILean" @ "v0.1.0"
 ```
 
 In a `lakefile.toml`, add these lines at the end:
@@ -72,7 +70,7 @@ In a `lakefile.toml`, add these lines at the end:
 [[require]]
 name = "pilean"
 git = "https://github.com/eric-vergo/PILean"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 Run `lake update` in the folder of the project. Then make a file in this folder, for example
@@ -99,7 +97,7 @@ Mathlib is the Lean version. For example, for Lean 4.36.0, in a `lakefile.lean`:
 ```leanText
 require mathlib from
   git "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
-require pilean from git "https://github.com/eric-vergo/PILean" @ "<commit>"
+require pilean from git "https://github.com/eric-vergo/PILean" @ "v0.1.0"
 ```
 
 In a `lakefile.toml`:
@@ -113,7 +111,7 @@ rev = "v4.36.0"
 [[require]]
 name = "pilean"
 git = "https://github.com/eric-vergo/PILean"
-rev = "<commit>"
+rev = "v0.1.0"
 ```
 
 After `lake update`, the command `lake exe cache get` downloads the compiled files of Mathlib. To draw
@@ -121,7 +119,7 @@ the objects of Mathlib, use the package `pilean-mathlib` in place of `pilean`
 ({ref "mathlib-objects-start"}[Drawing Mathlib Objects]).
 
 Each optional package of the repository is in its own folder. To add an optional package, write
-its folder after the commit (`/ "verso/manual"`, `/ "with-mathlib"`, …). Refer to
+its folder after the tag (`/ "verso/manual"`, `/ "with-mathlib"`, …). Refer to
 {ref "packages"}[Optional Packages].
 
 # A First Picture
