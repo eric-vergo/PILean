@@ -167,6 +167,36 @@ def claimChecks : Array (String × Bool) :=
         fine [ticks.matrix 1 1 1 (-1)]),
     ("claims: two maps that together are a similarity keep what a mark states",
       fine [scope [dotted.scaleXY 2 1] |>.scaleXY 1 2]),
+    ("claims: a map that changes them, before or after a turn that the field does not hold",
+      let square : Elem Rat := rightAngle at(3, 0) at(0, 0) at(0, 3)
+      let ways : List (Elem Rat → Elem Rat) :=
+        [(·.matrix 1 1 0 1 |>.rotate (1 / 12)), (·.rotate (1 / 7) |>.scaleXY 2 1),
+          (·.scaleXY 2 1 |>.rotate (1 / 8) |>.scaleXY 2 1 |>.shift (100, 3)),
+          (fun e => scope [e.matrix 1 1 0 1] |>.rotate (1 / 8) (1, 1))]
+      let marks : List (Elem Rat × String) :=
+        [(square, "right angle"), (scope [square], "right angle"), (dotted, "right angle"),
+          (scope [ticks], "equal lengths"), (scope [angles], "equal angles"),
+          (equalArcs [(o, (2, 0), (0, 2)), ((5, 0), (7, 0), (5, 2))], "equal arcs"),
+          (scope [node "V" "v" |>.pos at(0, 0), coord "A" at(3, 0), coord "B" at(0, 3),
+            rightAngle "A" "V" "B"], "right angle"),
+          (scope [rightAngle at(3, 0) at(0, 0) (Coord.polar at(0, 0) 2 (1 / 5))], "right angle")]
+      ways.all fun f => marks.all fun (e, what) => fails [f e] what),
+    ("claims: a similarity and a turn that the field does not hold keep what a mark states",
+      let square : Elem Rat := rightAngle at(3, 0) at(0, 0) at(0, 3)
+      let ways : List (Elem Rat → Elem Rat) :=
+        [(·.rotate (1 / 12)), (·.scaleXY 3 3 |>.rotate (1 / 7) (2, 1) |>.reflect (0, 0) (1, 2))]
+      let holds := fun (e : Elem Rat) =>
+        (pic [e]).problems.isEmpty && (pic [e]).inexact.all fun (_, why) => !why.contains .unchecked
+      (ways.all fun f => [square, dotted, ticks].all fun e => holds (f (scope [e]))) &&
+        -- two turns that are a quarter turn together, and a scaling along the axes
+        [square, dotted].all fun e =>
+          holds (scope [e] |>.rotate (1 / 8) |>.rotate (1 / 8) |>.scaleXY 2 1 |>.rotate (1 / 9))),
+    ("claims: a mark that no arithmetic near the turn decides is not checked, and says so",
+      -- the point of the circle over a diameter: the angle is right, in a field without the turn
+      let thales : Elem Rat := rightAngle at(-1, 0) (Coord.polar at(0, 0) 1 (1 / 8)) at(1, 0)
+      (pic [thales]).problems.isEmpty && (pic [thales]).inexact.any (·.2.contains .unchecked) &&
+        fails [rightAngle at(-1, 0) (Coord.polar at(0, 0) (11 / 10) (1 / 8)) at(1, 0)]
+          "right angle"),
     ("claims: a square angle mark and a mark of an angle need two sides",
       fails [rightAngle at(0, 0) at(0, 0) at(3, 1)] "two sides" &&
         fails [angleMark at(0, 0) at(0, 0) at(3, 1)] "two sides" &&

@@ -480,7 +480,15 @@ tag := "constructions-marks"
 A mark of equal lengths, equal angles, equal arcs or parallel lines is a statement about the data.
 The picture tests the statement in the field. If the statement is false, the picture has a problem.
 If the element with the mark, or a scope around it, is transformed, the picture tests the statement
-again for the points after the transformation.
+again for the points after the transformation. The field possibly does not have the direction of a
+rotation, for example one eighth of a turn over the rational numbers. A rotation that is the last
+step does not change the statement, so the test is exact without it. For a rotation before a map
+that is not a similarity, the picture calculates with a direction near the correct one. If the
+statement is then false by more than the error, the picture has a problem. If not, the picture
+cannot decide the statement, and the mark has the reason `unchecked` in
+{name}`PILean.Picture.inexact`. A right angle has this reason also if one of its points is known
+only on the page. In a picture over the floating-point numbers, the picture does not test a
+statement.
 
 * {name}`PILean.Picture.equalLengths` takes a list of segments. It draws the segments with the
   marks.

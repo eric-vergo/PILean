@@ -238,6 +238,40 @@ instance : Scalar Float where
   unit? t := some (FloatField.unit t)
   floating := true
 
+/-! ### Rational directions near a turn -/
+
+namespace NearTurn
+
+/-- The rational rounded down to a multiple of `2⁻⁹⁶`, so that the terms of a series stay short. -/
+def cut (q : Rat) : Rat := (q * 2 ^ 96).floor / 2 ^ 96
+
+/-- The sum of `n` terms of the power series of the cosine or of the sine, from the term `term` of
+the degree `k` on, for the square `x2` of the angle. -/
+def series (x2 : Rat) : Nat → Nat → Rat → Rat
+  | 0, _, _ => 0
+  | n + 1, k, term => term + series x2 n (k + 2) (cut (-(term * x2) / ((k + 1) * (k + 2) : Nat)))
+
+/-- A rational within `10⁻³⁰` of `2π`. -/
+def twoPi : Rat := 6283185307179586476925286766559 / 10 ^ 30
+
+/-- A vector with rational coordinates within `10⁻²⁶` of the unit vector at the turn `t`. The turn
+is reduced to at most an eighth of a turn from a quarter turn, and the power series give the rest.
+The arithmetic is that of the rationals, so the kernel can evaluate it. -/
+def unit (t : Turn) : Rat × Rat :=
+  let f := t - (t.floor : Rat)
+  let k := (f * 4 + 1 / 2).floor
+  let x := cut (twoPi * (f - (k : Rat) / 4))
+  let x2 := cut (x * x)
+  let c := series x2 14 0 1
+  let s := series x2 14 1 x
+  match k % 4 with
+  | 0 => (c, s)
+  | 1 => (-s, c)
+  | 2 => (-c, -s)
+  | _ => (s, -c)
+
+end NearTurn
+
 /-! ### Vectors -/
 
 namespace Vec
@@ -286,6 +320,12 @@ def keq (a b : K) : Bool := Scalar.isZero (a - b)
 
 /-- True if `a < b`. -/
 def klt (a b : K) : Bool := Scalar.pos (b - a)
+
+/-- The absolute value of a number. -/
+def kabs (a : K) : K := if Scalar.pos a then a else -a
+
+/-- The sum of the absolute values of the coordinates, which is at least the length. -/
+def vsize (p : K × K) : K := kabs p.1 + kabs p.2
 
 /-- True if the two points are equal. -/
 def veq (p q : K × K) : Bool := keq p.1 q.1 && keq p.2 q.2

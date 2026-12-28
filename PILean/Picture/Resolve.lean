@@ -295,9 +295,10 @@ inductive Reason where
   | declared (why : String)
   /-- The picture has a problem here (`Picture.problems`). -/
   | unresolved
-  /-- A mark of geometry whose property (a right angle) depends on offsets on the page that a
-  measure gives, or on a scale of the page that only the renderer gives: the property is not
-  checked. -/
+  /-- A mark of geometry whose property is not decided: it depends on offsets on the page that a
+  measure gives, on a scale of the page or a location that only the renderer gives, or on a turn
+  that the field does not hold, and with a direction near that of the turn it is not false by more
+  than the error (`Impl.nearError`). -/
   | unchecked
   deriving DecidableEq, Repr, Inhabited
 
@@ -1564,13 +1565,278 @@ def pagePoint? (s : K) : SLoc K → Option (K × K)
     else none
   | _ => none
 
+/-- The transformation of a scope, composed from its steps, after the map `m` (`none` for the
+identity): the affine map of the steps, or the reason `turn` when the field does not hold a
+rotation. An `origin` step is the identity here (`splitOrigin`, `Ctx.enter`). -/
+def stepsAff : List (Xform.Step K) → Option (Aff K) → Except Reason (Option (Aff K))
+  | [], m => .ok m
+  | .origin _ :: ss, m => stepsAff ss m
+  | s :: ss, m =>
+    match Aff.ofStep? s, m with
+    | some n, some m => stepsAff ss (some (n.comp m))
+    | some n, none => stepsAff ss (some n)
+    | none, _ => .error .turn
+
+/-- True if the step is a similarity; a rotation is one also when the field does not hold it. -/
+def Impl.stepConformal (s : Xform.Step K) : Bool := ((Aff.ofStep? s).map Aff.conformal).getD true
+
+/-! ### What a mark states, after a transformation
+
+A similarity keeps right angles and the equality of lengths and of angles, so the outermost
+similarities of a frame do not count, also when the field does not hold their turns. The other steps
+are taken exactly when the field holds their turns. Otherwise the turns are taken near
+(`NearTurn.unit`), in the arithmetic of the field: a property that is then false by more than the
+error (`nearError`) is false, and a property that is not is not decided. -/
+
+/-- The frame without its outermost similarities (its last steps). -/
+def Impl.shapeSteps : List (Xform.Step K) → List (Xform.Step K)
+  | [] => []
+  | s :: ss =>
+    match shapeSteps ss with
+    | [] => if stepConformal s then [] else [s]
+    | rest => s :: rest
+
+/-- The steps with each run of rotations about one point as one rotation. -/
+def Impl.mergeTurns : List (Xform.Step K) → List (Xform.Step K)
+  | [] => []
+  | s :: ss =>
+    match s, mergeTurns ss with
+    | .rotate t o, .rotate u o' :: rest =>
+      if veq o o' then .rotate (t + u) o :: rest else .rotate t o :: .rotate u o' :: rest
+    | s, rest => s :: rest
+
+/-- The steps for vectors: without translations and scalings that are the same in all directions,
+which keep what a mark states, and with every rotation about the origin. -/
+def Impl.vectorSteps (ss : List (Xform.Step K)) : List (Xform.Step K) :=
+  mergeTurns (ss.filterMap fun
+    | .shift _ | .origin _ => none
+    | .scale sx sy => if keq sx sy then none else some (.scale sx sy)
+    | .rotate t _ => some (.rotate t origin)
+    | s => some s)
+
+/-- An affine map that is exact, or near an exact one: with bounds for the sizes (`Vec.vsize`) of
+the images of a vector and of the origin, from which the error of a near map follows. -/
+structure Impl.NearAff (K : Type) where
+  /-- The map. -/
+  map : Aff K
+  /-- The size of the image of a vector is at most `grow` times the size of the vector. -/
+  grow : K
+  /-- A bound for the size of the image of the origin, and of the numbers that it comes from. -/
+  shift : K
+  /-- True if the map is exact. -/
+  exact : Bool
+
+/-- The exact map `m`. -/
+def Impl.NearAff.ofAff (m : Aff K) : NearAff K :=
+  ⟨m, vsize (m.a, m.b) + vsize (m.c, m.d), vsize (m.e, m.f), true⟩
+
+/-- The map of a step that is not an `origin` step, near it when the field does not hold its
+turn. -/
+def Impl.NearAff.ofStep (s : Xform.Step K) : NearAff K :=
+  match Aff.ofStep? s, s with
+  | some m, .rotate _ o => { ofAff m with shift := Scalar.ofRat 3 * vsize o }
+  | some m, .reflect a _ => { ofAff m with shift := Scalar.ofRat 3 * vsize a }
+  | some m, _ => ofAff m
+  | none, .rotate t o =>
+    let u := NearTurn.unit t
+    let l : Aff K := { Aff.id with
+      a := Scalar.ofRat u.1, b := Scalar.ofRat u.2, c := Scalar.ofRat (-u.2), d := Scalar.ofRat u.1 }
+    { ofAff (l.withOrigin (vsub o (l.lin o))) with shift := Scalar.ofRat 3 * vsize o, exact := false }
+  | none, _ => ofAff Aff.id
+
+/-- The map of the steps `ss`, the first step first. An `origin` step puts the origin at its point,
+which is in the coordinates of the steps after it, and keeps the linear part of these; `none` when
+its coordinate is not a point. -/
+def Impl.NearAff.ofSteps : List (Xform.Step K) → Option (NearAff K)
+  | [] => some (ofAff Aff.id)
+  | s :: outer =>
+    (ofSteps outer).bind fun F =>
+      match s with
+      | .origin (.pt p) =>
+        some { F with map := F.map.withOrigin (F.map.apply p), shift := F.grow * vsize p + F.shift }
+      | .origin _ => none
+      | s =>
+        let n := ofStep s
+        some ⟨F.map.comp n.map, F.grow * n.grow, F.grow * n.shift + F.shift, F.exact && n.exact⟩
+
+/-- The bound of the error of a computation with near turns, for numbers of the size 1. The turns are
+within `10⁻²⁶`, and the computations have some tens of steps. -/
+def Impl.nearError : Rat := 1 / 10 ^ 20
+
+/-- True if a number computed with near turns from terms of the size `size` is not zero. -/
+def Impl.farFromZero (v size : K) : Bool := klt (Scalar.ofRat nearError * size) (kabs v)
+
+/-- True if the vectors `x` and `y`, computed with near turns from numbers of the sizes `sx` and
+`sy`, are not at a right angle. -/
+def Impl.notRight (x y : K × K) (sx sy : K) : Bool := farFromZero (vdot x y) (sx * sy)
+
+/-- True if the property, which is stated of points before the near map `m`, is false after it. -/
+def Impl.nearFalse (m : NearAff K) (c : Claim (K × K)) : Bool :=
+  let vec := fun (p q : K × K) =>
+    let v := vsub q p
+    (m.map.lin v, m.grow * vsize v)
+  let lengths := fun (segs : List ((K × K) × (K × K))) =>
+    match segs.map fun s => vec s.1 s.2 with
+    | [] => false
+    | (x, sx) :: rest => rest.any fun (y, sy) =>
+        farFromZero (vnormSq x - vnormSq y) (sx * sx + sy * sy)
+  let angles := fun (as : List ((K × K) × (K × K) × (K × K))) =>
+    match as.map fun s =>
+      let ((x, sx), (y, sy)) := (vec s.2.1 s.1, vec s.2.1 s.2.2)
+      (cosineSq x origin y, (sx * sy) * (sx * sy)) with
+    | [] => false
+    | (c, sc) :: rest => rest.any fun (e, se) => farFromZero (c.1 * e.2 - e.1 * c.2) (sc * se)
+  match c with
+  | .equalLengths segs => lengths segs
+  | .equalAngles as => angles as
+  | .equalArcs arcs => lengths (arcs.flatMap fun s => [(s.1, s.2.1), (s.1, s.2.2)]) ||
+      angles (arcs.map fun s => (s.2.1, s.1, s.2.2))
+  | .rightAngle a v b =>
+    let ((x, sx), (y, sy)) := (vec v a, vec v b)
+    notRight x y sx sy
+
+/-- Whether the property, which is stated in the coordinates of the scope of `ctx`, holds in the
+picture: `none` when it is not decided. In a floating field it is not tested. -/
+def Ctx.claimCheck (ctx : Ctx K) (c : Claim (K × K)) : Option Bool :=
+  if Scalar.floating K || ctx.conformal then some true
+  else if !ctx.turned then some ((c.map (ctx.aff.getD Aff.id).apply).holds)
+  else match shapeSteps (vectorSteps ctx.frame.steps) with
+    | [] => some true
+    | ss => (NearAff.ofSteps ss).bind fun m =>
+      if m.exact then some ((c.map m.map.apply).holds)
+      else if nearFalse m c then some false else none
+
+/-- A point that is exact, or near an exact one, with a bound for the sizes of the numbers that it
+comes from. -/
+structure Impl.NearPt (K : Type) where
+  /-- The point. -/
+  at_ : K × K
+  /-- The bound. -/
+  size : K
+  /-- True if the point is exact. -/
+  exact : Bool
+
+/-- True if the two steps are one step; false for some steps that are one but have coordinates that
+are not points or anchors. -/
+def Impl.sameStep : Xform.Step K → Xform.Step K → Bool
+  | .shift v, .shift w => veq v w
+  | .scale x y, .scale x' y' => veq (x, y) (x', y')
+  | .rotate t o, .rotate t' o' => t == t' && veq o o'
+  | .reflect a b, .reflect a' b' => veq a a' && veq b b'
+  | .matrix a b c d, .matrix a' b' c' d' => veq (a, b) (a', b') && veq (c, d) (c', d')
+  | .origin (.pt p), .origin (.pt q) => veq p q
+  | .origin (.anchor n a), .origin (.anchor n' a') => n == n' && a == a'
+  | _, _ => false
+
+/-- The map from the coordinates of a frame to those before the steps `base`; `none` when `base` is
+not the end of the frame. -/
+def Impl.mapBefore (base : List (Xform.Step K)) (frame : Xform K) : Option (NearAff K) :=
+  let n := frame.steps.length - base.length
+  let after := frame.steps.drop n
+  if after.length == base.length && (after.zip base).all fun (s, t) => sameStep s t then
+    NearAff.ofSteps (mergeTurns (frame.steps.take n))
+  else none
+
+/-- The point of the coordinate `c`, whose names are full ids, by the rules of `Coord.run`, with near
+turns where the field does not hold them, in the coordinates before the steps `base`. `F` is the map
+of its frame to these coordinates.
+`none` for a point that depends on the page or on a curve, for a corner after a transformation, and
+when the depth is used up. -/
+def Impl.pointBefore (tbl : Trie (PEntry K)) (base : List (Xform.Step K)) :
+    Nat → NearAff K → Coord K → Option (NearPt K)
+  | 0, _, _ => none
+  | fuel + 1, F, c =>
+    let go := pointBefore tbl base fuel F
+    let moved := fun (p : NearPt K) (v : K × K) (size : K) (exact : Bool) =>
+      (⟨vadd p.at_ (F.map.lin v), p.size + F.grow * size, p.exact && F.exact && exact⟩ : NearPt K)
+    let loc : SLoc K → Option (NearPt K) := fun
+      | .exact p =>
+        if base.isEmpty && p.page.isZero then some ⟨p.world, vsize p.world, true⟩ else none
+      | .deferred why c frame =>
+        if why == .unresolved then none
+        else (mapBefore base frame).bind fun F => pointBefore tbl base fuel F c
+    match c with
+    | .pt p => some ⟨F.map.apply p, F.grow * vsize p + F.shift, F.exact⟩
+    | .anchor n a =>
+      match tbl.find? (keyOf n) with
+      | some (.coord l) => loc l
+      | some (.node l ..) => if a == .center then loc l else none
+      | _ => none
+    | .shift c v => (go c).map fun p => moved p v (vsize v) true
+    | .polar c r t => (go c).map fun p =>
+        let size := Scalar.ofRat 2 * kabs r
+        match Scalar.unit? (K := K) t with
+        | some u => moved p (vsmul r u) size true
+        | none =>
+          let u := NearTurn.unit t
+          moved p (vsmul r (Scalar.ofRat u.1, Scalar.ofRat u.2)) size false
+    | .between p q t =>
+      match go p, go q with
+      | some p, some q =>
+        let s : K := Scalar.ofRat (1 + if t < 0 then -t else t)
+        some ⟨vlerp p.at_ q.at_ t, s * (p.size + q.size), p.exact && q.exact⟩
+      | _, _ => none
+    | .corner p q =>
+      match go p, go q with
+      | some p, some q =>
+        if base.isEmpty then some ⟨(p.at_.1, q.at_.2), p.size + q.size, p.exact && q.exact⟩
+        else none
+      | _, _ => none
+    | .foot p q r =>
+      match go p, go q, go r with
+      | some p, some q, some r =>
+        let n := vnormSq (vsub r.at_ q.at_)
+        if Scalar.isZero n then none
+        else
+          -- the quotient multiplies the errors when the two points are near each other
+          let size := p.size + q.size + r.size
+          let worse := one + size * size / n
+          some ⟨Geo.foot p.at_ q.at_ r.at_, size * worse * worse, p.exact && q.exact && r.exact⟩
+      | _, _, _ => none
+    | .lineMeet p q r s =>
+      match go p, go q, go r, go s with
+      | some p, some q, some r, some s =>
+        let size := p.size + q.size + r.size + s.size
+        let den := kabs (vcross (vsub q.at_ p.at_) (vsub s.at_ r.at_))
+        (lineMeet? p.at_ q.at_ r.at_ s.at_).map fun m =>
+          let worse := one + size * size / den
+          ⟨m, size * worse * worse, p.exact && q.exact && r.exact && s.exact⟩
+      | _, _, _, _ => none
+    | .nudge .. | .border .. | .meet .. | .along .. => none
+
+/-- The depth to which `Ctx.rightAngleNear` follows the coordinates and the names. -/
+def Impl.nearDepth : Nat := 64
+
+/-- Whether the coordinates `a`, `v`, `b` of the scope of `ctx` make a right angle at `v`, when one
+of them is left to the renderer because the field does not hold a turn: `some false` when they do
+not, `some true` when they do and no near turn is needed for it, and `none` when that is not
+decided. The outermost similarities of the frame do not count, and a scope that a step takes to a
+line or a point has no angle. -/
+def Ctx.rightAngleNear (ctx : Ctx K) (tbl : Trie (PEntry K)) (a v b : Coord K) : Option Bool :=
+  let full := fun (c : Coord K) => (c.run tbl ctx "").full
+  let steps := ctx.frame.steps
+  let own := if ctx.turned then shapeSteps steps else steps
+  let base := steps.drop own.length
+  let F := if ctx.turned then NearAff.ofSteps (mergeTurns own)
+    else if ctx.why.isSome then none else some (NearAff.ofAff (ctx.aff.getD Aff.id))
+  let flat := own.any fun s => ((Aff.ofStep? s).map fun m => Scalar.isZero m.det).getD false
+  if flat then some true
+  else F.bind fun F =>
+    let point := fun (c : Coord K) => pointBefore tbl base nearDepth F (full c)
+    match point a, point v, point b with
+    | some a, some v, some b =>
+      if a.exact && v.exact && b.exact then some (isRightAngle a.at_ v.at_ b.at_)
+      else if notRight (vsub a.at_ v.at_) (vsub b.at_ v.at_) (a.size + v.size) (b.size + v.size)
+      then some false else none
+    | _, _, _ => none
+
 /-- Whether the positions `a`, `v`, `b` of a right-angle mark make a right angle at `v`: `some
 true` or `some false` when the field decides it, in the coordinates of the picture when no
 position has an offset on the page, and on the page when the scale of the page is known
 (`Ctx.pageScale`) and every offset is a constant; `none` when it depends on a measure, on a scale
-that only the renderer gives, or on a location left to the renderer: the mark is then not checked
-and has the reason `unchecked`. In a floating field, where a computed foot is not exactly a foot,
-the mark is not checked either; the picture is floating there anyway. -/
+that only the renderer gives, or on a location left to the renderer (`Ctx.rightAngleNear` then
+decides more of the marks). In a floating field, where a computed foot is not exactly a foot, the
+mark is not checked; the picture is floating there anyway. -/
 def rightAngleCheck (scale : Option K) (a v b : SLoc K) : Option Bool :=
   if Scalar.floating K then some true
   else match worldPoints [a, v, b] with
@@ -1721,7 +1987,10 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     let ls := a.map (Coord.eval st.names ctx)
     let b := if ctx.mirror then ls.mirrored else ls
     let check := match b, ctx.singular with
-      | .rightAngle x v y, false => rightAngleCheck ctx.pageScale x v y
+      | .rightAngle x v y, false =>
+        match rightAngleCheck ctx.pageScale x v y, a with
+        | none, .rightAngle c d e => ctx.rightAngleNear st.names c d e
+        | told, _ => told
       | _, _ => some true
     let bad : List Problem := match ctx.pointSide b with
       | some what => [.degenerate id what]
@@ -1741,18 +2010,6 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
   | .misused modifier l, st =>
     let st := St.addLeaf { ctx with mayVanish := true } id l st
     if st.problems.contains (.misused id modifier) then st else st.report [.misused id modifier]
-
-/-- The transformation of a scope, composed from its steps, after the map `m` (`none` for the
-identity): the affine map of the steps, or the reason `turn` when the field does not hold a
-rotation. An `origin` step is the identity here (`splitOrigin`, `Ctx.enter`). -/
-def stepsAff : List (Xform.Step K) → Option (Aff K) → Except Reason (Option (Aff K))
-  | [], m => .ok m
-  | .origin _ :: ss, m => stepsAff ss m
-  | s :: ss, m =>
-    match Aff.ofStep? s, m with
-    | some n, some m => stepsAff ss (some (n.comp m))
-    | some n, none => stepsAff ss (some n)
-    | none, _ => .error .turn
 
 /-- The steps of a scope before its last `origin` step, the coordinate of that step, which places
 the scope, and the steps after it; `none` when there is no such step. -/
@@ -1779,9 +2036,6 @@ def Impl.noOrigin (ss : List (Xform.Step K)) : List (Xform.Step K) :=
   ss.filter fun
     | .origin _ => false
     | _ => true
-
-/-- True if the step is a similarity; a rotation is one also when the field does not hold it. -/
-def Impl.stepConformal (s : Xform.Step K) : Bool := ((Aff.ofStep? s).map Aff.conformal).getD true
 
 /-- True if the step turns the plane over. -/
 def Impl.stepMirror (s : Xform.Step K) : Bool := ((Aff.ofStep? s).map Aff.mirror).getD false
@@ -1956,19 +2210,15 @@ def Scope.problems (tbl : Trie (PEntry K)) (ctx inner : Ctx K) (s : Scope K) (bo
     if inner.style.use.contains n || inner.styles.any (·.2.use.contains n) ||
       Elem.anyUsesStyle n body then none
     else some s!"a change of the style {n} (no element in it uses this style)"
-  let falseClaims := match inner.aff with
-    | some m =>
-      if Scalar.floating K || inner.conformal || inner.turned then []
-      else s.claims.filterMap fun c =>
-        if (c.map m.apply).holds then none else some (.falseMark id c.what)
-    | none => []
+  let falseClaims := s.claims.filterMap fun c =>
+    if inner.claimCheck c == some false then some (.falseMark id c.what) else none
   (s.misused ++ unused).map (.misused id) ++ cycles.map .styleCycle ++
     s.stepProblems tbl ctx id ++ falseClaims
 
 /-- The reasons of the scope `s` in the context `inner` of its elements: `unchecked` when its marks
-state a property and the field does not hold a transformation that can make it false. -/
+state a property that is not decided after its transformation (`Ctx.claimCheck`). -/
 def Scope.notes (inner : Ctx K) (s : Scope K) : List Reason :=
-  if inner.turned && !inner.conformal && !s.claims.isEmpty then [.unchecked] else []
+  if s.claims.any fun c => (inner.claimCheck c).isNone then [.unchecked] else []
 
 mutual
 
