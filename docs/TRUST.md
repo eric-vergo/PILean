@@ -471,8 +471,10 @@ the author of the build can write any value.
 ### Pictures
 
 For a `PILean.Picture`, the kernel computes two lists from the value. `Picture.inexact` lists the
-parts that the renderer places in floating point, such as an intersection of curves or a square root
-that the field does not hold. If it is not empty, the word is `linked-floating`, and the page names
+parts that the renderer places in floating point, such as an intersection of curves, a square root
+that the field does not hold, or the end of a line that is drawn in part and whose lengths the field
+does not hold. It does not list what the renderer adds to an exact line: rounded corners, tips and
+decorations. If it is not empty, the word is `linked-floating`, and the page names
 the parts. `Picture.hidden` lists the features of the next section. If it is not empty,
 `figure_links` refuses the theorem, and `figure_links_weak` gives it the class `partial`.
 

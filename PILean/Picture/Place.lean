@@ -266,6 +266,9 @@ structure OnPage (K : Type) where
   nodes : Std.HashMap String NodeGeom := {}
   /-- The outlines of the paths on the page. -/
   paths : Std.HashMap String Outline := {}
+  /-- The lines of the paths with rounded corners, as they are drawn: a position along such a path
+  is on its line. -/
+  lines : Std.HashMap String Outline := {}
   /-- The depth to which the evaluation of a location follows names and the steps of frames.
   The drawing sets it from the longest frame of the picture. A location that needs more has no
   point, which is an error of the drawing: nothing is drawn at a wrong place. -/
@@ -357,7 +360,7 @@ def OnPage.coord (g : OnPage K) : Nat → Affine → Coord K → Option Point
       | some op, some oq => (Intersect.meets op oq 0.0005)[k]?
       | _, _ => none
     | .along path t =>
-      match g.paths[path]? with
+      match (g.lines[path]?).orElse fun _ => g.paths[path]? with
       | some o =>
         let t := toFloat (if t < 0 then 0 else if t > 1 then 1 else t)
         Curve.pointAtLength (Curve.subs o) t

@@ -156,6 +156,17 @@ def wellFormedFrom (t₀ : Rat) : List Knot → Bool
 is 1. -/
 def wellFormed (r : Rate) : Bool := !r.knots.isEmpty && wellFormedFrom 0 r.knots
 
+/-- True if the progress stays between `lo` and `hi`, by the coefficients of the pieces: a rate that
+stays there by less can fail the test. -/
+def within (r : Rate) (lo hi : Rat) : Bool :=
+  ((0 :: r.knots.map (·.value)).zip r.knots).all fun (v₀, k) =>
+    let ys := match k.piece with
+      | .poly ys => ys
+      | .spline _ y₁ _ y₂ => [y₁, y₂]
+    (0 :: 1 :: ys).all fun y =>
+      let v := v₀ + (k.value - v₀) * y
+      decide (lo ≤ v) && decide (v ≤ hi)
+
 /-- The rate of one piece from progress 0 to progress 1. -/
 def ofPiece (p : Piece) : Rate := ⟨[{ time := 1, value := 1, piece := p }]⟩
 

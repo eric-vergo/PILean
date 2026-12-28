@@ -63,9 +63,21 @@ part of its outline, its paints and its layer. `Delta.apply` writes them into th
 pose and the place as the steps of one transformation of the element (a wrapper for a leaf, the
 scope's own steps for a scope; the id does not change), the others as changes of style.
 
-**Presence.** An object whose first act is an entrance (`create`, `write`, `fadeIn`, `appear`) is
-not on the stage before that act starts; so is the target of a replacement, and the object of a
-key-frame motion or of a custom clip. Every other object is on the stage from the start.
+**Presence.** An object whose first act is an entrance (`create`, `write`, `fadeIn`, `appear`,
+`borderThenFill`, and the clips made of them) is not on the stage before that act starts; so is the
+target of a replacement, and the object of a key-frame motion or of a custom clip. Every other
+object is on the stage from the start. Among the acts that start together with the first one, an
+entrance decides, in any order of the clips, unless an exit of no duration stands before it
+(`presentBefore`).
+
+**What an exit takes, the next entrance gives back.** One rule holds for all entrances and exits. An
+exit goes from what the object shows to nothing, and an entrance from nothing to what the object
+showed before: `Delta.gone` keeps the opacity, the drawn part, the writing and the pose that the
+acts have taken away, each with the end of the act that took it, and `Delta.entered` gives them back
+at the start of an entrance. So the kinds of the two need not agree: `create` after `fadeOut` draws
+the whole object, and `appear` after `shrinkTo` shows it in its size. An object at the opacity 1/2
+that fades out and in is at 1/2 again. A change of the shape resets what was taken to the look of
+the new shape.
 
 **Objects that are not drawn.** An object of which nothing is drawn (absent, transparent, with an
 empty drawn part, or not yet written) stays its own element at opacity 0, with its shape, its
@@ -130,7 +142,10 @@ undone by its inverse (`Act.inverse?`) under the reversed rate (`Rate.reversed`)
 * A move (a turn, a slide, a scaling, a linear map) is undone for every rate, also one that does
   not end at 1: a clip and then its reverse return the object to its place.
 * An act that sets a value from its progress alone (a move along a path, an entrance, an exit) is
-  undone only when its rate ends at 1; under another rate its reverse is an invalid clip.
+  undone only when its rate ends at 1; under another rate its reverse is an invalid clip. After the
+  move back along a path the object is where it was before it came to the path (`Act.offPath`).
+* A zoom is undone under a rate that ends at 1 or at 0, or that stays between 0 and its end
+  (`CameraAct.inverse?`); a pan under every rate.
 * An act with no transition (`appear`, `vanish`) is undone at the end of its reversed clip, the
   time at which it was done, seen backward.
 * An act that goes to a value from the present one (a fade to an opacity, a trim, a paint, a
@@ -196,6 +211,7 @@ the marks of that state exactly is its own question (`Picture.inexact`, section 
 | Turn | `turnAbout n c q`, `turn n q` | the move `turn (q · p) c` | pose | exact |
 | Slide | `slide n v` | `shift (p · v)` | pose | exact |
 | Scale | `scaleAbout n c k`, `scale n k` | scaling by `1 + (k − 1) p` about `c` | pose | exact |
+| Shrink, grow | in `shrinkTo n c` and its reverse | scaling by `1 + (k − 1) p` about `c`, or by `k + (1 − k) p`; the pose without it is kept for the next entrance | pose | exact |
 | Linear map | `applyMatrix n a b c d` | the map `(1 − p) I + p M` | pose | exact |
 | Along a path | `along n path`, `alongPart n path lo hi` | the origin of the object at the fraction `lo + (hi − lo) p` of the length of the path; the object keeps its direction | place | exact on a path of straight segments whose lengths the field holds; else `length` |
 | Fade | `fadeIn n`, `fadeOut n`, `fade n to` | the opacity | opacity | exact |
@@ -209,18 +225,21 @@ the marks of that state exactly is its own question (`Picture.inexact`, section 
 | Write | `write n`, `unwrite n` | the outline of each shape or glyph is drawn, then filled, one after another | trim | illustration (`glyphs`) |
 | Matching morph | `matchTo n tex keys` | the parts that both formulas have travel, the others fade in place; ends as `tex` is written | shape | illustration (`glyphs`) |
 
-**Lengths.** The end of the drawn part of an outline and a place on a path are at a fraction of
-a length, measured where the outline is drawn. They are exact when the outline is one path of
-straight segments between points whose lengths the field holds (`Elem.lengthsHeld`), every step
-of the scopes and the wrappers around it in the stage keeps the ratios of lengths by a factor
-that the field holds (`keepsRatios`: a translation, a turn, a reflection, a scaling by one factor,
-a similarity such as `(3 −4; 4 3)`), and no clip that starts before the end of the act changes its
-shape or applies a linear map to it or to a scope around it (`Scene.lengthsHeld`). A square of
-side 2 is drawn exactly. A right triangle with a side of length √2, a circle, and a path of held
-lengths under a shear, under a scaling by two factors or under `(1 −1; 1 1)` (a similarity of
-factor √2) are not: there the drawn end is not a point of the field. The moves of the scene
-(turns, slides, scalings by one factor) and the camera keep the ratios of lengths. The table and
-the standing read the same rule, so they agree.
+**Lengths.** The end of the drawn part of an outline and a place on a path are at a fraction of a
+length, measured where the outline is drawn. They are exact when the outline is one path of straight
+segments between points whose lengths the field holds (`Elem.lengthsHeld`), every step of the scopes
+and the wrappers around it in the stage keeps the ratios of lengths by a factor that the field holds
+(`keepsRatios`: a translation, a turn, a reflection, a scaling by one factor, a similarity such as
+`(3 −4; 4 3)`), and no clip that starts before the end of the act changes its shape or applies a
+linear map to it or to a scope around it (`Scene.lengthsHeld`). A square of side 2 is drawn exactly.
+A right triangle with a side of length √2, a circle, and a path of held lengths under a shear, under
+a scaling by two factors or under `(1 −1; 1 1)` (a similarity of factor √2) are not: there the drawn
+end is not a point of the field. The moves of the scene (turns, slides, scalings by one factor) and
+the camera keep the ratios of lengths. The line of a path with rounded corners is that of the
+renderer, so a drawn part of it and a place on it are never held (`Picture.roundsCorners`). The
+picture core has the same rule for a picture after the clip: a mark that is drawn in part has the
+reason `length` unless the field holds the lengths (`Picture.partWhys`), and so has a place on a
+path. So the table and the standing agree while the act runs and after it.
 
 **Centers.** A turn or a scaling that names no center (`turn`, `scale`) is about the center of the
 object's box, moved by the pose so far: the box of the element's points as it is drawn at that
@@ -456,7 +475,9 @@ picture are as exact as they are without the camera. A row can have the reason a
 holds the center (`steadyIn` reads the clips, not the numbers), never the other way.
 
 An object without a place is the problem `noCenter`; when the object is on a path that has none, the
-problem names the path. Two camera moves of one view that run together and set what the other one
+problem names the path. An object that moves along a path with rounded corners has no such place
+either (the renderer gives the line): a camera that follows it, or its trail, is the problem
+`invalid`. Two camera moves of one view that run together and set what the other one
 changes (`follow` with `pan`, `cameraTo` or another `follow`; `cameraTo` with any move) are the
 problem `invalid`, and so is `inView` on a clip without a camera move. `follow` with `zoom`, and
 pans and zooms together, compose.
@@ -483,10 +504,14 @@ the center of the view is the abscissa of the point at every time of the pan (a 
 
 ## 8. Pause points, slides and the poster
 
-`pause name "caption"` marks a time and takes none. `Scene.pauses` lists the pause points with
-their times; `Scene.slides` gives the picture at each, with its caption. Two pause points of one
-name are a problem. The still for reduced motion is the picture at `Scene.poster`, by default at
-the end (in the web file, at the last boundary whose picture is not empty).
+`pause name "caption"` marks a time and takes none. `Scene.pauses` lists the pause points with their
+times; `Scene.slides` gives the picture at each, with its caption: the picture that the clips before
+the pause in the play have made, without a clip that starts at the time of the pause and comes after
+it (`Scene.pausePrepared`). The still of the pause in the web file is the same picture. The film and
+`Scene.at` have such a clip at that time: a jump of no duration right after a pause shows at once.
+Two pause points of one name are a problem. The still for reduced motion is the picture at
+`Scene.poster`, by default at the end (in the web file, at the last boundary whose picture is not
+empty).
 
 ## 9. The denotation
 
@@ -530,7 +555,11 @@ the channel `place` and overlap.
 
 * an object, a tracked value or an inset that the scene does not have;
 * a negative duration, and a rate whose knots are out of order or do not end at 1;
-* two acts on one channel at one time (above), and two pause points of one name;
+* a wait of a negative duration, and lagged clips of a negative ratio (`Clip.faults`);
+* two acts on one channel at one time (above), an entrance and an exit of one object at one time
+  (`overlap` on the channel `presence`), two changes of one tracked value at one time, two pause
+  points of one name, and two trackers of one name;
+* a paint, a trim or a writing of a raster image;
 * an invalid clip (a reverse that does not exist, a speed that is not positive);
 * a turn or a scaling about a center that is not exact, a camera that follows an object without a
   place, and a trail of one (`noCenter`, sections 5 to 7);
@@ -547,10 +576,15 @@ the channel `place` and overlap.
 `Problem.notBuilt` says that something is not drawn. The scene core reports none; a writer that does
 not write a clip can report it.
 
-`Scene.check` adds `notClosed` for a loop with a cut that does not close, and `badValue` for a
-dependent element that reads a value that is not tracked. A scene with a problem
-is not written. The pictures have their own problems (`Picture.problems`), which the checks read
-at every boundary of every sample.
+`Scene.check` adds `notClosed` for a loop with a cut that does not close, `badValue` for a dependent
+element that reads a value that is not tracked, and `picture` for a problem of a picture of the
+scene (`Picture.problems`), with the clip that made it, such as a segment to a dot that a morph has
+made into a path. It looks at the pictures only when nothing else is wrong, at the times
+`Scene.checkTimes`: the start, the end, the start, the quarters and the end of each clip that
+changes a shape or moves an object along a path, and, when the scene has dependent elements, each
+24th of every change of a tracked value. A problem that comes and goes between two of these times is
+not seen. A scene with a problem is not written, and the answer has each problem in a sentence
+(`Problem.text`, `refusalText`).
 
 ## 10. Outputs
 

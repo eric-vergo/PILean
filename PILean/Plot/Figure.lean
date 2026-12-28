@@ -20,8 +20,8 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
   curves), and bars (grouped or stacked, on a categorical axis). Also histograms, graphs of
   functions (sampled adaptively, broken at poles and jumps: `sampleFunction`) and error bars.
 * **Axes**: linear or logarithmic (`ScaleKind`). They have domains from the data widened to whole
-  ticks, or given domains. They have major ticks with labels, minor ticks, a grid, and an axis
-  label.
+  ticks (the interval of graphs of functions alone is kept as it is), or given domains. They have
+  major ticks with labels, minor ticks, a grid, and an axis label.
 * **Panels** in a grid of `columns`, with shared horizontal or vertical axes. Shared axes have one
   domain for all panels, and tick labels only on the outer panels. A panel with `equalAspect` gives
   one unit as many pixels across as down. Its plot area is narrowed or shortened, and centered.
@@ -34,7 +34,10 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
 
 **Data that does not fit.** These rules apply:
 
-* Non-finite values are left out (a line is broken there).
+* Non-finite values are left out (a line is broken there, and a point alone between two gaps is a
+  dot).
+* A given domain that an axis cannot have, such as one that starts at 0 on a logarithmic axis, gives
+  place to another one, and the checks report it (`ProblemKind.badDomain`).
 * Points at or below zero are left out on a logarithmic axis. Bars and histograms start at zero, so
   they are not drawn on a logarithmic vertical axis; of a stack, this is the lowest bar only.
   Neither is the region of an area with a base at or below zero, a band where one of its edges is
@@ -68,7 +71,8 @@ inductive StepAt where
 
 /-- What a panel draws. -/
 inductive Series where
-  /-- A line through points in order, with markers when `markers`. -/
+  /-- A line through points in order, with markers when `markers`. The line is broken at every point
+  that has no position; a point alone between two gaps is a dot. -/
   | line (label : String) (points : Array Point) (color : Option Rgba := none)
       (markers : Bool := false) (dash : Array Float := #[])
   /-- Points as markers. -/
@@ -78,7 +82,8 @@ inductive Series where
   | step (label : String) (points : Array Point) (color : Option Rgba := none)
       (at_ : StepAt := .post)
   /-- The region between a line through points and the value `base`, with the line. The line and
-  the region are split at every point that is not finite. A `base` that is not finite gives the
+  the region are split at every point that is not finite; a point alone between two gaps is a dot
+  without a region. A `base` that is not finite gives the
   line without the region. -/
   | area (label : String) (points : Array Point) (base : Float := 0)
       (color : Option Rgba := none)
@@ -88,7 +93,8 @@ inductive Series where
   | band (label : String) (xs lo hi : Array Float) (mid : Option (Array Float) := none)
       (color : Option Rgba := none)
   /-- Bars on a categorical horizontal axis: the categories, and a series of values per group. The
-  bars are grouped side by side, or stacked. -/
+  bars are grouped side by side, or stacked. Several of these in one panel share the axis: it has
+  the categories of all of them, and their bars stand side by side. -/
   | bars (categories : Array String) (groups : Array (String × Array Float))
       (stacked : Bool := false) (colors : Array Rgba := #[])
   /-- A histogram of values: `bins` bins (by default from the number of values), counts or a
@@ -308,11 +314,34 @@ def Panel.yExtent (p : Panel) (xd : Float × Float) : Option (Float × Float) :=
       unionExt acc (functionExtent f (max x0 xd.1) (min x1 xd.2) p.y.scale)
     | _ => acc
 
-/-- The categories of a panel's bars, if it has bars. -/
+/-- The categories `all`, then those of `cats` that it does not have, and the place of each of
+`cats` in the result. A name that `cats` has several times has as many places. -/
+def placeCategories (all cats : Array String) : Array String × Array Nat :=
+  cats.foldl (init := (all, #[])) fun (all, slots) c =>
+    match (List.range all.size).find? fun i => all[i]? == some c && !slots.contains i with
+    | some i => (all, slots.push i)
+    | none => (all.push c, slots.push all.size)
+
+/-- The categories of a panel's bars, if it has bars: those of its first series of bars, then those
+that only a later one has. -/
 def Panel.categories (p : Panel) : Array String :=
   p.series.foldl (init := #[]) fun acc s => match s with
-    | .bars cats .. => if acc.isEmpty then cats else acc
+    | .bars cats .. => (placeCategories acc cats).1
     | _ => acc
+
+/-- The number of bars that a series puts side by side at a category. -/
+def Series.columns : Series → Nat
+  | .bars _ groups stacked _ => if stacked then 1 else max groups.size 1
+  | _ => 0
+
+/-- The given domain `d` of an axis, for data of the extent `data`. On a logarithmic axis, where a
+start at or below 0 has no place, the axis starts at the least positive value of the data;
+`Figure.domainProblems` reports it. -/
+def Axis.startAbove (a : Axis) (d : Float × Float) (data : Option (Float × Float)) :
+    Float × Float :=
+  match a.scale, data with
+  | .log, some (lo, _) => if d.1 ≤ 0 && 0 < lo && lo < d.2 then (lo, d.2) else d
+  | _, _ => d
 
 /-- The target number of ticks for an axis `len` pixels long. -/
 def tickTarget (st : Style) (len : Float) : Nat :=
@@ -458,7 +487,7 @@ private def Figure.frames (fig : Figure) :
   let sharedX := xExt.foldl unionExt none
   let xDomain := fun (i : Nat) (p : Panel) =>
     match p.x.domain with
-    | some d => (d, true)
+    | some d => (p.x.startAbove d ((xExt[i]?).join), true)
     | none =>
       let e := (if fig.shareX then sharedX else (xExt[i]?).join).getD (0, 1)
       -- the interval of graphs of functions alone is shown as given, not widened to ticks
@@ -488,7 +517,7 @@ private def Figure.frames (fig : Figure) :
     let ye := if fig.shareY then sharedY else (yExts[i]?).join
     let hasData := ye.isSome || !cats.isEmpty
     let (yd, yfixed) := match p.y.domain with
-      | some d => (d, true)
+      | some d => (p.y.startAbove d ((yExts[i]?).join), true)
       | none =>
         let e := ye.getD (0, 1)
         let needsZero := p.y.includeZero || p.series.any fun s => match s with
@@ -583,8 +612,15 @@ def runs {α : Type} : List (Option α) → List α → List (List α)
   | none :: xs, cur => (if 1 < cur.length then [cur.reverse] else []) ++ runs xs []
   | some a :: xs, cur => runs xs (a :: cur)
 
-/-- Polylines through the points that `pos` gives a position, broken where one has none. A run of a
-single point is dropped. -/
+/-- The present values that stand alone between two gaps (`none`, or an end of the list), in the
+order of the list: those that `runs` leaves out. `cur` holds the current run, last value first. -/
+def singles {α : Type} : List (Option α) → List α → List α
+  | [], cur => if cur.length = 1 then cur else []
+  | none :: xs, cur => (if cur.length = 1 then cur else []) ++ singles xs []
+  | some a :: xs, cur => singles xs (a :: cur)
+
+/-- Polylines through the points that `pos` gives a position, broken where one has none. A point
+alone between two gaps has no polyline (`singles`). -/
 def polylinesWith (pos : Point → Option Point) (ps : Array Point) : Array (Array Point) :=
   ((runs (ps.toList.map pos) []).map List.toArray).toArray
 
@@ -593,24 +629,37 @@ position. -/
 def PanelLayout.pos (l : PanelLayout) (p : Point) : Option Point :=
   if p.isFinite then l.toPx p else none
 
+/-- The places of the upper and the lower value of each triple `(x, lo, hi)` of a band
+(`Series.band`) on a laid-out panel: `none` for a triple without a place. -/
+def PanelLayout.bandPlaces (l : PanelLayout) (xs lo hi : Array Float) :
+    List (Option (Point × Point)) :=
+  (xs.zip (lo.zip hi)).toList.map fun (x, b, t) =>
+    match l.pos ⟨x, t⟩, l.pos ⟨x, b⟩ with
+    | some top, some bot => some (top, bot)
+    | _, _ => none
+
 /-- The regions of a band (`Series.band`) on a laid-out panel, as closed outlines. The values are
 taken in triples `(x, lo, hi)`, as far as the shortest of the three arrays goes. A triple has a
 place when both `(x, hi)` and `(x, lo)` have a position (`PanelLayout.pos`): so `x`, `lo` and `hi`
 are finite. The band is split at every triple without a place. Each run of two or more
 consecutive triples with a place gives one outline. The outline goes along the upper curve in the
 order of the arrays, then back along the lower curve in the reverse order. For `x` ascending, that
-is from left to right and back. A triple alone between two gaps gives no region. -/
+is from left to right and back. A triple alone between two gaps gives no region: it is drawn as a
+line from its upper to its lower value. -/
 def PanelLayout.bandRegions (l : PanelLayout) (xs lo hi : Array Float) : Array (Array Point) :=
-  let places := (xs.zip (lo.zip hi)).toList.map fun (x, b, t) =>
-    match l.pos ⟨x, t⟩, l.pos ⟨x, b⟩ with
-    | some top, some bot => some (top, bot)
-    | _, _ => none
-  ((runs places []).map fun run =>
+  ((runs (l.bandPlaces xs lo hi) []).map fun run =>
     (run.map (·.1) ++ (run.map (·.2)).reverse).toArray).toArray
 
 /-- Polylines through the points that have positions, broken where one has none. -/
 def PanelLayout.polylines (l : PanelLayout) (ps : Array Point) : Array (Array Point) :=
   polylinesWith l.pos ps
+
+/-- The points of a line that stand alone between two gaps, as dots in the color of the line, twice
+as wide as the line. -/
+def PanelLayout.loneDots (l : PanelLayout) (st : Style) (c : Rgba) (ps : Array Point) :
+    Array Shape :=
+  (singles (ps.toList.map l.pos) []).toArray.map fun q =>
+    .path (circle q st.lineWidth) (some (.solid c)) none
 
 /-- A marker: a disc of the series' color with a ring of the page color. -/
 def marker (st : Style) (q : Point) (c : Rgba) (r : Float) : Shape :=
@@ -648,19 +697,21 @@ def stepPoints (ps : Array Point) (at_ : StepAt) : Array Point := Id.run do
 def dataLine (st : Style) (c : Rgba) (dash : Array Float) : Line :=
   { ink := c, width := st.lineWidth, cap := "round", join := "round", dash }
 
-/-- The shapes of bars on a laid-out panel. `index` is the first group's color slot. -/
+/-- The shapes of bars on a laid-out panel. `index` is the first group's color slot. `columns` says
+how many bars the series before this one put side by side at a category, and how many all of the
+panel do (`Series.columns`); by default the bars are the only ones. -/
 def drawBars (st : Style) (l : PanelLayout) (cats : Array String)
     (groups : Array (String × Array Float)) (stacked : Bool) (colors : Array Rgba)
-    (index : Nat) : Array Shape := Id.run do
+    (index : Nat) (columns : Option (Nat × Nat) := none) : Array Shape := Id.run do
   let a := l.area
-  let n := cats.size
-  let g := max groups.size 1
-  let band := a.width / (max n 1).toFloat
+  let (all, slots) := placeCategories l.categories cats
+  let (before, total) := columns.getD (0, if stacked then 1 else max groups.size 1)
+  let band := a.width / (max all.size 1).toFloat
   let inner := band * (1 - st.groupGap)
-  let barW := if stacked then inner else inner / g.toFloat
+  let barW := inner / (max total 1).toFloat
   let mut out := #[]
-  for i in [0:n] do
-    let cx := a.x0 + band * (i.toFloat + 0.5)
+  for (slot, i) in slots.zipIdx do
+    let cx := a.x0 + band * (slot.toFloat + 0.5)
     let mut posAcc : Float := 0
     let mut negAcc : Float := 0
     for h : j in [0:groups.size] do
@@ -674,7 +725,7 @@ def drawBars (st : Style) (l : PanelLayout) (cats : Array String)
         if v ≥ 0 then posAcc := posAcc + v else negAcc := negAcc + v
       let some p0 := l.toPx ⟨0, b0⟩ | continue
       let some p1 := l.toPx ⟨0, b1⟩ | continue
-      let x0 := if stacked then cx - barW / 2 else cx - inner / 2 + j.toFloat * barW
+      let x0 := cx - inner / 2 + (before + if stacked then 0 else j).toFloat * barW
       let gap := st.fillGap / 2
       let (ytop, ybot) := (min p0.y p1.y, max p0.y p1.y)
       let (ytop, ybot) := if stacked && b0 != 0 then
@@ -683,9 +734,10 @@ def drawBars (st : Style) (l : PanelLayout) (cats : Array String)
         (some (.solid c)) none)
   return out
 
-/-- The shapes of one series on a laid-out panel. `index` is its color slot. -/
-def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array Shape :=
-  Id.run do
+/-- The shapes of one series on a laid-out panel. `index` is its color slot, and `columns` the place
+of its bars among those of the panel (`drawBars`). -/
+def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat)
+    (columns : Option (Nat × Nat) := none) : Array Shape := Id.run do
   let (c0, dashed0) := st.seriesColor index
   let dashOf := fun (d : Array Float) => if !d.isEmpty then d else if dashed0 then #[6, 4] else #[]
   let a := l.area
@@ -698,6 +750,7 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
     if markers then
       for p in ps do
         if let some q := toPx p then out := out.push (marker st q c st.markerRadius)
+    else out := out ++ l.loneDots st c ps
     return out
   | .scatter _ ps c r =>
     let c := c.getD c0
@@ -705,8 +758,10 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
       (toPx p).map fun q => marker st q c (r.getD (st.markerRadius + 0.5))
   | .step _ ps c at_ =>
     let c := c.getD c0
-    return (l.polylines (stepPoints ps at_)).map fun pl =>
-      Shape.path (Outline.polyline pl) none (some (dataLine st c (dashOf #[])))
+    let steps := stepPoints ps at_
+    return (l.polylines steps).map (fun pl =>
+      Shape.path (Outline.polyline pl) none (some (dataLine st c (dashOf #[])))) ++
+        l.loneDots st c steps
   | .area _ ps base c =>
     let c := c.getD c0
     let mut out := #[]
@@ -720,18 +775,24 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat) : Array
           (Outline.empty.moveTo ⟨first.x, b0.y⟩)).lineTo ⟨last.x, b0.y⟩).close
         out := out.push (.path region (some (.solid c)) none st.areaOpacity)
       out := out.push (.path (Outline.polyline pl) none (some (dataLine st c #[])))
-    return out
+    return out ++ l.loneDots st c ps
   | .band _ xs lo hi mid c =>
     let c := c.getD c0
     let mut out := #[]
     for region in l.bandRegions xs lo hi do
       out := out.push (.path (Outline.polyline region).close (some (.solid c)) none
         (st.areaOpacity * 1.3))
+    for (top, bot) in singles (l.bandPlaces xs lo hi) [] do
+      out := out.push (.path (Outline.polyline #[top, bot]) none
+        (some { ink := c, width := 2 * st.lineWidth }) (st.areaOpacity * 1.3))
     if let some m := mid then
-      for pl in l.polylines ((xs.zip m).map fun (x, y) => ⟨x, y⟩) do
+      let ps : Array Point := (xs.zip m).map fun (x, y) => ⟨x, y⟩
+      for pl in l.polylines ps do
         out := out.push (.path (Outline.polyline pl) none (some (dataLine st c #[])))
+      out := out ++ l.loneDots st c ps
     return out
-  | .bars cats groups stacked colors => return drawBars st l cats groups stacked colors index
+  | .bars cats groups stacked colors =>
+    return drawBars st l cats groups stacked colors index columns
   | .histogram _ vs bins density c =>
     let c := c.getD c0
     let total := (vs.filter Float.isFinite).size.toFloat
@@ -984,8 +1045,11 @@ def Figure.draw (fig : Figure) : Shape := Id.run do
       (l.area.height + 2 * pad)
     let mut marks := #[]
     let mut idx := 0
+    let total := p.series.foldl (fun n s => n + s.columns) 0
+    let mut before := 0
     for s in p.series do
-      marks := marks ++ drawSeries st l s idx
+      marks := marks ++ drawSeries st l s idx (some (before, total))
+      before := before + s.columns
       idx := idx + (match s with | .bars _ g .. => g.size | _ => 1)
     out := out.push (.group marks (clip := some clip))
     out := out ++ front

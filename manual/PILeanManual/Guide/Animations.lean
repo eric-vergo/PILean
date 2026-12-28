@@ -95,10 +95,13 @@ PILean writes one animation in three formats and a still:
   with the same commands, coordinates, opacities). If not, it is in steps. If the structure of
   the frames is different, each frame is a separate group, shown in turn.
 * *Animated PNG* ({name}`PILean.Animation.toApng`) and *GIF* ({name}`PILean.Animation.toGif`,
-  optionally dithered) draw each frame with the rasterizer into a {name}`PILean.FrameSeq`. They
-  keep only what changes from frame to frame, that is, the changed rectangle. Equal frames are
-  merged. APNG delays are exact fractions. GIF delays are in centiseconds, and their sum stays
-  exact. A GIF has one palette, by median cut, or the exact colors when there are 256 or fewer.
+  optionally dithered) draw each frame with the rasterizer into a {name}`PILean.FrameSeq`. They keep
+  only what changes from frame to frame, that is, the changed rectangle. Equal frames are merged.
+  APNG delays are exact fractions. GIF delays are whole centiseconds, and their sum is the duration,
+  rounded to a centisecond. A GIF shows each picture for at least 2 centiseconds. Thus `toGif`
+  refuses an animation that this makes longer, such as one of more than 50 frames per second in
+  which each frame differs from the one before. A GIF has one palette, by median cut, or the exact
+  colors when there are 256 or fewer.
 * A *poster frame* ({name}`PILean.Animation.posterSvg`, {name}`PILean.Animation.posterPng`). It
   is the last frame, unless `posterTime` gives a different time. The animated SVG also contains
   it, and shows it instead of the motion when the viewer asks for reduced motion

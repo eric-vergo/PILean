@@ -93,8 +93,13 @@ an element in a named scope, use the full id, for example `"group.d2"`.
 
 These rules apply to objects:
 
-* If the first act on an object is an entrance (`create`, `fadeIn`, `appear`, `write`), the
-  object is not on the stage before that act starts.
+* If the first act on an object is an entrance (`create`, `fadeIn`, `appear`, `write`,
+  `borderThenFill`, `growFrom`, `spinIn`), the object is not on the stage before that act starts.
+  If several clips on the object start together at that time, one entrance among them is enough.
+  Then the object is not on the stage before them, in any order of the clips.
+* An exit takes the object from what it shows to nothing. The next entrance brings it back as it was
+  before the exit: with its opacity, its drawn part and its size. The two need not be of one kind.
+  For example, `create` brings back what `fadeOut` took away.
 * The object that a replacement brings in, and the object of a key-frame motion or of a custom
   clip, are not on the stage before their clip starts.
 * All other objects are on the stage from the start.
@@ -102,15 +107,18 @@ These rules apply to objects:
   place. Thus its name stays where the object is, and an element that refers to it does not move
   when the object exits.
 * An element that refers to an object by its name follows the object. For example, a segment
-  between two named dots follows the dots.
+  between two named dots follows the dots. Such an object must stay an element of the same kind. If
+  a morph makes a dot into a path, a segment from this dot has no end, and `check` reports it.
 
 # Clips
 %%%
 tag := "scenes-clips"
 %%%
 
-Each function below gives a clip. A clip that does not name a duration takes one second. A fade
-takes half a second. `appear`, `vanish`, `become` and `toLayer` take no time.
+Each function below gives a clip. A clip that does not name a duration takes one second, with these
+exceptions. `fadeIn`, `fadeOut` and `fade` take half a second. `borderThenFill`, `circumscribe`,
+`wave` and `broadcast` take two seconds. `appear`, `vanish`, `become`, `toLayer` and `pause` take no
+time.
 
 * Entrances and exits: `create`, `uncreate`, `fadeIn`, `fadeOut`, `appear`, `vanish`, `write`,
   `unwrite`, `borderThenFill`, `growArrow`, `growFrom`, `shrinkTo`, `spinIn`, `spiralIn`.
@@ -129,10 +137,12 @@ A modifier follows a clip:
 * `c.rate r`: each act, each tracked value and each camera move of the clip takes the rate `r`.
 * `c.speed k`: each duration is divided by `k`.
 * `c.repeated n`: the clip `n` times.
-* `c.reverse`: the clip backward in time. A move has a reverse under each rate. A move along a
-  path, an entrance and an exit have a reverse only when the rate ends at 1. A clip that goes to
-  a value from the present value, for example a fade to an opacity, has no reverse. Clips
-  together that move one object have no reverse.
+* `c.reverse`: the clip backward in time. A clip and then its reverse leave the object as it was
+  before the clip. A move has a reverse under each rate. A move along a path, an entrance and an
+  exit have a reverse only when the rate ends at 1. The reverse of `zoom` needs a rate that ends at
+  0 or 1, or that stays between 0 and its end. A clip that goes to a value from the present value,
+  for example a fade to an opacity, has no reverse. Clips together that move one object have no
+  reverse. A clip that has no reverse is a problem of the scene.
 
 * `c.turning q`: the points of a morph go on arcs of `q` of a full turn.
 * `c.fading`, `c.fadingPieces`: a morph is a fade from the one drawing to the other, as a whole or
@@ -377,23 +387,37 @@ tag := "scenes-problems"
 problem. These are problems:
 
 * a clip that names an object or a tracked value that the scene does not have
-* a negative duration, or a rate whose knots are not in order
+* a negative duration, wait or lag, or a rate whose knots are not in order
 * two clips that change one property of one object at the same time (two moves are permitted;
-  two clips that only touch are permitted)
-* two pause points with the same name
+  two clips that only touch are permitted), or that change one tracked value
+* an entrance and an exit of one object at the same time
+* two pause points, or two tracked values, with the same name
+* a paint, `create` or `write` of a raster image, which has no outline, no color and no text
 * the reverse of a clip that has no reverse
 * a turn or a scaling about the center of an object whose center is not exact: a node placed by
   an anchor that is not its center, or an object that another turn turns at the same time
 * a value out of its range, for example an opacity more than 1 or a frame height of 0
 * a camera that follows an object, or a trail of an object, if the place of the object depends on
   the size of a text or on an outline: for example, a node placed by an anchor that is not its
-  center, or a point at the border of a node
+  center, or a point at the border of a node. The same is true for an object that moves along a path
+  with rounded corners
 * two moves of one camera at the same time, if one sets what the other one changes: for example,
   `follow` and `pan`
 * `inView` on a clip that does not move a camera
-* a dependent element that reads a value that the scene does not track. `Scene.check` gives this
-  problem
 * an inset whose region does not have the ratio of its box, or whose box is not on the page.
+
+{name}`PILean.Scene.check` gives these problems and three more. The functions that write files use
+it.
+
+* a dependent element that reads a value that the scene does not track
+* a scene that loops with a cut and does not end as it starts
+* a picture that has a problem of its own, for example a segment to a dot that a morph has made into
+  a path. `check` looks at the pictures at the start, at the end, and at the start, the quarters and
+  the end of each clip that changes a shape or moves an object along a path. In a scene with
+  dependent elements it also looks at each 24th of a clip that changes a tracked value. A problem
+  that comes and goes between two of these times is not seen.
+
+{name}`PILean.Scene.Problem.text` says a problem in a sentence.
 
 ```lean (name := scenesProblems)
 #eval ({ stage := [box (-1, -1) (1, 1) |>.named "sq"],
@@ -421,7 +445,10 @@ tracked values and the frame. The picture does not change where no clip runs.
 Some clips are illustrations between their ends: a clip under a CSS rate, a morph, writing, and
 a part of an outline or a move along a path when the field does not hold the lengths where the
 path is drawn. Examples are a circle, and a path under a shear or under a scaling by two
-factors. A custom clip, a dependent element and a key-frame motion are functions of time: the
+factors. A path with rounded corners is an example too: PILean draws the curves of its corners, and
+the drawn part and the moving object are on them. The same rule holds after the clip. A picture that
+shows a part of an outline, or an object on a path, is exact only if the field holds the lengths. A
+custom clip, a dependent element and a key-frame motion are functions of time: the
 picture at a time is the value of the function. The table shows such a clip as exact. The
 picture at a time is exact when the picture core finds no floating part in the value, for
 example no turn that the field does not hold. A key-frame motion that gives a reason for its
@@ -477,7 +504,11 @@ The times of the pictures are exact:
 
 * Frame `i` at `fps` frames per second is the picture at `i / fps`
   ({name}`PILean.Scene.frame'`).
-* A slide is the picture at a pause point ({name}`PILean.Scene.slides`).
+* A slide is the picture at a pause point ({name}`PILean.Scene.slides`). It shows what the clips
+  before the pause in the play have made. If the clip after the pause changes the picture
+  immediately, for example `appear` or `become`, the slide does not have this change. The animated
+  file has it at the time of the pause. To let the film rest on the picture of the slide, put a
+  `wait` after the pause.
 * {name}`PILean.Scene.atAll` gives the pictures at many times and prepares the scene only once.
 
 These functions also write a scene that has no title and no description. Then the file does not tell

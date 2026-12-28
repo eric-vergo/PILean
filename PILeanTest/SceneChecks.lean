@@ -316,11 +316,202 @@ def valueChecks : Array (String × Bool) :=
     ("value: a rate has the value of each of its knots at its time",
       Rate.bounceOut.knots.all fun k => Rate.bounceOut.eval k.time == k.value)]
 
+/-! ### Entrances and exits, slides, reverses, and what is exact -/
+
+/-- A stage of a segment `w`, a square `a` about the origin and a square `b`. -/
+def squares (play : List (Clip Rat)) : Scene Rat :=
+  { stage := [segment at(-3, 2) at(3, 2) |>.named "w",
+      box (-1, -1) (1, 1) |>.tint |>.named "a", box (2, 2) (3, 3) |>.named "b"], play }
+
+/-- True if the scene has no problem and ends with the picture of its stage. -/
+def endsAsStage (s : Scene Rat) : Bool :=
+  s.check.isEmpty && s.at s.dur == ({ s with play := [] } : Scene Rat).at 0
+
+/-- True if one of the problems of the scene, each in its sentence, has the text `part`, and the
+writer of the web file refuses the scene with a text that has it too. -/
+def reports (s : Scene Rat) (part : String) : Bool :=
+  let has (t : String) : Bool := (t.splitOn part).length > 1
+  s.check.any (fun p => has p.text) && match s.web with
+    | .error e => has e
+    | .ok _ => false
+
+/-- An image of one pixel. -/
+def pixel : Elem Rat :=
+  raster (.pt (-1, -1)) (.pt (1, 1)) { width := 1, height := 1, rgba := ⟨#[200, 0, 0, 255]⟩ }
+    |>.named "im"
+
+/-- What stands on the stage before, during and after entrances and exits. -/
+def presenceChecks : Array (String × Bool) :=
+  let exits : List (String × Clip Rat) := [("fadeOut", fadeOut "a"), ("vanish", vanish "a"),
+    ("uncreate", uncreate "a"), ("shrinkTo", shrinkTo "a" (2, 1)), ("unwrite", unwrite "a")]
+  let entrances : List (String × Clip Rat) := [("fadeIn", fadeIn "a"), ("appear", appear "a"),
+    ("create", create "a"), ("write", write "a"), ("borderThenFill", borderThenFill "a"),
+    ("growFrom", growFrom "a" (2, 1)), ("spinIn", spinIn "a" (0, 0))]
+  (exits.flatMap fun (x, out) => entrances.map fun (e, in_) =>
+    (s!"scene: {e} brings back the whole object after {x}",
+      -- two clips of no duration at one time are a problem
+      (out.dur + in_.dur == 0 || endsAsStage (squares [out, in_])) &&
+        endsAsStage (squares [out, wait 1, in_, wait 1]) &&
+        !((squares [out, wait 1, in_]).deltaAt "a" (out.dur + 1 / 2)).visible)).toArray ++
+  #[("scene: an entrance brings back the opacity and the drawn part that the object had",
+      let s := squares [fade "a" (1 / 4), trim "a" 0 (1 / 2), fadeOut "a", appear "a", uncreate "a",
+        fadeIn "a"]
+      s.check.isEmpty && (s.deltaAt "a" s.dur).opacity == 1 / 4 &&
+        (s.deltaAt "a" s.dur).trim == (0, 1 / 2)),
+    ("scene: an object that exits twice, or gives its place to another one, comes back",
+      endsAsStage (squares [vanish "a", wait 1, fadeOut "a", wait 1, appear "a"]) &&
+        ((squares [replace "a" "b", wait 1, create "a"]).deltaAt "a" (7 / 2)).visible),
+    ("scene: an object that is moved while it is shrunk comes back at the new place in its size",
+      let s := squares [shrinkTo "a" (0, 0), slide "a" (1, 0), appear "a"]
+      let q := squares [slide "a" (1, 0)]
+      s.check.isEmpty && s.at s.dur == q.at q.dur),
+    ("scene: the order of clips that start together does not matter for what stands before them",
+      let both := [[slide "a" (3, 0), fadeIn "a"], [fadeIn "a", slide "a" (3, 0)]].map fun cs =>
+        squares [wait 1, together cs]
+      both.all fun s => s.check.isEmpty && !(s.deltaAt "a" (1 / 2)).visible &&
+        (s.deltaAt "a" s.dur).visible),
+    ("scene: an entrance and an exit of one object at the same time are reported",
+      reports (squares [together [fadeOut "a", create "a"]]) "at the same time"),
+    ("scene: a slide shows what the clips before its pause have made",
+      let s := squares [pause "whole" "The square.", vanish "a", pause "gone" "No square.", wait 1]
+      let start := (squares []).at 0
+      let gone := s.at s.dur
+      s.check.isEmpty && s.slides.map (·.2.2) == [start, gone] && start != gone),
+    ("scene: a raster image fades and vanishes",
+      let s : Scene Rat := { stage := [pixel], play := [fadeOut "im", wait 1, appear "im"] }
+      let shown (t : Rat) : Bool := match (s.at t).drawing {} |>.toImage 1 with
+        | .ok im =>
+          let c := im.getpixel (im.width / 2) (im.height / 2)
+          c.r > 150 && c.g < 50
+        | .error _ => false
+      s.check.isEmpty && shown 0 && !shown 1 && shown s.dur),
+    ("scene: a paint, a drawing and a writing of a raster image are reported",
+      [paint "im" (.accent 1), create "im", write "im"].all fun c =>
+        reports { stage := [pixel], play := [c] } "raster image")]
+
+/-- Reversed clips, and rates that go past an end. -/
+def reverseChecks : Array (String × Bool) :=
+  let back (c : Clip Rat) (before : List (Clip Rat) := []) : Bool :=
+    let s := squares (before ++ [c, c.reverse, wait 1])
+    let q := squares before
+    s.check.isEmpty && s.at s.dur == q.at q.dur
+  #[("scene: a move along a path and its reverse leave the object where it was",
+      back (along "a" "w") && back (along "a" "w") [slide "a" (1, 0)] &&
+        back (alongPart "a" "w" (1 / 4) (1 / 2)) [along "a" "w"]),
+    ("scene: the reverse of an exit gives back the opacity, the drawn part and the size",
+      back (fadeOut "a") [fade "a" (1 / 4)] && back (uncreate "a") [trim "a" 0 (1 / 2)] &&
+        back (shrinkTo "a" (2, 2)) [slide "a" (1, 0)]),
+    ("scene: a reversed zoom ends with the view before it, also under a rate that comes back",
+      [Rate.smooth, .linear, .thereAndBack, Rate.linear.scaled (1 / 2)].all fun r =>
+        let s := squares [zoom 3 |>.rate r, (zoom 3 |>.rate r).reverse]
+        s.check.isEmpty && s.frameAt s.dur == s.frame),
+    ("scene: the view keeps a positive height under a rate that goes past its end",
+      let plays : List (Clip Rat) := [cameraTo (1, 0) 20 |>.rate (.overshoot 1),
+        zoom (1 / 4) |>.rate (.overshoot (1 / 2)), zoom (1 / 100) |>.rate .overshoot,
+        zoom 5 |>.rate .wiggle, cameraTo (0, 0) 1 |>.rate .wiggle]
+      plays.all fun c =>
+        let s := squares [c]
+        (List.range 41).all fun (i : Nat) => 0 < (s.frameAt ((i : Rat) / 40)).height),
+    ("scene: past its end a camera move goes on a little, and then comes to its frame",
+      let s := squares [cameraTo (1, 0) 20 |>.rate (.overshoot (1 / 10))]
+      let peak := (s.frameAt (7 / 10)).height
+      20 < peak && peak < 25 && (s.frameAt 1).height == 20)]
+
+/-- What is exact while a clip runs is exact after it, and else neither is. -/
+def exactChecks : Array (String × Bool) :=
+  let curve : Elem Rat := draw (Path.start at(-3, 0) |>.quadTo at(0, 4) at(3, 1)) |>.named "c"
+  let circle : Elem Rat := disk at(0, 0) 2 |>.named "c"
+  let on (e : Elem Rat) (play : List (Clip Rat)) : Scene Rat := { stage := [e], play }
+  let exactAt (s : Scene Rat) (t : Rat) : Bool := (s.standingAt t).exact
+  #[("scene: a curve drawn in part has the reason length during the clip and after it",
+      [curve, circle].all fun e =>
+        let a := on e [create "c" |>.rate .linear]
+        let b := on e [trim "c" 0 (1 / 3), wait 1]
+        !exactAt a (1 / 3) && !exactAt b 1 && !exactAt b 2 && exactAt b 0 && exactAt a 1 &&
+          (b.standingAt 2).picture == [("c", [.length])]),
+    ("scene: a line whose lengths the field holds is exact when it is drawn in part",
+      let b := on (box (-1, -1) (1, 1) |>.named "c") [trim "c" 0 (1 / 3), wait 1]
+      exactAt b 1 && exactAt b 2),
+    ("scene: a line with rounded corners is not exact when it is drawn in part",
+      let e := box (-2, -2) (2, 2) |>.rounded 60 |>.named "c"
+      let s := on e [create "c", trim "c" 0 (1 / 8), wait 1]
+      !exactAt s (1 / 2) && !exactAt s 2 && exactAt s 1),
+    ("scene: an object on a path with rounded corners is on the drawn line, and not exact",
+      let s : Scene Rat :=
+        { stage := [box (-2, -2) (2, 2) |>.rounded 60 |>.named "a", dot at(0, 0) |>.named "p"]
+          play := [along "p" "a" |>.rate .linear] }
+      let place (t : Rat) : Float × Float :=
+        let d := (s.at t).drawing {}
+        match (d.items.find? (·.id == "p")).bind (·.center) with
+        | some c => (c.x.abs / d.layout.unit, c.y.abs / d.layout.unit)
+        | none => (9, 9)
+      s.check.isEmpty && !exactAt s (1 / 4) && !exactAt s 1 &&
+        (List.range 33).all fun i =>
+          let (x, y) := place ((i : Rat) / 32)
+          decide (max x y < 2.01) && decide (min x y < 1.9)),
+    ("scene: a camera and a trail on a path with rounded corners are reported",
+      let stage : List (Elem Rat) :=
+        [box (-2, -2) (2, 2) |>.rounded 60 |>.named "a", dot at(0, 0) |>.named "p"]
+      reports { stage, trails := [trail "p"], play := [along "p" "a"] } "rounded corners" &&
+        reports { stage, play := [together [along "p" "a", follow "p"]] } "rounded corners")]
+
+/-- Problems that a scene must report, each in a sentence. -/
+def sentenceChecks : Array (String × Bool) :=
+  let dots : List (Elem Rat) := [dot at(3, 2) |>.named "b", segment "b" at(0, 3) |>.named "s"]
+  let tracked (derived : List ((String → Rat) → Elem Rat)) : Scene Rat :=
+    { stage := [dot at(0, 0) |>.named "o"], trackers := [("x", 0)], derived, play := [set "x" 1] }
+  #[("scene: a clip of an object that the scene does not have is told in a sentence",
+      reports (squares [slide "zz" (1, 0)]) "the scene names \"zz\", and no object has this name"),
+    ("scene: a loop that does not close is told in a sentence",
+      reports { squares [slide "a" (1, 0)] with loop := some .cut } "loops with a cut"),
+    ("scene: no refusal has the name of a constructor",
+      match (squares [slide "zz" (1, 0), wait (-1), together [fade "a" 0, fade "a" 1]]).web with
+      | .error e => (e.splitOn "Problem").length == 1 && (e.splitOn "opacity").length > 1
+      | .ok _ => false),
+    ("scene: negative waits and lags are reported",
+      reports (squares [slide "a" (1, 0), wait (-3)]) "negative duration" &&
+        reports (squares [lagged (-1 / 2) [fadeOut "a", fadeOut "b"]]) "lag"),
+    ("scene: two changes of one tracked value at one time, and two values of one name, are \
+        reported",
+      reports { squares [together [set "x" 1, set "x" 3]] with trackers := [("x", 0)] }
+          "two changes of the tracked value" &&
+        reports { squares [set "x" 1] with trackers := [("x", 0), ("x", 2)] }
+          "two tracked values" &&
+        ({ squares [set "x" 1, set "x" 3] with trackers := [("x", 0)] } : Scene Rat).check.isEmpty),
+    ("scene: a morph that takes the end of a segment away is reported, with the clip that did it",
+      reports { stage := dots, play := [morph "b" (box (-4, 0) (-2, 2)), wait 1] } "morph" &&
+        ({ stage := dots, play := [morph "b" (dot at(1, 1)), wait 1] } : Scene Rat).check.isEmpty),
+    ("scene: a name that is missing for some values of a tracked value is reported",
+      let missing := tracked [fun v => if 1 / 2 < v "x" && v "x" < 3 / 4 then dot at(1, 1)
+          else dot at(1, 1) |>.named "p", fun _ => segment "p" at(0, 0)]
+      reports missing "p"),
+    ("scene: a value that is not tracked, read for some values of another one, is reported",
+      reports (tracked [fun v => if 1 / 4 < v "x" && v "x" < 3 / 4 then dot (.pt (v "xx", 0))
+        else dot at(1, 1)]) "does not track"),
+    ("scene: the durations that the guide names",
+      let durs (cs : List (Clip Rat)) : List Rat := dedup (cs.map (·.dur))
+      durs [create "a", uncreate "a", write "a", unwrite "a", growArrow "a", growFrom "a" (0, 0),
+        shrinkTo "a" (0, 0), spinIn "a" (0, 0), slide "a" (1, 0), turn "a" 1,
+        turnAbout "a" (0, 0) 1, scale "a" 2, scaleAbout "a" (0, 0) 2, applyMatrix "a" 1 0 0 1,
+        along "a" "w",
+        alongPart "a" "w" 0 1, trim "a" 0 1, paint "a" (.accent 1), morph "a" (dot at(0, 0)),
+        replace "a" "b", copyTo "a" "b", matchTo "a" "x", indicate "a", wiggle "a", pulse "a",
+        flash "a", blink "a", focusOn "a", passingFlash "a", set "x" 1, cameraTo (0, 0) 1,
+        pan (1, 0), zoom 2, follow "a", wait] == [1] &&
+      durs [fadeIn "a", fadeOut "a", fade "a" 1] == [1 / 2] &&
+      durs [borderThenFill "a", circumscribe "a", wave "a", broadcast "a"] == [2] &&
+      durs [appear "a", vanish "a", become "a" (dot at(0, 0)), toLayer "a" .foreground,
+        pause "p" ""] == [0])]
+where
+  /-- The numbers without repeats. -/
+  dedup (xs : List Rat) : List Rat :=
+    xs.foldl (fun acc x => if acc.contains x then acc else acc ++ [x]) []
+
 /-- The checks. -/
 def checks : Array (String × Bool) :=
   let sq : Elem Rat := box (-1, -1) (1, 1) |>.named "sq"
   let twentieths : List Rat := (List.range 21).map fun (i : Nat) => (i : Rat) / 20
-  valueChecks ++
+  valueChecks ++ presenceChecks ++ reverseChecks ++ exactChecks ++ sentenceChecks ++
   (scenes.map fun (name, s) =>
     (s!"scene: {name} has no problem, and its pictures at its boundaries resolve and draw \
         without an error",
@@ -706,7 +897,7 @@ def checks : Array (String × Bool) :=
       let c : Clip Rat := create "sq" |>.rate (Rate.smooth.scaled (1 / 2))
       let m : Clip Rat := slide "sq" (2, 0) |>.rate (Rate.smooth.scaled (1 / 2))
       let v : Clip Rat := vanish "sq" |>.during 1
-      (onSquare [c, c.reverse]).problems == [.invalid 1 notReversible] &&
+      (onSquare [c, c.reverse]).problems == [.invalid 1 notReversibleInPart] &&
         (onSquare [m, m.reverse]).problems.isEmpty && decide (onSquare [m, m.reverse]).Closes &&
         (onSquare [v, v.reverse]).problems.isEmpty &&
         !((onSquare [v, v.reverse]).deltaAt "sq" (3 / 2)).present &&

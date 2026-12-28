@@ -907,7 +907,12 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
         | some d => ps.decorations.insert mk.id d
         | none => ps.decorations
       let shapes := cx.outline st o rule
-      return finish { ps with geo := { g with paths := g.paths.insert mk.id o }, decorations }
+      let lines := match st.rounded with
+        | some r =>
+          if 0 < r then g.lines.insert mk.id (Curve.roundCorners o (toFloat r)) else g.lines
+        | none => g.lines
+      return finish
+        { ps with geo := { g with paths := g.paths.insert mk.id o, lines }, decorations }
         shapes { id := mk.id, outline := o, path := true }
         (if cx.moment then [] else pathErrors g mk st p o shapes)
   | .annot a => return done ps (annotShapes cx g ps.items st a) { id := mk.id }

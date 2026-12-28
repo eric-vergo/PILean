@@ -130,7 +130,7 @@ def Resolved.box? (r : Resolved K) (id : String) : Option (Pos K × Pos K) :=
     some ({ p with page := (p.page.1 - box.halfWidth, p.page.2 - box.halfHeight) },
           { p with page := (p.page.1 + box.halfWidth, p.page.2 + box.halfHeight) })
   | some (.coord (.exact p)) => some (p, p)
-  | some (.path q) =>
+  | some (.path q _) =>
     if q.curved then none
     else ((worldOf q.coords).bind boundsOf).map fun (lo, hi) => (⟨lo, (0, 0)⟩, ⟨hi, (0, 0)⟩)
   | _ => none

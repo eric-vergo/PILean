@@ -369,6 +369,15 @@ def cameraChecks : Array (String × Bool) :=
                 c.r.toNat + c.g.toNat + c.b.toNat < 300
             | .error _ => false
           ink 0.0625 && ink 0.1375),
+    ("camera: a follow is floating when a clip gives the object a center that the field does not \
+        hold, and not when the field holds the new one",
+      let on (q : Turn) : Scene Rat :=
+        { stage := [dot at(1, 0) |>.named "d"]
+          play := [together [follow "d",
+            seq [wait (1 / 2), become "d" (dot (.polar at(0, 0) 1 q))]]] }
+      (on (1 / 8)).check.isEmpty && !(on (1 / 8)).inexact.isEmpty &&
+        !((on (1 / 8)).standingAt (3 / 4)).exact &&
+        (on (1 / 4)).inexact.isEmpty && ((on (1 / 4)).standingAt (3 / 4)).exact),
     ("camera: a scene without a trail and a camera that follows watches no object",
       (Scenes.scenes.all fun (_, s) => s.prepare.watches.isEmpty && s.prepare.trails.isEmpty) &&
         zoomedInset.prepare.watches.isEmpty)]
@@ -449,6 +458,22 @@ def trailChecks : Array (String × Bool) :=
     ("trail: a move that starts while another one runs is sampled while both run",
       let s := onDot [together [slide "d" (2, 0), seq [wait (1 / 2), slide "d" (0, 2)]]]
       (trailSegs s 1 "d-trail").2 && !(trailSegs s (1 / 4) "d-trail").2),
+    ("trail: an ended trail stays where it was when a name that its path refers to moves",
+      let road (start : Coord Rat) : Scene Rat :=
+        { stage := [dot at(0, 0) |>.named "a", segment start at(4, 0) |>.named "way",
+            dot at(0, 0) |>.named "d"]
+          trails := [{ of := "d", stop := some 1 }], play := [along "d" "way", slide "a" (0, 2)] }
+      let first (s : Scene Rat) (t : Rat) : Option (Float × Float) :=
+        let d := (s.at t).drawing {}
+        let u := d.layout.unit
+        match d.items.find? fun it => it.path && "d-trail.".isPrefixOf it.id with
+        | some it => match it.outline.cmds.toList with
+          | OutlineCmd.move q :: _ => some (q.x / u, q.y / u)
+          | _ => none
+        | none => none
+      let start := first (road at(0, 0)) 1
+      start.isSome && [1, 3 / 2, 2].all fun t =>
+        first (road (.anchor "a")) t == start && first (road at(0, 0)) t == start),
     ("trail: a change with no duration starts the trail again at the new place",
       let s := onDot [slide "d" (1, 0), slide "d" (0, 3) |>.during 0, slide "d" (1, 0)]
       trailSegs s 2 "d-trail" ==

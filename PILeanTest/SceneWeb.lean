@@ -1250,6 +1250,28 @@ def checks (_ : Unit) : Array (String × Bool) :=
           stillShows w.poster (withPauses.at (1 / 2)) &&
           !stillShows w.poster (withPauses.at 1) &&
           w.pauses.all fun p => stillShows p.still (withPauses.at p.time)),
+    ("scene file: the still of a pause is its slide, without a clip that jumps right after it",
+      let s : Scene Rat :=
+        { stage := [box (-1, -1) (1, 1) |>.tint |>.named "a"]
+          play := [pause "whole" "The square.", vanish "a", pause "gone" "No square.", wait 1] }
+      match s.web with
+      | .error _ => false
+      | .ok w => w.pauses.size == 2 &&
+          stillShows (w.pauses[0]!).still (({ s with play := [] } : Scene Rat).at 0) &&
+          (w.pauses.toList.zip s.slides).all (fun (p, q) => stillShows p.still q.2.2) &&
+          !stillShows (w.pauses[0]!).still (s.at s.dur)),
+    ("scene file: objects that come back after an exit of another kind, or that move back along \
+        a path, are in the file as in the picture",
+      let play (cs : List (Clip Rat)) : Scene Rat :=
+        { stage := [segment at(-3, 2) at(3, 2) |>.named "w",
+            box (-1, -1) (1, 1) |>.tint |>.named "a"], play := cs }
+      [play [fadeOut "a", create "a", wait (1 / 2)], play [uncreate "a", fadeIn "a", wait (1 / 2)],
+        play [shrinkTo "a" (2, 1), fadeIn "a", wait (1 / 2)],
+        play [shrinkTo "a" (2, 1), slide "a" (1, 0), appear "a", wait (1 / 2)],
+        play [along "a" "w", (along "a" "w").reverse, wait (1 / 2)],
+        play [shrinkTo "a" (2, 1), (shrinkTo "a" (2, 1)).reverse, wait (1 / 2)],
+        play [cameraTo (1, 0) 20 |>.rate (.overshoot (1 / 10)), wait (1 / 2)]].all fun s =>
+          (fileProblems s).isEmpty),
     ("scene file: a scene that ends with an empty page has a poster that is not empty, and one \
         whose poster is an empty page keeps still under reduced motion",
       match row.web, ({ row with poster := some 0 } : Scene Rat).web with
@@ -1281,7 +1303,7 @@ def checks (_ : Unit) : Array (String × Bool) :=
                   (if dark then .dark else .light)).toList).isNone
               | .error _ => false),
     ("scene file: a loop with a cut that does not close is refused",
-      refused { movingAround with loop := some .cut } "notClosed" &&
+      refused { movingAround with loop := some .cut } "loops with a cut" &&
         refused { movingAround with play := [slide "nobody" (1, 0)] } "nobody"),
     ("scene file: numbers that run faster than sixty changes a second are taken at sixty frames a \
         second and listed, and what moves beside them has the key frames of its clips",
@@ -1296,7 +1318,7 @@ def checks (_ : Unit) : Array (String × Bool) :=
         and a turn that is too fast are refused, with the time",
       let on := fun (e : Rat → Elem Rat) (d : Rat) => ({ stage := [], play := [custom "e" d e] } :
         Scene Rat)
-      refused (on (fun t => if 1 / 2 < t && t < 3 / 2 then segment "nowhere" at(1, 0)
+      refused (on (fun t => if 11 / 10 < t && t < 7 / 5 then segment "nowhere" at(1, 0)
           else segment at(0, 0) at(1, 0)) 2) "no point" &&
         refused (on (fun t => polyline ((List.range (2 + (100 * t).floor.toNat % 7)).map
           fun i : Nat => .pt ((i : Rat) / 100, 0))) 150) "e: the shapes change too often" &&
