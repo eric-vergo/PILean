@@ -46,6 +46,7 @@ import PILeanTest.NumberDiagrams
 import PILeanTest.Standing
 import PILeanTest.Picture
 import PILeanTest.PictureKernel
+import PILeanTest.PictureFaults
 import PILeanTest.PictureRender
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks

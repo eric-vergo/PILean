@@ -44,6 +44,7 @@ import PILeanTest.Picture
 import PILeanTest.PictureKernel
 import PILeanTest.VisibilityChecks
 import PILeanTest.PictureRender
+import PILeanTest.PictureFaults
 import PILeanTest.PngFiles
 import PILeanTest.Scenes
 import PILeanTest.SceneChecks
@@ -103,7 +104,7 @@ import PILeanTest.AuditRelay
 `PILeanTest.Standing`, `PILeanTest.StandingRules`, `PILeanTest.TrustBoundary`,
 `PILeanTest.Pdf`, `PILeanTest.Explorers`, `PILeanTest.AuditChecks`, `PILeanTest.AuditRelay`,
 `PILeanTest.Compositor`, `PILeanTest.Picture`, `PILeanTest.PictureKernel`,
-`PILeanTest.PictureRender`, `PILeanTest.PngFiles`,
+`PILeanTest.PictureRender`, `PILeanTest.PictureFaults`, `PILeanTest.PngFiles`,
 `PILeanTest.SceneChecks`, `PILeanTest.SceneCameraChecks`,
 `PILeanTest.Morphs`, `PILeanTest.SceneFigure`, `PILeanTest.SceneWeb`,
 `PILeanTest.SceneWebCamera`, `PILeanTest.SceneOutput`, `PILeanTest.Panels`, `PILeanTest.AxesChecks`, `PILeanTest.PanelDiagrams`,
@@ -459,7 +460,7 @@ def main (args : List String) : IO UInt32 := do
     Axioms.coverageChecks driverModules ++ Diagrams.checks ++ AlgebraDiagrams.checks ++
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
-    (← PictureRender.goldenChecks (args == ["--update"])) ++
+    (← PictureRender.goldenChecks (args == ["--update"])) ++ PictureFaults.checks ++
     SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
     SceneWebCamera.checks () ++
     Morphs.checks ++ SceneFigure.checks () ++

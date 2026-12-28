@@ -81,7 +81,7 @@ they use), made in a copy of the library, with the number of checks of this modu
 * D50 Theme.expand: the named styles of the theme are not put in place: 2 checks
 * D51 Theme.color: an accent is the ink: a check
 * D52 nodeBox: a negative text width is used as it is: 2 checks
-* D53 fullSteps: the origin step stays where it is written: 2 checks
+* D53 Ctx.placed: the steps after the origin step do not move the place: 2 checks
 * D54 Canvas.renderAt: a negative text width is used as it is: a check
 * D55 Canvas.renderAt: the fill rule is not written: 3 checks
 * D56 Canvas.renderAt: the rule of a clip is not written: 2 checks
@@ -106,7 +106,7 @@ they use), made in a copy of the library, with the number of checks of this modu
 * R15 drawWith: the left side of the view is not at the unit: a check
 * R16 drawWith: scaleLengths does not scale: a check
 * R17 nodeBox: the box (not the text half width) uses a negative width: 2 checks
-* R18 lastOrigin: the first origin step places the scope in a frame: 2 checks
+* R18 splitOrigin: the first origin step places the scope in a frame: 2 checks
 * R19 OnPage.frame: an origin step adds to the place of the scopes around: a check
 * R20 pathOutline: the outline of a named node is empty: a check
 * R21 Mask.inter: the union of two masks: a check
@@ -136,7 +136,8 @@ they use), made in a copy of the library, with the number of checks of this modu
 * N14 Region.combine?: the number of sides has no limit: a check
 * N15 Impl.shapeBox: the sharp corners of a line are not in the box: a check
 * N16 Cx.outline: a shadow has the dashes of its element: a check
-* N17 stepsAff: after a turn that the field does not hold, a later origin step is not seen: a check
+* N17 splitOrigin: after a turn that the field does not hold, a later origin step is not seen: a
+  check
 * N18 Cx.width: a negative width is used as it is: a check
 * N19 Decorate.maxPeriods: the periods of a decoration have no bound: a check
 * N20 Impl.imageSize: a size a little over a whole number is one more: a check
@@ -232,7 +233,7 @@ def turnedFloat : Picture Rat where
   unit := some 10
   elems :=
     [scope [segment at(0, 0) at(1, 0), segment at(0, 0) (.shift at(0, 0) (1, 0))]
-      |>.placedAt at(2, 3) |>.rotate (deg 30)]
+      |>.rotate (deg 30) |>.placedAt at(2, 3)]
 
 /-- Two nodes and an arrow between them, with a fixed unit. -/
 def twoNodes : Picture Rat where
@@ -1260,17 +1261,19 @@ def reviewChecks : Array (String × Bool) :=
       let d := pic.drawWith stub { background := false }
       has d.svg "<clipPath" && near (d.toCanvas.apply ⟨10, 20⟩) ⟨0, 0⟩ 1e-9 &&
         close (d.width / pxPerPt) 20 && close (d.height / pxPerPt) 20),
-    ("frames: the last origin step of a scope places it, in the coordinates of the scopes around",
+    ("frames: the last origin step of a scope places it, and the steps after it move the place",
       let two := (unit10 [scope [segment at(0, 0) at(1, 0) |>.named "s"] |>.placedAt at(5, 5)
         |>.placedAt at(2, 3) |>.rotate (deg 30)]).drawWith stub
       let around := (unit10 [scope [scope [segment at(0, 0) at(1, 0) |>.named "s"]
         |>.placedAt at(2, 3) |>.rotate (deg 30)] |>.shift (1, 0)]).drawWith stub
-      (vertices (outlineOf two "s")).head?.map (near · ⟨20, 30⟩ 1e-9) == some true &&
-        (vertices (outlineOf around "s")).head?.map (near · ⟨30, 30⟩ 1e-9) == some true),
+      let turned : Point := ⟨20 * (3 : Float).sqrt / 2 - 15, 10 + 15 * (3 : Float).sqrt⟩
+      (vertices (outlineOf two "s")).head?.map (near · turned 1e-9) == some true &&
+        (vertices (outlineOf around "s")).head?.map
+          (near · ⟨turned.x + 10, turned.y⟩ 1e-9) == some true),
     ("frames: the origin step that places a scope is the last one, also after a turn that the \
       field does not hold",
-      (stepsAff (K := Rat) [.origin at(1, 1), .rotate (deg 30) (0, 0), .origin at(2, 3)] none
-        none).2 == some at(2, 3)) ]
+      ((splitOrigin (K := Rat) [.origin at(1, 1), .rotate (deg 30) (0, 0), .origin at(2, 3),
+        .shift (1, 0)]).map fun (b, c, a) => (b.length, c, a.length)) == some (2, at(2, 3), 1)) ]
 
 /-- The checks of the fixes of the review: large numbers, depth, errors, the opaque tint, tips,
 bent edges, the side of a label, and bounds. -/

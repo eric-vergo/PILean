@@ -418,7 +418,8 @@ def changedBefore : List (String × Elem Rat × List (Clip Rat) × Clip Rat × E
   let new := formula "a" "z = y" |>.textSize 16
   let red := paint "a" (.accent 2)
   [("a line", (box (-1, -1) (1, 1)).width 4 |>.named "a", [red], morph "a" to, to.named "a"),
-    ("a fill", (square.noStroke).named "a", [red], morph "a" to, to.named "a"),
+    ("a fill", (box (-1, -1) (1, 1)).tint (.accent 1) |>.noStroke |>.named "a", [red],
+      morph "a" to, to.named "a"),
     ("a line and a fill", square.named "a", [red], morph "a" to, to.named "a"),
     ("to a shape without a style", square.named "a", [red],
       morph "a" (circle at(0, 0) at(1, 0)), (circle at(0, 0) at(1, 0)).named "a"),

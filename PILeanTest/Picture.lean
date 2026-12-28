@@ -278,8 +278,8 @@ def randomElems (n : Nat) : Nat → Nat → Nat → List (Elem Rat) → List (El
       else match s1 / 2 ^ 40 % 5 with
         | 0 => arrow ref at(a, b) |>.label "f"
         | 1 => dot at(a, b) |>.label "p"
-        | 2 => segment at(a, b) ref |>.dashed
-        | 3 => scope [segment at(0, 0) at(a, b), dot at(a, b)] |>.rotate (1 / 4) |>.named s!"g{i}"
+        | 2 => segment at(a, b - 7) ref |>.dashed
+        | 3 => scope [segment at(-1, 0) at(a, b), dot at(a, b)] |>.rotate (1 / 4) |>.named s!"g{i}"
         | _ => coord s!"c{i}" (.between ref at(a, b) (1 / 3))
     randomElems n fuel (i + 1) s2 (e :: acc)
 
@@ -398,7 +398,7 @@ def reviewChecks : Array (String × Bool) :=
     ("review: a modifier of an element reaches the element inside a moved or clipped wrapper",
       let pic : Picture Rat := { elems :=
         [node "P" "p", node "A" "a" |>.shift (1, 0) |>.rightOf "P" 2 |>.label "x" |>.pin "y",
-          node "x" "x" |>.shift (1, 0) |>.named "B" |>.dashed] }
+          node "x" "x" |>.shape .rect |>.shift (1, 0) |>.named "B" |>.dashed] }
       pic.problems == [] && pic.plan.center? "A" == some (.exact ⟨(3, 0), 0⟩) &&
         pic.plan.center? "B" == some (.exact ⟨(1, 0), 0⟩) &&
         pic.ids == ["P", "A", "A.#l0", "A.#l1", "B"] &&
@@ -587,8 +587,9 @@ def interfaceChecks : Array (String × Bool) :=
         problemsOf [dot at(0, 0) |>.decorate { kind := .markings [(1 / 2, .pic "none")] }
           |>.named "d"] == [.misused "d" "the style of a path"]),
     ("silent no more: a named style that a scope makes refer to itself",
-      problemsOf [dot at(0, 0) |>.restyle "a" { use := ["a"] }] == [.styleCycle "a"] &&
-        problemsOf [dot at(0, 0) |>.restyle "a" { use := ["thick"] }] == []),
+      let used : Elem Rat := segment at(0, 0) at(1, 0) |>.use "a"
+      problemsOf [used.restyle "a" { use := ["a"] }] == [.styleCycle "a"] &&
+        problemsOf [used.restyle "a" { use := ["thick"] }] == []),
     ("lookup: a reference means the same element wherever it stands in its scope",
       problemsOf [node "A" "top", scope [coord "c" "A", node "A" "in" |>.pos at(5, 5)]
           |>.named "w"] == [.forwardReference "w.c" "A"] &&
@@ -601,7 +602,7 @@ def interfaceChecks : Array (String × Bool) :=
       let pic : Picture Rat :=
         { styles := [("every node", { shape := some .circle }),
             ("every path", { width := some 2 }), ("every edge", { stroke := some (.accent 4) })]
-          elems := [node "A" "a", segment at(0, 0) at(1, 0), edge "A" "A",
+          elems := [node "A" "a", segment at(0, 0) at(1, 0), edge "A" at(9, 0),
             scope [node "B" "b", node "C" "c" |>.shape .ellipse]
               |>.restyle "every node" { shape := some .rect }] }
       pic.problems == [] &&
@@ -1025,7 +1026,7 @@ def checks : Array (String × Bool) :=
     ("picture: an end of an arrow cut at the border of a node is not a floating part",
       reasonsOf [node "A" "A", node "B" "B" |>.rightOf "A", arrow "A" "B"] == []),
     ("picture: a name in a scope is under the scope's name, and is found from inside",
-      problemsOf [scope [node "A" "A", arrow "A" "A"] |>.named "s", dot "s.A"] == [] &&
+      problemsOf [scope [node "A" "A", arrow "A" at(9, 0)] |>.named "s", dot "s.A"] == [] &&
         problemsOf [scope [node "A" "A"] |>.named "s", dot "A"] == [.unknownName "#1" "A"]),
     ("picture: a reference to an element in a turned scope gives the turned position",
       ({ elems := [scope [coord "c" at(1, 0)] |>.rotate (1 / 4) |>.named "s",
@@ -1164,7 +1165,7 @@ def checks : Array (String × Bool) :=
       let all : List (Elem Rat) :=
         [ node "A" "A" |>.shape (.rounded 2) |>.innerSep 4 |>.outerSep 1 |>.minSize 20 10
             |>.textSize 9 |>.textInk .faint |>.textWidth 60 .center
-            |>.part "x" { stroke := some (.accent 2) } |>.pin "note" .below |>.shadow,
+            |>.part "x" { textInk := some (.accent 2) } |>.pin "note" .below |>.shadow,
           node "B" "B" |>.shape (.diamond 2) |>.aboveOf "A" |>.leftOf "A" 3,
           polygon [p, q, r] |>.tint |>.pattern (.bricks) |>.shade (.ball .ink) |>.evenOdd
             |>.rounded 2 |>.cap .round |>.join .miter (some 4) |>.opacity (1 / 2)

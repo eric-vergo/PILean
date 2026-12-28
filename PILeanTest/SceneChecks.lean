@@ -87,8 +87,8 @@ relies on, for which a check of this module or of `PILeanTest.PictureRender.exac
 * M57 boxCenter?: the center of a box is its low corner
 * M58 morphElem: the fraction of the way is not that of the act
 * M59 Path.rect: the corners are in the coordinates of the picture
-* M60 Scope.originProblems: an origin by name under a moving wrapper is no problem
-* M61 Scope.originProblems: an origin at a name that the picture does not have is no problem
+* M60 Scope.stepProblems: an origin by name under a moving wrapper is no problem
+* M61 Scope.stepProblems: an origin at a name that the picture does not have is no problem
 * M62 fadeDur: a fade takes one second
 * M63 indicate: the emphasis does not return
 * M64 growFrom: the object does not start small
