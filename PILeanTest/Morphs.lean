@@ -463,7 +463,7 @@ def sources : List String :=
     "\\begin{array}{cc} a & b \\\\[2pt] c & 1 \\end{array}", "\\sum\\limits_{k=1}^{\\infty} k",
     "\\overbrace{a+b}^{c}", "\\frac1{x} + \\dfrac a b", "\\phantom{x} x", "{x}^2 {ab}",
     "\\#1 + \\%", "\\hspace{1em} m", "\\xrightarrow{f} \\ldots"].map fun t => "$" ++ t ++ "$") ++
-  ["Two words", "Area $\\pi r^2$ of r", "10⁻³ m"]
+  ["Two words", "Area $\\pi r^2$ of r", "10⁻³ m", "$$x² + y$$", "$a$ m² $b²$"]
 
 /-- True if `hasPart` finds every name and every source text of a part of the text that the
 typesetter lists, and no occurrence after the last one. -/
@@ -762,6 +762,9 @@ def checks : Array (String × Bool) := #[
       [formula "eq" "z" |>.textSize 16]),
   ("part: every part that the typesetter lists is found in the source, and none too many",
     sources.all readsParts),
+  ("part: the parts of a formula in a text of a formula are found in the source",
+    let t := "$x² \\text{ if $y² + z³$ holds, w²}$"
+    ["x²", "y²", "y", "z³", "h", "w²", "\\text{ if $y² + z³$ holds, w²}"].all (hasPart t ·)),
   ("part: a letter after a command and a space is a part, for an act, for a key and for a box",
     let f := formula "eq" "A = \\pi r^2" |>.textSize 16
     let s := sceneOf [f] [paint (part "eq" "r") (.accent 1)]

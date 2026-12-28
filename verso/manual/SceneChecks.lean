@@ -276,8 +276,10 @@ def plainChecks : List (Bool × String) :=
    (match scenedPage jumps "a" "A caption.", onePage jumps "A caption." with
       | .ok a, .ok b => a == b
       | _, _ => false, "`pageScene` gives the page that the parts give"),
-   (refused (onePage jumps "$x") "closes no formula", "a caption with an open formula is refused"),
-   (refused (onePage jumps "$\\frac{1$") "cannot be set",
+   (refused (onePage jumps "$x") "closes no formula" &&
+      refused (onePage jumps "$\\frac{1$") "closes no formula",
+    "a caption with an open formula is refused, also when a brace holds its last dollar sign"),
+   (refused (onePage jumps "$\\frac{1}$") "cannot be set",
     "a caption with a formula that cannot be set is refused for a plain page"),
    (refused (onePage jumps "" #["a", "a"]) "have the id a",
     "two scenes with one id in a plain page are refused"),

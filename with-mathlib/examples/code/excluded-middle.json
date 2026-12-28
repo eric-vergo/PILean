@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "excluded-middle",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "7e0e4d46ab7a5e7e1248b620dd30cfa674295a39bb132733e21ad19dd5465b93",
- "dark": "2f5ad6bbe90002e69af4fa1ccbd709d190def312c13c20c0e6f76ac76a1e82ad",
+ "light": "feefc0ddc7e659645bf8fa4de95b3e082e69c56a8514b93b2c0a5f1f9c5c8aec",
+ "dark": "5f136b5475a1989ed925a262ed0a8488f2f9eb383752887b64998da3431a9103",
  "sources": [
   {"module": "PILeanMathlib.Examples.LogicFigures", "sha256": "a118d3723c84bc605588fafa22c33005415420bc7bb486a5f08097ae421cd356"}],
  "parts": [

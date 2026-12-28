@@ -108,21 +108,19 @@ def scriptSigns : List (Char × Char × Bool) :=
 /-- The text with each run of superscript signs of Unicode outside formulas written as a
 superscript of a formula (`10⁻³` as `10${}^{-3}$`), and each run of subscript signs as a
 subscript, since the fonts of the text have glyphs for few of these signs. Inside a formula
-(`$…$`, `$$…$$`, `\(…\)`, `\[…\]`) the signs are left as they are: the math layout reads them
-itself (`$x²$`). A `$` after an odd number of backslashes (`\$`) is a dollar sign. A text without
-such signs is unchanged. -/
+(`$…$`, `$$…$$`, `\(…\)`, `\[…\]`; `FormulaRead`) the signs are left as they are: the math layout
+reads them itself (`$x²$`, `$\text{if $y²$}$`). A `$` after an odd number of backslashes (`\$`) is a
+dollar sign. A text without such signs is unchanged. -/
 def scriptsAsFormulas (s : String) : String := Id.run do
   if !s.any (fun c => scriptSigns.any (·.1 == c)) then return s
   let mut out := ""
   let mut run : Option (Bool × String) := none
   let mut slashes := 0
-  -- the number of open formulas: `$` toggles, `\(` and `\[` open, `\)` and `\]` close
-  let mut dollar := false
-  let mut paren := 0
-  for c in s.toList do
+  let mut place := FormulaRead.text
+  let cs := s.toList
+  for (c, after) in cs.zip ((cs.drop 1).map some ++ [none]) do
     let escaped := slashes % 2 == 1
-    let inMath := dollar || paren > 0
-    match (if inMath then none else scriptSigns.find? (·.1 == c)), run with
+    match (if place != .text then none else scriptSigns.find? (·.1 == c)), run with
     | some (_, d, up), some (up', r) =>
       if up == up' then run := some (up, r.push d)
       else
@@ -133,9 +131,7 @@ def scriptsAsFormulas (s : String) : String := Id.run do
       out := (out ++ close up' r).push c
       run := none
     | none, none => out := out.push c
-    if c == '$' && !escaped then dollar := !dollar
-    if escaped && (c == '(' || c == '[') then paren := paren + 1
-    if escaped && (c == ')' || c == ']') then paren := paren - 1
+    place := place.next (.ofChar escaped c after)
     slashes := if c == '\\' then slashes + 1 else 0
   if let some (up, r) := run then out := out ++ close up r
   return out
@@ -164,7 +160,8 @@ def setImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts)) (family : LeAn
   let l ← (LeAnTeX.typesetLabel fonts (scriptsAsFormulas s) (labelStyle family st)).mapError
     (·.message)
   -- a character that no font has would be drawn as a box: it is an error, as for the lettering
-  if let some w := l.warnings.find? (·.startsWith "no font has the character") then throw w
+  if let some w := (LeAnTeX.Backend.missingGlyphs l.fonts #[l.list])[0]? then
+    throw ((w.splitOn ": ").headD w)
   return { width := ofSp l.box.width, height := ofSp l.box.height, depth := ofSp l.box.depth
            shape := Thunk.mk fun _ =>
              { fill := outline l.fonts l.list LeAnTeX.Label.em (1 / 65536) }
@@ -188,7 +185,9 @@ def piecesImpl (fonts : Thunk (Except String LeAnTeX.Backend.Fonts))
     { id := p.name, tag := p.tag, group := p.isGroup, parent := p.parent, text := p.text
       occurrence := p.occurrence
       box := (ofSp p.box.xMin, ofSp p.box.yMin, ofSp p.box.xMax, ofSp p.box.yMax)
-      outline := if p.isGroup then {} else pieceOutline p.outline p.clip (1 / 65536) }
+      -- TeX draws nothing for a rule without a positive size
+      outline := if p.isGroup || (p.kind == .rule && !hasSize p.outline) then {}
+        else pieceOutline p.outline p.clip (1 / 65536) }
 
 /-- The pieces of a text set by LeAnTeX (`piecesImpl`). It is opaque, like `set`. -/
 @[implemented_by piecesImpl]

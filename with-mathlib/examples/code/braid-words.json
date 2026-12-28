@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "braid-words",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "38056ab1f7751b99de24db910a7aed603f606d3703dace40043f3ace453d82cb",
- "dark": "558311136d6a9b82348ea53e0e66dbd69fac48eaafeced3d102c5d2892a74ea2",
+ "light": "2707eaf17f213e8fc3c0c51a1b15747e1c2d92cf6ccf250a5505071762f164d0",
+ "dark": "8bc09d4fc4e84c9e4838b191830d5399defadb47f55ec8214886c0c1b3e862b1",
  "sources": [
   {"module": "PILeanMathlib.Examples.ObjectFigures", "sha256": "9393ed248b3b61badbe12b1c60f908ec4e823064daadfa80b54403e0b6bfe4e6"}],
  "parts": [

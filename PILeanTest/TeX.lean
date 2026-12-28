@@ -24,6 +24,9 @@ import PILeanTest.TeXExamples
   (an overfull line of `\hsize`, a `%` comment); a missing glyph is refused; Unicode scripts
   are set as formulas; the measure of a picture is the engine's box; the pieces carry tags, boxes and
   outlines.
+* **places** (`placeChecks`): a text drawn whole has the bounds, the area and the first moments of
+  the outlines of its pieces, which LeAnTeX places itself, for texts with fitted, repeated, slanted,
+  mirrored, shadowed, stretched and clipped glyphs and paths, in both default engines.
 * **errors surface** (`errorChecks`): a figure of each kind (plot, plane figure, graph, explorer,
   animation, motion, picture) with a text that LeAnTeX refuses has outputs that are errors, and
   a picture has the error in `Drawing.errors`; the warnings reach the problems of the outputs.
@@ -60,6 +63,7 @@ Each rule was changed once in the library, and a check failed each time:
 | `Trust.textChecked` never fails | `errorChecks` |
 | a picture drops its text errors, or its warnings | `errorChecks` |
 | a motion drops its text errors | `errorChecks` (motion) |
+| the scale, the shift or the number of the glyphs of a character is not that of LeAnTeX | `placeChecks` |
 | the `%` warning is dropped; Unicode scripts are not made formulas; a missing glyph is drawn as a box | `engineChecks` |
 | the measure is not the engine's box; the box is not divided by `65536` | `engineChecks` |
 | `Text.TeX.set` is a definition; an engine calls `setImpl`; a theorem uses `setImpl` | `#assert_typesetter_opaque` (`PILeanTest.Axioms`) |
@@ -221,6 +225,58 @@ def engineChecks : Array (String × Bool) :=
       match e.pieces? with
       | some f => (f "$x\\\\y$" ten).isOk == false
       | none => false)]
+
+/-- The area of the contours of a path, with a sign for their direction, and its first moments. -/
+def moments (p : Outline) : Float × Float × Float :=
+  (p.flatten 0.001).foldl (init := (0, 0, 0)) fun acc c =>
+    (List.range c.points.size).foldl (init := acc) fun (a, mx, my) i =>
+      let p := c.points[i]!
+      let q := c.points[(i + 1) % c.points.size]!
+      let d := (p.x * q.y - q.x * p.y) / 2
+      (a + d, mx + d * (p.x + q.x) / 3, my + d * (p.y + q.y) / 3)
+
+/-- True if the text `s` at a hundred points has the same shape drawn whole and by its pieces
+(whose outlines LeAnTeX places itself): the same bounds, the same area and the same first moments
+of the area. -/
+def pieceShapes (e : TextEngine) (s : String) : Bool :=
+  match (e.pieces?.map fun f => (f s { size := 100 }).toOption).join with
+  | some ps =>
+    let whole := (e.shape s 100 1).fill
+    let parts := ps.foldl (init := Outline.empty) fun out p => out.append p.outline
+    let near := fun (x y : Float) => (x - y).abs < 0.05
+    let (a, x, y) := moments whole
+    let (a', x', y') := moments parts
+    -- the moments are compared as a length: the size of the text is 100
+    (match whole.bounds, parts.bounds with
+      | some b, some c => near b.x0 c.x0 && near b.y0 c.y0 && near b.x1 c.x1 && near b.y1 c.y1
+      | none, none => true
+      | _, _ => false) &&
+      near (a / 100) (a' / 100) && near (x / 10000) (x' / 10000) && near (y / 10000) (y' / 10000)
+  | none => false
+
+/-- Texts with every way in which a glyph, a rule or a path picture is placed: at its natural size,
+fitted to a box, as several glyphs, slanted, mirrored, with a shadow, stretched, clipped, and
+without a size. -/
+def placedTexts : List String :=
+  ["Mass $m$", "$x^2 + y_1 = \\frac{a}{b}$", "$a \\ne b \\not\\subset c \\notin D$",
+    "$\\ldots \\cdots \\vdots \\ddots$", "$\\therefore \\because$",
+    "$\\surd x \\shortmid \\nshortparallel$",
+    "$\\sum_{i=1}^n \\int_0^1 \\prod \\bigcup$",
+    "$\\sqrt{x} + \\sqrt{\\frac{a}{\\frac{b}{c}}}$",
+    "$\\left(\\frac{\\frac{a}{b}}{\\frac{c}{d}}\\right) \\Bigg\\{ \\big|$",
+    "$\\left\\{\\begin{array}{c}a\\\\b\\\\c\\\\d\\\\e\\\\f\\end{array}\\right\\}$",
+    "$\\pmb{x \\cdots \\ne}$", "$\\reflectbox{$R \\ne \\cdots \\surd$}$",
+    "$\\reflectbox{$\\overrightarrow{AB} \\underbrace{a+b+c}$}$",
+    "$\\hat x \\vec v \\widehat{abc} \\overrightarrow{AB} \\underbrace{a+b+c}_n$",
+    "$\\mathsf{\\Gamma x} \\mathscr{L} \\mathfrak{g} \\mathbb{R} \\Bbbk$",
+    "$\\mathit{\\Gamma} \\boldsymbol{\\Gamma \\ne} \\thicksim$", "$a \\rule{1em}{0.2em} b$",
+    "$a \\rule{-1em}{1em} b \\rule{1em}{-1em}$", "a\\rule{-1em}{1em}b"]
+
+/-- The checks that a text is drawn where LeAnTeX places its pieces, with both default engines. -/
+def placeChecks : Array (String × Bool) :=
+  placedTexts.toArray.flatMap fun s =>
+    #[(s!"places: drawn as its pieces: {s}", pieceShapes .tex s),
+      (s!"places: drawn as its pieces, sans serif: {s}", pieceShapes .texSans s)]
 
 /-- A plot whose title is `t`, drawn with the engine `e`. -/
 def plotWith (t : String) (e : TextEngine := .tex) : Figure :=
@@ -387,13 +443,21 @@ def ruleChecks : Array (String × Bool) :=
         | none => ""
       has (err 0) "bytes, more than 100" && has (err 1) "pixels, more than 100"),
     ("rules: Unicode scripts inside a formula are left to the math layout",
-      ["$x²$", "$a₁ + a₂$", "$e^{x²}$", "$\\text{x²}$"].all fun t =>
+      ["$x²$", "$a₁ + a₂$", "$e^{x²}$", "$\\text{x²}$", "$$x²$$", "\\(x²\\)", "\\[x²\\]",
+        "$x \\text{ if $y²$ holds, z²}$", "$$x \\text{ if $y²$ holds, z²}$$"].all fun t =>
         TextEngine.tex.problem? t 10 == none && scriptsAsFormulas t == t),
+    ("rules: Unicode scripts between two formulas are set as a formula",
+      scriptsAsFormulas "$a$m²$b²$ $$c²$$s⁻¹" == "$a$m${}^{2}$$b²$ $$c²$$s${}^{-1}$" &&
+        TextEngine.tex.problem? "$a$ m² $\\text{$b$}$ s⁻¹" 10 == none),
     ("rules: a caption is broken only at spaces outside its formulas",
       lines.size > 1 && lines.all (TextEngine.tex.problem? · Trust.sheetCaptionSize == none) &&
         lines.any (has · "$x^2 + y^2 = r^2$")),
     ("rules: a caption is broken only at spaces outside its groups in braces",
       Trust.captionWords "a \\textbf{two words} b" == #["a", "\\textbf{two words}", "b"] &&
+        Trust.captionWords "a $$b + c$$ d \\(e + f\\) g" ==
+          #["a", "$$b + c$$", "d", "\\(e + f\\)", "g"] &&
+        Trust.captionWords "$a \\text{ if $b$ holds} + c$ d" ==
+          #["$a \\text{ if $b$ holds} + c$", "d"] &&
         (Trust.wrapText .tex Trust.sheetCaptionSize 20 "a \\textbf{two words} b").any
           (has · "\\textbf{two words}")),
     ("rules: a bold text is measured in the bold face",
@@ -525,7 +589,8 @@ private def diskChecks : Array (String × Bool) :=
 
 /-- All pure checks. -/
 def checks : Array (String × Bool) :=
-  engineChecks ++ errorChecks ++ ruleChecks ++ widthChecks ++ trustChecks ++ diskChecks
+  engineChecks ++ placeChecks ++ errorChecks ++ ruleChecks ++ widthChecks ++ trustChecks ++
+    diskChecks
 
 /-- Compares the gallery of `TeXExamples` with `examples/` (or rewrites it with `update`). -/
 def goldenChecks (update : Bool) : IO (Array (String × Bool)) := do

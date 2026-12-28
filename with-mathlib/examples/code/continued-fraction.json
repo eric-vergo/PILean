@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "continued-fraction",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "7143eb8349fcf1022839441f09fb3e603389240ab15ac9da72c2d8c5f275fe4b",
- "dark": "f9230a3b746dae0f952ed737d64f682ac2ae660c25ea44554b018a5b520d703b",
+ "light": "938c7155ad73e3c8ccce7f72acbb2881e2d86782d80c8e8af5bdbabce89161d2",
+ "dark": "821bb2ad91eded9f633299c6c801caef90be9f93c397556e712f204240351e55",
  "sources": [
   {"module": "PILeanMathlib.Examples.FareyFigures", "sha256": "00cd0176c2b91a35fea74ede86b8288bf3274a514fe2b91f480cd358f24d522d"}],
  "parts": [

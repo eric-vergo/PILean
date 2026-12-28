@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "subgroups-d6",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "d331d590f3f17e9eaf41603a3d795c964470b708fe47a1917cac744c57ba8481",
- "dark": "2c480f64762431b7819f12289cfc3f34fa05506ac750f22164e60fa7197ec23e",
+ "light": "32b95db6e1da2c23b8cf2397f1c5c2d656e79b177a1dfab1b50c1976687d9acc",
+ "dark": "6ace71447028dbdb99a3cbf193ffd514618590c42ffb31f5001228f5e729d84a",
  "sources": [
   {"module": "PILeanMathlib.Examples.LatticeFigures", "sha256": "1f15c8dd145ba0dba5101895d98973b05bce7d8785cd15b4c9ba38e85aee66d3"}],
  "parts": [

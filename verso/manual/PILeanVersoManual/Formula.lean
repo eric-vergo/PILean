@@ -30,12 +30,14 @@ namespace PILeanVerso
 open Verso.Output (Html)
 
 /-- The parts of a caption with formulas between dollar signs, in order: true with the source of a
-formula, false with a text. `\$` is a dollar sign, in a text and in a formula. `none` when a
-formula is not closed or is empty. -/
+formula, false with a text. `\$` is a dollar sign, in a text and in a formula. A dollar sign inside
+the braces of a formula belongs to it (`$x \text{ if $y$ holds}$`). `none` when a formula is not
+closed or is empty. -/
 def captionRuns? (caption : String) : Option (Array (Bool × String)) := Id.run do
   let mut runs : Array (Bool × String) := #[]
   let mut cur := ""
   let mut isMath := false
+  let mut depth := 0
   let mut escaped := false
   for c in caption.toList do
     if escaped then
@@ -43,12 +45,15 @@ def captionRuns? (caption : String) : Option (Array (Bool × String)) := Id.run 
       cur := if c == '$' && !isMath then cur.push c else (cur.push '\\').push c
       escaped := false
     else if c == '\\' then escaped := true
-    else if c == '$' then
+    else if c == '$' && depth == 0 then
       if isMath && cur.trimAscii.isEmpty then return none
       if !cur.isEmpty then runs := runs.push (isMath, cur)
       cur := ""
       isMath := !isMath
-    else cur := cur.push c
+    else
+      cur := cur.push c
+      if isMath then
+        depth := if c == '{' then depth + 1 else if c == '}' then depth - 1 else depth
   if isMath then return none
   if escaped then cur := cur.push '\\'
   return some (if cur.isEmpty then runs else runs.push (false, cur))
@@ -63,10 +68,30 @@ inductive MathTree where
   | node (tag attrs : String) (kids : Array MathTree)
 deriving Inhabited
 
+/-- The character that the start of `s` after `&#x` refers to (hexadecimal digits up to `;`), with
+the text after it. -/
+def referred? (s : String) : Option (Char × String) := do
+  let digits := (s.takeWhile (· != ';')).toString
+  guard (!digits.isEmpty && digits.length ≤ 6 && digits.length < s.length)
+  let n ← digits.toList.foldlM (init := 0) fun n c =>
+    (("0123456789abcdef".toList.zipIdx).find? (·.1 == c.toLower)).map fun d => 16 * n + d.2
+  guard (n.isValidChar)
+  return (Char.ofNat n, (s.drop (digits.length + 1)).toString)
+
+/-- The text `s` with its hexadecimal character references (`&#x338;`) resolved. LeAnTeX writes a
+combining character at the start of an element in this way. -/
+def withoutReferences (s : String) : String :=
+  match s.splitOn "&#x" with
+  | [] => ""
+  | t :: ts => ts.foldl (init := t) fun out piece => match referred? piece with
+    | some (c, rest) => out.push c ++ rest
+    | none => out ++ "&#x" ++ piece
+
 /-- The tree of the markup `s`, or `none` when its tags do not match. -/
 def MathTree.parse? (s : String) : Option MathTree := do
-  let plain := fun (t : String) => (((t.replace "&lt;" "<").replace "&gt;" ">").replace
-    "&quot;" "\"").replace "&#39;" "'" |>.replace "&amp;" "&"
+  let plain := fun (t : String) =>
+    (((((withoutReferences t).replace "&lt;" "<").replace "&gt;" ">").replace "&quot;" "\"").replace
+      "&#39;" "'").replace "&amp;" "&"
   -- the bars of an absolute value and of a norm as the keyboard has them
   let plain := fun (t : String) => ((plain t).replace "∣" "|").replace "∥" "‖"
   let mut stack : List (String × String × Array MathTree) := [("", "", #[])]

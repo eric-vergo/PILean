@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "moebius-powers",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "ab7529b6b3ba948f9583ce73ef26d9779462344ad630a0c9b71e82fd2da5bb35",
- "dark": "6893cf3bae8ab201a156f7a9ed921fa67319097fc5da0d412c06245b520d4a5f",
+ "light": "7af55c1ff408c3de83ba103674680cfd797d16833a65cd26187a4f76a5e16ec4",
+ "dark": "3005a65352c1110c60414f3737b298b5b97d22333e6231e7c70b51e118af5bf9",
  "sources": [
   {"module": "PILeanMathlib.Examples.MoebiusFigures", "sha256": "b2dc21f8d2c631120f7ea805a70e15884a5b146e6ab1bee46d32db5e007e2229"}],
  "parts": [

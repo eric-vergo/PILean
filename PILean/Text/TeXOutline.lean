@@ -14,9 +14,11 @@ to fill: the shapes its SVG back end draws, in pixels, with the baseline origin 
 line at `(0, 0)` and `y` down.
 
 * **Glyphs** are their outlines from the fonts of the `FontSet`, scaled to their size, slanted,
-  mirrored and offset (`\pmb`'s shadow) as `LeAnTeX.Backend.pictureParts` places them; a
-  character no font has, and a glyph whose outline cannot be read, is the missing-glyph box.
-* **Rules** are rectangles.
+  mirrored and offset (`\pmb`'s shadow) as `LeAnTeX.Backend.pictureParts` places them. A character
+  can be more than one glyph (dots are three periods), and each glyph has its own scale and shift
+  (`LeAnTeX.Backend.FontSet.drawn`). A character no font has, and a glyph whose outline cannot be
+  read, is the missing-glyph box.
+* **Rules** are rectangles. A rule without a positive width and height is not drawn.
 * **Path pictures** (KaTeX's radicals, wide accents and arrows) are read from their SVG path
   data, mapped into their rectangle by their `viewBox` and `preserveAspectRatio`, flattened and
   clipped to the rectangle and to the item's own clip, as the nested `svg` elements of the SVG
@@ -29,8 +31,9 @@ units, clipped to its rectangle as `outline` clips a path picture.
 
 ## Main definitions
 
+* `drawnGlyphs`: the outlines that draw a character, with their placements.
 * `outline`: a display list as a path, given the size of its em in pixels.
-* `pieceOutline`: the outline of a piece.
+* `pieceOutline`: the outline of a piece. `hasSize`: true if the outline of a rule has room.
 -/
 
 namespace PILean.Text.TeX
@@ -144,6 +147,19 @@ def viewBoxMap (vb : Float × Float × Float × Float) (par : String) (px py w h
 def mirroredAt (dl : DisplayList) (i : Nat) : Bool :=
   dl.mirrored.any fun (a, b) => a ≤ i && i < b
 
+/-- The outlines that draw the character `c` of `face`, in font units with `y` down, each with the
+units per em of its font and its placement (`LeAnTeX.Backend.FontSet.drawn`). It is the
+missing-glyph box if no font has the character or an outline cannot be read. -/
+def drawnGlyphs (fs : FontSet) (face : Face) (c : Char) :
+    Array (PILean.Outline × Float × FontSet.Placement) :=
+  let glyphs := (fs.drawn face c).mapM fun (r, pl) => do
+    let f ← fs.fonts[r.font]?
+    let p ← (f.outline r.glyph).toOption
+    return (glyphPath p, Float.ofNat f.unitsPerEm, pl)
+  match glyphs with
+  | none | some #[] => #[(notdefPath, 1000, {})]
+  | some gs => gs
+
 /-- The display list `dl`, whose em is `em` sp, as one path to fill, in pixels for `k` pixels
 per sp (see the module docstring). -/
 def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Outline := Id.run do
@@ -159,24 +175,19 @@ def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Ou
         let (dx, dy) := if shadow then (s * 0.02, s * 0.01) else (0, 0)
         let ox := lx + sp x + dx
         let oy := ly + sp y + dy
-        let drawn : Option (PILean.Outline × Float) := do
-          let r ← fs.resolve face c
-          let f ← fs.fonts[r.font]?
-          let p ← match f.outline r.glyph with
-            | .ok p => some p
-            | .error _ => none
-          return (glyphPath p, Float.ofNat f.unitsPerEm)
-        let (shape, upem) := drawn.getD (notdefPath, 1000)
-        let ks := s / upem
-        let a := if mirroredAt dl i then -ks else ks
-        -- the back end's placement of glyphs New Computer Modern draws elsewhere than KaTeX
-        let pl := if drawn.isSome then fs.placement face c else {}
-        let m : Affine := { a := a * k, c := -(Float.ofInt face.slant / 1000) * ks * k,
-                            d := ks * k * Float.ofNat pl.yScale / 1000,
-                            e := (ox + Float.ofInt pl.dx * ks) * k,
-                            f := (oy - Float.ofInt pl.dy * ks) * k }
-        out := out.append (shape.transform m)
+        let sign : Float := if mirroredAt dl i then -1 else 1
+        for (shape, upem, pl) in drawnGlyphs fs face c do
+          let ks := s / upem
+          let m : Affine :=
+            { a := sign * ks * k * Float.ofNat pl.xScale / 1000000,
+              c := -(Float.ofInt face.slant / 1000) * ks * k,
+              d := ks * k * Float.ofNat pl.yScale / 1000000,
+              e := (ox + sign * Float.ofInt pl.dx / 65536 * ks) * k,
+              f := (oy - Float.ofInt pl.dy / 65536 * ks) * k }
+          out := out.append (shape.transform m)
       | .rule x y w h _ _ =>
+        -- TeX draws nothing for a rule without a positive size
+        if spOf em w ≤ 0 || spOf em h ≤ 0 then continue
         out := out.append (PILean.Outline.rect ((lx + sp x) * k) ((ly + sp y) * k) (sp w * k)
           (sp h * k))
       | .path data vb par x y w h clip _ _ =>
@@ -188,11 +199,20 @@ def outline (fs : FontSet) (dl : DisplayList) (em : Int) (k : Float) : PILean.Ou
         let mut r : Rect := ⟨px, py, px + pw, py + ph⟩
         if let some (cx, cy, cw, ch) := clip then
           let c0x := (lx + sp cx) * k
+          -- the clip of a mirrored picture is mirrored with it
+          let c0x := if mirroredAt dl i then 2 * px + pw - c0x - sp cw * k else c0x
           let c0y := (ly + sp cy) * k
           r := r.inter ⟨c0x, c0y, c0x + sp cw * k, c0y + sp ch * k⟩
         out := out.append (clipPath ((Raster.parsePathData data).transform m) r)
       | .image .. => pure ()
   return out
+
+/-- True if a rule has a positive width and height. Its outline goes from the corner at its origin
+to the right and then down, so that its third corner has greater coordinates than its first. -/
+def hasSize (rule : LeAnTeX.Path Int) : Bool :=
+  match rule.cmds.toList with
+  | .move p :: _ :: .line q :: _ => p.x < q.x && p.y < q.y
+  | _ => false
 
 /-- The outline of a piece of a label (in sp, `y` down) as a path in pixels for `k` pixels per
 sp, clipped to the rectangle of the piece when it has one. -/

@@ -42,9 +42,70 @@ wrong way, and a division by the width never takes place with a width that is no
   `TextEngine.warnings`: what PILean reads of an engine. `TextEngine.prepare`: the texts of a
   figure set once. `TextEngine.magnified`: the texts of a magnified drawing.
 * `TextEngine.lettering`: the built-in lettering as an engine.
+* `FormulaRead`: where the formulas of a LaTeX text start and end.
 -/
 
 namespace PILean
+
+/-- Where a reader of a LaTeX text is: outside its formulas, or in one. A formula starts and ends
+with `$`, with `$$`, or with `\(` and `\)` or `\[` and `\]`. A delimiter inside the braces of a
+formula does not end it: it belongs to a formula in a text of the formula
+(`$x \text{ if $y$ holds}$`). -/
+inductive FormulaRead where
+  /-- Outside the formulas. -/
+  | text
+  /-- Between the two dollar signs that start a displayed formula. -/
+  | opening
+  /-- In a formula between dollar signs, `$` or (`display`) `$$`, inside `depth` braces. -/
+  | dollars (display : Bool) (depth : Nat)
+  /-- In a formula between `\(` and `\)` or `\[` and `\]`, inside `depth` braces. -/
+  | brackets (depth : Nat)
+  /-- Between the two dollar signs that end a displayed formula. -/
+  | closing
+  deriving DecidableEq, Repr
+
+/-- What a reader of the formulas of a LaTeX text sees of a token. -/
+inductive FormulaMark where
+  /-- A dollar sign, and if another one follows it. -/
+  | dollar (twice : Bool)
+  /-- `\(` or `\[`. -/
+  | start
+  /-- `\)` or `\]`. -/
+  | stop
+  /-- An opening brace. -/
+  | brace
+  /-- A closing brace. -/
+  | unbrace
+  /-- Any other token. -/
+  | other
+
+/-- What a reader sees of the character `c` of a text, which comes after an odd number of backslashes
+(`escaped`) or not; `after` is the character after it. -/
+def FormulaMark.ofChar (escaped : Bool) (c : Char) (after : Option Char) : FormulaMark :=
+  if escaped then
+    if c == '(' || c == '[' then .start else if c == ')' || c == ']' then .stop else .other
+  else match c with
+    | '$' => .dollar (after == some '$')
+    | '{' => .brace
+    | '}' => .unbrace
+    | _ => .other
+
+/-- Where the reader is after a token. -/
+def FormulaRead.next : FormulaRead → FormulaMark → FormulaRead
+  | .text, .dollar true => .opening
+  | .text, .dollar false => .dollars false 0
+  | .text, .start => .brackets 0
+  | .text, _ => .text
+  | .opening, _ => .dollars true 0
+  | .dollars display 0, .dollar _ => if display then .closing else .text
+  | .brackets 0, .stop => .text
+  | .dollars display d, .brace => .dollars display (d + 1)
+  | .dollars display d, .unbrace => .dollars display (d - 1)
+  | .brackets d, .brace => .brackets (d + 1)
+  | .brackets d, .unbrace => .brackets (d - 1)
+  | .dollars display d, _ => .dollars display d
+  | .brackets d, _ => .brackets d
+  | .closing, _ => .text
 
 /-- The shape of a string: filled outlines and/or center lines to stroke, with the baseline origin
 at `(0, 0)` and `y` down. -/

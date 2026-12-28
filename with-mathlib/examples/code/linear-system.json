@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "linear-system",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "56eb2ac057c16a83b869a72d3a28603bbab2a671cfd0d43e251c20af8fb25971",
- "dark": "79fdc8febf50b9c8e15adfa61e0a044c100f7be1137b90ab3959693463dc4ee9",
+ "light": "add2731539ffe50dfdf1544a813746a10cac1006617afddff8062c6547f20d36",
+ "dark": "4f3db469f1fd2440e8addfaa1c03bd6b89c6c69cd4b824a65a4e56bfa376bdfd",
  "sources": [
   {"module": "PILeanMathlib.Examples.ObjectFigures", "sha256": "9393ed248b3b61badbe12b1c60f908ec4e823064daadfa80b54403e0b6bfe4e6"}],
  "parts": [

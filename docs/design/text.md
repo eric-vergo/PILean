@@ -44,6 +44,17 @@ is computed without reading the fonts at run time: the fonts that set a text are
 LeAnTeX's manifest, or no text is set, and a font whose recorded hash differs from the manifest's is
 named `unchecked`.
 
+### Where the ink of a glyph is
+
+LeAnTeX's display list names a glyph by a face and a character, and `LeAnTeX.Backend.FontSet.drawn`
+gives what draws it: one glyph or several (dots are three periods), each with a `Placement`.
+PILean's `Text.TeX.outline` first scales the outline of the glyph by `xScale` and `yScale`
+(millionths), then shifts it by `dx` to the right and `dy` up (1/65536 of a unit of the font); in a
+mirrored item the scale and the shift across have the other sign. LeAnTeX fits most symbols to the
+ink of the KaTeX glyph in this way; letters and digits have their natural size. The boxes of a text
+do not depend on it. `PILeanTest.TeX.placeChecks` compares the drawn texts with the outlines that
+LeAnTeX places itself (`LeAnTeX.Label.pieces`).
+
 ### Size, bold, width
 
 A text at the size `s` (points in a picture, pixels in the other kinds) is set in the font of the
@@ -191,8 +202,8 @@ workspaces would avoid it; Lake gives each workspace its own folder of packages.
 ## What a project that uses PILean needs
 
 1. A `leantex` entry in its `lake-manifest.json` (`lake update pilean`). A workspace has one
-   LeAnTeX: PILean requires the revision that its `lakefile.lean` names, and Verso Blueprint
-   requires `be3eb1be…`; choose deliberately (PILean's workspaces take PILean's). PILean's build
+   LeAnTeX: PILean requires the revision that its `lakefile.lean` names, and Verso Blueprint names
+   one in its own lakefile; choose deliberately (PILean's workspaces take PILean's). PILean's build
    fails when LeAnTeX's folder is at another commit than the manifest names (`leantexBuild`).
 2. Every text is LaTeX: `_ ^ & # \ $ { }` have their meanings, and a wrong use is an error; a `%`
    cuts the rest of its line (with a warning). A project that must keep its pictures byte for byte

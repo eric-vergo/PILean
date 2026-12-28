@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "galois-cubic",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "4b3ef6f1a8f935c1e89d2ed1c754cf424c3e0e04bc1c789193ab980be7340846",
- "dark": "bc05dcccafc0dee0b3736a5f584e99ad3c55c1b679fe4f3b82aafdf500091739",
+ "light": "fe367ecd5b69a20c056bde9a8c329f611eaf362f72afbee19ffa2e0e249c4b43",
+ "dark": "c6b8590483d18d9ab08ee324fa913575c3b99e33fce4086675d9669b248d06ab",
  "sources": [
   {"module": "PILeanMathlib.Examples.GaloisFigures", "sha256": "042e5dca03daf8aa8348798d736f5e77c90e3e4499221c3a023292920057700d"}],
  "parts": [

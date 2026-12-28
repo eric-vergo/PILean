@@ -252,23 +252,24 @@ def CheckedMotion.page (c : CheckedMotion) (r : MotionRendition) : MotionData :=
 
 /-! ### The contact sheet -/
 
-/-- The words of `s`: the parts between its spaces at the top level, outside formulas (`$…$`, with
-`\$` a dollar sign) and outside groups in braces, so that a formula or a group is never split
+/-- The words of `s`: the parts between its spaces at the top level, outside formulas (`FormulaRead`,
+with `\$` a dollar sign) and outside groups in braces, so that a formula or a group is never split
 across lines. Empty parts are left out. -/
 def captionWords (s : String) : Array String := Id.run do
   let mut out : Array String := #[]
   let mut cur := ""
   let mut slashes := 0
-  let mut dollar := false
+  let mut place := FormulaRead.text
   let mut depth := 0
-  for c in s.toList do
+  let cs := s.toList
+  for (c, after) in cs.zip ((cs.drop 1).map some ++ [none]) do
     let escaped := slashes % 2 == 1
-    if c == ' ' && !dollar && depth == 0 then
+    if c == ' ' && place == .text && depth == 0 then
       if !cur.isEmpty then out := out.push cur
       cur := ""
     else
       cur := cur.push c
-      if c == '$' && !escaped then dollar := !dollar
+      place := place.next (.ofChar escaped c after)
       if c == '{' && !escaped then depth := depth + 1
       if c == '}' && !escaped && depth > 0 then depth := depth - 1
     slashes := if c == '\\' then slashes + 1 else 0

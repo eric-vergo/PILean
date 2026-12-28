@@ -1,8 +1,8 @@
 {"format": "pilean-stored-code-1",
  "name": "lie-dual-roots",
  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
- "light": "b5999d85d0428f2d112131c0e0e71b38a26fa9f0531638d9881077258c41a4c2",
- "dark": "d2fb7dca0efe7760f56bb7feb7e0e3a1b6807ce54ecbe6aa69a47f5f40b868ce",
+ "light": "4d1e76b02a90e6cc8abf7d9d0d3ec8be083d3c2ec53b3386d0a13955ca0f603b",
+ "dark": "a0f5562fea9d54d89758abe7be9de4cfcaa78d9959e5c9b61a1114dc3c75a253",
  "sources": [
   {"module": "PILeanMathlib.Examples.LieTheoryFigures", "sha256": "0c65ca7a3fbafabc35a81ebfaf806882ed4e410e3b2367603a6fcea23993cb85"}],
  "parts": [

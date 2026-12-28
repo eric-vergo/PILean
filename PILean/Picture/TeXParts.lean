@@ -3,17 +3,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Picture.Name
+import PILean.Text.Engine
 
 /-!
 # The parts that a LaTeX source names
 
 A part of a formula is one symbol, a number, or a group that LaTeX makes: a base with its scripts
 (`b^2`), a command with its arguments (`\frac{a}{b}`), the material between braces, or between
-`\left` and `\right`. A run of terms such as `7 - 3` is no part; it becomes one with braces or with a
-tag (`\htmlId{rest}{7 - 3}`, whose name is `#rest`). The typesetter gives the parts of a formula
-(`TextEngine.pieces?`). `hasPart` finds them in the source alone, without a font, by functions that
-the kernel evaluates, so a scene and a reference to a part are checked before anything is drawn.
-The tests compare it with the typesetter.
+`\left` and `\right`. A run of terms such as `7 - 3` is no part; it becomes one with braces or with
+a tag (`\htmlId{rest}{7 - 3}`, whose name is `#rest`). A formula in a text of a formula, as in
+`$x \text{ if $y$ holds}$`, has no name of its own here; its parts have theirs (`y`). The typesetter
+gives the parts of a formula (`TextEngine.pieces?`). `hasPart` finds them in the source alone,
+without a font, by functions that the kernel evaluates, so a scene and a reference to a part are
+checked before anything is drawn. The tests compare it with the typesetter.
 
 ## Method
 
@@ -112,23 +114,31 @@ def scriptSign? : Token → Option (Bool × Token)
       (156, 116)].lookup b).map fun c => (false, [c])
   | _ => none
 
+/-- What the token `t` is for the reader of the formulas of a text; `ts` are the tokens after it. -/
+def formulaMark (t : Token) (ts : List Token) : FormulaMark :=
+  match t with
+  | [36] => .dollar (ts.head? == some [36])
+  | [92, 40] | [92, 91] => .start
+  | [92, 41] | [92, 93] => .stop
+  | [123] => .brace
+  | [125] => .unbrace
+  | _ => .other
+
 /-- The tokens of a text with each run of superscript or subscript signs outside its formulas as a
-formula, as the typesetter reads it. `math` is true inside a formula, and `run` is the kind of the
+formula, as the typesetter reads it. `place` is where the tokens start, and `run` is the kind of the
 run that the tokens go on. -/
-def scriptsAsTokens : (math : Bool) → (run : Option Bool) → List Token → List Token
+def scriptsAsTokens : (place : FormulaRead) → (run : Option Bool) → List Token → List Token
   | _, none, [] => []
   | _, some _, [] => [[125], [36]]
-  | math, run, t :: ts =>
+  | place, run, t :: ts =>
     let stop : List Token := if run.isSome then [[125], [36]] else []
-    match if math then none else scriptSign? t with
+    match if place != .text then none else scriptSign? t with
     | some (up, c) =>
-      if run == some up then c :: scriptsAsTokens math run ts
+      if run == some up then c :: scriptsAsTokens place run ts
       else stop ++ [[36], [123], [125], [if up then 94 else 95], [123], c] ++
-        scriptsAsTokens math (some up) ts
+        scriptsAsTokens place (some up) ts
     | none =>
-      let math := if t == [36] then !math else if t == [92, 40] || t == [92, 91] then true
-        else if t == [92, 41] || t == [92, 93] then false else math
-      stop ++ t :: scriptsAsTokens math none ts
+      stop ++ t :: scriptsAsTokens (place.next (formulaMark t ts)) none ts
 
 /-! ### Names of parts -/
 
@@ -387,6 +397,6 @@ def hasPart (text part : String) : Bool :=
   | .source [] _ => false
   | .source ts k =>
     let k := k.getD 1
-    0 < k && k ≤ countPart ts 0 none (scriptsAsTokens false none (tokens text))
+    0 < k && k ≤ countPart ts 0 none (scriptsAsTokens .text none (tokens text))
 
 end PILean.Picture

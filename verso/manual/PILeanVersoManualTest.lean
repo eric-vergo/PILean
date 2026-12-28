@@ -402,7 +402,8 @@ def formulaTests : List (String × String) :=
     ("x\\in A\\cup B", "x ∈ A ∪ B"), ("|x| \\le 1", "|x| ≤ 1"), ("n!", "n!"),
     ("\\{a, b\\}", "{a, b}"), ("x\\text{ if }y", "x if y"), ("P\\,Q", "PQ"),
     ("\\begin{matrix}a&b\\end{matrix}", "\\begin{matrix}a&b\\end{matrix}"),
-    ("\\nosuch{x}", "\\nosuch{x}"), ("\\frac{", "\\frac{"), ("a<b", "a < b")]
+    ("\\nosuch{x}", "\\nosuch{x}"), ("\\frac{", "\\frac{"), ("a<b", "a < b"),
+    ("a \\not\\in B", "a ∉ B"), ("\\not", "\u0338"), ("\\text{\\&\\#x41;}", "&#x41;")]
 
 /-- A caption whose formulas try to be more than text. -/
 def hostileFormula : String :=
@@ -456,6 +457,8 @@ def playerChecks : List (Bool × String) :=
       if formulaWords tex == words then none else some s!"{tex} gives {formulaWords tex}")),
    (captionRuns? "a $x$, \\$5 and $\\$y$" ==
         some #[(false, "a "), (true, "x"), (false, ", $5 and "), (true, "\\$y")] &&
+      captionRuns? "$x \\text{ if $y$ holds}$ b" ==
+        some #[(true, "x \\text{ if $y$ holds}"), (false, " b")] &&
       captionRuns? "no \\frac" == some #[(false, "no \\frac")] && captionRuns? "" == some #[] &&
       ["a $x", "$$", "$ $ b", "a $x$ $"].all fun s => (captionRuns? s).isNone,
     "the formulas of a caption are between dollar signs, and closed"),
