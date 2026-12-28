@@ -9,6 +9,7 @@ import PILean.Pdf.Write
 import PILean.Picture.Place
 import PILean.Picture.Decorate
 import PILean.Picture.Pattern
+import PILean.Picture.Hiding
 import PILean.Path.Tween
 
 /-!
@@ -130,7 +131,8 @@ structure Drawing where
   warnings : List String := []
   /-- The places where the ink of a text is not where the picture puts the text
   (`Drawing.inkProblems`): outside the box of a node's text, farther from a label's place than
-  the label's distance and the size of its text, or outside the view. They do not stop the
+  the label's distance and the size of its text, or outside the view. And the paths whose rounded
+  corners leave less than half of a side straight (`Curve.overRounded`). They do not stop the
   drawing; a build refuses a figure of a trusted standing with one. -/
   inkProblems : List String := []
   /-- Each mark in picture order, with text separate from a line or outline: its id, whether it
@@ -463,7 +465,8 @@ structure Impl.Pass (K : Type) where
   errors : Array String := #[]
   /-- The decorations of the paths that have one, by their ids. -/
   decorations : Std.HashMap String Decoration := {}
-  /-- The places where the ink of a text is not where the picture puts it. -/
+  /-- The places where the ink of a text is not where the picture puts it, and the paths whose
+  rounded corners leave too little of a side. -/
   ink : Array String := #[]
   /-- The box of the ink of each text, by the id of its mark. -/
   inks : Array (String × Box) := #[]
@@ -812,7 +815,14 @@ def Impl.Pass.add (cx : Cx) (ps : Pass K) (mk : PlacedMark K) : Pass K := Id.run
       let decorations := match st.decoration with
         | some d => ps.decorations.insert mk.id d
         | none => ps.decorations
-      return done { ps with geo := { g with paths := g.paths.insert mk.id o }, decorations }
+      -- rounded corners must leave a part of each side between them straight
+      let ink := match st.rounded with
+        | some r =>
+          if Curve.overRounded o (toFloat r) (toFloat Hide.minStraight) then
+            ps.ink.push s!"{mk.id}: the rounded corners leave less than half of a side straight"
+          else ps.ink
+        | none => ps.ink
+      return done { ps with geo := { g with paths := g.paths.insert mk.id o }, decorations, ink }
         (cx.outline st o rule) { id := mk.id, outline := o, path := true }
   | .annot a => return done ps (annotShapes cx g ps.items st a) { id := mk.id }
   | .raster lo hi image =>
@@ -1104,7 +1114,8 @@ structure Impl.PageDraw (K : Type) where
   items : Array Drawing.Item := #[]
   /-- The errors. -/
   errors : List String := []
-  /-- The places where the ink of a text is not where the picture puts it (`Impl.Pass.ink`). -/
+  /-- The places where the ink of a text is not where the picture puts it, and the paths whose
+  rounded corners leave too little of a side (`Impl.Pass.ink`). -/
   ink : List String := []
   /-- The box of the ink of each text, by the id of its mark. -/
   inks : Array (String × Box) := #[]
