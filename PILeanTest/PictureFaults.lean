@@ -424,6 +424,19 @@ def kindChecks : Array (String × Bool) :=
       [loops.treeLayout 0 {} {}, loops.treeLayout 0 { direction := .leftToRight } {},
         loops.fixedLayout #[⟨0, 0⟩, ⟨0, 200⟩, ⟨200, 200⟩]].all fun l =>
         distinct l && apart l && l.edges.all (·.label.isSome)),
+    ("graphs: in the circular layout the loops and their labels are clear of the edges",
+      (List.range 7).all fun n => (List.range (n + 1)).all fun v =>
+        let names := fun (i : Nat) => s!"N{i}"
+        let ring := (List.range (n + 1)).map fun i => (names i, names ((i + 1) % (n + 1)), "")
+        let g := labelled ((names v, names v, "loop") :: (names v, names v, "k") ::
+          (if n < 2 then [] else ring))
+        let l := g.circularLayout {} {}
+        let own := l.edges.filter fun e => e.src == e.dst
+        let others := l.edges.filter fun e => e.src != e.dst
+        own.size == 2 && distinct l && apart l && own.all fun e =>
+          let boxes := e.path.bounds.toArray ++ (e.label.map (·.box)).toArray
+          l.nodes.all (fun nb => (e.label.map (!Graph.boxesMeet nb.box ·.box)).getD false) &&
+            others.all (Graph.edgeIsClear · boxes #[] 0)),
     ("graphs: an edge outside the tree goes round the nodes of its level",
       Graph.clearanceProblems level (level.treeLayout 0 {} {}) == #[]),
     ("graphs: each of the edges between two nodes is clear of the nodes in their way",

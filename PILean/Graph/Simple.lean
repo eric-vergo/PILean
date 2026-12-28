@@ -25,7 +25,8 @@ Layouts that need no search, for small undirected graphs and trees:
 
 Both draw the edges between the same two nodes beside each other, bent apart into arcs, with a
 distance that keeps their labels apart. The loops at one node lie one inside the other, with their
-labels in a row beside them, and the tree keeps room for them.
+labels in a row beside them, and the tree keeps room for them. In the circular layout they are on a
+side of the node that points out of the circle.
 
 Both use the node sizes, gaps and direction (the tree) of `LayeredOptions` and give the same
 `Layout` as `Graph.layout`, so the same drawing code applies. The work is `O(V + E)`, and for the
@@ -115,6 +116,21 @@ def loopEdge (dir : Direction) (st : Style) (graphDirected : Bool) (box : Box) (
     head := h.map (·.transform dir.frame), label,
     points := #[dir.frame.apply ⟨fb.x1, cy - q⟩, dir.frame.apply ⟨fb.x1, cy + q⟩] }
 
+/-- The self-loop `r` at the node with the box `box` on the opposite side of the node: mirrored in
+the middle of the box, across the first coordinate of the layers' frame of `dir`. -/
+def oppositeLoop (dir : Direction) (box : Box) (r : RoutedEdge) : RoutedEdge :=
+  let flip : Affine := match dir with
+    | .topToBottom => { a := -1, e := box.x0 + box.x1 }
+    | .leftToRight => { d := -1, f := box.y0 + box.y1 }
+  let flipBox := fun (b : Box) =>
+    let (p, q) := (flip.apply ⟨b.x0, b.y0⟩, flip.apply ⟨b.x1, b.y1⟩)
+    (⟨min p.x q.x, min p.y q.y, max p.x q.x, max p.y q.y⟩ : Box)
+  { r with
+    path := r.path.transform flip
+    head := r.head.map (·.transform flip)
+    label := r.label.map fun l => { l with box := flipBox l.box }
+    points := r.points.map flip.apply }
+
 /-- True if the edge `r` keeps `margin` from the boxes `obstacles`, and its label meets none of them
 and none of the labels `plates`. -/
 def edgeIsClear (r : RoutedEdge) (obstacles plates : Array Box) (margin : Float) : Bool :=
@@ -131,7 +147,9 @@ def edgeIsClear (r : RoutedEdge) (obstacles plates : Array Box) (margin : Float)
 /-- The edges of a layout whose nodes have the boxes `nodes`, in the order of `Graph.validEdges`.
 
 * The edge at a position where `routed` has a route takes that route.
-* The self-loops at one node are the loops of `loopEdge`.
+* The self-loops at one node are the loops of `loopEdge`, on the side of the node that `loopSides`
+  gives for its number: a direction, and true for the opposite side (`oppositeLoop`). Without one
+  they are on the side of `dir`.
 * The edges between the same two nodes, in either direction, are arcs beside each other, as far
   apart as their labels need. A single edge is straight.
 * With `around := some gap`, the edges between two nodes are bent together round the boxes that are
@@ -140,8 +158,8 @@ def edgeIsClear (r : RoutedEdge) (obstacles plates : Array Box) (margin : Float)
   other labels (`edgeIsClear`), else the smallest of a series of bends to both sides for which they
   are. When the series has none, the bend is the one of `bendAround`. -/
 def simpleEdges (g : Graph) (st : Style) (nodes : Array NodeBox) (dir : Direction := .topToBottom)
-    (around : Option Float := none) (routed : Array (Option RoutedEdge) := #[]) :
-    Array RoutedEdge := Id.run do
+    (around : Option Float := none) (routed : Array (Option RoutedEdge) := #[])
+    (loopSides : Array (Direction × Bool) := #[]) : Array RoutedEdge := Id.run do
   let ve := g.validEdges
   let n := g.nodes.size
   let key := fun (e : Graph.Edge) => min e.src e.dst * (n + 1) + max e.src e.dst
@@ -163,9 +181,12 @@ def simpleEdges (g : Graph) (st : Style) (nodes : Array NodeBox) (dir : Directio
       let k := ks.getD j 0
       let (i, e) := ve.getD k (0, default)
       if e.src == e.dst then
-        let r := loopEdge dir st g.directed (nodes.getD e.src default).box ks.size j before i e
+        let box := (nodes.getD e.src default).box
+        let (side, opposite) := loopSides.getD e.src (dir, false)
+        let r := loopEdge side st g.directed box ks.size j before i e
+        let r := if opposite then oppositeLoop side box r else r
         if let some l := r.label then
-          before := before + (dir.box l.box).width + 4
+          before := before + (side.box l.box).width + 4
           loops := loops.push l.box
         if let some b := r.path.bounds then loops := loops.push b
         out := out.setIfInBounds k (some r)
@@ -225,7 +246,9 @@ def boxesAt (g : Graph) (o : LayeredOptions) (st : Style) (centres : Array Point
 
 /-- The circular layout: the nodes on a circle in node order, the first at the top and the rest
 clockwise. Edges are straight, but parallel edges and the two directions of one pair are bent apart.
-Self-loops are beside the node (`simpleEdges`). -/
+Self-loops are beside the node, on the side that points farthest out of the circle among those on
+which the loops and their labels are clear of the other nodes and of the lines between the
+centers. -/
 def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Layout := Id.run do
   let n := g.nodes.size
   let room := g.nodes.foldl (fun s nd =>
@@ -236,8 +259,34 @@ def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : L
     let a := -1.5707963267948966 + 2 * 3.141592653589793 * i.toFloat / n.toFloat
     ⟨radius * a.cos, radius * a.sin⟩
   let nodes := boxesAt g o st centres
-  return ({ nodes, edges := simpleEdges g st nodes, clusters := clusterBoxes g nodes } :
-    Layout).fit st.margin
+  let ve := g.validEdges
+  let center := fun (v : Nat) => centres.getD v ⟨0, 0⟩
+  -- the box around the loops of the node `v` and their labels, on a side
+  let loopBox := fun (v : Nat) (side : Direction × Bool) =>
+    let loops := { g with edges := g.edges.filter fun e => e.src == v && e.dst == v }
+    (simpleEdges loops st nodes (loopSides := Array.replicate n side)).foldl
+      (init := (none : Option Box)) fun acc r =>
+        let own := (r.path.bounds.toList ++ (r.label.map (·.box)).toList)
+        own.foldl (init := acc) fun acc b => match acc with
+          | none => some b
+          | some c => some ⟨min c.x0 b.x0, min c.y0 b.y0, max c.x1 b.x1, max c.y1 b.y1⟩
+  let looped := ve.foldl (init := Array.replicate n false) fun acc (_, e) =>
+    if e.src == e.dst then acc.setIfInBounds e.src true else acc
+  let loopSides := looped.mapIdx fun v has =>
+    let c := center v
+    let sides : Array (Float × Direction × Bool) :=
+      #[(c.x, .topToBottom, false), (-c.x, .topToBottom, true), (c.y, .leftToRight, false),
+        (-c.y, .leftToRight, true)]
+    let sides := (sides.insertionSort fun a b => a.1 > b.1).map (·.2)
+    let clear := fun (side : Direction × Bool) => match loopBox v side with
+      | none => true
+      | some b =>
+        nodes.all (fun nb => nb.index == v || !boxesMeet nb.box b) &&
+          ve.all fun (_, e) => e.src == e.dst || !segmentHitsBox (center e.src) (center e.dst) b
+    if has then (sides.find? clear).getD (sides.getD 0 (.topToBottom, false))
+    else (.topToBottom, false)
+  return ({ nodes, edges := simpleEdges g st nodes (loopSides := loopSides),
+            clusters := clusterBoxes g nodes } : Layout).fit st.margin
 
 /-- The tree layout (see the module docstring) with the tree rooted at `root` (the first node
 by default). -/

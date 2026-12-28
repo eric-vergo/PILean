@@ -209,8 +209,8 @@ partial def mathlibNames (dir : System.FilePath) : IO (Std.HashSet String) := do
 
 /-- The problems of the rows of the range (the tables with a column "PILean"). A row that is present
 or partial names a declaration or a module at the start of that cell; `known` tells if a name is
-one. A name of `pilean-mathlib` is one of `mathlib` or ends with one, and its row shows a file of the
-folder `with-mathlib`. -/
+one. A name of `pilean-mathlib` is one of `mathlib` or ends with one, and its row shows a file of
+the folder `with-mathlib`. -/
 def rangeProblems (known : String → Bool) (mathlib : Std.HashSet String)
     (tables : Array (Array (Array String))) : Array String := Id.run do
   let mut out := #[]
