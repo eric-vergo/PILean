@@ -306,6 +306,75 @@ def plotChecks : Array (String × Bool) :=
         == 1 &&
       (ToOutputs.outputs ({ big with checks := .fail } : Plot.Figure)).all
         (fun o => match o.bytes () with | .error _ => true | .ok _ => false)),
+    ("plots: a shared axis has one domain, one list of categories and one set of ticks",
+      let bars := fun (cats : Array String) => Plot.Series.bars cats #[("n", #[1, 2])]
+      let line := fun (a b : Float) => Plot.Series.line "l" #[⟨a, a⟩, ⟨b, b⟩]
+      let shared := fun (panels : Array Plot.Panel) =>
+        ({ panels, shareX := true, shareY := true, columns := 2, checks := .ignore } : Plot.Figure)
+      let agree := fun (panels : Array Plot.Panel) =>
+        let f := shared panels
+        let ls := f.layout
+        let one := fun (s t : Plot.Scale) => s.lo == t.lo && s.hi == t.hi && s.major == t.major
+        f.checkMessages.isEmpty && ls.size == panels.size && ls.all fun l => ls.all fun m =>
+          one l.sx m.sx && one l.sy m.sy && l.categories == m.categories
+      let domain := some ((0 : Float), (10 : Float))
+      agree #[{ series := #[bars #["a", "b"]] }, { series := #[bars #["b", "c"]] }] &&
+        ((shared #[{ series := #[bars #["a", "b"]] }, { series := #[bars #["b", "c"]] }]).layout.map
+          (·.categories)) == #[#["a", "b", "c"], #["a", "b", "c"]] &&
+        -- the domain of one panel, zero on one axis, and a graph of a function beside points
+        agree #[{ x := { domain }, series := #[line 2 3] }, { series := #[line 0 50] }] &&
+        agree #[{ y := { includeZero := true }, series := #[line 5 6] },
+          { series := #[line 7 9] }] &&
+        agree #[{ series := #[.function "f" (· * 2) 0.3 2.7] }, { series := #[line 1 2] }] &&
+        agree #[{ series := #[.histogram "h" #[1, 2, 2, 3]] }, { series := #[line 5 9] }] &&
+        agree #[{ series := #[line 5 9] }, {}]),
+    ("plots: panels that give different domains or kinds of a shared axis are reported, and each \
+      has its axis with its labels",
+      let line := Plot.Series.line "l" #[⟨1, 1⟩, ⟨2, 2⟩]
+      let bars := Plot.Series.bars #["a", "b"] #[("n", #[1, 2])]
+      let shared := fun (panels : Array Plot.Panel) =>
+        ({ panels, shareX := true, checks := .ignore } : Plot.Figure)
+      let cases : List (Array Plot.Panel) :=
+        [#[{ x := { domain := some (0, 1) }, series := #[line] },
+            { x := { domain := some (0, 2) }, series := #[line] }],
+          #[{ x := { scale := .log }, series := #[line] }, { series := #[line] }],
+          #[{ series := #[bars] }, { series := #[line] }]]
+      cases.all (fun ps =>
+        let f := shared ps
+        f.dataProblems.map (·.kind) == #[.sharedAxis] && f.checkMessages.size == 1 &&
+          f.layout.all (·.xLabels) &&
+          -- without a shared axis, the panels are the same
+          (f.layout.zip ({ f with shareX := false } : Plot.Figure).layout).all fun (l, m) =>
+            l.sx.lo == m.sx.lo && l.sx.hi == m.sx.hi && l.area.height == m.area.height) &&
+        ((shared #[{ series := #[line] }, { series := #[line] }]).layout.map (·.xLabels))
+          == #[false, true]),
+    ("plots: a function from 0 or below on a logarithmic horizontal axis has a graph, and the part \
+      that is missing is reported",
+      let on := fun (a b : Float) (more : Array Plot.Series) (domain : Option (Float × Float)) =>
+        ({ checks := .ignore, panels := #[{ x := { scale := .log, domain }, series :=
+            #[.function "f" (fun x => x) a b] ++ more }] } : Plot.Figure)
+      let wide := fun (f : Plot.Figure) => (f.layout[0]?.map fun l =>
+        (Plot.drawSeries f.style l ((f.panels[0]!).series[0]!) 0).any fun s => match s with
+          | .path o .. => (o.bounds.map fun b => decide (b.width > 0.9 * l.area.width)).getD false
+          | _ => false).getD false
+      wide (on 0 100 #[] none) && wide (on (-10) 100 #[] none) &&
+        (on 0 100 #[] none).dataProblems.map (·.kind) == #[.baseOffAxis] &&
+        -- the least positive value of the data is 2, and the tick below it is 1
+        ((on 0 100 #[.line "l" #[⟨2, 1⟩, ⟨50, 2⟩]] none).layout[0]?.any fun l =>
+          0.9 < l.sx.lo && l.sx.lo < 2) &&
+        (on 0 100 #[] (some (1, 100))).dataProblems.isEmpty && wide (on 0 100 #[] (some (1, 100))) &&
+        (on 1 100 #[] none).dataProblems.isEmpty),
+    ("plots: a histogram behind a higher one in the same panel is seen",
+      let red : Rgba := ⟨200, 0, 0, 255⟩
+      let few := Plot.Series.histogram "few" #[1, 2, 2, 3, 3, 3, 4, 4, 5] (color := red)
+      let many := Plot.Series.histogram "many" #[1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5]
+      let count := fun (series : Array Plot.Series) =>
+        let im := (plot "x" "y" series (legend := false)).toImage 1
+        (List.range (im.width * im.height)).foldl (init := 0) fun n i =>
+          let at_ := fun (k : Nat) => (im.data[3 * i + k]?.getD 0).toNat
+          if at_ 0 > 150 && at_ 1 < 100 && at_ 2 < 100 then n + 1 else n
+      count #[few] > 1000 && count #[many] == 0 && count #[few, many] > 300 &&
+        count #[many, few] > 300),
     ("plots: bars, a histogram and an area from 0 on a logarithmic axis are reported under every \
       level, and on a linear axis, or with a positive base, they are not",
       let on := fun (scale : Plot.ScaleKind) (s : Plot.Series) =>

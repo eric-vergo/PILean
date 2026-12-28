@@ -34,18 +34,23 @@ plane figures (`PILean.Plane.Check`):
   no place on the axis, so this part is not drawn. On the vertical axis these are bars (in a stacked
   chart, the lowest bar of each stack), the bars of a histogram, the region of an area whose base is
   not positive, a band where one of its two edges is not positive, and a point whose error bar ends
-  at or below zero. On the horizontal axis it is the bar of a bin that starts at or below zero.
+  at or below zero. On the horizontal axis it is the bar of a bin that starts at or below zero, and
+  the graph of a function whose interval starts there, unless the axis has a given domain.
 
 * `badDomain`: an axis cannot have its given domain (`Axis.domain`) as it is given, and has another
   one: the domain is not finite, does not go from a lower to a higher value, or starts at or below
   zero on a logarithmic axis; or the axis has the categories of bars.
 
+* `sharedAxis`: the panels are to share an axis (`Figure.shareX`, `Figure.shareY`) and give different
+  domains for it, or different kinds of axis (`Figure.sharingFault?`). Each panel has its own axis
+  then, with tick labels.
+
 A panel that is bare on purpose (`Panel.bare`) is not checked for labels. A figure's `checks` level
 (`CheckLevel`) says what occurs to the problems, as for plane figures. They are reported (`warn`,
 the default), stop its rendering (`fail`) or are not looked for (`ignore`). A clamped axis is never
-silent. Neither is a part that has no place on a logarithmic axis, or a domain that an axis cannot
-have: the level `ignore` reports `beyondAxis`, `baseOffAxis` and `badDomain` too
-(`Figure.checkMessages`).
+silent. Neither is a part that has no place on a logarithmic axis, a domain that an axis cannot
+have, or an axis that the panels cannot share: the level `ignore` reports `beyondAxis`,
+`baseOffAxis`, `badDomain` and `sharedAxis` too (`Figure.checkMessages`).
 
 ## Main definitions
 
@@ -74,6 +79,9 @@ inductive ProblemKind where
   does not go from a lower to a higher value, it starts at or below zero on a logarithmic axis, or
   the axis has categories. -/
   | badDomain
+  /-- An axis that the panels are to share, for which they give different domains or different
+  kinds. -/
+  | sharedAxis
   deriving BEq, Inhabited, Repr
 
 /-- A problem: its kind, the panel's position in `Figure.panels` and a message. -/
@@ -172,7 +180,8 @@ def Series.binBelowLogAxis : Series → Bool
 
 /-- The problems `baseOffAxis` of a figure: one for each series of a panel with a logarithmic
 vertical axis and a part below it (`Series.belowLogAxis?`), and one for each histogram with such a
-bin on a logarithmic horizontal axis (`Series.binBelowLogAxis`). -/
+bin on a logarithmic horizontal axis (`Series.binBelowLogAxis`) and for each function whose interval
+starts at or below zero there, when the axis has no given domain (`Series.fromBelowZero`). -/
 def Figure.baseProblems (fig : Figure) : Array Problem := Id.run do
   let mut out : Array Problem := #[]
   for h : i in [0:fig.panels.size] do
@@ -187,6 +196,10 @@ def Figure.baseProblems (fig : Figure) : Array Problem := Id.run do
         out := out.push ⟨.baseOffAxis, i, s!"{p.name i}: a bin of a histogram starts at or below \
           0, which has no place on the logarithmic horizontal axis, so its bar is not drawn; use a \
           linear axis, or more bins"⟩
+      if p.x.scale == .log && p.x.domain.isNone && s.fromBelowZero then
+        out := out.push ⟨.baseOffAxis, i, s!"{p.name i}: the interval of a function starts at or \
+          below 0, which has no place on the logarithmic horizontal axis, so its graph starts at \
+          the start of the axis; use a linear axis, an interval above 0, or a given domain"⟩
   return out
 
 /-- Why the axis `a` cannot have its given domain, and what it has instead; `categories` is true for
@@ -220,11 +233,23 @@ def Figure.domainProblems (fig : Figure) : Array Problem := Id.run do
       out := out.push ⟨.badDomain, i, s!"{p.name i}: the vertical axis {why}"⟩
   return out
 
+/-- The problems `sharedAxis` of a figure: one for each axis that the panels are to share and cannot
+(`Figure.sharingFault?`), at the first panel that differs from one before it. -/
+def Figure.sharingProblems (fig : Figure) : Array Problem :=
+  #[(fig.shareX, true, "horizontal"), (fig.shareY, false, "vertical")].filterMap
+    fun (share, horizontal, axis) =>
+      if !share then none
+      else (fig.sharingFault? horizontal).map fun (i, what) =>
+        let name := ((fig.panels[i]?).map (·.name i)).getD ""
+        ⟨.sharedAxis, i, s!"{name}: the panels are to share the {axis} axis and give {what}, so \
+          each panel has its own; give one of them, or do not share the axis"⟩
+
 /-- The problems of a figure that no level of checks makes silent: its clamped axes
 (`Figure.clampProblems`), the parts that have no place on a logarithmic axis
-(`Figure.baseProblems`), and the domains that an axis cannot have (`Figure.domainProblems`). -/
+(`Figure.baseProblems`), the domains that an axis cannot have (`Figure.domainProblems`), and the
+axes that its panels cannot share (`Figure.sharingProblems`). -/
 def Figure.dataProblems (fig : Figure) : Array Problem :=
-  fig.clampProblems ++ fig.baseProblems ++ fig.domainProblems
+  fig.clampProblems ++ fig.baseProblems ++ fig.domainProblems ++ fig.sharingProblems
 
 /-- The labeling problems of a figure (see the module docstring), then those of its data and its
 axes (`Figure.dataProblems`). -/

@@ -22,8 +22,12 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
 * **Axes**: linear or logarithmic (`ScaleKind`). They have domains from the data widened to whole
   ticks (the interval of graphs of functions alone is kept as it is), or given domains. They have
   major ticks with labels, minor ticks, a grid, and an axis label.
-* **Panels** in a grid of `columns`, with shared horizontal or vertical axes. Shared axes have one
-  domain for all panels, and tick labels only on the outer panels. A panel with `equalAspect` gives
+* **Panels** in a grid of `columns`, with shared horizontal or vertical axes. A shared axis is one
+  axis: it has one domain, or one list of categories, for all panels, and tick labels only on the
+  outer panels. A domain that some of the panels give is that of all of them. When the panels give
+  different domains or different kinds of axis, they cannot share it (`Figure.sharingFault?`): each
+  panel has its own axis with its tick labels, and the checks report it
+  (`ProblemKind.sharedAxis`). A panel with `equalAspect` gives
   one unit as many pixels across as down. Its plot area is narrowed or shortened, and centered.
 * **Legend**: one row (wrapped when long) under the title, with each series' label after a swatch of
   its mark. It is drawn when a figure has more than one labeled series.
@@ -43,6 +47,9 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
   Neither is the region of an area with a base at or below zero, a band where one of its edges is
   at or below zero, or a point with its error bar when the bar ends there. The checks report this
   (`ProblemKind.baseOffAxis`).
+* The interval of a function that starts at or below zero is shown on a logarithmic horizontal axis
+  from the least positive value of the data of the panel, or from a tenth of its end. The checks
+  report this too (`ProblemKind.baseOffAxis`).
 * A panel without a single finite value shows its axes on `[0, 1]` and the note "No data".
 * A constant series gets an interval around its value (`niceTicks`).
 * Huge values are drawn (coordinates are clamped in the output) and labeled in E-notation.
@@ -98,7 +105,8 @@ inductive Series where
   | bars (categories : Array String) (groups : Array (String × Array Float))
       (stacked : Bool := false) (colors : Array Rgba := #[])
   /-- A histogram of values: `bins` bins (by default from the number of values), counts or a
-  density. -/
+  density. When a panel has several of these, their bars are drawn as outlines with a translucent
+  region, so that no bar hides another. -/
   | histogram (label : String) (values : Array Float) (bins : Option Nat := none)
       (density : Bool := false) (color : Option Rgba := none)
   /-- The graph of `f` on `[x0, x1]`, sampled adaptively. For samples of an exact function on a
@@ -172,9 +180,9 @@ structure Figure where
   panels : Array Panel := #[]
   /-- The number of columns of the grid. -/
   columns : Nat := 1
-  /-- True if the panels share one horizontal domain. -/
+  /-- True if the panels share one horizontal axis (`Figure.sharesX`). -/
   shareX : Bool := false
-  /-- True if the panels share one vertical domain. -/
+  /-- True if the panels share one vertical axis (`Figure.sharesY`). -/
   shareY : Bool := false
   /-- True if the legend is drawn (when there is more than one labeled series). -/
   legend : Bool := true
@@ -301,11 +309,23 @@ structure PanelLayout where
   hasData : Bool := true
   deriving Inhabited
 
-/-- A panel's data extents on both axes. -/
+/-- True if the series is the graph of a function on an interval that starts at or below zero and
+ends above it, so that a logarithmic horizontal axis has no place for its start. -/
+def Series.fromBelowZero : Series → Bool
+  | .function _ _ x0 x1 .. => x0.isFinite && x1.isFinite && x0 ≤ 0 && 0 < x1
+  | _ => false
+
+/-- A panel's data extents on both axes. On a logarithmic horizontal axis, the interval of a
+function that starts at or below zero starts at the least positive value of the data, or at a tenth
+of its end when there is no lower one. -/
 def Panel.extents (p : Panel) : Option (Float × Float) × Option (Float × Float) :=
-  p.series.foldl (init := (none, none)) fun (ex, ey) s =>
+  let (ex, ey) := p.series.foldl (init := (none, none)) fun (ex, ey) s =>
     let (a, b) := s.extent p.x.scale p.y.scale
     (unionExt ex a, unionExt ey b)
+  let ex := ex.map fun (lo, hi) =>
+    if p.x.scale == .log && lo == hi && p.series.any (·.fromBelowZero) then (hi / 10, hi)
+    else (lo, hi)
+  (ex, ey)
 
 /-- A panel's vertical extent, with its functions' samples included, over the horizontal domain. -/
 def Panel.yExtent (p : Panel) (xd : Float × Float) : Option (Float × Float) :=
@@ -342,6 +362,37 @@ def Axis.startAbove (a : Axis) (d : Float × Float) (data : Option (Float × Flo
   match a.scale, data with
   | .log, some (lo, _) => if d.1 ≤ 0 && 0 < lo && lo < d.2 then (lo, d.2) else d
   | _, _ => d
+
+/-- Why the panels of a figure cannot share the horizontal axis (or, for `false`, the vertical one),
+with the first panel that differs from one before it: some have categories of bars and others have numbers, or a different scale, or
+they give different domains. The domain that a panel with categories gives has no effect, and a panel
+without series has no kind of its own. `none` when they can share it. -/
+def Figure.sharingFault? (fig : Figure) (horizontal : Bool) : Option (Nat × String) := Id.run do
+  let mut kind : Option (Bool × ScaleKind) := none
+  let mut domain : Option (Float × Float) := none
+  for h : i in [0:fig.panels.size] do
+    let p := fig.panels[i]
+    let a := if horizontal then p.x else p.y
+    let named := horizontal && !p.categories.isEmpty
+    if named || !p.series.isEmpty || a.domain.isSome then
+      let own := (named, if named then .linear else a.scale)
+      match kind with
+      | none => kind := some own
+      | some k => if k != own then return some (i, "different kinds of axis")
+    if !named then
+      if let some d := a.domain then
+        match domain with
+        | none => domain := some d
+        | some e => if e.1 != d.1 || e.2 != d.2 then return some (i, "different domains")
+  return none
+
+/-- True if the panels have one horizontal axis: the figure asks for it (`Figure.shareX`), and the
+panels can share it (`Figure.sharingFault?`). -/
+def Figure.sharesX (fig : Figure) : Bool := fig.shareX && (fig.sharingFault? true).isNone
+
+/-- True if the panels have one vertical axis: the figure asks for it (`Figure.shareY`), and the
+panels can share it (`Figure.sharingFault?`). -/
+def Figure.sharesY (fig : Figure) : Bool := fig.shareY && (fig.sharingFault? false).isNone
 
 /-- The target number of ticks for an axis `len` pixels long. -/
 def tickTarget (st : Style) (len : Float) : Nat :=
@@ -483,18 +534,23 @@ private def Figure.frames (fig : Figure) :
   let rows := (n + cols - 1) / cols
   let tx := st.text
   let top := fig.gridTop
-  let xExt := fig.panels.map (·.extents.1)
-  let sharedX := xExt.foldl unionExt none
-  let xDomain := fun (i : Nat) (p : Panel) =>
-    match p.x.domain with
-    | some d => (p.x.startAbove d ((xExt[i]?).join), true)
+  -- the panels that have one axis with the panel `i`: all of them, or itself alone
+  let (oneX, oneY) := (fig.sharesX, fig.sharesY)
+  let onX : Nat → Array Panel := fun i => if oneX then fig.panels else fig.panels.extract i (i + 1)
+  let onY : Nat → Array Panel := fun i => if oneY then fig.panels else fig.panels.extract i (i + 1)
+  let xDomain := fun (i : Nat) =>
+    let ps := onX i
+    let data := (ps.map (·.extents.1)).foldl unionExt none
+    match ps.findSome? fun p => p.x.domain.map (p.x.startAbove · data) with
+    | some d => (d, true)
     | none =>
-      let e := (if fig.shareX then sharedX else (xExt[i]?).join).getD (0, 1)
+      let e := data.getD (0, 1)
       -- the interval of graphs of functions alone is shown as given, not widened to ticks
-      let onlyFunctions := !p.series.isEmpty && p.series.all fun s => match s with
+      let series := ps.flatMap fun (p : Panel) => p.series
+      let onlyFunctions := !series.isEmpty && series.all fun s => match s with
         | .function .. => true | _ => false
-      (if p.x.includeZero then (min e.1 0, max e.2 0) else e, onlyFunctions)
-  let yExts := fig.panels.mapIdx fun i p => p.yExtent (xDomain i p).1
+      (if ps.any fun (p : Panel) => p.x.includeZero then (min e.1 0, max e.2 0) else e, onlyFunctions)
+  let yExts := fig.panels.mapIdx fun i p => p.yExtent (xDomain i).1
   let sharedY := yExts.foldl unionExt none
   let cellW := (fig.width - 2 * st.margin - (cols - 1).toFloat * st.panelGap) / cols.toFloat
   let cellH := (fig.height - top - st.margin - (rows - 1).toFloat * st.panelGap) / rows.toFloat
@@ -509,24 +565,24 @@ private def Figure.frames (fig : Figure) :
   let anyYLabel := fig.panels.any (!·.y.label.isEmpty)
   for h : i in [0:n] do
     let p := fig.panels[i]
-    let cats := p.categories
-    let (xd, xfixed) := xDomain i p
+    let cats := (onX i).foldl (fun all p => (placeCategories all p.categories).1) #[]
+    let (xd, xfixed) := xDomain i
     let sx := if cats.isEmpty then
         Scale.ofDomain p.x.scale xd.1 xd.2 (tickTarget st cellW) xfixed
       else { lo := -0.5, hi := cats.size.toFloat - 0.5, major := #[] }
-    let ye := if fig.shareY then sharedY else (yExts[i]?).join
-    let hasData := ye.isSome || !cats.isEmpty
-    let (yd, yfixed) := match p.y.domain with
-      | some d => (p.y.startAbove d ((yExts[i]?).join), true)
+    let ye := if oneY then sharedY else (yExts[i]?).join
+    let hasData := ((yExts[i]?).join).isSome || !p.categories.isEmpty
+    let based := (onY i).any fun p => p.series.any fun s => match s with
+      | .bars .. | .histogram .. | .area .. => true | _ => false
+    let given := (onY i).findSome? fun p => p.y.domain.map (p.y.startAbove · ye)
+    let (yd, yfixed) := match given with
+      | some d => (d, true)
       | none =>
         let e := ye.getD (0, 1)
-        let needsZero := p.y.includeZero || p.series.any fun s => match s with
-          | .bars .. | .histogram .. | .area .. => true | _ => false
+        let needsZero := based || (onY i).any fun (p : Panel) => p.y.includeZero
         (if needsZero && p.y.scale == ScaleKind.linear then (min e.1 0, max e.2 0) else e, false)
-    zeroBased := zeroBased.push (p.y.domain.isNone && p.y.scale == ScaleKind.linear &&
-      p.series.any fun s => match s with
-        | .bars .. | .histogram .. | .area .. => true | _ => false)
-    points := points.push (p.series.any fun s => match s with
+    zeroBased := zeroBased.push (given.isNone && p.y.scale == ScaleKind.linear && based)
+    points := points.push ((onX i).any fun p => p.series.any fun s => match s with
       | .function .. | .bars .. | .histogram .. => false | _ => true)
     let sy := Scale.ofDomain p.y.scale yd.1 yd.2 (tickTarget st cellH) yfixed
     let full : TickText := { label := formatTick sy }
@@ -535,7 +591,7 @@ private def Figure.frames (fig : Figure) :
       else full
     ys := ys.push yt
     leftG := max leftG (yt.width st sy)
-    if !fig.shareX || i + cols ≥ n then
+    if !oneX || i + cols ≥ n then
       for v in sx.major do
         overhang := max overhang (tx.width (formatTick sx v) st.tickSize / 2 + 2 - st.margin)
     scales := scales.push (sx, sy, cats, hasData)
@@ -557,19 +613,21 @@ private def Figure.frames (fig : Figure) :
     else 0
   -- rows whose horizontal tick labels are hidden (a shared axis) keep no room for them: the
   -- plot areas share the height that is left, so every row's area is as tall as the others
-  let showXOf := fun (i : Nat) => !fig.shareX || i / cols == rows - 1 || i + cols ≥ n
+  let showXOf := fun (i : Nat) => !oneX || i / cols == rows - 1 || i + cols ≥ n
   let rowBottom := fun (r : Nat) =>
     if (List.range cols).any (fun c => r * cols + c < n && showXOf (r * cols + c)) then bottom
     else yExtra
   let bottoms := (List.range rows).foldl (fun acc r => acc + rowBottom r) 0
   let plotH := (cellH * rows.toFloat - bottoms) / rows.toFloat - titleH
   let mut out := #[]
+  -- the size of the first plot area: the room at its ends is the same part of a shared axis
+  let mut first : Option (Float × Float) := none
   for i in [0:n] do
     let (sx, sy, cats, hasData) := (scales[i]?).getD default
     let r := i / cols
     let c := i % cols
     let showX := showXOf i
-    let showY := !fig.shareY || c == 0
+    let showY := !oneY || c == 0
     let x0 := st.margin + c.toFloat * (cellW + st.panelGap)
     let above := (List.range r).foldl (fun acc k => acc + titleH + plotH + rowBottom k) 0
     let y0 := top + above + r.toFloat * st.panelGap
@@ -577,8 +635,13 @@ private def Figure.frames (fig : Figure) :
       (y0 + titleH + plotH).round⟩
     -- room between the extreme data and the frame
     let pad := st.plotPadding
-    let sy := sy.padded (if zeroBased.getD i false then 0 else pad) pad area.height
-    let sx := if cats.isEmpty && points.getD i false then sx.padded pad pad area.width else sx
+    let (width, height) := first.getD (area.width, area.height)
+    first := some (width, height)
+    let sy := sy.padded (if zeroBased.getD i false then 0 else pad) pad
+      (if oneY then height else area.height)
+    let sx := if cats.isEmpty && points.getD i false then
+        sx.padded pad pad (if oneX then width else area.width)
+      else sx
     let p := fig.panels[i]!
     let area := if p.equalAspect && cats.isEmpty && sx.kind == .linear && sy.kind == .linear then
         equalAspectArea area (sx.hi - sx.lo) (sy.hi - sy.lo)
@@ -734,10 +797,16 @@ def drawBars (st : Style) (l : PanelLayout) (cats : Array String)
         (some (.solid c)) none)
   return out
 
+/-- True if the series is a histogram. -/
+def Series.isHistogram : Series → Bool
+  | .histogram .. => true
+  | _ => false
+
 /-- The shapes of one series on a laid-out panel. `index` is its color slot, and `columns` the place
-of its bars among those of the panel (`drawBars`). -/
+of its bars among those of the panel (`drawBars`). With `layered`, the bars of a histogram are
+outlines with a translucent region, for a panel with several histograms. -/
 def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat)
-    (columns : Option (Nat × Nat) := none) : Array Shape := Id.run do
+    (columns : Option (Nat × Nat) := none) (layered : Bool := false) : Array Shape := Id.run do
   let (c0, dashed0) := st.seriesColor index
   let dashOf := fun (d : Array Float) => if !d.isEmpty then d else if dashed0 then #[6, 4] else #[]
   let a := l.area
@@ -796,14 +865,18 @@ def drawSeries (st : Style) (l : PanelLayout) (s : Series) (index : Nat)
   | .histogram _ vs bins density c =>
     let c := c.getD c0
     let total := (vs.filter Float.isFinite).size.toFloat
-    return (histogramBins vs bins).filterMap fun (x0, x1, k) =>
+    return (histogramBins vs bins).flatMap fun (x0, x1, k) =>
       let hgt := if density then k.toFloat / (total * (x1 - x0)) else k.toFloat
       match l.toPx ⟨x0, 0⟩, l.toPx ⟨x1, hgt⟩ with
       | some p0, some p1 =>
-        if k == 0 then none else
-        some (.path (barPath (p0.x + st.fillGap / 2) p1.y (p1.x - st.fillGap / 2) p0.y
-          (st.barRadius / 2) true) (some (.solid c)) none)
-      | _, _ => none
+        let bar := barPath (p0.x + st.fillGap / 2) p1.y (p1.x - st.fillGap / 2) p0.y
+          (st.barRadius / 2) true
+        if k == 0 then #[]
+        else if layered then
+          #[.path bar (some (.solid c)) none (st.areaOpacity * 1.3),
+            .path bar none (some (dataLine st c #[]))]
+        else #[.path bar (some (.solid c)) none]
+      | _, _ => #[]
   | .function _ f x0 x1 c dash =>
     let c := c.getD c0
     let (lo, hi) := (max x0 (min l.sx.lo l.sx.hi), min x1 (max l.sx.lo l.sx.hi))
@@ -1046,9 +1119,10 @@ def Figure.draw (fig : Figure) : Shape := Id.run do
     let mut marks := #[]
     let mut idx := 0
     let total := p.series.foldl (fun n s => n + s.columns) 0
+    let layered := (p.series.filter (·.isHistogram)).size > 1
     let mut before := 0
     for s in p.series do
-      marks := marks ++ drawSeries st l s idx (some (before, total))
+      marks := marks ++ drawSeries st l s idx (some (before, total)) layered
       before := before + s.columns
       idx := idx + (match s with | .bars _ g .. => g.size | _ => 1)
     out := out.push (.group marks (clip := some clip))

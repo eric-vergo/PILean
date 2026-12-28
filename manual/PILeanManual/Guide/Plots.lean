@@ -355,7 +355,8 @@ tag := "plot-histogram"
 {name}`PILean.Plot.Series.histogram` counts values in bins of a nice width
 ({name}`PILean.Plot.histogramBins`). The width is near `(max - min) / k`. Here `k` is the given
 number of bins, or `⌈√n⌉` clamped to 5 to 60. The histogram shows counts, or a density with
-`density := true`.
+`density := true`. If a panel has two or more histograms, their bars are outlines with a translucent
+color, so that no bar hides another.
 
 ```lean
 /-- Approximately normal numbers: the sum of twelve uniforms, less six. -/
@@ -547,7 +548,9 @@ A logarithmic axis (`scale := .log`) has ticks at decades, with fewer decades wh
 Its minor ticks are at 2 to 9 times each decade. If the domain contains fewer than two powers
 of ten, the ticks use steps in the data values. The axis keeps its logarithmic scale.
 For example, a domain from 2.1 to 2.9 can show 2.2, 2.4, 2.6 and 2.8. The plot omits
-values at or below zero on a logarithmic axis.
+values at or below zero on a logarithmic axis. If the interval of a function starts at or below
+zero on a logarithmic horizontal axis, its graph starts at the least positive value of the data, or
+at a tenth of the end of the interval, and the checks report the problem `baseOffAxis`.
 
 Close ticks can show full values such as 1000000 and 1000020. A scientific label includes
 its power of ten. If the full numbers need too much space, an axis with steps in the data
@@ -600,7 +603,10 @@ tag := "plot-panels"
 %%%
 
 Panels fill a grid of `columns`, row by row. With `shareX` or `shareY`, the panels use one
-domain, and only the outer panels show tick labels.
+axis: one domain, or one list of the categories of all the bars. Only the outer panels show tick
+labels. If a panel gives a domain, the other panels use it too. If the panels give different
+domains, or different kinds of axis, they cannot use one axis. Then each panel has its own axis
+with tick labels, and the figure has a problem.
 
 ```lean
 /-- The wave with the frequency `k` and the amplitude `1 / k`. -/
