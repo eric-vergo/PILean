@@ -15,9 +15,9 @@ import PILeanManual.Licences
 /-!
 # PILean's manual
 
-The root of the manual: getting started, the guide, the API reference, the checklist of the TikZ and
-Manim range, the page about the tool that attaches a theorem to a figure, the licences and the list
-of figures. `Main.lean` generates it.
+The root of the manual: getting started, the guide, the API reference, the comparison with
+TikZ and Manim, the page about the tool that attaches a theorem to a figure, the licences and the
+list of figures. `Main.lean` generates it.
 -/
 
 open Verso.Genre Manual

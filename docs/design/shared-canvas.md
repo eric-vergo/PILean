@@ -559,9 +559,6 @@ Steps 2, 3, 4, 5 and 7 can then run side by side: no two of them
 share a file outside the shared lists. Steps 3 and 4 use the same names for objects and arrows;
 the table of section 5 is their contract.
 
-`docs/TIKZ-RANGE.md` changes with step 2 (the rows F2a; ticks in multiples of π are exact in units
-of π) and with steps 3 to 7 (R1 to R5 are reached by panels, with the old renderers kept).
-
 ## 12. What was checked, and what was not
 
 The tests of each step are in the files of the table above. On the five pictures of section 1:

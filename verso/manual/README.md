@@ -15,6 +15,16 @@ In the manual's `lakefile.lean`:
 require «pilean-verso-manual» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
 ```
 
+In a `lakefile.toml`, at the end:
+
+```toml
+[[require]]
+name = "pilean-verso-manual"
+git = "https://github.com/eric-vergo/PILean"
+subDir = "verso/manual"
+rev = "<commit>"
+```
+
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
 modules `Verso.*`. Use the version of Verso for the same Lean version: the tag `v4.36.0` of
@@ -39,7 +49,11 @@ def main (args : List String) : IO UInt32 :=
     manualMain doc (options := args)
 ```
 
-The generator is given the document with the figures' pages added (`doc`) and must render it.
+The generator is given the document with the figures' pages added (`doc`) and must render it. It is
+a `lean_exe` of the project with `supportInterpreter := true`, and the modules of the manual are a
+`lean_lib`. The page
+[Optional Packages](https://eric-vergo.github.io/PILean/Guide/Optional-Packages/) of PILean's manual
+shows a whole small manual with its files and the lines for both forms of lakefile.
 
 The directive's options: `alt` (required: the text alternative), `label`, `title`, `format` (`svg`
 by default, or `png`, `apng`, `gif`), `width` (a CSS length), `backdrop` (a picture of the site,
@@ -136,6 +150,9 @@ for a local preview and runs no `lake build`. For publication use `--figure-code
   A caption that names a theorem the figure's standing does not record fails the build; so does
   a figure's page whose standing, files or `pilean-verify` verdicts differ from the render, the
   written manifest or `pilean-verify` run on the written folder.
+* `--figure-generator NAME` (or `generator` in the options of `withFigures`) names what the commands
+  on the figures' pages run: an executable of the project, or the Lean file of a generator that
+  Lean's interpreter runs. The default is the name of the running program.
 * `--check-figures DIR` compares a folder with a fresh render without generating the manual.
 * `lake exe pilean-site-links SITE [--all]` (`PILeanVerso.siteLinkProblems`) checks a built site
   (the `html-multi` folder): every link PILean writes (a class that starts with `pilean-`), or

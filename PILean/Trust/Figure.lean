@@ -777,9 +777,11 @@ structure Output where
   (`floatingPartsText`). It is computed by the program that writes the files; the standing
   `linked-floating` is decided by the kernel where the table of figures is made. -/
   floating : Unit → Array (String × Array String) := fun _ => #[]
-  /-- For a picture: the places where the ink of a text is not where the picture puts the text
+  /-- For a picture: the places where the ink of a text is not where the picture puts the text, and
+  the paths whose rounded corners leave less than half of a side straight
   (`PILean.Picture.Drawing.inkProblems`). The kernel cannot see the boxes that the typesetter
-  gives the texts, so the build checks them: a figure of the standing `linked` or
+  gives the texts, nor the size of a picture that is fitted to its width, so the build checks them:
+  a figure of the standing `linked` or
   `linked-floating` with such a place is not written (`standingRenderProblems`). -/
   inkProblems : Unit → Array String := fun _ => #[]
   /-- For a picture: its marks that are not seen when it is drawn (`PILean.Picture.visibility`:
@@ -796,7 +798,8 @@ instance : Inhabited Output :=
 /-- What the drawing of an output shows against its standing `s`, which the kernel could not
 check, for the standings `linked` and `linked-floating`:
 
-* each place where the ink of a text is not where the picture puts it (`Output.inkProblems`);
+* each place where the ink of a text is not where the picture puts it, and each path whose rounded
+  corners leave less than half of a side straight (`Output.inkProblems`);
 * each mark that is not seen when the picture is drawn (`Output.unseen`);
 * for `linked`, the parts that the renderer places in floating point (`Output.floating`): the
   kernel computed that there are none, so the compiled code and the kernel differ;

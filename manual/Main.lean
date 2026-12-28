@@ -65,9 +65,17 @@ table.tabular td code { overflow-wrap: anywhere; }
     min-width: 7.5rem;
   }
   [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
-  [id^="range-table-6-"] ~ table.tabular td {
-    min-width: 6.75rem;
-    & p { overflow-wrap: anywhere; }
+  [id^="range-table-6-"] ~ table.tabular td p { overflow-wrap: anywhere; }
+  /* The column of the names is the widest one, so that most names stay on one line. */
+  [id^="range-table-"] ~ table.tabular {
+    table-layout: fixed;
+    width: 100%;
+    & th, & td, & td:has(code) { min-width: 0; }
+    & th:nth-child(1) { width: 16%; }
+    & th:nth-child(2) { width: 19%; }
+    & th:nth-child(3) { width: 29%; }
+    & th:nth-child(4) { width: 20%; }
+    & td code { font-size: 0.8em; }
   }
 }
 
@@ -104,44 +112,17 @@ table.tabular td code { overflow-wrap: anywhere; }
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
     --second: "Reference";
-    --third: "PILean today";
-    --fourth: "This round";
-    --fifth: "Planned example";
-    --sixth: "What is exact";
-  }
-  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
-    --first: "Showpiece";
-    --second: "Mathlib declarations";
-    --third: "Picture";
-    --fourth: "Package";
-  }
-  [id^="range-the-gallery-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Picture";
-    --third: "Area";
-    --fourth: "The mathematics it shows";
-    --fifth: "Capabilities it exercises";
-    --sixth: "Needs";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Scene";
-    --third: "Manim example";
-    --fourth: "What it shows";
-    --fifth: "Features";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
-    --third: "What it shows";
-    --fourth: "Features";
+    --third: "PILean";
+    --fourth: "Where to look";
+    --fifth: "What is exact";
   }
   #range-counts ~ table.tabular {
     --first: "Table";
     --second: "Rows";
-    --third: "Present today";
-    --fourth: "Partial today";
-    --fifth: "Absent today";
-    --sixth: "Delivered this round";
-    --seventh: "Not supported this round";
+    --third: "Present";
+    --fourth: "Partial";
+    --fifth: "Absent";
+    --sixth: "Outside the scope";
   }
 
   [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
@@ -176,7 +157,6 @@ table.tabular td code { overflow-wrap: anywhere; }
     & td:nth-child(4) { --label: var(--fourth); }
     & td:nth-child(5) { --label: var(--fifth); }
     & td:nth-child(6) { --label: var(--sixth); }
-    & td:nth-child(7) { --label: var(--seventh); }
   }
 }
 "#

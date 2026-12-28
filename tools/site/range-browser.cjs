@@ -255,7 +255,7 @@ async function check(browser, colorScheme, javaScriptEnabled) {
         assert.match(tree, /columnheader "Capability"/);
         assert.match(tree, /cell "Move-to and line-to"/);
         assert.match(tree, /cell "Path Specifications, The Move-To and Line-To Operations"/);
-        assert.ok(await table.getByText('Seg.line', { exact: true }).count());
+        assert.ok(await table.getByText('Picture.Path.lineTo', { exact: true }).count());
         if (width === 1440) {
           assert.ok(await table.getByRole('columnheader', { name: 'Capability' })
             .evaluate(header => {

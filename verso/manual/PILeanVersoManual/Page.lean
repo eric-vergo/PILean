@@ -642,20 +642,10 @@ def figurePageHtmlWith {m : Type → Type} [Monad m] [MonadLiftT IO m] (s : Decl
     folded "files with what pilean-verify says of each" (el "ul" "pilean-page-prov-files"
       (.seq fileRows))]) #[("id", s!"{idBase}-provenance")]
   -- reproduce
-  let gen := if pr.generator.isEmpty then "GENERATOR" else pr.generator
-  let flags := " ".intercalate pr.flags.toList
-  let flags := if flags.isEmpty then "" else " " ++ flags
-  let dir := s!"_out/html-multi/-verso-data/{figureFolder}"
-  let cmds := (match pr.commit with
-    | some c => s!"git checkout {c}\n"
-    | Option.none => "") ++ s!"lake build {gen}\nlake exe {gen} --output _out{flags}\n\
-      lake exe pilean-verify {dir}\nlake exe {gen} --check-figures {dir}{flags}"
   let reproduce := el "section" "pilean-page-reproduce" (.seq #[
     el "h2" "pilean-page-h" (txt "How to reproduce"),
-    el "p" "pilean-page-note" (txt "From the repository's checkout of the site's project: build \
-      the site again, check the folder against its manifest, and check that it holds exactly what \
-      the build draws now."),
-    plainBlock cmds]) #[("id", s!"{idBase}-reproduce")]
+    el "p" "pilean-page-note" (txt pr.commandsText),
+    plainBlock pr.commands]) #[("id", s!"{idBase}-reproduce")]
   -- record what the page states
   let path := ((reg.pages.find? (·.decl == decl)).map (·.path)).getD #[]
   let stated : PageStated := {

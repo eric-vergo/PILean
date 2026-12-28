@@ -124,7 +124,9 @@ the tests compare their components.
 
 Strands can meet at a point that is not a crossing of the data. The drawing does not test this.
 {name}`PILean.Topology.LinkDiagram.strayMeetings` examines the exact curves. It lists the pairs of
-curves that can have such a point, by their numbers. Use it for a diagram of your own.
+curves that can meet at such a point, each curve by its number along the strands, from 0. An empty
+list shows that there is no such point, but it does not examine the last part of two curves next to
+their common end. Use it for a diagram of your own.
 
 # Reidemeister Moves
 %%%

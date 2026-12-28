@@ -525,20 +525,43 @@ program writes in a short time can stop an editor for a long time. In `#eval`, l
 the scene, for example `problems`, `dur` and `poseAt`. The same is true for panels, plots and all
 other pictures that you draw many times.
 
-Put the scene in the file `Main.lean`, with this program after it:
+This program is a whole file. Write it as `Film.lean` into the folder of a project that has PILean
+({ref "install"}[Adding PILean to a Project]):
 
-```lean
+```leanText
+import PILean
+open PILean PILean.Picture PILean.Scene
+
+def movingAround : Scene Rat where
+  title := "A square moves around"
+  stage := [ box (-1, -1) (1, 1) |>.tint |>.named "square" ]
+  play :=
+    [ slide "square" (-3, 0),
+      paint "square" (.accent 1),
+      scaleAbout "square" (-3, 0) (3 / 10),
+      turnAbout "square" (-3, 0) (1 / 10) ]
+
 def main : IO UInt32 := do
   match movingAround.web with
   | .ok film => IO.FS.writeFile "square.svg" film.svg; return 0
   | .error why => IO.eprintln why; return 1
 ```
 
-Add an executable to the `lakefile.lean` of the project, next to the `require` line of PILean:
+Add an executable to the project. Its root is the name of the file. The name `Main` is not free in a
+project that `lake new` made: the executable of the project has it. In a `lakefile.lean`, add these
+lines at the end of the file:
 
 ```leanText
 lean_exe film where
-  root := `Main
+  root := `Film
+```
+
+In a `lakefile.toml`, add these lines at the end:
+
+```tomlText
+[[lean_exe]]
+name = "film"
+root = "Film"
 ```
 
 Then `lake exe film` compiles the program, runs it, and writes `square.svg` in the present folder.

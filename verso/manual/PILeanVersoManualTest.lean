@@ -600,6 +600,34 @@ def main (args : List String) : IO UInt32 := do
         (fun w => (w.options.allowUnchecked, w.rest)) == some (true, ["--output", "o"]) &&
       figureFlags { allowUnchecked := true } == #["--figure-allow-unchecked"])
       "--figure-allow-unchecked is taken by the wrapper and repeated in the pages' commands"
+    check (generatorName none "my-site" == "my-site" &&
+        generatorName none "my-site.exe" == "my-site" &&
+        generatorName none "lean" == "" && generatorName none "lean.exe" == "" &&
+        generatorName (some "my-site") "lean" == "my-site")
+      "a generator that Lean's interpreter runs is not called lean, and the project gives its name"
+    check ((parseWrapperArgs {} ["--figure-generator", "my-site", "--output", "o"]).toOption.map
+          (fun w => (w.options.generator, w.rest)) == some (some "my-site", ["--output", "o"]) &&
+        (parseWrapperArgs {} ["--figure-generator"]).toOption.isNone &&
+        (SiteOptions.validate { generator := some "a; rm b" }).toOption.isNone &&
+        (SiteOptions.validate { generator := some "../b.lean" }).toOption.isNone &&
+        (SiteOptions.validate { generator := some "src/Main.lean" }).toOption.isSome)
+      "--figure-generator is the name of an executable or the path of a file of the project"
+    let folder := "_out/html-multi/-verso-data/pilean-figures"
+    check (({ generator := "my-site", folder := some "docs site/", commit := some "abcd",
+              flags := #["--figure-repo", "https://e.org"] } : Provenance).commands ==
+          "git checkout abcd\ncd 'docs site'\nlake build my-site\n\
+            lake exe my-site --output _out --figure-repo https://e.org\n\
+            lake exe pilean-verify " ++ folder ++ "\n\
+            lake exe my-site --check-figures " ++ folder ++ " --figure-repo https://e.org" &&
+        ({ generator := "Main.lean", folder := some "" } : Provenance).commands ==
+          "lake lean Main.lean\nlake env lean --run Main.lean --output _out\n\
+            lake exe pilean-verify " ++ folder ++ "\n\
+            lake env lean --run Main.lean --check-figures " ++ folder)
+      "the commands of a page go to the project's folder and run its generator"
+    check (has ({} : Provenance).commandsText "in the place of GENERATOR" &&
+        has ({} : Provenance).commandsText "In the folder of the site's project" &&
+        !has ({ generator := "a", folder := some "" } : Provenance).commandsText "GENERATOR")
+      "a page without the name of its generator says what to write in its place"
     let codeMode := fun (args : List String) =>
       (parseWrapperArgs {} args).toOption.map fun w => (w.highlight, w.highlightRequired)
     check (codeMode [] == some (true, false) &&
@@ -619,6 +647,34 @@ def main (args : List String) : IO UInt32 := do
         has failing.stderr "figures: error: building the highlighted source failed" &&
         !has failing.stderr "figures: warning: building the highlighted source")
       "with --figure-code required a failed build of the highlighted source fails the build"
+    -- a generator that Lean's interpreter runs, as `vbp build` runs one
+    let interpreted : System.FilePath := ".lake" / s!"pilean-verso-interpreted-{← IO.monoNanosNow}"
+    IO.FS.createDirAll interpreted
+    let file := interpreted / "Main.lean"
+    IO.FS.writeFile file "import ManualExample.NoExplorer\nopen PILeanVerso.Manual\n\
+      def main (args : List String) : IO UInt32 :=\n  \
+      withFigures (%doc ManualExample.NoExplorer) site_figures% args fun doc args =>\n    \
+      Verso.Genre.Manual.manualMain doc (options := args)\n"
+    let interpret := fun (name : String) (args : Array String) => do
+      let site := interpreted / name
+      let r ← IO.Process.output
+        { cmd := "lake", args := #["env", "lean", "--run", file.toString, "--figure-code",
+            "signatures", "--output", site.toString] ++ args }
+      unless r.exitCode == 0 do IO.println s!"  {r.stderr.trimAscii}"
+      let page := site / "html-multi" / "Figures" / "ManualExample.trianglePlot" / "index.html"
+      let text ← if r.exitCode == 0 then IO.FS.readFile page else pure ""
+      return (r.stderr, text)
+    let (said, unnamed) ← interpret "unnamed" #[]
+    check (has said "warning: Lean's interpreter runs this generator" &&
+        has unnamed "lake exe GENERATOR --output _out" && !has unnamed "lake exe lean" &&
+        has unnamed "in the place of GENERATOR")
+      "a site that Lean's interpreter builds does not say that its generator is called lean"
+    let (said, named) ← interpret "named" #["--figure-generator", "my-site"]
+    check (!has said "Lean's interpreter runs this generator" &&
+        has named "lake build my-site\nlake exe my-site --output _out" &&
+        !has named "GENERATOR" && !has named "lake exe lean")
+      "the commands of such a site have the name that the project gives"
+    IO.FS.removeDirAll interpreted
     -- standing and page data
     let standingOf := fun (n : String) => (table.entries.find? (·.decl == n)).map (·.standing)
     check (standingOf "ManualExample.trianglePlot" ==
@@ -979,8 +1035,11 @@ def main (args : List String) : IO UInt32 := do
         has tri "pilean-figure-light" && has tri "pilean-figure-dark" &&
         has tri " download " && has tri " bytes")
       "the page has both pictures, its files to download and pilean-verify's verdicts"
-    check (has tri "lake exe pilean-verify _out/html-multi/-verso-data/pilean-figures")
-      "the page says how to reproduce"
+    check (has tri "lake exe pilean-verify _out/html-multi/-verso-data/pilean-figures" &&
+        has tri "cd verso/manual\nlake build pilean-verso-manual-test\n\
+          lake exe pilean-verso-manual-test --output _out" &&
+        has tri "From the root of a checkout of the site")
+      "the page says how to reproduce, from the root of the repository"
     let slider ← pageOf "ManualExample.radiusSlider"
     check (has slider "data-pilean-standing=\"illustration\"" &&
         has slider "Illustration: it has no theorem" &&

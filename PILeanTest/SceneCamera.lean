@@ -13,7 +13,7 @@ import PILeanTest.Scenes
   that follows it and an inset.
 * `cycloid`: a point of a rolling wheel, and its trail.
 * `slidingTangent`: a tangent on a parabola, its numbers, a trail, a camera and an inset.
-* `dotWithTrail` (R-13), `fadingTrail`, `cameraFollowsGraph` (R-19), `zoomedInset` (R-20).
+* `dotWithTrail`, `fadingTrail`, `cameraFollowsGraph`, `zoomedInset`.
 * `openingInset`: an inset that comes in, goes 25 times nearer, and leaves.
 * `movingTip`: a point where two circles meet, followed by an inset, and a walk on spokes given by
   polar points in a scope that turns.
@@ -118,9 +118,9 @@ def slidingTangent : Scene Rat where
       together
         [ set "x" 0 |>.during 2, follow "P" |>.during 2, (follow "P" |>.during 2).inView "near" ] ]
 
-/-! ### Trails of the reel -/
+/-! ### Trails -/
 
-/-- R-13 DotWithTrail: a dot goes along a path, slides, makes a half turn and slides again. Its
+/-- DotWithTrail: a dot goes along a path, slides, makes a half turn and slides again. Its
 trail is made of a part of the path, segments and an arc: nothing is sampled.
 
 Manim: `PointWithTrace` (`TracedPath`). -/
@@ -143,9 +143,9 @@ def fadingTrail : Scene Rat where
   play :=
     [ turnAbout "dot" (0, 0) 2 |>.during 4 |>.rate .linear, wait 1 ]
 
-/-! ### Cameras of the reel -/
+/-! ### Cameras -/
 
-/-- R-19 CameraFollowsGraph: the view zooms in and follows a dot along a curve, then zooms out.
+/-- CameraFollowsGraph: the view zooms in and follows a dot along a curve, then zooms out.
 
 Manim: `FollowingGraphCamera`. -/
 def cameraFollowsGraph : Scene Rat where
@@ -160,7 +160,7 @@ def cameraFollowsGraph : Scene Rat where
       together [along "dot" "graph" |>.during 4, follow "dot" |>.during 4],
       cameraTo (0, 0) 8 ]
 
-/-- R-20 ZoomedInset: a magnified inset of a detailed figure; its region moves and is resized.
+/-- ZoomedInset: a magnified inset of a detailed figure; its region moves and is resized.
 
 Manim: `MovingZoomedSceneAround`. -/
 def zoomedInset : Scene Rat where

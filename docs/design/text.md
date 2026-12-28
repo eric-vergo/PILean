@@ -117,8 +117,8 @@ A character that no font has is an error too, as for the lettering: no box is dr
 
 Warnings (an overfull line, a `%` comment) are the problems of the SVG output of plots, plane
 figures, diagrams, graphs, explorers (the poster), animations and motions (the animated SVG),
-which `pilean-build` reports. A picture has them in its drawing (`Drawing.warnings`); pictures
-have no outputs of a build yet (package T1), so nothing reports them there.
+which `pilean-build` reports. A picture has them in its drawing (`Drawing.warnings`), and they are
+problems of its SVG output too.
 
 ## Pieces
 

@@ -27,7 +27,8 @@ The page has `y` up in these functions: `left` of a direction is a quarter turn 
   and the direction at a length, the part between two lengths.
 * `Curve.arcBy`, `Curve.arcToward`, `Curve.circle`, `Curve.ellipse`, `Curve.conic`: arcs and
   conics as Bézier commands.
-* `Curve.roundCorners`: the corners between straight pieces made round.
+* `Curve.roundCorners`: the corners between straight pieces made round. `Curve.overRounded` tells
+  that they leave too little of a side.
 -/
 
 namespace PILean.Picture.Curve
@@ -439,5 +440,19 @@ def roundCorners (o : Outline) (r : Float) : Outline := Id.run do
     -- a closed subpath starts after its first corner
     out := out.push ⟨ps, s.closed⟩
   return ofSubs out
+
+/-- True if `roundCorners o r` leaves less than the part `least` of a straight piece between two
+corners: a piece whose neighbors are both straight and that is shorter than `2 * r / (1 - least)`.
+-/
+def overRounded (o : Outline) (r least : Float) : Bool :=
+  r > 0 && (subs o).any fun s =>
+    let n := s.pieces.size
+    let straight := fun (i : Nat) => ((s.pieces[i]?.map (·.pts.size == 2)).getD false)
+    (List.range n).any fun i =>
+      let prev := if i == 0 then (if s.closed then n - 1 else n) else i - 1
+      let next := if i + 1 == n then (if s.closed then 0 else n) else i + 1
+      let len := (s.pieces[i]?.getD default).length
+      straight prev && straight i && straight next && len > 1e-9 &&
+        len * (1 - least) < 2 * r * (1 - 1e-9)
 
 end PILean.Picture.Curve

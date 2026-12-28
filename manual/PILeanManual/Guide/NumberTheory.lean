@@ -79,7 +79,7 @@ def phiPlot : SeqPlot :=
 def phiFigure : Plane.Figure := phiPlot.figure.toPlane
 ```
 
-:::figure PILeanManual.NumberTheoryGuide.phiFigure (alt := "A dot plot of Euler's totient for n from 1 to 30. The index axis goes from 0 to 30 with ticks every 5, and the value axis from 0 to 30. The dots of the primes lie on the line φ(n) = n − 1, and the others below it.")
+:::figure PILeanManual.NumberTheoryGuide.phiFigure (alt := "A dot plot of Euler's totient for n from 1 to 30. The index axis goes from 0 to 30 with ticks every 5, and the value axis from 0 to 30. For n from 2, the dots of the primes lie on the line φ(n) = n − 1, and the others below it. The dot of n = 1 is at 1.")
 :::
 
 # Grids of Numbers
@@ -272,6 +272,8 @@ Two functions check the data in exact Gaussian rational arithmetic:
 :::figure PILeanTest.ComplexDiagrams.rationalFigure (alt := "The plane with its two axes from -2 to 2 and -3/2 to 3/2. There are open circles at i, -i and 1/2, the last with a 2 beside it. There are crosses at 1 + i, 1 - i and -3/2.")
 The zeros and poles of `f(z) = (z² + 1)(z − 1/2)² / ((z² − 2z + 2)(z + 3/2))`.
 :::
+
+The link under each picture of this section goes to its page, which shows its declaration.
 
 A {name}`PILean.DomainColouring` paints a complex function by the argument and the modulus of its
 values, in floating point. It is an illustration. Its files are a PNG, and a PDF that contains the

@@ -36,20 +36,24 @@ import PILeanVersoManual.SiteLinks
    highlighted source was missing); and no page may name a path of the machine it was built on
    (`machinePaths`: the folders of this build and the home folder, and the usual forms of home and
    temporary folders on macOS, Linux and Windows).
-4. *The whole program of Getting Started.* `FirstProgram/FirstPictures.lean`, which the page
+4. *The programs of the pages.* `FirstProgram/FirstPictures.lean`, which Getting Started
    shows, is run with `lean --run` against the core's built library in a scratch folder, and must
-   write its five files. Then `lake new` makes a project, once with a `lakefile.lean` and once with a
-   `lakefile.toml`, the page's lines for the requirement and for the program are added to it as the
-   page says, and `lake exe first-pictures` must build the program and write its files
-   (`checkProgramProject`). The same project with the root `Main` for the program must fail, because
-   the executable of `lake new` has that root. The example of the page about a theorem on a figure
-   compiles too.
+   write its five files. Then each page that shows a program (`pagePrograms`; a page that is not in
+   this list fails the check) is followed as a reader follows it: `lake new` makes a project, once
+   with a `lakefile.lean` and once with a `lakefile.toml`, the files that the page shows and its
+   lines for the requirement and for the program are added, and `lake exe` must build the program
+   and write its files (`checkProgramProject`). The project of Getting Started with the root `Main`
+   for the program must fail, because the executable of `lake new` has that root. The example of the
+   page about a theorem on a figure compiles too.
 
-5. *The checklist of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
+5. *The tables of the range.* The tables of the page `PILeanManual/Range.lean` are the tables
    of `docs/TIKZ-RANGE.md`, cell for cell and in the same order (`markdownTables`, `versoTables`).
-   The Markdown file is the master copy, and `tools/range-page.py` writes the page from it.
+   The Markdown file is the master copy, and `tools/range-page.py` writes the page from it. Each
+   row that is present or partial names a declaration or a module, and Lean finds each of these
+   names (`rangeProblems`).
 
-6. *The code of the guide.* For each chapter of the guide, the code that the page shows is put into
+6. *The code of the guide.* For each chapter of the guide, and for the pages about builds and
+   source records, the code that the page shows is put into
    one file, as a reader copies it: the `import` lines and the `open` lines from the top of the
    chapter, and then each Lean block that the page shows (`PILeanManual.ChapterCode`). Lean
    compiles each file with no error and no warning. A file without its `open` lines must fail. The
@@ -63,8 +67,9 @@ import PILeanVersoManual.SiteLinks
    refuses each of the changed copies of `PILeanManual.codeChecks`.
 
 `lake test -- --examples` runs the check of the code of the guide alone, and
-`lake test -- --examples Scenes Plots` runs it on the named chapters. The generator and its site
-are not used there.
+`lake test -- --examples Scenes Plots` runs it on the named chapters. `lake test -- --programs` runs
+the programs of the pages alone, and `lake test -- --range` looks up the names of the range alone.
+The generator and its site are not used there.
 
 Each scanner is also run on a planted page that it must report.
 -/
@@ -177,9 +182,95 @@ def versoTables (text : String) : Array (Array (Array String)) := Id.run do
         r.modify (r.size - 1) (· ++ " " ++ (line.drop 4).toString)
   return out
 
-/-- The tables that the range page mirrors: all but the tables of words and of packages. -/
+/-- The tables that the range page mirrors: all but the table of words. -/
 def mirrored (ts : Array (Array (Array String))) : Array (Array (Array String)) :=
-  ts.filter fun t => !(t[0]? >>= (·[0]?)).any (fun h => h == "Word" || h == "Package")
+  ts.filter fun t => !(t[0]? >>= (·[0]?)).any (· == "Word")
+
+/-- The environment in which the names of the range are looked up: every module of the core, and the
+adapter for pages. -/
+unsafe def rangeEnv : IO Environment := do
+  initSearchPath (← findSysroot)
+  importModules #[{ module := `PILean }, { module := `PILean.Trust.Attr },
+    { module := `PILean.Trust.AuditSources }, { module := `PILeanVersoManual }] {}
+
+/-- The names of the declarations of the source files of `pilean-mathlib` in `dir`, each as its file
+writes it, without the namespace. -/
+partial def mathlibNames (dir : System.FilePath) : IO (Std.HashSet String) := do
+  let mut names : Std.HashSet String := {}
+  for f in ← dir.walkDir do
+    if f.extension == some "lean" then
+      for line in (← IO.FS.readFile f).splitOn "\n" do
+        let ws := (line.splitOn " ").dropWhile fun w =>
+          w.startsWith "@[" || w == "noncomputable" || w == "protected"
+        if let kind :: name :: _ := ws then
+          if ["def", "abbrev", "structure"].contains kind then
+            names := names.insert (name.splitOn "_root_.").getLast!
+  return names
+
+/-- The problems of the rows of the range (the tables with a column "PILean"). A row that is present
+or partial names a declaration or a module at the start of that cell; `known` tells if a name is
+one. A name of `pilean-mathlib` is one of `mathlib` or ends with one, and its row shows a file of the
+folder `with-mathlib`. -/
+def rangeProblems (known : String → Bool) (mathlib : Std.HashSet String)
+    (tables : Array (Array (Array String))) : Array String := Id.run do
+  let mut out := #[]
+  for t in tables do
+    unless t[0]? == some #["Capability", "Reference", "PILean", "Where to look", "What is exact"] do
+      if t[0]?.any (·[0]? == some "Capability") then
+        out := out.push s!"a table has the columns {t[0]!}"
+      continue
+    for row in t.extract 1 t.size do
+      let cell := row.getD 2 ""
+      if cell.startsWith "absent" then continue
+      unless cell.startsWith "present: `" || cell.startsWith "partial: `" do
+        out := out.push s!"{row.getD 0 ""}: {cell}"
+        continue
+      let parts := (((cell.splitOn "; ").headD "").splitOn "`").toArray
+      for i in [1:parts.size:2] do
+        let name := parts[i]!
+        let ends := (List.range (name.splitOn ".").length).map fun k =>
+          ".".intercalate ((name.splitOn ".").drop k)
+        unless known name ||
+            ((row.getD 3 "").contains "with-mathlib/" && ends.any mathlib.contains) do
+          out := out.push s!"{row.getD 0 ""}: there is no `{name}`"
+  return out
+
+/-- Capabilities with a function of the library that the range has to name. -/
+def rangeSamples : List (String × String) :=
+  [("Barycentric coordinates", "Picture.Geo.barycentric"),
+    ("Right-angle mark", "Picture.rightAngle"),
+    ("Text width, alignment and line breaks in a node", "Picture.Elem.textWidth"),
+    ("Tangent coordinate system", "Picture.Geo.tangents"),
+    ("Brace and brace with label", "Picture.brace"),
+    ("Modular fundamental domain", "Hyperbolic.Modular.domain"),
+    ("Horizontal bars", "Picture.bars"),
+    ("Slides: one page or numbered still for each named break", "Scene.toSlides"),
+    ("Play, pause and scrub controls on a page", "PILeanVerso.Film")]
+
+/-- Checks the names of the tables of the range in `docs/TIKZ-RANGE.md`. -/
+unsafe def checkRange (repo : System.FilePath) (check : Bool → String → IO Unit) : IO Unit := do
+  let tables := markdownTables (← IO.FS.readFile (repo / "docs" / "TIKZ-RANGE.md"))
+  let env ← rangeEnv
+  let mods : Std.HashSet Name := .ofArray env.header.moduleNames
+  let known (s : String) : Bool :=
+    let n := s.toName
+    env.contains (`PILean ++ n) || env.contains n || mods.contains (`PILean ++ n)
+  let mathlib ← mathlibNames (repo / "with-mathlib" / "PILeanMathlib")
+  let problems := rangeProblems known mathlib tables
+  for p in problems do IO.println s!"  {p}"
+  let rows := tables.flatten.filter fun r =>
+    (r.getD 2 "").startsWith "present" || (r.getD 2 "").startsWith "partial"
+  check (problems.isEmpty && rows.size > 400)
+    s!"Lean finds each name of the {rows.size} rows of the range that PILean has"
+  let missing := rangeSamples.filter fun (cap, name) =>
+    !rows.any fun r => r[0]? == some cap && (r.getD 2 "").contains s!"`{name}`"
+  for (cap, name) in missing do IO.println s!"  the row '{cap}' does not name `{name}`"
+  check missing.isEmpty "the range names functions that a reader looks for"
+  let head := #["Capability", "Reference", "PILean", "Where to look", "What is exact"]
+  let planted := #[#[head, #["a", "b", "present: `Picture.noSuchThing`", "c", "d"],
+    #["e", "b", "present: by hand", "c", "d"], #["f", "b", "absent", "none", "none"]]]
+  check ((rangeProblems known mathlib planted).size == 2)
+    "a name that is not in the library, and a row without a name, are reported"
 
 /-- The arguments of `lean` that load the precompiled libraries of LeAnTeX, as Lake loads them. -/
 def texLibraries (repo : System.FilePath) : Array String :=
@@ -248,15 +339,18 @@ def checkMathlibText (check : Bool → String → IO Unit) : IO Unit := do
     check (parts.tail.any fun after => ends.any (after.startsWith ·))
       s!"the call `{call}` of the table of the objects of Mathlib is compiled as `{type}`"
 
-/-- Checks that the code of Getting Started and of each chapter of the guide, or of the pages
-`only`, compiles as a reader copies it (`PILeanManual.ChapterCode`). -/
+/-- Checks that the code of Getting Started, of each chapter of the guide and of the two pages about
+builds and records, or of the pages `only`, compiles as a reader copies it
+(`PILeanManual.ChapterCode`). -/
 def checkExamples (check : Bool → String → IO Unit) (only : List String := []) : IO Unit := do
   let guide : System.FilePath := "PILeanManual" / "Guide"
   let names := ((← guide.readDir).map (·.fileName)).filter (·.endsWith ".lean")
   let names := (names.map fun n => (n.dropEnd 5).toString).qsort (· < ·)
-  let names := #["GettingStarted"] ++ names
+  let names := #["GettingStarted"] ++ names ++ #["Builds", "Sources"]
   let fileOf (n : String) : System.FilePath :=
-    if n == "GettingStarted" then "PILeanManual" / "GettingStarted.lean" else guide / s!"{n}.lean"
+    if n == "GettingStarted" then "PILeanManual" / "GettingStarted.lean"
+    else if n == "Builds" || n == "Sources" then "PILeanManual" / "Trust" / s!"{n}.lean"
+    else guide / s!"{n}.lean"
   for n in only do check (names.contains n) s!"the manual has the page {n}"
   let names := if only.isEmpty then names else names.filter only.contains
   let repo ← IO.FS.realPath ".."
@@ -318,35 +412,134 @@ def checkExamples (check : Bool → String → IO Unit) (only : List String := [
 def programFiles : List String :=
   ["triangle.svg", "trig.svg", "trig-dark.svg", "trig.png", "pythagoras.svg"]
 
-/-- True if the folder `dir` has each file of `programFiles`, with the start of its format. -/
-def programWrote (dir : System.FilePath) : IO Bool :=
-  programFiles.allM fun (f : String) => do
-    let start := if f.endsWith ".png" then PILean.Png.pngSignature else "<?xml".toUTF8
-    try return (← IO.FS.readBinFile (dir / f)).extract 0 start.size == start
+/-- True if the folder `dir` has each of the files, with the start of its format. -/
+def wrote (dir : System.FilePath) (files : List String) : IO Bool :=
+  files.allM fun (f : String) => do
+    try
+      let bytes ← IO.FS.readBinFile (dir / f)
+      let starts (s : ByteArray) : Bool := bytes.extract 0 s.size == s
+      return if f.endsWith ".png" then starts PILean.Png.pngSignature
+        else if f.endsWith ".pdf" then starts "%PDF-".toUTF8
+        else if f.endsWith ".svg" then starts "<?xml".toUTF8
+        else bytes.size > 0
     catch _ => return false
 
-/-- Checks that the lines of Getting Started for a project make `lake exe first-pictures` work in a
-project that `lake new` makes, for the `lakefile.lean` or, with `toml`, for the `lakefile.toml`. The
-page's lines are used as they are. A manifest that names the built folders of PILean, `repo`, and of
-LeAnTeX stands for what `lake update` writes, so the check downloads nothing. In the `lakefile.lean`
-the requirement is above the `package` declaration, and the program is at the end of the file. -/
-def checkProgramProject (check : Bool → String → IO Unit) (repo : System.FilePath) (toml : Bool) :
-    IO Unit := do
+/-- A page that shows a program for a project of the reader, and what the check needs to know of
+it. -/
+structure PageProgram where
+  /-- The source of the page, below `PILeanManual`. -/
+  page : System.FilePath
+  /-- The name of the executable. -/
+  exe : String
+  /-- The arguments of the page's command after the name. -/
+  args : List String := []
+  /-- Files that the program writes, relative to the project. -/
+  writes : List String
+  /-- True if the project requires `pilean-verso-manual` in the place of `pilean`. -/
+  verso : Bool := false
+
+/-- The pages that show a program with its lines for a lakefile. -/
+def pagePrograms : List PageProgram :=
+  [{ page := "GettingStarted.lean", exe := "first-pictures", writes := programFiles },
+    { page := "Guide" / "Scenes.lean", exe := "film", writes := ["square.svg"] },
+    { page := "Guide" / "Panels.lean", exe := "panels", writes := ["two-panels.svg"] },
+    { page := "Guide" / "Packages.lean", exe := "my-manual", args := ["--output", "_out"],
+      writes := ["_out/html-multi/index.html", "_out/html-multi/The-Middle-Point/index.html",
+        "_out/html-multi/-verso-data/pilean-figures/MyManual/middle.svg"],
+      verso := true },
+    { page := "Trust" / "Builds.lean", exe := "my-figures",
+      writes := ["figures/MyFigures/middle.svg", "figures/MyFigures/middle.png",
+        "figures/MyFigures/middle.pdf", "figures/manifest.json"] }]
+
+/-- What a page shows for a project of the reader. -/
+structure ShownProject where
+  /-- The Lean files, each with its name. -/
+  files : Array (String × String)
+  /-- The lines for the end of a `lakefile.lean`. -/
+  lean : Array String
+  /-- The lines for the end of a `lakefile.toml`. -/
+  toml : Array String
+
+/-- The files and the lines for a lakefile that the source `text` of a page shows. A file is a block
+that starts with an `import` line, or the block of a file of the repository, after a paragraph that
+names it: the last name in backquotes that ends with `.lean` and is not the lakefile. The lines of a
+lakefile are the blocks that start with a library or an executable. The text of a file of the
+repository is read from `repo`. -/
+def shownProject (repo : System.FilePath) (text : String) : IO ShownProject := do
+  let lines := (text.splitOn "\n").toArray
+  let mut out : ShownProject := { files := #[], lean := #[], toml := #[] }
+  for f in ChapterCode.fences text do
+    let first := f.body[0]?.getD ""
+    let code := "\n".intercalate f.body.toList ++ "\n"
+    if f.isText && (first.startsWith "lean_exe " || first.startsWith "lean_lib ") then
+      out := { out with lean := out.lean.push code }
+    else if f.isText && (first == "[[lean_exe]]" || first == "[[lean_lib]]") then
+      out := { out with toml := out.toml.push code }
+    else if (f.isText && first.startsWith "import ") || f.info.startsWith "fileText " then
+      -- the paragraph before the block
+      let mut paragraph := ""
+      let mut n := f.line - 1
+      while n > 0 && lines[n - 1]!.isEmpty do n := n - 1
+      while n > 0 && !lines[n - 1]!.isEmpty do
+        paragraph := lines[n - 1]! ++ "\n" ++ paragraph
+        n := n - 1
+      let quoted := ((paragraph.splitOn "`").toArray.mapIdx fun i s => (i, s)).filterMap
+        fun (i, s) => if i % 2 == 1 && s.endsWith ".lean" && s != "lakefile.lean" then some s
+          else none
+      if let some name := quoted.back? then
+        let code ← if f.info.startsWith "fileText " then
+            IO.FS.readFile (repo / ((f.info.splitOn "\"").getD 1 ""))
+          else pure code
+        out := { out with files := out.files.push (name, code) }
+  return out
+
+/-- The entries of a `lake-manifest.json` that name the built folders of the packages of the manual,
+`here`, by absolute paths. They stand for what `lake update` writes, so a project needs no network.
+LeAnTeX is the copy of the manual too: with another copy Lake builds the library again.
+Without `verso`, they are only those of PILean and LeAnTeX. -/
+def localPackages (here : System.FilePath) (verso : Bool) : IO (Array Json) := do
+  let manifest ← IO.ofExcept (Json.parse (← IO.FS.readFile (here / "lake-manifest.json")))
+  let packages ← IO.ofExcept (manifest.getObjVal? "packages" >>= (·.getArr?))
+  packages.filterMapM fun p => do
+    let name : String ← IO.ofExcept (p.getObjValAs? String "name")
+    let short := (name.replace "«" "").replace "»" ""
+    unless verso || short == "pilean" || short == "leantex" do return none
+    let config ← IO.ofExcept (p.getObjValAs? String "configFile")
+    let scope ← IO.ofExcept (p.getObjValAs? String "scope")
+    let dir ← match p.getObjValAs? String "dir" with
+      | .ok dir => IO.FS.realPath (here / dir)
+      | .error _ => IO.FS.realPath (here / ".lake" / "packages" / short)
+    return some <| Json.mkObj [("type", "path"), ("scope", scope), ("name", name),
+      ("dir", dir.toString), ("manifestFile", "lake-manifest.json"), ("configFile", config),
+      ("inherited", short != (if verso then "pilean-verso-manual" else "pilean"))]
+
+/-- Checks that the program of a page works in a project that `lake new` makes, for the
+`lakefile.lean` or, with `toml`, for the `lakefile.toml`. The files, the lines of the lakefile and
+the lines of the requirement are those that the pages show, as they are. In the `lakefile.lean` the
+requirement is above the `package` declaration, and the other lines are at the end of the file.
+With `clash`, the same project with the root `Main` for the program must fail, because the
+executable of `lake new` has that root. -/
+def checkProgramProject (check : Bool → String → IO Unit) (p : PageProgram) (toml : Bool)
+    (clash : Bool := false) : IO Unit := do
   let form := if toml then "lakefile.toml" else "lakefile.lean"
-  let page ← IO.FS.readFile ("PILeanManual" / "GettingStarted.lean")
-  let blocks := (ChapterCode.fences page).filter (·.isText)
-  -- the one block of the page whose lines start with `head`
-  let block (head : String) (next : String := "") : Option String :=
-    match blocks.filter fun b => (b.body[0]?.getD "").startsWith head &&
-        (b.body[1]?.getD "").startsWith next with
-    | #[b] => some ("\n".intercalate b.body.toList ++ "\n")
-    | _ => none
-  let lines := if toml then
-      (block "[[require]]" "name = \"pilean\"", block "[[lean_exe]]")
-    else (block "require pilean from ", block "lean_exe ")
-  let (some req, some exe) := lines
-    | check false s!"Getting Started has one block for the requirement and one for the program \
-        ({form})"
+  let what := s!"the program `{p.exe}` of the page {p.page} ({form})"
+  let shown ← shownProject ".." (← IO.FS.readFile ("PILeanManual" / p.page))
+  -- the page with the lines of the requirement
+  let source : System.FilePath :=
+    if p.verso then "Guide" / "Packages.lean" else "GettingStarted.lean"
+  let blocks := (ChapterCode.fences (← IO.FS.readFile ("PILeanManual" / source))).filter (·.isText)
+  let package := if p.verso then "pilean-verso-manual" else "pilean"
+  let reqs := blocks.filter fun b =>
+    let first := b.body[0]?.getD ""
+    if toml then first == "[[require]]" && b.body[1]? == some s!"name = \"{package}\""
+    else first.startsWith s!"require {if p.verso then s!"«{package}»" else package} from"
+  let exes := if toml then shown.toml else shown.lean
+  let (#[req], #[exe]) := (reqs.map fun b => "\n".intercalate b.body.toList ++ "\n", exes)
+    | check false s!"{what} has one block for the requirement ({reqs.size}) and one for the \
+        lakefile ({exes.size})"
+  if shown.files.isEmpty then
+    check false s!"{what} has files with their names"
+    return
   let lake := (← IO.getEnv "LAKE").getD "lake"
   let scratch : System.FilePath := ".lake" / s!"pilean-manual-project-{← IO.monoNanosNow}"
   IO.FS.createDirAll scratch
@@ -362,35 +555,59 @@ def checkProgramProject (check : Bool → String → IO Unit) (repo : System.Fil
   let settings (exe : String) : String :=
     if toml then template ++ "\n" ++ req ++ "\n" ++ exe
     else template.replace "\npackage " s!"\n{req}\npackage " ++ "\n" ++ exe
-  let folder (name : String) (dir : System.FilePath) (inherited : Bool) : Json :=
-    Json.mkObj [("type", "path"), ("scope", ""), ("name", name), ("dir", dir.toString),
-      ("manifestFile", "lake-manifest.json"), ("configFile", "lakefile.lean"),
-      ("inherited", inherited)]
   let manifest := Json.mkObj [("version", "1.1.0"), ("packagesDir", ".lake/packages"),
     ("name", "pictures"), ("lakeDir", ".lake"),
-    ("packages", .arr #[folder "pilean" repo false,
-      folder "leantex" (repo / ".lake" / "packages" / "leantex") true])]
+    ("packages", .arr (← localPackages (← IO.FS.realPath ".") p.verso))]
   IO.FS.writeFile (project / "lake-manifest.json") manifest.pretty
-  let program := "FirstPictures.lean"
-  IO.FS.writeFile (project / program) (← IO.FS.readFile ("FirstProgram" / program))
+  for (name, code) in shown.files do IO.FS.writeFile (project / name) code
   -- git may use local files only: the run fetches nothing
   let run : IO IO.Process.Output := IO.Process.output
-    { cmd := lake, cwd := project, args := #["exe", "first-pictures"],
+    { cmd := lake, cwd := project, args := #["exe", p.exe] ++ p.args.toArray,
       env := #[("GIT_ALLOW_PROTOCOL", some "file")] }
-  let planted := exe.replace "FirstPictures" "Main"
-  IO.FS.writeFile config (settings planted)
-  let clash ← run
-  check (planted != exe && clash.exitCode != 0 && has clash.stderr "has the same root module")
-    s!"a program with the root of the executable of `lake new` is reported ({form})"
+  if clash then
+    let planted := exe.replace "FirstPictures" "Main"
+    IO.FS.writeFile config (settings planted)
+    let refused ← run
+    check (planted != exe && refused.exitCode != 0 &&
+        has refused.stderr "has the same root module")
+      s!"a program with the root of the executable of `lake new` is reported ({form})"
   IO.FS.writeFile config (settings exe)
   let ran ← run
-  unless ran.exitCode == 0 do IO.println s!"  {ran.stdout.trimAscii}\n  {ran.stderr.trimAscii}"
-  check (ran.exitCode == 0 && (← programWrote project))
-    s!"the program of Getting Started works in a project of `lake new` ({form})"
+  let good := ran.exitCode == 0 && (← wrote project p.writes)
+  unless good do IO.println s!"  {ran.stdout.trimAscii}\n  {ran.stderr.trimAscii}"
+  check good s!"{what} works in a project of `lake new` as the page shows it"
   IO.FS.removeDirAll scratch
 
+/-- The pages below `PILeanManual`, without the pages of the API, whose source `text` shows a
+program: a text block with an executable of a lakefile, or a block with a `main`. -/
+def pagesWithPrograms : IO (Array String) := do
+  let mut out := #[]
+  let pages := (← filesBelow "PILeanManual").filter fun f =>
+    f.toString.endsWith ".lean" && !f.components.contains "Api"
+  for f in pages do
+    -- a page is a `#doc`; the other modules are code of the manual
+    let text ← IO.FS.readFile f
+    unless has text "\n#doc (Manual)" do continue
+    if (ChapterCode.fences text).any fun b => (b.isText || b.isShown) && b.body.any fun l =>
+        l.startsWith "lean_exe " || l == "[[lean_exe]]" || l.startsWith "def main " then
+      out := out.push ("/".intercalate (f.components.drop 1))
+  return out.qsort (· < ·)
+
+/-- Checks the programs of the pages (`pagePrograms`), each in a project of `lake new` with a
+`lakefile.lean` and with a `lakefile.toml`, and that no other page shows a program. -/
+def checkPrograms (check : Bool → String → IO Unit) : IO Unit := do
+  let found ← pagesWithPrograms
+  let known := (pagePrograms.map fun p => "/".intercalate p.page.components).toArray.qsort (· < ·)
+  check (found == known)
+    s!"each page that shows a program is in the list of the programs that are run \
+      ({(found.filter (!known.contains ·)) ++ known.filter (!found.contains ·)})"
+  for p in pagePrograms do
+    for toml in [false, true] do
+      checkProgramProject check p toml (clash := p.page == "GettingStarted.lean")
+
 /-- Runs the checks; exit status 0 when all hold. With `--examples`, runs the check of the code of
-the guide only, on the chapters named after it or on all. -/
+the guide only, on the chapters named after it or on all. With `--programs`, runs the programs of
+the pages only, and with `--range`, the check of the names of the range only. -/
 unsafe def main (args : List String) : IO UInt32 := do
   let failures ← IO.mkRef 0
   let check (ok : Bool) (what : String) : IO Unit := do
@@ -403,8 +620,14 @@ unsafe def main (args : List String) : IO UInt32 := do
   if let "--examples" :: chapters := args then
     checkExamples check chapters
     return ← finish
+  if args == ["--programs"] then
+    checkPrograms check
+    return ← finish
+  if args == ["--range"] then
+    checkRange ".." check
+    return ← finish
   unless args.isEmpty do
-    IO.eprintln "usage: pilean-manual-test [--examples [CHAPTER ...]]"
+    IO.eprintln "usage: pilean-manual-test [--programs | --range | --examples [CHAPTER ...]]"
     return 2
   -- 1. the page files
   let bad ← Pages.stale
@@ -570,7 +793,7 @@ unsafe def main (args : List String) : IO UInt32 := do
     { cmd := lean.toString, cwd := run, args := texLibraries repo ++ #["--run", mainFile.toString],
       env := #[("LEAN_PATH", some libPath)] }
   unless prog.exitCode == 0 do IO.println s!"  {prog.stderr.trimAscii}"
-  check (prog.exitCode == 0 && (← programWrote run))
+  check (prog.exitCode == 0 && (← wrote run programFiles))
     "the whole program of Getting Started runs and writes its five files"
   -- the example of the page about a theorem on a figure, and the same without the equation
   let page ← IO.FS.readFile ("PILeanManual" / "Trust.lean")
@@ -587,9 +810,8 @@ unsafe def main (args : List String) : IO UInt32 := do
       !(← attach (text ++ "\ntheorem trivial' : True := trivial\nfigure_links squares trivial'\n")))
     "the example that attaches a theorem to a figure compiles, and a statement without it is refused"
   IO.FS.removeDirAll run
-  checkProgramProject check repo (toml := false)
-  checkProgramProject check repo (toml := true)
-  -- 5. the checklist of the range
+  checkPrograms check
+  -- 5. the tables of the range
   let master := mirrored (markdownTables (← IO.FS.readFile (repo / "docs" / "TIKZ-RANGE.md")))
   let pageText ← IO.FS.readFile ("PILeanManual" / "Range.lean")
   let shown := mirrored (versoTables pageText)
@@ -604,6 +826,7 @@ unsafe def main (args : List String) : IO UInt32 := do
     s!"the {shown.size} tables of the range page are the tables of docs/TIKZ-RANGE.md"
   check (mirrored (versoTables (pageText.replace "  * exact" "  * exactly")) != master)
     "a changed cell of the range page is reported"
+  checkRange repo check
   -- 6. the code of the guide
   checkExamples check
   -- 7. the code that a page does not elaborate

@@ -91,6 +91,11 @@ structure SiteOptions where
   for drafts; `PILean.Trust.BuildOptions.allowUnchecked`). Off by default: a motion built at a check
   level other than `fail`, or with errors left, fails the site's build. -/
   allowUnchecked : Bool := false
+  /-- What builds the site, for the commands on the figures' pages (`--figure-generator`): the name
+  of an executable of the project (`lean_exe`), or the path of the Lean file, ending in `.lean`,
+  of a generator that Lean's interpreter runs, as `vbp build` does. Without it, the name of the
+  running program, which is not the generator's when the interpreter runs it. -/
+  generator : Option String := none
 deriving Inhabited, Repr
 
 /-- How a document uses one figure: by its declaration's name, put inline (`inline := true`), or
@@ -115,7 +120,8 @@ def validPrefix (s : String) : Bool :=
   s.isEmpty || (s.endsWith "/" && safePath (s.dropEnd 1).toString)
 
 /-- The options, or why they cannot be used: the repository must be an `http` or `https` link
-(`safeLink?`), the commit 4 to 64 lowercase hexadecimal digits, the prefix `validPrefix`. -/
+(`safeLink?`), the commit 4 to 64 lowercase hexadecimal digits, the prefix `validPrefix`, the
+generator a name or a relative path (`safePath`). -/
 def SiteOptions.validate (o : SiteOptions) : Except String SiteOptions := do
   if let some r := o.repo then
     if (safeLink? r).isNone then throw s!"the repository {r} is not an http or https link"
@@ -123,6 +129,9 @@ def SiteOptions.validate (o : SiteOptions) : Except String SiteOptions := do
     if !isCommit c then throw s!"the commit {c} is not 4 to 64 lowercase hexadecimal digits"
   if !validPrefix o.sourcePrefix then
     throw s!"the source prefix {o.sourcePrefix} is not a relative folder ending in /"
+  if let some g := o.generator then
+    if !safePath g then throw s!"the generator {g} is not the name of an executable of the \
+      project or the relative path of a Lean file"
   return o
 
 /-- What a figure's page says about the build that drew it. -/
@@ -136,13 +145,64 @@ structure Provenance where
   packages : Array (String × String) := #[]
   /-- The commit the site is built from, when known. -/
   commit : Option String := none
-  /-- The name of the site's generator. -/
+  /-- The name of the site's generator, or the path of its Lean file (`SiteOptions.generator`);
+  empty when it is not known. -/
   generator : String := ""
+  /-- The folder of the site's project in its Git repository: empty for the root, or ending in
+  `/`; `none` when there is no Git checkout. -/
+  folder : Option String := none
   /-- The figure options the site was built with, as on the command line. -/
   flags : Array String := #[]
   /-- The continuous-integration run that built the site, when it ran in one. -/
   ciRun : Option String := none
 deriving Inhabited, Repr
+
+/-- `s` as one word of a POSIX shell command: as it is when it has only letters, digits and
+`-_./:=@+,`, in single quotes otherwise. -/
+def shellWord (s : String) : String :=
+  let safe := ['-', '_', '.', '/', ':', '=', '@', '+', ',']
+  if !s.isEmpty && s.toList.all (fun (c : Char) => c.isAlphanum || safe.contains c) then s
+  else "'" ++ s.replace "'" "'\\''" ++ "'"
+
+/-- The name of the generator that the pages give: the one that the project gives, or the name of
+the running program `program`; empty when that program is Lean itself, which interprets the
+generator. -/
+def generatorName (name? : Option String) (program : String) : String :=
+  match name? with
+  | some name => name
+  | none =>
+    let name := if program.endsWith ".exe" then (program.dropEnd 4).toString else program
+    if name == "lean" || !safePath name then "" else name
+
+/-- The commands that build the site again and check its figures, from the root of a checkout of its
+repository (from the project's folder when `p.folder` is not known). A generator that is not
+known has the name `GENERATOR`. -/
+def Provenance.commands (p : Provenance) : String :=
+  let gen := if p.generator.isEmpty then "GENERATOR" else p.generator
+  -- the interpreter runs a Lean file; `lake lean` builds the modules that it imports first
+  let (build, run) := if gen.endsWith ".lean" then
+      (s!"lake lean {gen}", s!"lake env lean --run {gen}")
+    else (s!"lake build {gen}", s!"lake exe {gen}")
+  let flags := String.join (p.flags.toList.map (" " ++ ·))
+  let dir := s!"_out/html-multi/-verso-data/{figureFolder}"
+  "\n".intercalate <|
+    (match p.commit with | some c => [s!"git checkout {c}"] | none => []) ++
+    (match p.folder with
+      | some f =>
+        if f.isEmpty then [] else [s!"cd {shellWord (f.dropEndWhile (· == '/')).toString}"]
+      | none => []) ++
+    [build, s!"{run} --output _out{flags}", s!"lake exe pilean-verify {dir}",
+      s!"{run} --check-figures {dir}{flags}"]
+
+/-- What a figure's page says before its commands. -/
+def Provenance.commandsText (p : Provenance) : String :=
+  (if p.folder.isSome then "From the root of a checkout of the site's repository: "
+    else "In the folder of the site's project: ") ++
+  "build the site again, check the folder against its manifest, and check that it holds exactly \
+    what the build draws now." ++
+  if p.generator.isEmpty then " Write the name of the project's executable that builds the site \
+    in the place of GENERATOR: Lean's interpreter ran it for this site, and it did not give its \
+    name." else ""
 
 /-- One file of a figure: the output's name suffix and format, and the file PILean built. -/
 structure SiteFile where

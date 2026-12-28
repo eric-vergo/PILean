@@ -14,7 +14,7 @@ This page is for people who change PILean itself. To draw pictures, start with t
 | `manual/` | the manual, a Verso site |
 | `with-mathlib/` | optional package `pilean-mathlib`: pictures of the objects of Mathlib |
 | `verso/` | optional packages `pilean-verso` and `pilean-verso-manual`: PILean figures in Verso Blueprint and Verso manual pages |
-| `docs/` | design notes, source records and the range checklist; [`docs/README.md`](docs/README.md) is the index |
+| `docs/` | design notes, source records and the comparison with TikZ and Manim; [`docs/README.md`](docs/README.md) is the index |
 | `tools/` | checks that compare PILean's output with other programs, and generators of two source files; [`tools/README.md`](tools/README.md) is the index |
 | `scripts/` | `docs-publish.sh`, which publishes the manual |
 

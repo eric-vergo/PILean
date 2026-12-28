@@ -56,7 +56,10 @@ The routes, and what is refused:
 12. `double`: a double line whose two lines are more than `maxDouble` apart (its middle is the
     color of the page and covers what is under it, as a wide line does).
 13. `halo`: every halo.
-14. `rounded`: rounded corners of a radius above `maxRounded`, as a style or a node shape.
+14. `rounded`: rounded corners of a radius above `maxRounded`, as a style or a node shape; rounded
+    corners of a path that leave less than `minStraight` of a straight side between two of them,
+    when the picture fixes the length of its unit on the page (`pageScale?`) and the ends of the
+    side are exact points without an offset on the page (`Hide.overRounded`).
 15. `view`: with a view, a location of a mark that is not shown to lie in it: each location must
     be an exact point whose offset on the page is a constant, and the picture must fix the length
     of its unit on the page when an offset is not zero (`pageScale?`); a unit below `minUnit`,
@@ -99,14 +102,16 @@ styles of the parts of a text. The named styles of a theme are PILean's: a test 
 of the light and the dark theme use no such feature.
 
 What the value does not show is checked when the build draws a figure of the standing `linked` or
-`linked-floating`: the ink of each text must lie in its box, near its place and in the view
-(`PILean.Picture.Drawing.inkProblems`), and every mark must be seen when the picture is drawn
-(`PILean.Picture.visibility`, a render check in compiled code, which the audit repeats).
+`linked-floating`: the ink of each text must lie in its box, near its place and in the view, and the
+rounded corners of each path must leave `minStraight` of each straight side between two of them,
+also where the picture does not fix its unit (`PILean.Picture.Drawing.inkProblems`). And every mark
+must be seen when the picture is drawn (`PILean.Picture.visibility`, a render check in compiled
+code, which the audit repeats).
 
 ## Main definitions
 
 * `Hide`, `Hide.word`, and the thresholds from `Hide.minOpacity` to `Hide.maxAspect`.
-* `Hide.textHides`, `Hide.contrast?`, `Hide.faint`, `Hide.scaleSq`.
+* `Hide.textHides`, `Hide.contrast?`, `Hide.faint`, `Hide.scaleSq`, `Hide.overRounded`.
 * `StyleDelta.hides`, `Picture.hidden`.
 -/
 
@@ -225,6 +230,10 @@ def maxDouble : Rat := 3
 
 /-- The largest radius of rounded corners, in points. -/
 def maxRounded : Rat := 10
+
+/-- The least part of a straight side between two rounded corners that stays straight (route 14). A
+corner of the radius `r` takes the length `r` from each of its sides. -/
+def minStraight : Rat := 1 / 2
 
 /-- The least unit, in points to a unit of the picture. -/
 def minUnit : Rat := 1
@@ -693,10 +702,64 @@ def Hide.faintOnFill (groups : List (GroupOf (SPos K) K)) (mk f : PMark K) : Boo
         Hide.faintOn i (op * mk.style.fillOpacity.getD 1) fp fa Hide.minFillContrast
       | _ => false)
 
+/-- A piece of a subpath as the rule of rounded corners reads it: `none` for a curve, `some none`
+for a straight piece without two exact ends, and the vector from its start to its end for another
+one. -/
+abbrev Hide.Piece (K : Type) := Option (Option (K × K))
+
+/-- The pieces of the subpaths of the segments, each subpath with `true` when it is closed. `start`
+and `cur` are the first point and the present point of the subpath when they are exact, and `acc`
+has its pieces so far, the last one first. A straight piece between two equal points is left
+out. -/
+def Hide.pieces (start cur : Option (K × K)) (acc : List (Hide.Piece K)) :
+    List (Seg (SLoc K)) → List (Bool × List (Hide.Piece K))
+  | [] => [(false, acc)]
+  | s :: rest =>
+    let exact := fun (l : SLoc K) => match l with
+      | .exact q => if q.page.isZero then some q.world else none
+      | _ => none
+    let push := fun (p q : Option (K × K)) (acc : List (Hide.Piece K)) => match p, q with
+      | some (x, y), some (x', y') =>
+        if Scalar.isZero (x' - x) && Scalar.isZero (y' - y) then acc
+        else some (some (x' - x, y' - y)) :: acc
+      | _, _ => some none :: acc
+    let turn := fun (l : SLoc K) (across : Bool) =>
+      let q := exact l
+      let corner := do
+        let a ← cur
+        let b ← q
+        return if across then (b.1, a.2) else (a.1, b.2)
+      Hide.pieces start q (push corner q (push cur corner acc)) rest
+    match s with
+    | .move l => (false, acc) :: Hide.pieces (exact l) (exact l) [] rest
+    | .line l => Hide.pieces start (exact l) (push cur (exact l) acc) rest
+    | .hv l => turn l true
+    | .vh l => turn l false
+    | .close => (true, push cur start acc) :: Hide.pieces start start [] rest
+    | s => Hide.pieces start (s.coords.getLast?.bind exact) (none :: acc) rest
+
+/-- True if corners of the radius `r` points leave less than `Hide.minStraight` of a straight side
+between two corners, in a picture with `unit` points to a unit: the length of the side is below
+`2 * r / (1 - Hide.minStraight)`. A side has a corner at an end when the piece next to it is
+straight too. -/
+def Hide.overRounded (r : Rat) (unit : K) : Path (SLoc K) → Bool
+  | .segs ss _ =>
+    let least := 2 * r / (1 - Hide.minStraight)
+    let short := fun (p : Hide.Piece K) => match p with
+      | some (some (x, y)) =>
+        !Hide.le (Scalar.ofRat (least * least)) (unit * unit * (x * x + y * y))
+      | _ => false
+    (Hide.pieces none none [] ss).any fun (closed, ps) =>
+      let next := if closed then ps.drop 1 ++ ps.take 1 else ps.drop 1
+      let prev := if closed then ps.drop (ps.length - 1) ++ ps else none :: ps
+      (ps.zip (prev.zip next)).any fun (p, a, b) => a.isSome && b.isSome && short p
+  | _ => false
+
 /-- The routes of the mark `mk` at place `j` of the plan's marks `ms`, inside the plan's groups
-`groups`, in a picture `width` points wide (see the module docstring). -/
+`groups`, in a picture `width` points wide with `unit` points to a unit, when it fixes that length
+(see the module docstring). -/
 def Hide.markHides (groups : List (GroupOf (SPos K) K)) (ms : List (PMark K)) (mk : PMark K)
-    (j : Nat) (width : Rat := 360) : List Hide :=
+    (j : Nat) (width : Rat := 360) (unit : Option K := none) : List Hide :=
   let outer := Hide.groupOpacity groups mk.groups
   let before := Hide.drawnBefore ms j mk
   mk.style.hides outer ++ mk.parts.flatMap (·.2.hides outer) ++
@@ -706,6 +769,9 @@ def Hide.markHides (groups : List (GroupOf (SPos K) K)) (ms : List (PMark K)) (m
               mk.style.minSize.any (fun (w, h) => w > Hide.maxDotSize || h > Hide.maxDotSize)
             then [.covers] else [])
       | .fit _ _ s => s.hides
+      | .path p => match mk.style.rounded, unit with
+        | some r, some u => if Hide.overRounded r u p then [.rounded] else []
+        | _, _ => []
       | .label _ l =>
         if l.distance.any (fun d => d > Hide.maxLabelDistance || d < -Hide.maxLabelDistance) ||
             l.pin.any (fun p => p > Hide.maxPinLength || p < -Hide.maxPinLength) then
@@ -754,7 +820,7 @@ def hidden (pic : Picture K) : List (String × Hide) :=
   let ms := plan.marks
   let at_ := fun (place : String) (hs : List Hide) => hs.map (place, ·)
   let marks := ms.zipIdx.flatMap fun (m, j) =>
-    at_ m.id (Hide.markHides plan.groups ms m j pic.width)
+    at_ m.id (Hide.markHides plan.groups ms m j pic.width pic.pageScale?)
   let groups := plan.groups.flatMap fun g =>
     at_ g.id ((match g.clip with
         | some _ => if g.clipInverse then [.clipOut] else [.clip]

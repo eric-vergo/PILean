@@ -59,7 +59,8 @@ ok: Quick/fig.png [Claimed by the build: illustration] (PILean checker of the bu
 ok: Quick/fig.svg [Claimed by the build: illustration] (PILean checker of the build: "<64 hexadecimal digits>")
 ```
 
-The fingerprint covers the drawing and its declaration, so it changes with them. The record has the
+The fingerprint covers the drawing, its declaration and the place of the declaration in the project
+(module, file, line and column), so it changes with them. The record has the
 repository and the commit only when the build gets them (`PILean.Trust.build figures% "figures"
 { repo := some URL, commit := some SHA }`, or the options `--repo` and `--commit` of a driver). The
 standing tells if a theorem is attached to the figure ("Standing"). Each value of a record is what
@@ -110,9 +111,9 @@ whole page, as for each inline SVG.
 ## `pilean-build`
 
 A type with an instance of `ToOutputs` can be a figure: `Picture`, `Plot.Figure`, `Plane.Figure`,
-`Diagram`, `Graph`, `Explorer`, `Animation`, `Plane.Motion` and others. `@[figure]` on a definition
-registers it, and `figures%` is the table of all registered figures. A project's driver is three
-lines:
+`Diagram`, `Graph`, `Explorer`, `Scene`, `Animation`, `Plane.Motion` and others. `@[figure]` on a
+definition registers it, and `figures%` is the table of all registered figures. A project's driver
+is three lines. Here the figures are in `MyFigures.lean`, and the driver is `BuildFigures.lean`:
 
 ```lean
 import MyFigures
@@ -120,9 +121,30 @@ import PILean.Trust.Build
 def main (args : List String) : IO UInt32 := PILean.Trust.buildMain figures% args
 ```
 
+The lakefile names both, a `lakefile.lean` with the first block and a `lakefile.toml` with the
+second:
+
+```lean
+lean_lib MyFigures
+
+lean_exe «my-figures» where
+  root := `BuildFigures
 ```
-pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
-             [--require-checked] [--allow-unchecked]
+
+```toml
+[[lean_lib]]
+name = "MyFigures"
+
+[[lean_exe]]
+name = "my-figures"
+root = "BuildFigures"
+```
+
+`lake exe my-figures` then takes these options:
+
+```
+lake exe my-figures [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
+                    [--require-checked] [--allow-unchecked]
 ```
 
 * Without `--check`, it renders each figure and writes the files and `DIR/manifest.json`. The same
@@ -499,7 +521,7 @@ where it can hide or add something, also when it does not do so in the picture a
 | `shadow` | every shadow |
 | `double` | a double line whose two lines are more than 3 pt apart |
 | `halo` | every halo |
-| `rounded` | rounded corners of a radius above 10 pt, as a style or a node shape |
+| `rounded` | rounded corners of a radius above 10 pt, as a style or a node shape; rounded corners of a path that leave less than half of a straight side between two of them (a side shorter than four times the radius), when the picture fixes the length of its unit and the ends of the side are exact points. The render check applies the same rule to each drawn path |
 | `view` | with a view, a location of a mark not shown to lie in it (an exact point whose offset on the page is a constant, turned into units by the length of a unit that the picture fixes); a unit below 1 pt, given or as the width over the view's width; a page below 12 pt high; sides of the page whose ratio is above 40; a width below 36 pt |
 | `miter` | a miter limit above 10 |
 | `pic` | a small picture as a pattern tile or as a marking |
@@ -518,7 +540,8 @@ where it can hide or add something, also when it does not do so in the picture a
 A picture with the word `linked` or `linked-floating` is also drawn and tested
 (`PILean.Picture.visibility`), in the light and the dark theme, at its own size and with four
 samples for each pixel along each axis. For each mark, the test compares the picture with and
-without this mark. A mark that changes too few pixels, or too little of them, is an error. The build
+without this mark. A mark that changes too few pixels, or too little of them, is an error. So is a
+path whose rounded corners leave less than half of a straight side between them. The build
 does this test with the project's code, and the audit does it with its own code from the kernel's
 term of the value.
 

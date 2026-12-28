@@ -49,6 +49,11 @@ def seg : Elem Rat := segment at(0, 0) at(4, 0)
 def styled (st : StyleDelta) : Picture Rat where
   elems := [seg.style st]
 
+/-- A square with sides of 20 points and rounded corners of the radius `r`. -/
+def roundedSquare (r : Rat) : Picture Rat where
+  elems := [polygon [at(0, 0), at(1, 0), at(1, 1), at(0, 1)] |>.rounded r]
+  unit := some 20
+
 /-- A picture whose segment is filled with a small picture as a pattern tile (route 17). -/
 def tiled : Picture Rat where
   elems := [seg.style { fill := some (.pattern (.tile "t")) }]
@@ -85,6 +90,7 @@ def routeFixtures : List (Hide × Picture Rat) :=
     (.double, styled { double := some 5 }),
     (.halo, styled { halo := some 4 }),
     (.rounded, styled { rounded := some 50 }),
+    (.rounded, roundedSquare 10),
     (.view, { elems := [seg], view := some ((0, 0), (1, 1)) }),
     (.miter, styled { miterLimit := some 100 }),
     (.pic, tiled),
@@ -122,7 +128,10 @@ def withinBounds : List (Picture Rat) :=
     styled { tips := some { head := [{}] } },
     { elems := [draw (.rect at(-1, -1) at(5, 1)) |>.style { fill := some (.flat (.accent 0)) },
       seg, node "n" "$x$" |>.pos at(2, 1 / 2)] },
-    styled { width := some 3 }, { elems := [seg], view := some ((-1, -1), (5, 1)) } ]
+    styled { width := some 3 }, { elems := [seg], view := some ((-1, -1), (5, 1)) },
+    roundedSquare 5, roundedSquare 0,
+    -- one corner takes at most half of each side, and a curve has no corner
+    { elems := [Picture.polyline [at(0, 0), at(1, 0), at(1, 1)] |>.rounded 10], unit := some 20 } ]
 
 /-- A segment and a node at its end moved `dx` points to the right on the page, in a view to the
 end of the segment, with ten points to a unit. -/
@@ -217,6 +226,15 @@ def reviewVariants : List (String × Picture Rat) :=
       seg.stroke (.rgba ⟨130, 130, 130, 255⟩)] }),
     ("a node's text on its own fill of its ink", { elems := [node "n" "$x = 1$" |>.pos at(0, 0)
       |>.style { fill := some (.flat .ink true) }] }),
+    ("a square whose rounded corners meet", roundedSquare 10),
+    ("the same square with its unit from its view",
+      { roundedSquare 10 with unit := none, width := 60, view := some ((-1, -1), (2, 2)) }),
+    ("rounded corners that leave two fifths of a side", roundedSquare 6),
+    ("a short side between two long ones, with rounded corners",
+      { elems := [Picture.polyline [at(0, 0), at(5, 0), at(5, 1 / 2), at(0, 1 / 2)] |>.rounded 3],
+        unit := some 20 }),
+    ("a small rectangle with sides along the axes, with rounded corners",
+      { elems := [draw (.rect at(0, 0) at(1 / 2, 4)) |>.rounded 5], unit := some 20 }),
     ("a gray ink of alpha zero, which has contrast on both pages",
       styled { stroke := some (.rgba ⟨150, 150, 150, 0⟩) }),
     ("a tinted fill of a light gray",
@@ -279,8 +297,16 @@ def checks : Array (String × Bool) :=
     ).toArray ++
   (reviewVariants.map fun (n, p) => (s!"hiding: {n} gives an entry", !p.hidden.isEmpty)).toArray ++
   #[("hiding: the 27 routes have a fixture each",
-      routeFixtures.length == 27 && (routeFixtures.map (·.1)).eraseDups.length == 27),
+      routeFixtures.length == 28 && (routeFixtures.map (·.1)).eraseDups.length == 27),
     ("hiding: a feature within its bounds is no route", withinBounds.all (·.hidden == [])),
+    ("hiding: a square on a page of an unknown scale is judged when it is drawn: its rounded \
+        corners are a problem of the drawing when the sides are short",
+      let small := { roundedSquare 10 with unit := none, width := 40 }
+      let large := { roundedSquare 10 with unit := none, width := 360 }
+      let told := fun (p : Picture Rat) => p.drawing.inkProblems.any
+        (·.contains "the rounded corners leave less than half of a side straight")
+      small.hidden == [] && told small && !small.visibility.isEmpty && !told large &&
+        told (roundedSquare 10) && !told (roundedSquare 5)),
     ("hiding: a node inside its view by an offset is no route", (offsetNode 5).hidden == []),
     ("hiding: the named styles of the light and the dark theme use no route",
       (Theme.light.styles ++ Theme.dark.styles).all (fun (_, s) => s.hides.isEmpty)),

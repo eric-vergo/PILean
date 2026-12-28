@@ -24,6 +24,16 @@ require «pilean-verso-manual» from
   git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso/manual"
 ```
 
+In a `lakefile.toml`, the folder is `subDir`:
+
+```tomlText
+[[require]]
+name = "pilean-verso-manual"
+git = "https://github.com/eric-vergo/PILean"
+subDir = "verso/manual"
+rev = "<commit>"
+```
+
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
 module `Verso` and of the modules below it. Use the version of Verso for the same Lean version. For
@@ -90,13 +100,84 @@ The options are:
 * `links`, a theorem that you attached to the figure
   ({ref "trust"}[Attach a Theorem to a Figure]). The caption then shows the name of the theorem.
 
-An empty body uses the docstring of the declaration as the caption. The generator wraps
-`manualMain`, and renders the document that it gets, with the pages of the figures added:
+An empty body uses the docstring of the declaration as the caption.
+
+A small manual has two files. The first one is `MyManual.lean`, with a figure and a page that shows
+it:
+
+```
+import VersoManual
+import PILeanVersoManual
+import PILean.Trust.Attr
+
+open Verso.Genre Manual
+open PILeanVerso.Manual
+open PILean PILean.Picture
+
+/-- A segment and its middle point. -/
+@[figure]
+def middle : Picture Rat where
+  title := "A segment and its middle point"
+  elems :=
+    [ segment at(0, 0) at(4, 2),
+      dot at(0, 0) |>.label "$A$" .below,
+      dot at(4, 2) |>.label "$B$" .above,
+      dot at(2, 1) |>.label "$M$" .above ]
+
+#doc (Manual) "My Manual" =>
+
+# The Middle Point
+
+:::figure middle (alt := "The segment from A to B with its middle point M.") (label := "middle")
+The point in the middle of a segment.
+:::
+
+{figref "middle"}[] shows a segment.
+
+{figure_list}
+```
+
+The second file is the generator, `BuildManual.lean`. It wraps `manualMain`, and renders the
+document that it gets, with the pages of the figures added:
 
 ```leanText
+import VersoManual
+import PILeanVersoManual
+import MyManual
+
+open Verso.Genre.Manual
+
 def main (args : List String) : IO UInt32 :=
   PILeanVerso.Manual.withFigures (%doc MyManual) site_figures% args
     fun doc args => manualMain doc (options := args)
+```
+
+In a `lakefile.lean`, add these lines at the end of the file:
+
+```leanText
+lean_lib MyManual
+
+lean_exe «my-manual» where
+  root := `BuildManual
+  supportInterpreter := true
+```
+
+In a `lakefile.toml`, add these lines at the end:
+
+```tomlText
+[[lean_lib]]
+name = "MyManual"
+
+[[lean_exe]]
+name = "my-manual"
+root = "BuildManual"
+supportInterpreter = true
+```
+
+Then this command writes the site. Open `_out/html-multi/index.html` in a browser:
+
+```shellText
+lake exe my-manual --output _out
 ```
 
 When the manual is generated, PILean renders each figure that it uses. Each SVG must pass
