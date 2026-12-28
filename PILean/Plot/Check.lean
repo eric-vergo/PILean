@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Plot.Figure
 
@@ -42,8 +42,8 @@ plane figures (`PILean.Plane.Check`):
   zero on a logarithmic axis; or the axis has the categories of bars.
 
 * `sharedAxis`: the panels are to share an axis (`Figure.shareX`, `Figure.shareY`), and they give
-  different domains for it, or different kinds of axis (`Figure.sharingFault?`). Each panel has its
-  own axis then, with tick labels.
+  different domains or kinds of axis, or equal units put their ticks out of line
+  (`Figure.sharingFault?`). Each panel then has its own axis with tick labels.
 
 A panel that is bare on purpose (`Panel.bare`) is not checked for labels. A figure's `checks` level
 (`CheckLevel`) says what occurs to the problems, as for plane figures. They are reported (`warn`,
@@ -79,8 +79,7 @@ inductive ProblemKind where
   does not go from a lower to a higher value, it starts at or below zero on a logarithmic axis, or
   the axis has categories. -/
   | badDomain
-  /-- An axis that the panels are to share, for which they give different domains or different
-  kinds. -/
+  /-- An axis that the panels are to share but whose domains, kinds or tick positions differ. -/
   | sharedAxis
   deriving BEq, Inhabited, Repr
 
@@ -242,7 +241,7 @@ def Figure.sharingProblems (fig : Figure) : Array Problem :=
       else (fig.sharingFault? horizontal).map fun (i, what) =>
         let name := ((fig.panels[i]?).map (·.name i)).getD ""
         ⟨.sharedAxis, i, s!"{name}: the panels are to share the {axis} axis and give {what}, so \
-          each panel has its own; give one of them, or do not share the axis"⟩
+          each panel has its own axis with its own tick labels"⟩
 
 /-- The problems of a figure that no level of checks makes silent: its clamped axes
 (`Figure.clampProblems`), the parts that have no place on a logarithmic axis

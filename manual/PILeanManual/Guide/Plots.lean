@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import VersoManual
 import PILean
@@ -605,8 +605,9 @@ tag := "plot-panels"
 Panels fill a grid of `columns`, row by row. With `shareX` or `shareY`, the panels use one
 axis: one domain, or one list of the categories of all the bars. Only the outer panels show tick
 labels. If a panel gives a domain, the other panels use it too. If the panels give different
-domains, or different kinds of axis, they cannot use one axis. Then each panel has its own axis
-with tick labels, and the figure has a problem.
+domains or kinds of axis, they cannot use one axis. The same holds if `equalAspect` puts the
+horizontal ticks out of line within a column or the vertical ticks out of line within a row.
+Then each panel has its own tick labels on that axis, and the figure reports `sharedAxis`.
 
 ```lean
 /-- The wave with the frequency `k` and the amplitude `1 / k`. -/

@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILean.Plot.Scale
 import PILean.Plot.Sample
@@ -25,9 +25,9 @@ series and annotations. `Figure.draw` lays it out as a drawing on the vector can
 * **Panels** in a grid of `columns`, with shared horizontal or vertical axes. A shared axis is one
   axis: it has one domain, or one list of categories, for all panels, and tick labels only on the
   outer panels. A domain that some of the panels give is that of all of them. When the panels give
-  different domains or different kinds of axis, they cannot share it (`Figure.sharingFault?`): each
-  panel has its own axis with its tick labels, and the checks report it
-  (`ProblemKind.sharedAxis`). A panel with `equalAspect` gives
+  different domains or kinds of axis, or fitting equal units puts their ticks out of line, they
+  cannot share it (`Figure.sharingFault?`). Each panel has its own axis with its tick labels,
+  and the checks report it (`ProblemKind.sharedAxis`). A panel with `equalAspect` gives
   one unit as many pixels across as down. Its plot area is narrowed or shortened, and centered.
 * **Legend**: one row (wrapped when long) under the title, with each series' label after a swatch of
   its mark. It is drawn when a figure has more than one labeled series.
@@ -366,9 +366,10 @@ def Axis.startAbove (a : Axis) (d : Float × Float) (data : Option (Float × Flo
 /-- Why the panels of a figure cannot share the horizontal axis (or, for `false`, the vertical one),
 with the first panel that differs from one before it: some have categories of bars and others have
 numbers, or a different scale, or they give different domains. The domain that a panel with
-categories gives has no effect, and a panel without series has no kind of its own. `none` when they
-can share it. -/
-def Figure.sharingFault? (fig : Figure) (horizontal : Bool) : Option (Nat × String) := Id.run do
+categories gives has no effect, and a panel without series has no kind of its own. `none` when
+the domains and kinds agree. -/
+private def Figure.domainFault? (fig : Figure) (horizontal : Bool) :
+    Option (Nat × String) := Id.run do
   let mut kind : Option (Bool × ScaleKind) := none
   let mut domain : Option (Float × Float) := none
   for h : i in [0:fig.panels.size] do
@@ -386,14 +387,6 @@ def Figure.sharingFault? (fig : Figure) (horizontal : Bool) : Option (Nat × Str
         | none => domain := some d
         | some e => if e.1 != d.1 || e.2 != d.2 then return some (i, "different domains")
   return none
-
-/-- True if the panels have one horizontal axis: the figure asks for it (`Figure.shareX`), and the
-panels can share it (`Figure.sharingFault?`). -/
-def Figure.sharesX (fig : Figure) : Bool := fig.shareX && (fig.sharingFault? true).isNone
-
-/-- True if the panels have one vertical axis: the figure asks for it (`Figure.shareY`), and the
-panels can share it (`Figure.sharingFault?`). -/
-def Figure.sharesY (fig : Figure) : Bool := fig.shareY && (fig.sharingFault? false).isNone
 
 /-- The target number of ticks for an axis `len` pixels long. -/
 def tickTarget (st : Style) (len : Float) : Nat :=
@@ -526,7 +519,7 @@ private def tickInk (st : Style) (s : Scale) : Rgba :=
   else st.inkMuted
 
 /-- Choose the tick text before reserving the gutters for all panels. -/
-private def Figure.frames (fig : Figure) :
+private def Figure.framesWith (fig : Figure) (oneX oneY : Bool) :
     Array (PanelLayout × TickText × TickText) := Id.run do
   let st := fig.style
   let n := fig.panels.size
@@ -536,7 +529,6 @@ private def Figure.frames (fig : Figure) :
   let tx := st.text
   let top := fig.gridTop
   -- the panels that have one axis with the panel `i`: all of them, or itself alone
-  let (oneX, oneY) := (fig.sharesX, fig.sharesY)
   let onX : Nat → Array Panel := fun i => if oneX then fig.panels else fig.panels.extract i (i + 1)
   let onY : Nat → Array Panel := fun i => if oneY then fig.panels else fig.panels.extract i (i + 1)
   let xDomain := fun (i : Nat) =>
@@ -654,8 +646,57 @@ private def Figure.frames (fig : Figure) :
     out := out.push (pl, { xs[i]! with right }, { ys[i]! with right })
   return out
 
+/-- The first panel that no longer lines up with the panel above it (horizontal axis) or
+to its left (vertical axis). Compare within a column or row, since these panels read the
+same printed labels. -/
+private def Figure.misaligned? (fig : Figure) (horizontal : Bool)
+    (frames : Array (PanelLayout × TickText × TickText)) : Option (Nat × String) := Id.run do
+  let cols := max 1 fig.columns
+  for h : i in [0:frames.size] do
+    if (if horizontal then decide (i ≥ cols) else i % cols != 0) then
+      let a := frames[i].1.area
+      let b := frames[i - (if horizontal then cols else 1)]!.1.area
+      let aligned := if horizontal then a.x0 == b.x0 && a.x1 == b.x1
+        else a.y0 == b.y0 && a.y1 == b.y1
+      if !aligned then return some (i, "different tick positions after fitting equal units")
+  return none
+
+/-- Fit the panels before deciding which labels may be omitted. Giving an axis back its own
+domain and labels can change the space for the other axis, so check again after each refusal.
+Each pass that needs another layout disables one of at most two shared axes. -/
+private def Figure.fitFrames (fig : Figure) :
+    Array (PanelLayout × TickText × TickText) × Option (Nat × String) ×
+      Option (Nat × String) := Id.run do
+  let mut x := if fig.shareX then fig.domainFault? true else none
+  let mut y := if fig.shareY then fig.domainFault? false else none
+  let mut frames := fig.framesWith (fig.shareX && x.isNone) (fig.shareY && y.isNone)
+  if fig.panels.any (·.equalAspect) then
+    for _ in [:2] do
+      let dx := if fig.shareX && x.isNone then fig.misaligned? true frames else none
+      let dy := if fig.shareY && y.isNone then fig.misaligned? false frames else none
+      if dx.isNone && dy.isNone then break
+      x := x <|> dx
+      y := y <|> dy
+      frames := fig.framesWith (fig.shareX && x.isNone) (fig.shareY && y.isNone)
+  return (frames, x, y)
+
+/-- The first panel incompatible with a shared axis, and why. Even with a common domain,
+fitting equal units can put the same value at different positions along the axis. -/
+def Figure.sharingFault? (fig : Figure) (horizontal : Bool) : Option (Nat × String) :=
+  if !fig.panels.any (·.equalAspect) then fig.domainFault? horizontal
+  else if horizontal then ({ fig with shareX := true } : Figure).fitFrames.2.1
+  else ({ fig with shareY := true } : Figure).fitFrames.2.2
+
+/-- True if the panels have one horizontal axis: the figure asks for it (`Figure.shareX`), and the
+panels can share it (`Figure.sharingFault?`). -/
+def Figure.sharesX (fig : Figure) : Bool := fig.shareX && (fig.sharingFault? true).isNone
+
+/-- True if the panels have one vertical axis: the figure asks for it (`Figure.shareY`), and the
+panels can share it (`Figure.sharingFault?`). -/
+def Figure.sharesY (fig : Figure) : Bool := fig.shareY && (fig.sharingFault? false).isNone
+
 /-- The figure's panels laid out, including space for the tick labels and offsets. -/
-def Figure.layout (fig : Figure) : Array PanelLayout := fig.frames.map (·.1)
+def Figure.layout (fig : Figure) : Array PanelLayout := fig.fitFrames.1.map (·.1)
 
 /-! ### Drawing -/
 
@@ -1112,7 +1153,7 @@ def Figure.draw (fig : Figure) : Shape := Id.run do
         out := out.push (.text e.1 ⟨x + st.swatch + 6, base⟩ st.legendSize st.inkSecondary
           .start)
       top := top + lineHeight st st.legendSize * 1.25
-  for (p, (l, xt, yt)) in fig.panels.zip fig.frames do
+  for (p, (l, xt, yt)) in fig.panels.zip fig.fitFrames.1 do
     let (grid, front) := drawLabeledFrame st l p xt yt
     out := out ++ grid ++ drawBands st l p
     let pad := st.markerRadius + st.lineWidth + 1

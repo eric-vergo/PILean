@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
+Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic), GPT-6.3 Astra (OpenAI)
 -/
 import PILeanTest.Examples
 import PILean.Trust.Build
@@ -248,6 +248,86 @@ def plot (x y : String) (series : Array Plot.Series) (notes : Array Plot.Annotat
 /-- The kinds of a plot's problems. -/
 def plotKinds (fig : Plot.Figure) : Array Plot.ProblemKind := fig.problems.map (·.kind)
 
+section
+
+open PILean.Plot PILean.Canvas
+
+/-- Tick values read back from the actual labels. Account for the vertical baseline and
+the half-pixel snapping of a tick. The panels here have linear axes without offsets. -/
+private def ticksAgree (f : Plot.Figure) (horizontal : Bool) (owner panel : PanelLayout)
+    (minimum : Nat) : Bool := Id.run do
+  let .group shapes .. := f.draw | return false
+  let st := f.style
+  let gap := st.tickLength + st.tickLabelGap
+  let labels := shapes.filterMap fun shape => match shape with
+    | .text s p size _ .finish .. =>
+      if !horizontal && (p.x - (crisp owner.area.x0 - gap)).abs < 1e-6 then
+        some (s, p.y - size * 0.36)
+      else none
+    | .text s p _ _ .middle .. =>
+      if horizontal && (p.y - (owner.area.y1 + gap + st.tickSize * st.text.ascent)).abs < 1e-6 then
+        some (s, p.x)
+      else none
+    | _ => none
+  if minimum == 0 then return labels.isEmpty
+  let (s, a, b) := if horizontal then (panel.sx, panel.area.x0, panel.area.x1)
+    else (panel.sy, panel.area.y1, panel.area.y0)
+  return labels.size ≥ minimum && labels.all fun (word, px) =>
+    s.major.any fun v =>
+      let point := if horizontal then (⟨v, 1⟩ : Point) else ⟨1, v⟩
+      formatTick s v == word && (panel.toPx point).any fun p =>
+        let q := if horizontal then p.x else p.y
+        (crisp q - px).abs < 1e-6 && (s.lo + (q - a) / (b - a) * (s.hi - s.lo) - v).abs < 1e-6
+
+/-- The two drawn lines must reach the mapped endpoints of their respective panels. -/
+private def linesAgree (f : Plot.Figure) (x y : Float) : Bool := Id.run do
+  let .group shapes .. := f.draw | return false
+  let lines : Array Box := shapes.flatMap fun shape => match shape with
+    | .group marks .. => marks.filterMap fun mark => match mark with
+      | .path path none (some _) .. => path.bounds
+      | _ => none
+    | _ => #[]
+  return lines.size == 2 && (lines.zip f.layout).all fun (box, l) =>
+    match l.toPx ⟨0, 0⟩, l.toPx ⟨x, y⟩ with
+    | some a, some b =>
+      (box.x0 - a.x).abs < 1e-6 && (box.y1 - a.y).abs < 1e-6 &&
+      (box.x1 - b.x).abs < 1e-6 && (box.y0 - b.y).abs < 1e-6
+    | _, _ => false
+
+/-- Compare panels with a common domain. Only one panel is shortened unless both use equal
+units. With a span of 100 against 1, only one local tick label fits on the short axis. -/
+private def aspectSharing (horizontal aligned : Bool) (span : Float) : Bool :=
+  let (x, y) := if horizontal then (1, span) else (span, 1)
+  let p : Panel :=
+    { x := { domain := some (0, x) }, y := { domain := some (0, y) }
+      series := #[.line "series" #[⟨0, 0⟩, ⟨x, y⟩]], equalAspect := true }
+  let both := span != 100
+  let f : Plot.Figure :=
+    { panels := #[{ p with equalAspect := aligned }, p]
+      shareX := horizontal || both, shareY := !horizontal || both
+      columns := if horizontal then 1 else 2
+      width := 950, height := 660, legend := false, checks := .ignore }
+  let a := f.layout[0]!
+  let b := f.layout[1]!
+  let dx := b.sx.hi - b.sx.lo
+  let dy := b.sy.hi - b.sy.lo
+  let sameUnits := if horizontal then (b.area.height / dy * dx - b.area.width).abs < 0.501
+    else (b.area.width / dx * dy - b.area.height).abs < 0.501
+  let visible := fun (l : PanelLayout) => if horizontal then l.xLabels else l.yLabels
+  sameUnits && linesAgree f x y && (if horizontal then f.sharesY else f.sharesX) == both &&
+    if aligned then
+      let (owner, other) := if horizontal then (b, a) else (a, b)
+      f.sharesX && f.sharesY && f.checkMessages.isEmpty && visible owner && !visible other &&
+        ticksAgree f horizontal other other 0 && ticksAgree f horizontal owner a 2 &&
+        ticksAgree f horizontal owner b 2
+    else
+      !(if horizontal then f.sharesX else f.sharesY) &&
+        f.dataProblems.map (·.kind) == #[.sharedAxis] && f.checkMessages.size == 1 &&
+        visible a && visible b && ticksAgree f horizontal a a 2 &&
+        ticksAgree f horizontal b b (if span == 100 then 1 else 2)
+
+end
+
 /-- The checks of the labelling of plots. -/
 def plotChecks : Array (String × Bool) :=
   let one := #[Plot.Series.line "a" #[⟨0, 0⟩, ⟨1, 1⟩]]
@@ -306,6 +386,11 @@ def plotChecks : Array (String × Bool) :=
         == 1 &&
       (ToOutputs.outputs ({ big with checks := .fail } : Plot.Figure)).all
         (fun o => match o.bytes () with | .error _ => true | .ok _ => false)),
+    ("plots: equal units shorten one panel, so each panel needs its own labels",
+      aspectSharing false false 100 && aspectSharing true false 100 &&
+      aspectSharing false false 4 && aspectSharing true false 4),
+    ("plots: aligned panels with equal units still share their ticks",
+      aspectSharing false true 4 && aspectSharing true true 4),
     ("plots: a shared axis has one domain, one list of categories and one set of ticks",
       let bars := fun (cats : Array String) => Plot.Series.bars cats #[("n", #[1, 2])]
       let line := fun (a b : Float) => Plot.Series.line "l" #[⟨a, a⟩, ⟨b, b⟩]
