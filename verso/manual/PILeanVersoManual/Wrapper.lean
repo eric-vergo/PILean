@@ -110,6 +110,8 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
     | "--figure-source-prefix" :: p :: r =>
       w := { w with options.sourcePrefix := p }; rest := r
     | "--check-figures" :: d :: r => w := { w with checkDir := some d }; rest := r
+    | "--figure-generator" :: g :: r =>
+      w := { w with options.generator := some g }; rest := r
     | "--strict-figures" :: r => w := { w with strict := true }; rest := r
     | "--figure-allow-unchecked" :: r => w := { w with options.allowUnchecked := true }; rest := r
     | "--figure-code" :: "highlight" :: r =>
@@ -130,7 +132,8 @@ def parseWrapperArgs (opts : SiteOptions) (args : List String) : Except String W
       | Option.none => throw s!"--figure-lean-links {m}: expected ideil, site or none"
     | a@"--figure-repo" :: [] | a@"--figure-commit" :: [] | a@"--figure-source-prefix" :: []
     | a@"--check-figures" :: [] | a@"--figure-inline-limit" :: []
-    | a@"--figure-lean-links" :: [] | a@"--figure-code" :: [] => throw s!"{a} needs a value"
+    | a@"--figure-lean-links" :: [] | a@"--figure-code" :: []
+    | a@"--figure-generator" :: [] => throw s!"{a} needs a value"
     | a :: r => kept := kept.push a; rest := r
   let required := w.highlightRequired || w.strict
   return { w with
@@ -154,6 +157,15 @@ def headCommit? : IO (Option String) := do
     let out ← IO.Process.output { cmd := "git", args := #["rev-parse", "HEAD"] }
     let c := out.stdout.trimAscii.toString
     return if out.exitCode == 0 && isCommit c then some c else none
+  catch _ => return none
+
+/-- The folder of the working directory in its Git checkout (`Provenance.folder`). -/
+def projectFolder? : IO (Option String) := do
+  try
+    let out ← IO.Process.output { cmd := "git", args := #["rev-parse", "--show-prefix"] }
+    let f := if out.stdout.endsWith "\n" then (out.stdout.dropEnd 1).toString else out.stdout
+    return if out.exitCode == 0 && !f.any (fun c => c.val < 32 || c.val == 127) then some f
+      else none
   catch _ => return none
 
 /-- The address of a GitHub Actions run from the values of `GITHUB_SERVER_URL`,
@@ -202,13 +214,6 @@ def drawingPackages : IO (Array (String × String)) := do
       | _, _ => pure ()
     return out
   catch _ => return #[]
-
-/-- `s` as one word of a POSIX shell command: as it is when it has only letters, digits and
-`-_./:=@+,`, in single quotes otherwise. -/
-def shellWord (s : String) : String :=
-  let safe := ['-', '_', '.', '/', ':', '=', '@', '+', ',']
-  if !s.isEmpty && s.toList.all (fun (c : Char) => c.isAlphanum || safe.contains c) then s
-  else "'" ++ s.replace "'" "'\\''" ++ "'"
 
 /-- The figure options of a build that change its files or links, as a command line repeats them. -/
 def figureFlags (o : SiteOptions) : Array String :=
@@ -423,12 +428,19 @@ def withFiguresUsing (revision : IO (Option String)) (blocks : PageBlocks)
     let kind := if w.highlightRequired then "error" else "warning"
     for l in problems do IO.eprintln s!"figures: {kind}: {escapeControl l}"
     if w.highlightRequired && !problems.isEmpty then return 1
-  let generator := ((← IO.appPath).fileName.getD "").takeWhile
-    (fun c => c.isAlphanum || c == '-' || c == '_' || c == '.') |>.toString
+  let generator := generatorName opts.generator ((← IO.appPath).fileName.getD "")
+  if generator.isEmpty then
+    IO.eprintln "figures: warning: Lean's interpreter runs this generator, so the figures' pages \
+      cannot name it in their commands; give its name (--figure-generator NAME, or \
+      SiteOptions.generator)"
+  -- a name from the command line is a part of the command
+  let named := if opts.generator == options.generator then #[] else
+    #["--figure-generator", shellWord generator]
   let site := { site with provenance := {
     toolchain := Lean.versionString, pileanVersion := PILean.version,
     packages := ← drawingPackages, commit := opts.commit <|> (← revision),
-    generator, flags := figureFlags opts, ciRun := ← ciRun } }
+    generator, folder := ← projectFolder?, flags := figureFlags opts ++ named,
+    ciRun := ← ciRun } }
   statementHeadersRef.set headers
   siteRef.set (some site)
   unlinkedRef.set {}

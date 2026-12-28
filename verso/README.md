@@ -22,6 +22,16 @@ In a project's `lakefile.lean`:
 require «pilean-verso» from git "https://github.com/eric-vergo/PILean" @ "<commit>" / "verso"
 ```
 
+In a `lakefile.toml`, at the end:
+
+```toml
+[[require]]
+name = "pilean-verso"
+git = "https://github.com/eric-vergo/PILean"
+subDir = "verso"
+rev = "<commit>"
+```
+
 If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
 modules `Verso.*`. Use the Verso commit that this folder's `lakefile.lean` names.
@@ -70,7 +80,8 @@ def main (args : List String) : IO UInt32 :=
 ```
 
 The generator is given the document with the figures' pages added (`doc`); it must render that
-document, not its own `%doc`.
+document, not its own `%doc`. `lakefile.lean` and `ExampleMain.lean` in [`example/`](example) are a
+whole project with its generator.
 
 The directive's options: `label`, `alt` (the text alternative; the declaration's doc string by
 default), `title`, `format` (`svg` by default, or `png`, `apng`, `gif`), `width` (a CSS length),
@@ -310,7 +321,12 @@ target, which on a figure's page leaves the title in view as well). The page's o
    it).
 6. **How to reproduce**: the commands that build the site again from the commit, check the
    figures folder against its manifest with `pilean-verify`, and check that it holds exactly what
-   the build draws now (`--check-figures`).
+   the build draws now (`--check-figures`). They start at the root of the repository and go to the
+   project's folder. The generator has the name of the running program. When Lean's interpreter
+   runs it, as `vbp build` does, that program is Lean, so give the name with `--figure-generator
+   NAME` or in the options of `withFigures` (`options := { generator := some "NAME" }`): an
+   executable of the project, or the Lean file, for example `BlueprintMain.lean`. Without a name the
+   build prints a warning, and the page says what to write in the place of `GENERATOR`.
 
 The code is read from SubVerso's `highlighted` module facet: the wrapper runs one `lake build
 +M:highlighted …` for the modules the pages show, with the `lake` in the variable `LAKE` (which

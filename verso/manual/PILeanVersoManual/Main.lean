@@ -28,6 +28,9 @@ Its own command-line options are taken out before the generator sees the rest:
 * `--figure-repo URL`, `--figure-commit SHA`, `--figure-source-prefix DIR/`: the repository, the
   commit and the folder of the sources in it, recorded in every file and used for the default
   links to the source (the commit defaults to `git rev-parse HEAD` when a repository is given);
+* `--figure-generator NAME`: what the commands on the figures' pages run (`SiteOptions.generator`):
+  an executable of the project, or the Lean file of a generator that Lean's interpreter runs, as
+  `vbp build` does (the default is the name of the running program);
 * `--check-figures DIR`: render the figures and compare them with the folder `DIR` without
   building the site: exit status 0 if it holds exactly the render, 1 otherwise;
 * `--strict-figures`: also fail when the written folder has a file the render does not make;
