@@ -394,7 +394,18 @@ def kindChecks : Array (String × Bool) :=
       !(ps.getD i none == ps.getD j none)
   let fixed := (Graph.ofPairs [(0, 1), (0, 1), (2, 2)]).fixedLayout
     #[⟨0, 0⟩, ⟨300, 0⟩, ⟨150, 8⟩] .aroundNodes
-  #[("hull: one point is a dot, and no point is a problem",
+  #[("constructions: the forms with `?` have a value only for data with a result",
+      let p := fun (x y : Rat) => ((x, y) : Rat × Rat)
+      let line := [Geo.circumcenter? (p 1 0) (p 3 0) (p 5 0),
+        Geo.orthocenter? (p 1 0) (p 3 0) (p 5 0),
+        Geo.ninePointCenter? (p 1 0) (p 3 0) (p 5 0), Geo.foot? (p 1 2) (p 3 3) (p 3 3),
+        Geo.reflectLine? (p 1 2) (p 3 3) (p 3 3)]
+      line.all (·.isNone) && Geo.circumcenter? (p 0 0) (p 4 0) (p 0 2) == some (2, 1) &&
+        Geo.orthocenter? (p 0 0) (p 4 0) (p 0 2) == some (0, 0) &&
+        Geo.ninePointCenter? (p 0 0) (p 4 0) (p 0 2) == some (1, 1 / 2) &&
+        Geo.foot? (p 1 2) (p 0 0) (p 4 0) == some (1, 0) &&
+        Geo.reflectLine? (p 1 2) (p 0 0) (p 4 0) == some (1, -2)),
+    ("hull: one point is a dot, and no point is a problem",
       fine [CompGeom.drawHull one] && (drawn [CompGeom.drawHull one]).markInk.any (·.2.1) &&
         !(told [CompGeom.drawHull []]).isEmpty),
     ("Voronoi: a diagram without a point is a problem",

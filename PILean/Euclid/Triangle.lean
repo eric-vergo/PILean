@@ -25,7 +25,7 @@ a picture that draws it has a problem.
 * `Tri`: three points. `Tri.mapSides`, `Tri.ok`.
 * `sideRatios?`, `ofRatios?`: the lengths up to a common factor, and a point from them.
 * `incenter`, `excenter`, `gergonne`, `nagel`, `spieker`, `mittenpunkt`, `feuerbach`, with their
-  forms `incenter?`, …; `symmedianPoint`, `symmedian`, `ninePointCenter`.
+  forms `incenter?`, …; `symmedianPoint`, `symmedian`, `ninePointCenter`, `ninePointCenter?`.
 * `incircle`, `excircle`, `ninePointCircle`, `spiekerCircle`.
 * `medialTriangle`, `orthicTriangle`, `eulerTriangle`, `tangentialTriangle?`, `symmedialTriangle`,
   `cevianTriangle`, `incentralTriangle?`, `intouchTriangle?`, `extouchTriangle?`,
@@ -67,9 +67,13 @@ end Tri
 /-! ### Centers in every field -/
 
 /-- The center of the nine-point circle: the middle of the circumcenter and the orthocenter. Like
-these two it is for three points that are not on one line. The circle itself, `ninePointCircle`, is
-a problem of the picture for three points of one line. -/
+these two it is for three points that are not on one line (`ninePointCenter?` tests this). The
+circle itself, `ninePointCircle`, is a problem of the picture for three points of one line. -/
 def ninePointCenter (a b c : K × K) : K × K := midpoint (circumcenter a b c) (orthocenter a b c)
+
+/-- The center of the nine-point circle; `none` when the three points are on one line. -/
+def ninePointCenter? (a b c : K × K) : Option (K × K) :=
+  if collinear a b c then none else some (ninePointCenter a b c)
 
 /-- The symmedian point (the point of Lemoine): the weights of the vertices are the squares of the
 lengths of the opposite sides. -/

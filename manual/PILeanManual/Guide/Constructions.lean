@@ -136,15 +136,14 @@ in the field. A function whose name ends with `?` gives an option: it has no val
 does not hold the root. The function with the same name without `?` is for data whose result exists.
 Lean tests this with a calculation when it compiles the file.
 
-Four functions without `?` have no such test: {name}`PILean.Picture.Geo.foot`,
-{name}`PILean.Picture.Geo.reflectLine`, {name}`PILean.Picture.Geo.circumcenter` and
-{name}`PILean.Picture.Geo.orthocenter`. They need no square root, and they give a point for all
-data. The point has no meaning if the line goes through two equal points, or if the three vertices
-are on one line. {name}`PILean.Picture.Geo.foot?`, {name}`PILean.Picture.Geo.reflectLine?`,
-{name}`PILean.Picture.Geo.circumcenter?` and {name}`PILean.Picture.Geo.orthocenter?` have no value
-for such data. Use them for data that you did not write yourself. The point
-{name}`PILean.Picture.Geo.ninePointCenter` has no test too: it is the middle between
-{name}`PILean.Picture.Geo.circumcenter` and {name}`PILean.Picture.Geo.orthocenter`.
+Five functions without `?` have no such test: {name}`PILean.Picture.Geo.foot`,
+{name}`PILean.Picture.Geo.reflectLine`, {name}`PILean.Picture.Geo.circumcenter`,
+{name}`PILean.Picture.Geo.orthocenter` and {name}`PILean.Picture.Geo.ninePointCenter`. They need no
+square root, and they give a point for all data. The point has no meaning if the line goes through
+two equal points, or if the three vertices are on one line. {name}`PILean.Picture.Geo.foot?`,
+{name}`PILean.Picture.Geo.reflectLine?`, {name}`PILean.Picture.Geo.circumcenter?`,
+{name}`PILean.Picture.Geo.orthocenter?` and {name}`PILean.Picture.Geo.ninePointCenter?` have no
+value for such data. Use them for data that you did not write yourself.
 
 The sides of the triangle of the last picture are 13, 14 and 15. Thus the centers of its incircle
 and of its three excircles are rational points.
