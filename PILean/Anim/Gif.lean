@@ -26,7 +26,8 @@ import PILean.Anim.Quantize
   Browsers use 10 for a delay below 2 centiseconds, so a delay is at least 2. The cumulative
   rounding then continues from the shown time, not from the exact time. This time can be ahead of
   the exact time by the amount added. A delay is at most 65535, the largest value that the format
-  holds.
+  holds. An animation whose total time these two bounds change, such as one of more than 50 frames
+  per second, is refused (`Anim.gifKeepsTime`).
 * Loops: `loops = 0` writes a `NETSCAPE2.0` extension with count 0 (forever). `loops = n ≥ 2`
   writes count `n - 1`, because the count is the number of repeats. `loops = 1` writes no
   extension. The count must fit in 16 bits.
@@ -63,6 +64,12 @@ def gifDelays (ds : Array (Nat × Nat)) : Array Nat := Id.run do
     out := out.push c
     shown := shown + c
   return out
+
+/-- True if the delays `gifDelays ds` have the total time of `ds`, rounded to a centisecond. A
+sequence of one frame is a still, whose delay has no effect. -/
+def gifKeepsTime (ds : Array (Nat × Nat)) : Bool :=
+  let (a, b) := ds.foldl addFrac (0, 1)
+  ds.size ≤ 1 || (gifDelays ds).foldl (· + ·) 0 == (200 * a + b) / (2 * b)
 
 /-- A 16-bit number in little-endian byte order. -/
 def le16 (v : Nat) : ByteArray := ⟨#[v.toUInt8, (v >>> 8).toUInt8]⟩
@@ -104,7 +111,8 @@ namespace FrameSeq
 open Anim in
 /-- The GIF89a file for a frame sequence. With `dither`, Floyd–Steinberg error diffusion maps the
 colors. This has an effect only if there are more than 256 colors. The result is
-`AnimError.invalidInput` if `validate` fails or the loop count is more than 65536. -/
+`AnimError.invalidInput` if `validate` fails, the loop count is more than 65536 or the file cannot
+keep the total time (`Anim.gifKeepsTime`). -/
 def toGif (s : FrameSeq) (dither : Bool := false) : Except AnimError ByteArray := do
   let rgba ← s.rgbaFrames
   if s.loops > 65536 then throw (.invalidInput "loop count above 65536 in a GIF")
@@ -116,6 +124,10 @@ def toGif (s : FrameSeq) (dither : Bool := false) : Except AnimError ByteArray :
     cache := c
     idx := idx.push ix
   let (fs, ds) := mergeEqual idx s.delays
+  unless gifKeepsTime ds do
+    throw (.invalidInput "a GIF shows each picture for 2 to 65535 hundredths of a second, so this \
+      animation would not keep its total time: use at most 50 frames per second, or an animated \
+      PNG")
   let nColors := pal.colors.size
   let spare := !pal.hasTransparent && fs.size > 1 && nColors ≤ 255
   let tIdx : Option Nat := if pal.hasTransparent || spare then some nColors else none

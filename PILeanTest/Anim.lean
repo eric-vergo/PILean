@@ -174,6 +174,35 @@ def quantChecks : Array (String × Bool) :=
       gifDelays #[(0, 1), (1, 1000), (100000, 1)] == #[2, 2, 65535]),
     ("delays: exact tenths", gifDelays #[(1, 10), (1, 10)] == #[10, 10])]
 
+/-- The total time of a GIF: it is that of the animation, or the writer refuses the animation. -/
+def totalChecks : Array (String × Bool) :=
+  let frames := fun (n fps : Nat) (c : Nat → Rgba) =>
+    ({ width := 1, height := 1, loops := 0, delays := Array.replicate n (1, fps)
+       frames := (Array.range n).map fun i =>
+         let c := c i
+         { width := 1, height := 1, mode := .rgba, data := ⟨#[c.r, c.g, c.b, c.a]⟩ } } : FrameSeq)
+  let gray := fun (i : Nat) => (⟨(4 * i).toUInt8, 0, 0, 255⟩ : Rgba)
+  let total := fun (s : FrameSeq) => match s.toGif with
+    | .error _ => none
+    | .ok b => match readGif b with
+      | .error _ => none
+      | .ok r => some (r.delays.foldl (fun q (a, b) => q + (a : Rat) / b) (0 : Rat))
+  #[("gif: an animation of one second lasts one second at 24, 30 and 50 frames per second",
+      [24, 30, 50].all fun fps => total (frames fps fps gray) == some 1),
+    ("gif: an animation that would not keep its total time is refused in a sentence",
+      [60, 100].all fun fps => match (frames fps fps fun i => gray (i % 60)).toGif with
+        | .error (.invalidInput m) => (m.splitOn "at most 50 frames per second").length > 1
+        | _ => false),
+    ("gif: equal frames in turn are one frame, so a fast animation that seldom changes is written",
+      total (frames 60 60 fun i => gray (i / 6)) == some 1),
+    ("gif: a picture with an alpha between 0 and 255 is not the picture that is read back",
+      let s := frames 1 1 fun _ => ⟨10, 20, 30, 128⟩
+      match s.toGif with
+      | .ok b => match readGif b with
+        | .ok r => rgbaOf r != rgbaOf s
+        | .error _ => false
+      | .error _ => false)]
+
 /-- Round trips of every synthetic sequence through both codecs. -/
 def roundTripChecks : Array (String × Bool) := Id.run do
   let mut r : Array (String × Bool) := #[]
@@ -255,7 +284,7 @@ def structureChecks : Array (String × Bool) :=
 
 /-- All pure checks. -/
 def checks : Array (String × Bool) :=
-  lzwChecks ++ quantChecks ++ roundTripChecks ++ structureChecks ++ readerChecks ++
+  lzwChecks ++ quantChecks ++ totalChecks ++ roundTripChecks ++ structureChecks ++ readerChecks ++
     rejectionChecks ++ mutationChecks
 
 /-- The checks that print: the sizes of the sample files with and without differencing. -/

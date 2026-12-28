@@ -272,9 +272,12 @@ tag := "raster-anim-read"
 `dispose_op` and `blend_op`. The GIF reader reads global and local tables, interlacing, disposal
 0 to 3, and transparency.
 
-What PILean writes reads back exactly, and a GIF reads back exactly if it has 256 colors or fewer.
-The tests also decode the files with their own decoder, written in Python, and open them with
-the `sips` of macOS. Mutated or truncated files are rejected cleanly.
+An animated PNG that PILean writes reads back exactly. Equal frames in turn are one frame of the
+file. A GIF reads back exactly if three conditions hold. Each pixel is opaque, or clear with the
+value `(0, 0, 0, 0)`. There are at most 256 colors, and clear counts as one of them. The delays are
+whole centiseconds from 2 to 65535. In other cases a pixel becomes opaque or clear, a color becomes
+a near one, or a delay is rounded. The tests also decode the files with their own decoder, written
+in Python, and open them with the `sips` of macOS. Mutated or truncated files are rejected cleanly.
 
 ```lean (name := animReadEx)
 def flash : FrameSeq :=
