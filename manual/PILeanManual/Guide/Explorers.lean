@@ -100,7 +100,8 @@ tag := "explorer-examples"
 %%%
 
 The first explorer has two parameters, the modulus `n` and the generator `a`. The second one has the
-two coordinates of a period of a lattice.
+two coordinates of a period of a lattice. The link under each explorer goes to its page, which shows
+its declaration.
 
 :::figure_explorer PILeanTest.Explorers.cayleyExplorer (label := "cayley-explorer") (alt := "The Cayley graph of the integers modulo n for one generator a. It has n dots on a circle, numbered from 0, with an arrow from each g to g + a modulo n. A slider sets n from 5 to 12, and a plays from 1 to 4. The arrows form gcd(n, a) cycles. When 2a is a multiple of n, they are lines that join pairs.")
 The Cayley graph of `ℤ/n` for the generator `a`.

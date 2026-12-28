@@ -15,14 +15,23 @@ open PILeanManual
 tag := "trust-source"
 %%%
 
-```lean -show
-namespace PILeanManual.Sources
-open PILean PILean.Trust
-```
-
 An image can tell which Lean declaration made it. PILean writes this *source record* into SVG,
 PNG, APNG, GIF and PDF files, and reads it back. `lake exe pilean-info FILE` prints it. The code
 is {api}`PILean.Trust.Provenance`. The full specification of the encodings is `docs/TRUST.md`.
+
+To use the Lean code of this chapter, start your file with these lines:
+
+```leanText
+import PILean
+```
+
+```lean
+open PILean PILean.Trust
+```
+
+```lean -show
+namespace PILeanManual.Sources
+```
 
 # The Record
 %%%
@@ -35,8 +44,19 @@ A {name}`PILean.Trust.Source` holds these values:
 * the file, relative to the repository
 * the line and the column where the declaration starts
 * the version of PILean
-* optionally, the URL of the repository, the commit, and a fingerprint (64 lowercase hexadecimal
-  digits, {ref "trust-fingerprint"}[The Fingerprint]).
+* optionally, the URL of the repository and the commit
+* optionally, a fingerprint: 64 lowercase hexadecimal digits
+  ({ref "trust-fingerprint"}[The Fingerprint])
+* optionally, the word that tells if a theorem is attached to the figure, and the names of these
+  theorems ({ref "trust"}[Attach a Theorem to a Figure])
+* if there are theorems, the libraries whose code PILean trusted without a check
+* a mark on a figure for which PILean did not accept the attached theorem
+* optionally, the identity of the checker that gave the word
+* for a file of a motion, the record of the motion ({ref "trust-manifest"}[The Manifest]).
+
+A file that a build writes has the fingerprint, the word and the checker. It has the repository and
+the commit only if the build got them. In the file, the key `record` gives the version of this
+format. The warnings of a build are not in the record. They are in the manifest.
 
 PILean can write a record only if each value obeys two limits
 ({name}`PILean.Trust.Source.validate`). The value is 4096 bytes of UTF-8 or less, and it has only

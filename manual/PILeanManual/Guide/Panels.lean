@@ -118,23 +118,50 @@ label of a horizontal axis goes into the next panel when the gap is one unit:
 
 Write a picture with panels from a compiled program. `#eval` and `lean --run` do not compile your
 code or PILean: they interpret it, and to draw is slow then. The list `problems` does not draw the
-picture, so it is for the editor. Put this program after the picture in
-the file `Main.lean`:
+picture, so it is for the editor. This program is a whole file, `TwoPanels.lean`:
 
-```lean
+```leanText
+import PILean
+open PILean PILean.Exact PILean.Picture
+
+/-- The graph of the identity function. -/
+def diagonal : Panel Rat :=
+  Axes.plot { x := .every 0 2, y := .every 0 2 }
+    [curve "id" (samples (fun x => x) 0 2), coord "end" at(2, 2)]
+
+/-- The graph of the square function. -/
+def parabola : Panel Rat :=
+  Axes.plot { x := .every 0 2, y := .every 0 4 }
+    [curve "f" (samples (fun x => x ^ 2) 0 2), coord "top" at(2, 4)]
+
+def twoPanels : Picture Rat :=
+  Panel.row [panel "line" diagonal, panel "square" parabola]
+    |>.add [arrow "line.end" "square.top" |>.bend (3 / 10)]
+    |>.picture
+
 def main : IO UInt32 := do
-  match together.toSvg with
-  | .ok svg => IO.FS.writeFile "together.svg" svg; return 0
+  match twoPanels.toSvg with
+  | .ok svg => IO.FS.writeFile "two-panels.svg" svg; return 0
   | .error why => IO.eprintln why; return 1
 ```
 
-Add an executable to the `lakefile.lean` of the project. Then `lake exe panels` compiles the program
-and runs it. {ref "scenes-compiled"}[A Compiled Program] tells more.
+Add an executable to the project. In a `lakefile.lean`, add these lines at the end of the file:
 
 ```leanText
 lean_exe panels where
-  root := `Main
+  root := `TwoPanels
 ```
+
+In a `lakefile.toml`, add these lines at the end:
+
+```tomlText
+[[lean_exe]]
+name = "panels"
+root = "TwoPanels"
+```
+
+Then `lake exe panels` compiles the program, runs it, and writes `two-panels.svg` in the present
+folder. {ref "scenes-compiled"}[A Compiled Program] tells more.
 
 # Plots
 %%%

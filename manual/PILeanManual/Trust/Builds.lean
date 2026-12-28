@@ -16,14 +16,24 @@ open PILeanManual
 tag := "trust-build"
 %%%
 
-```lean -show
-namespace PILeanManual.Builds
-open PILean PILean.Trust
-```
-
 A build renders the figures of a project. Nobody commits them by hand. This chapter tells how a
 build finds the figures, what it writes, how the files are identified, and what the two checkers
 answer. The full specification is in `docs/TRUST.md`.
+
+To use the Lean code of this chapter, start your file with these lines:
+
+```leanText
+import PILean
+import PILean.Trust.Attr
+```
+
+```lean
+open PILean PILean.Trust
+```
+
+```lean -show
+namespace PILeanManual.Builds
+```
 
 # Renderable Figures
 %%%
@@ -38,29 +48,59 @@ A type with an instance of {name}`PILean.Trust.ToOutputs` can be rendered to fil
 * its bytes, calculated only when they are necessary
 * its *specification*, which is the bytes that the fingerprint covers.
 
+These types have an instance. A type with an instance of your own is also permitted.
+
 :::table +header
 *
   * Type
   * Outputs
 *
+  * {name}`PILean.Picture`, over each field that PILean can draw
+  * SVG; PNG; PDF
+*
+  * {name}`PILean.Scene`, or {name}`PILean.Trust.SceneFigure` (scene, options of the web file)
+  * animated SVG; the same without its still for a page with a player (suffix `-live`); a still SVG
+    of the poster (`-poster`) and of each pause point (`-key-0`, `-key-1`, …), each also in the
+    dark theme (`-poster-dark`, `-key-0-dark`, …)
+*
   * {name}`PILean.Plot.Figure`
   * SVG; PNG; PDF
+*
+  * {name}`PILean.Plane.Figure` and {name}`PILean.Diagram.Diagram`
+  * SVG; PNG; PDF; with a narrow width, also the SVG and the PNG of that width (`-narrow`)
 *
   * {name}`PILean.Graph` (default layered layout, light style, PNG scale 2), or
     {name}`PILean.Trust.GraphFigure` (graph, layout options, style, PNG scale)
   * SVG; PNG; PDF
 *
+  * {name}`PILean.Explorer`
+  * SVG, PNG and PDF of its poster; an SVG of each frame (`-frame-0`, `-frame-1`, …)
+*
+  * {name}`PILean.DomainColouring`
+  * PNG; PDF. There is no SVG.
+*
+  * {name}`PILean.Plane.Motion` and {name}`PILean.Plane.MotionPanels`, or
+    {name}`PILean.Trust.MotionFigure` (motion, if the APNG and the GIF are written, frames in a
+    second)
+  * animated SVG; PNG and PDF of the poster (`-poster`); SVG, PNG and PDF of the sheet with all key
+    frames (`-keys`); SVG and PNG of each key still (`-key-0`, …). A motion with a narrow
+    rendition also has its animated SVG and its stills (`-narrow`, `-narrow-key-0`, …).
+*
   * {name}`PILean.Animation`
-  * animated SVG; APNG; GIF; poster frame (PNG and PDF, suffix `-poster`)
+  * animated SVG; APNG; GIF; PNG and PDF of the poster frame (`-poster`)
 :::
 
-The specification of an output is an SVG document. The deterministic writer of PILean makes this
-document from the drawing of the figure, before it adds any source information:
+A build does not write the GIF, the video or the slides of a scene. Write them with a program
+({ref "scenes"}[Scenes]).
+
+The specification of an output is an SVG document, but for a domain coloring it is the size and the
+samples of its picture. The deterministic writer of PILean makes this document from the drawing of
+the figure, before it adds any source information:
 
 * For an SVG output, it is the document itself.
-* For the PNG and the PDF of a figure or a graph, it is the SVG with text drawn as shapes. The PNG
-  is rasterized from this drawing, and the PDF is written from it.
-* For the APNG and the GIF of an animation, it is the animated SVG, which holds all frames.
+* For a PNG and a PDF, it is the SVG with text drawn as shapes. The PNG is rasterized from this
+  drawing, and the PDF is written from it.
+* For the APNG and the GIF of an animation or a motion, it is the animated SVG.
 
 The specification covers what is drawn: the sampled values of a function (the points that the
 figure takes), data, colors, sizes, text and layout. It does not cover the code of the function,
@@ -90,14 +130,8 @@ The attribute is an error on a type without an instance, and on a private declar
 
 Where you use the term `figures%`, it becomes an array of {name}`PILean.Trust.FigureEntry`. The
 array has one entry for each registered declaration of the environment, sorted by module and then
-by name. The build driver of a project is four lines:
-
-```leanText
-import MyFigures
-import PILean.Trust.Build
-def main (args : List String) : IO UInt32 :=
-  PILean.Trust.buildMain figures% args
-```
+by name. This example prints the entries of the file. In your file, the name has no namespace, and
+the file and the line are those of your file:
 
 ```lean (name := attrEx)
 open PILean.Plot in
@@ -106,13 +140,77 @@ open PILean.Plot in
 def tiny : Figure :=
   { panels := #[{ series := #[.line "y" #[⟨0, 0⟩, ⟨1, 1⟩]] }] }
 
-#eval ((figures% : Array FigureEntry).map
-    fun e => (e.decl, e.file, e.line)).filter
-  (·.1.startsWith "PILeanManual.Builds")
+#eval (figures% : Array FigureEntry).map
+  fun e => (e.decl, e.file, e.line)
 ```
 
 ```leanResult attrEx
 ```
+
+# A Project That Builds Its Figures
+%%%
+tag := "trust-project"
+%%%
+
+The figures of a project are in a module, and a program of four lines builds them. Put these two
+files into the folder of a project that has PILean ({ref "install"}[Adding PILean to a Project]).
+The first file is `MyFigures.lean`:
+
+```leanText
+import PILean
+import PILean.Trust.Attr
+open PILean PILean.Picture
+
+/-- A segment and its middle point. -/
+@[figure]
+def middle : Picture Rat where
+  title := "A segment and its middle point"
+  elems :=
+    [ segment at(0, 0) at(4, 2),
+      dot at(0, 0) |>.label "$A$" .below,
+      dot at(4, 2) |>.label "$B$" .above,
+      dot at(2, 1) |>.label "$M$" .above ]
+```
+
+The second file is `BuildFigures.lean`:
+
+```leanText
+import MyFigures
+import PILean.Trust.Build
+def main (args : List String) : IO UInt32 :=
+  PILean.Trust.buildMain figures% args
+```
+
+Lake must know the module and the program. In a `lakefile.lean`, add these lines at the end of the
+file:
+
+```leanText
+lean_lib MyFigures
+
+lean_exe «my-figures» where
+  root := `BuildFigures
+```
+
+In a `lakefile.toml`, add these lines at the end:
+
+```tomlText
+[[lean_lib]]
+name = "MyFigures"
+
+[[lean_exe]]
+name = "my-figures"
+root = "BuildFigures"
+```
+
+Then this command writes `figures/MyFigures/middle.svg`, the PNG and the PDF of the figure, and the
+manifest:
+
+```shellText
+lake exe my-figures
+```
+
+If a project already has a library with the figures, you need only the program, and its first line
+imports the module of that library.
 
 # The Fingerprint
 %%%
@@ -132,9 +230,9 @@ is its length in eight bytes (big-endian), followed by its bytes. The fields are
 
 The renderer is {name}`PILean.Trust.rendererId`. It is the SHA-256 of the version of the Lean
 toolchain and of the source text of some library modules. These are the modules that change a
-figure into bytes. These
-modules are plots, graphs, animations, the SVG writer, the rasterizer, the lettering, the PNG,
-APNG, GIF and PDF writers, and the source records. The hash is taken when the library is
+figure into bytes: pictures, scenes, plots, plane figures, motions, explorers, graphs, diagrams and
+animations, the SVG writer, the rasterizer, the lettering, the PNG, APNG, GIF and PDF writers, and
+the source records. The hash is taken when the library is
 compiled. Thus each change to that code changes all fingerprints, even a change to a comment. An
 output drawn with a different text engine records the identity of that engine. Its renderer field
 is {name}`PILean.Trust.rendererWith` of that identity.
@@ -152,18 +250,22 @@ is {name}`PILean.Trust.rendererWith` of that identity.
 
 Thus a change to the specification, the source text, the position, the library version or the
 renderer changes the fingerprint. The repository and the commit are not part of it. The same
-figure built at two commits has the same fingerprint if its drawing and its declaration (except
-the line) did not change. The output formats of one animation have one fingerprint, because they
-have the same specification. The manifest has the SHA-256 of each file.
+figure built at two commits has the same fingerprint if its drawing, its declaration and its place
+in the file did not change, and the library and the toolchain are the same. A figure that only moves
+to a different line gets a different fingerprint. The output formats of one animation have one
+fingerprint, because they have the same specification. The manifest has the SHA-256 of each file.
 
 # `pilean-build`
 %%%
 tag := "trust-pilean-build"
 %%%
 
+A program that calls {name}`PILean.Trust.buildMain` is a `pilean-build`. The program `my-figures` of
+{ref "trust-project"}[A Project That Builds Its Figures] is one, and these are its options:
+
 ```shellText
-pilean-build [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
-             [--require-checked] [--allow-unchecked]
+lake exe my-figures [--out DIR] [--repo URL] [--commit SHA] [--check] [--require-standing]
+                    [--require-checked] [--allow-unchecked]
 ```
 
 `--require-standing` refuses an illustration that is not marked as an illustration. By default,
@@ -299,7 +401,7 @@ listed:
 *
   * `format differs: PATH`
   * the bytes are not of the listed format (`svg`, `png`, `apng` with an `acTL` chunk before the
-    image data, `gif`)
+    image data, `gif`, `pdf`)
 *
   * `not inert: PATH`
   * an SVG file that is not inert (`PILean.Svg.isInert`), which no build writes
@@ -318,8 +420,14 @@ listed:
   * a file below `DIR` that the manifest does not list
 :::
 
-Each path and message that is printed goes through {name}`PILean.Trust.escapeControl`. Thus the
-manifest cannot forge or hide a line. The exit status is:
+After the path of an `ok` line come the standing that the file records, its theorems, the trusted
+libraries and the checker. The words "Claimed by the build" stand before them, because
+`pilean-verify` does not check them.
+
+A path with only the permitted characters is printed as it is. All other text of the manifest or of
+a file is printed between quotes, with each quote, backslash and unusual character as an escape
+({name}`PILean.Trust.Untrusted.quoted`). Thus the manifest cannot forge or hide a
+line. The exit status is:
 
 * 0 only if each line is `ok`
 * 1 if a line is not `ok`, or if the manifest is missing or invalid

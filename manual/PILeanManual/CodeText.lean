@@ -47,22 +47,30 @@ def firstError? (msgs : MessageLog) : BaseIO (Option String) := do
 def sameText (hl : Highlighted) (text : String) : Except String Unit :=
   if hl.toString == text then .ok () else .error "the highlighted code does not have this text"
 
+/-- The namespaces that the command `open A B` opens, as they are written; none for another command
+and for the other forms of `open`. -/
+def openedBy (cmd : Syntax) : Array Name :=
+  match cmd with
+  | `(command| open $ns:ident*) => ns.map (·.getId)
+  | _ => #[]
+
 /-- The code `text`, the lines of a Lean file, as Lean's parser reads it, with the syntax of a
-`lakefile.lean`. -/
+`lakefile.lean` and with the notation of the namespaces that the text opens. -/
 def parseLean (text : String) : DocElabM Highlighted := do
   let ictx := Parser.mkInputContext text "<code>"
   let (header, start, headerMsgs) ← Parser.parseHeader ictx
-  let env := Parser.parserExtension.activateScoped (← getEnv) `Lake.DSL
-  let ctx : Parser.ParserModuleContext :=
-    { env, options := {}, openDecls := [.simple `Lake [], .simple `Lake.DSL []] }
+  let mut env := Parser.parserExtension.activateScoped (← getEnv) `Lake.DSL
   let mut stxs : Array Syntax := #[header]
   let mut state := start
   let mut msgs := headerMsgs
   for _ in [0:text.utf8ByteSize + 1] do
+    let ctx : Parser.ParserModuleContext :=
+      { env, options := {}, openDecls := [.simple `Lake [], .simple `Lake.DSL []] }
     let (cmd, state', msgs') := Parser.parseCommand ictx ctx state msgs
     state := state'
     msgs := msgs'
     stxs := stxs.push cmd
+    env := (openedBy cmd).foldl Parser.parserExtension.activateScoped env
     if Parser.isTerminalCommand cmd then break
   if let some e ← firstError? msgs then throwError "Lean's parser refuses this code: {e}"
   let hls ← withTheReader Core.Context ({ · with fileMap := ictx.fileMap }) <|
