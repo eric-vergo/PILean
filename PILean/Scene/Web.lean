@@ -2114,6 +2114,7 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
   let d := st.prep.dur
   let errors := st.errors s.boundaries
   if !errors.isEmpty then refuse errors
+  if let some why := s.lastingRefusal? { theme := opts.light, engine := opts.engine } then throw why
   let run : Write WebData := do
     let posterTime ← match s.poster with
       | some t => pure (max 0 (min t d))

@@ -6,6 +6,7 @@ import PILean.Anim.Apng
 import PILean.Anim.Gif
 import PILean.Picture.Render
 import PILean.Raster.Redraw
+import PILean.Scene.Drawn
 import PILean.Scene.Semantics
 
 /-!
@@ -145,6 +146,7 @@ def plan {K : Type} [Scalar K] [Approx K] [DecidableEq K] (s : Scene K) (opts : 
   let most := min opts.maxFrames 65535
   if count > most then throw s!"the scene has {count} frames, more than {most}"
   let d ← drawingOf opts (s.at 0)
+  if let some why := s.lastingRefusal? { theme := opts.theme, engine := opts.engine } then throw why
   let (width, height) := Picture.Impl.imageSize d opts.scale
   if width == 0 || height == 0 then throw "the frames have no pixels"
   if width > 65535 || height > 65535 || width * height > opts.maxPixels then

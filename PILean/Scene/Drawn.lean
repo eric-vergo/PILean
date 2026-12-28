@@ -47,6 +47,7 @@ item with one key at two times has the same outline but for the coordinates of i
 * `Pane`, `PanePlan`: an inset at a time, and what of it does not change.
 * `TrailPlan`, `Grown`: a trail as one line of which a part is drawn.
 * `Stage`, `Stage.of`, `Stage.draw`: a scene made ready, and its drawing.
+* `lastingRefusal?`: what the drawing shows at no time of the scene.
 -/
 
 namespace PILean.Scene
@@ -1432,5 +1433,14 @@ def Stage.at (st : Stage K) (t : Rat) : StateM Memory Drawn := do
     return d
 
 end Draw
+
+/-- Why the scene is not written when an error of its drawing is there at every time at which
+`Scene.lasting` looks, though no picture of a moment has it: an edge between two nodes that overlap
+all the time, or a line that is always cut to nothing. `none` without such an error. -/
+def lastingRefusal? {K : Type} [Scalar K] [Approx K] (s : Scene K) (opts : DrawOptions) :
+    Option String :=
+  match s.lasting fun pic => (pic.drawing opts).errors with
+  | [] => none
+  | es => some ("the scene is not written: at every time of the scene: " ++ "; ".intercalate es)
 
 end PILean.Scene

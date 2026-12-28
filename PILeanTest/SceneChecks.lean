@@ -488,6 +488,26 @@ def sentenceChecks : Array (String × Bool) :=
     ("scene: a value that is not tracked, read for some values of another one, is reported",
       reports (tracked [fun v => if 1 / 4 < v "x" && v "x" < 3 / 4 then dot (.pt (v "xx", 0))
         else dot at(1, 1)]) "does not track"),
+    ("scene: a line that has no length at any time is reported, and one that has none at the ends \
+        of the scene is not",
+      let line (play : List (Clip Rat)) : Scene Rat :=
+        { stage := [dot at(0, 0) |>.named "p", dot at(0, 0) |>.named "q", segment "p" "q"], play }
+      reports (line [slide "p" (1, 0), slide "q" (1, 0)]) "at every time" == false &&
+        reports (line [together [slide "p" (1, 0), slide "q" (1, 0)]]) "at every time" &&
+        reports (line [wait 1]) "at every time" &&
+        (line [slide "p" (1, 0), slide "p" (-1, 0)]).check.isEmpty &&
+        (tracked [fun v => segment at(0, 0) (.pt (v "x", 0))]).check.isEmpty),
+    ("scene: an arrow between two nodes that overlap all the time is refused by each writer, and \
+        one between nodes that move apart is not",
+      let nodes (play : List (Clip Rat)) : Scene Rat :=
+        { stage := [box (-1, -1) (1, 1) |>.named "f", node "m" "$A$" |>.pos at(0, 0),
+            node "n" "$B$" |>.pos at(1 / 20, 0), arrow "m" "n"], play }
+      let still := nodes [turn "f" (1 / 4), pause "end"]
+      let refuses {α : Type} (r : Except String α) : Bool := match r with
+        | .error e => (e.splitOn "overlap").length > 1
+        | .ok _ => false
+      refuses still.web && refuses (still.toGif { fps := some 2 }) && refuses still.slideDrawings &&
+        (nodes [slide "n" (3, 0)]).web.isOk),
     ("scene: the durations that the guide names",
       let durs (cs : List (Clip Rat)) : List Rat := dedup (cs.map (·.dur))
       durs [create "a", uncreate "a", write "a", unwrite "a", growArrow "a", growFrom "a" (0, 0),

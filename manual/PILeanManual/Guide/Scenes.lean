@@ -406,7 +406,7 @@ problem. These are problems:
 * `inView` on a clip that does not move a camera
 * an inset whose region does not have the ratio of its box, or whose box is not on the page.
 
-{name}`PILean.Scene.check` gives these problems and three more. The functions that write files use
+{name}`PILean.Scene.check` gives these problems and four more. The functions that write files use
 it.
 
 * a dependent element that reads a value that the scene does not track
@@ -415,7 +415,10 @@ it.
   a path. `check` looks at the pictures at the start, at the end, and at the start, the quarters and
   the end of each clip that changes a shape or moves an object along a path. In a scene with
   dependent elements it also looks at each 24th of a clip that changes a tracked value. A problem
-  that comes and goes between two of these times is not seen.
+  that comes and goes between two of these times is not seen
+* an element that draws nothing at any time, for example a line between two dots that are always at
+  one place. A thing that moves can have no length at a moment, and this is not a problem. The
+  functions that write files also refuse an arrow between two nodes that overlap all the time.
 
 {name}`PILean.Scene.Problem.text` says a problem in a sentence.
 

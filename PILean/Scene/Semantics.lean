@@ -2748,13 +2748,40 @@ def pictureProblems (s : Scene K) : List Problem :=
       | _ => ""
     .picture t (text ++ cause)
 
+/-- The faults that `faults` finds in a picture of the scene at every time of a list: the start, the
+end, and the quarters and one more time inside each clip. `faults` gets each picture as a still one
+(`Picture.moment` is false), so it finds the elements that draw nothing in it. What moves can draw
+nothing at some time; what draws nothing at all of these times is no moment of a movement. The list
+is read only as far as a fault is left, so a scene without one costs one picture. -/
+def lasting {α : Type} [BEq α] (s : Scene K) (faults : Picture K → List α) : List α :=
+  let p := s.prepare
+  let at_ (t : Rat) : List α :=
+    faults { s.pictureOf (p.stateAt s.frame t) with moment := false }
+  let inside : List Rat := [1 / 4, 3 / 11, 1 / 2, 3 / 4]
+  let times := s.dur :: s.cues.flatMap fun c =>
+    inside.map fun x => c.start + (c.stop - c.start) * x
+  times.foldl (init := at_ 0) fun left t =>
+    if left.isEmpty then left else
+      let now := at_ t
+      left.filter now.contains
+
+/-- The elements that draw nothing at any time of the scene, whatever moves: a path that has no
+length, or an angle with a side that is a point, at every time at which `Scene.lasting` looks. -/
+def neverDrawn (s : Scene K) : List Problem :=
+  let found := s.lasting fun pic => pic.problems.filterMap fun q => match q with
+    | .degenerate .. => some (q, q.textWith pic.describe)
+    | _ => none
+  found.map fun (_, text) => .picture 0 (text ++ " (at every time of the scene)")
+
 /-- The problems of the scene, those of dependent elements that read a value that the scene does not
-track, those of its pictures, and the problem of a loop with a cut that does not close. The pictures
-and the dependent elements are looked at at chosen times (`Scene.checkTimes`), the pictures only
-when nothing else is wrong. -/
+track, those of its pictures, the elements that draw nothing at any time (`Scene.neverDrawn`), and
+the problem of a loop with a cut that does not close. The pictures and the dependent elements are
+looked at at chosen times (`Scene.checkTimes`, `Scene.lasting`), the pictures only when nothing else
+is wrong. -/
 def check [DecidableEq K] (s : Scene K) : List Problem :=
   let ps := s.problems ++ s.untracked
-  ps ++ (if ps.isEmpty then s.pictureProblems else []) ++
+  let shown := if ps.isEmpty then s.pictureProblems else []
+  ps ++ shown ++ (if ps.isEmpty && shown.isEmpty then s.neverDrawn else []) ++
     if s.loop = some .cut ∧ ¬ s.Closes then [.notClosed] else []
 
 /-! ### What is exact and what is an illustration -/
