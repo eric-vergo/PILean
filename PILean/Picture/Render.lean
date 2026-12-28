@@ -344,10 +344,10 @@ def fill (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule) : Ar
 
 /-- The line of the subpath `s` in the style `st`: the subpath cut by `shorten` and `trim`, its
 decoration, its tips with the line cut for them, a double line and a halo (a line with one of these
-two has its opacity as a whole). `ends` is false for a
-subpath that takes no tips (a closed subpath, the outline of a node). `sub` is the number of the
-subpath in its outline; each line without a decoration says which part of the subpath it is
-(`Canvas.LinePart`). -/
+two has its opacity as a whole). A closed subpath has ends only after `trim`, so `shorten` cuts the
+ends of the part that is drawn. `tail` and `head` are false for a subpath that takes no tips there
+(the outline of a node). `sub` is the number of the subpath in its outline; each line without a
+decoration says which part of the subpath it is (`Canvas.LinePart`). -/
 def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) (sub : Nat := 0) :
     Array Shape :=
   Id.run do
@@ -373,7 +373,12 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) (su
       let b := max 0 (min 1 (toFloat b))
       trimLo := a * len
       trimHi := b * len
-      if a > 0 || b < 1 then s := s.cut (a * len) (b * len)
+      if a > 0 || b < 1 then
+        if whole.closed then
+          if let some (x, y) := st.shorten then
+            trimLo := trimLo + toFloat x
+            trimHi := trimHi - toFloat y
+        s := s.cut trimLo trimHi
     if s.pieces.isEmpty then return #[]
     let tips := st.tips.getD {}
     let (tailPieces, tailCut) :=
@@ -414,7 +419,7 @@ def strokeSub (cx : Cx) (st : StyleDelta) (s : Curve.Sub) (tail head : Bool) (su
 def stroked (st : StyleDelta) : Bool := st.stroked.getD true
 
 /-- The shapes of the outline `o` in the style `st`: its shadow, its fill and its line. `tips`
-is false for an outline that takes no tips (the outline of a node). -/
+is false for an outline that takes no tips and is not made shorter (the outline of a node). -/
 def outline (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule)
     (tips : Bool := true) : Array Shape :=
   let o := match st.rounded with
@@ -423,6 +428,7 @@ def outline (cx : Cx) (st : StyleDelta) (o : Outline) (rule : Raster.FillRule)
   let rule := (st.fillRule.map FillRule.raster).getD rule
   let subs := Curve.subs o
   let n := subs.size
+  let st := if tips then st else { st with shorten := none }
   let draw := fun (st : StyleDelta) =>
     cx.fill st o rule ++
     (if stroked st then

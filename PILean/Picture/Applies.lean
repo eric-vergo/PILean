@@ -24,6 +24,7 @@ drawing, an arrow of a diagram (`StyleDelta.general`).
 * `StyleDelta.idle`: the fields of a change that have no effect, in words.
 * `Leaf.idle`: the changes of a leaf that have no effect, in words.
 * `Elem.usesStyle`: whether an element uses a named style.
+* `Elem.anyLeaf`: whether there is an element other than an empty scope.
 -/
 
 namespace PILean.Picture
@@ -110,11 +111,22 @@ def Decoration.hasText (d : Decoration) : Bool :=
     | _ => false
   | _ => false
 
+/-- True if the style draws only a part of each line (`StyleDelta.trim`): the part starts after the
+start of the line or ends before its end. -/
+def StyleDelta.drawsPart (sty : StyleDelta) : Bool :=
+  sty.trim.any fun (a, b) => 0 < a || b < 1
+
 /-- What a style can change in a leaf that is drawn in the style `sty`. A line that is dashed has
-ends, and a line with a decoration has corners and ends. -/
+ends, and a line with a decoration has corners and ends. A line of which a part is drawn has the
+ends of this part, also when its path is closed; the outline of a node takes no arrow tip there and
+is not made shorter. -/
 def Leaf.takes {K : Type} (sty : StyleDelta) : Leaf K → Takes
   | .path _ p _ _ =>
-    styled { p.takes with text := (sty.decoration.map (·.hasText)).getD false }
+    let t := p.takes
+    let part := t.line && sty.drawsPart
+    styled { t with
+      text := (sty.decoration.map (·.hasText)).getD false
+      tail := t.tail || part, head := t.head || part, open_ := t.open_ || part }
   | .node _ _ t _ _ _ _ =>
     let shape := sty.shape.getD .plain
     let box := shape != .dot && shape != .point
@@ -126,10 +138,12 @@ def Leaf.takes {K : Type} (sty : StyleDelta) : Leaf K → Takes
   | .misused _ l => l.takes sty
   | _ => {}
 where
-  /-- The parts under the dashes and the decoration of the style. -/
+  /-- The parts under the dashes, the decoration and the `trim` of the style. -/
   styled (t : Takes) : Takes :=
     let deco := t.line && sty.decoration.isSome
-    { t with joint := t.joint || deco, end_ := t.end_ || deco || (t.line && sty.dash.isSome) }
+    { t with
+      joint := t.joint || deco
+      end_ := t.end_ || deco || (t.line && (sty.dash.isSome || sty.drawsPart)) }
 
 /-- The names of the styles of a theme that set the width of a line and nothing else. -/
 def Impl.widthStyles : List String :=
@@ -152,7 +166,9 @@ def StyleDelta.idle (own sty : StyleDelta) (t : Takes) : List String :=
   test (own.strokeOpacity.isSome && !line) "the opacity of a line" ++
   test ((own.width.isSome || own.use.any Impl.widthStyles.contains) && !line)
     "the width of a line" ++
-  test (own.cap.isSome && !(line && t.end_)) "the shape of the ends of a line" ++
+  test (own.cap.isSome && !(line && t.end_))
+    "the shape of the ends of a line (this line has no end: it is closed and has no dashes, and \
+      `trim` does not draw a part of it)" ++
   test ((own.join.isSome || own.miterLimit.isSome) && !(line && t.joint))
     "the shape of the corners of a line" ++
   test (own.dash.isSome && !line) "a dash pattern" ++
@@ -166,9 +182,11 @@ def StyleDelta.idle (own sty : StyleDelta) (t : Takes) : List String :=
   test (own.rounded.isSome && !t.corner) "rounded corners" ++
   test ((own.tips.map fun a => (!a.tail.isEmpty && !(line && t.tail)) ||
     (!a.head.isEmpty && !(line && t.head))).getD false)
-    "an arrow tip (it needs a line with an open end)" ++
+    "an arrow tip (it needs a line with an open end; a closed path has ends when `trim` draws a \
+      part of it)" ++
   test (own.shorten.isSome && !(line && t.open_))
-    "a shorter line (it needs a line with open ends)" ++
+    "a shorter line (it needs a line with open ends; a closed path has ends when `trim` draws a \
+      part of it)" ++
   test (own.trim.isSome && !line) "a part of a line" ++
   test (own.textSize.isSome && !(t.text || t.sized))
     "the size of a text (a label takes the text style of the scope around its element)" ++
@@ -223,6 +241,20 @@ where
 def Elem.anyUsesStyle {K : Type} (n : String) : List (Elem K) → Bool
   | [] => false
   | e :: es => e.usesStyle n || Elem.anyUsesStyle n es
+
+end
+
+mutual
+
+/-- True if the element is a leaf, or a scope with a leaf at some depth. -/
+def Elem.hasLeaf {K : Type} : Elem K → Bool
+  | .leaf _ => true
+  | .scope _ body => Elem.anyLeaf body
+
+/-- True if one of the elements has a leaf (`Elem.hasLeaf`). -/
+def Elem.anyLeaf {K : Type} : List (Elem K) → Bool
+  | [] => false
+  | e :: es => e.hasLeaf || Elem.anyLeaf es
 
 end
 

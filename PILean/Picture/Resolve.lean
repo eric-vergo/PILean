@@ -773,6 +773,9 @@ structure Ctx (K : Type) where
   (`Picture.moment`), and inside a leaf that is marked `misused`, whose path can be a stand-in and
   whose problem has told the fault. -/
   mayVanish : Bool := false
+  /-- True in the picture of a moment (`Picture.moment`): a line that is whole at the moment can be
+  drawn in part at another one, so a change of its ends is not a mistake there (`Ctx.idle`). -/
+  moment : Bool := false
   /-- The ids of the scopes with a clip or an opacity, from the outside in. -/
   groups : List String := []
   /-- The reason of a scope declared an illustration. -/
@@ -1910,6 +1913,13 @@ def Ctx.pointSide (ctx : Ctx K) (a : Annot (SLoc K)) : Option String :=
     if onePoint [p, q] then some "the corner has no direction, because its two points are one point"
     else none
 
+/-- The problems of the changes of its own style that the leaf `l` cannot show (`Leaf.idle`), when
+it is drawn in the style `sty`. In the picture of a moment every line counts as drawn in part;
+`Scene.neverDrawn` finds the changes of an end that no time of the scene shows. -/
+def Ctx.idle (ctx : Ctx K) (id : String) (l : Leaf K) (sty : StyleDelta) : List Problem :=
+  let sty := if ctx.moment then { sty with trim := some (0, 1 / 2) } else sty
+  (l.idle sty).map (Problem.misused id)
+
 /-- The state with the leaf `l`, element number `i` of its scope, added: its marks, its name and
 its problems. `id` is the id of the element.
 
@@ -1936,7 +1946,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       ((ctx.emptyPath p q sty).map (Problem.degenerate id)).toList ++
       ctx.scopeNameProblems id p.coords p.names ++
       ctx.styleProblems id sty ++
-      ((Leaf.path name p style labels).idle sty).map (Problem.misused id))).name
+      ctx.idle id (.path name p style labels) sty)).name
       ctx name id (.path q rounded)
   | .node name pos text a style labels parts, st =>
     let sty := ctx.styleOf style ["every node"]
@@ -1957,8 +1967,8 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       (e.problems ++ ctx.movedProblems id [pos] [center] ++
         ctx.scopeNameProblems id [pos] ++
         ctx.styleProblems id sty ++
-        ((Leaf.node name pos text a style labels parts).idle sty).map
-          (Problem.misused id))).name ctx name id (.node center box shape text)
+        ctx.idle id (.node name pos text a style labels parts) sty)).name ctx name id
+          (.node center box shape text)
   | .coord name c, st =>
     let l := Coord.eval st.names ctx c
     ((st.note id l.inexact).report (c.problems st.names ctx id ++
@@ -1975,8 +1985,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
       | some (fid, _) => some (.wrongKind id fid "a node, a coordinate or a path")
     let problems := problems ++ (if ctx.moved.isFixed then [] else [.misused id movedOutline]) ++
       ctx.scopeNameProblems id [] around ++
-      ((Leaf.fit name around sep style : Leaf K).idle (ctx.styleOf style ["every node"])).map
-        (Problem.misused id)
+      ctx.idle id (.fit name around sep style) (ctx.styleOf style ["every node"])
     let shape := (ctx.styleOf style ["every node"]).shape.getD .rect
     let why : List Reason := found.filterMap fun (n, r) =>
       match r with
@@ -2003,8 +2012,7 @@ def St.addLeaf (ctx : Ctx K) (id : String) : Leaf K → St K → St K
     ({ st with marks := ctx.mark id (.annot b) style [] why :: st.marks }.report
       (a.coords.flatMap (Coord.problems st.names ctx id) ++
         ctx.movedProblems id a.coords ls.coords ++ ctx.scopeNameProblems id a.coords ++
-        bad ++ ((Leaf.annot name a style).idle (ctx.styleOf style)).map
-          (Problem.misused id))).name ctx name id .other
+        bad ++ ctx.idle id (.annot name a style) (ctx.styleOf style))).name ctx name id .other
   | .raster name lo hi image, st =>
     let shape := Mark.ShapeOf.raster (Coord.eval st.names ctx lo) (Coord.eval st.names ctx hi) image
     ({ st with marks := ctx.mark id shape {} :: st.marks }.report
@@ -2204,14 +2212,15 @@ def Scope.stepProblems (tbl : Trie (PEntry K)) (ctx : Ctx K) (s : Scope K) (id :
 /-- The problems of the scope `s` with the elements `body` and the id `id`, in the context `ctx`
 around it and the context `inner` of its elements: the modifiers that do not apply to a scope; a
 named style that refers to itself, or that is changed and that nothing in the scope uses; those of
-its steps; and a property that its marks state and that the images of the points do not have. -/
+its steps; and a property that its marks state and that the images of the points do not have. A
+scope without elements can change a style that nothing uses. -/
 def Scope.problems (tbl : Trie (PEntry K)) (ctx inner : Ctx K) (s : Scope K) (body : List (Elem K))
     (id : String) : List Problem :=
   let cycles := if s.styles.isEmpty then []
     else (StyleDelta.cyclic inner.styles).eraseDups.filter fun n =>
       !(StyleDelta.cyclic ctx.styles).contains n
   let unused := s.styles.filterMap fun (n, _) =>
-    if inner.style.use.contains n || inner.styles.any (·.2.use.contains n) ||
+    if !Elem.anyLeaf body || inner.style.use.contains n || inner.styles.any (·.2.use.contains n) ||
       Elem.anyUsesStyle n body then none
     else some s!"a change of the style {n} (no element in it uses this style)"
   let falseClaims := s.claims.filterMap fun c =>
@@ -2305,7 +2314,7 @@ def pageScale? (pic : Picture K) : Option K :=
 def rootCtx (pic : Picture K) : Ctx K :=
   { declared := Elem.declareListInto [] maxDepth pic.elems .nil, shapes := pic.shapes,
     pics := pic.pics.map (·.1), styles := pic.styles, pageScale := pic.pageScale?,
-    mayVanish := pic.moment }
+    mayVanish := pic.moment, moment := pic.moment }
 
 /-- The problems of the baseline of the picture in the names `names`: a name that no element has,
 and a name of an element that is not a node or a coordinate. -/

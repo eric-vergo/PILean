@@ -278,6 +278,50 @@ def Elem.outlinesList (f : StyleDelta → StyleDelta) : List (Elem K) → List (
 
 end
 
+omit [Scalar K] in
+mutual
+
+/-- The element with its styles marked as those of elements of every kind (`StyleDelta.general`). -/
+def Elem.markGeneral : Elem K → Elem K
+  | .leaf l => .leaf (leaf l)
+  | .scope s body => .scope s (Elem.markGeneralList body)
+where
+  /-- The same for a leaf. -/
+  leaf : Leaf K → Leaf K
+    | .path n p st ls => .path n p { st with general := true } ls
+    | .node n pos t a st ls ps => .node n pos t a { st with general := true } ls ps
+    | .fit n around sep st => .fit n around sep { st with general := true }
+    | .annot n a st => .annot n a { st with general := true }
+    | .misused what l => .misused what (leaf l)
+    | l => l
+
+/-- The elements with their styles marked (`Elem.markGeneral`). -/
+def Elem.markGeneralList : List (Elem K) → List (Elem K)
+  | [] => []
+  | e :: es => Elem.markGeneral e :: Elem.markGeneralList es
+
+end
+
+omit [Scalar K] in
+mutual
+
+/-- The element with the elements inside it whose ids are among `ids` marked (`Elem.markGeneral`).
+`pre` is the id of the scope around it, with a dot after it. -/
+def Elem.markGeneralAt (ids : List String) (pre : String) (e : Elem K) : Elem K :=
+  if !e.name.isEmpty && ids.contains (pre ++ e.name) then Elem.markGeneral e else
+  match e with
+  | .leaf l => .leaf l
+  | .scope s body =>
+    let pre := if s.name.isEmpty then pre else pre ++ s.name ++ "."
+    .scope s (Elem.markGeneralAtList ids pre body)
+
+/-- The elements with those of the ids `ids` marked (`Elem.markGeneralAt`). -/
+def Elem.markGeneralAtList (ids : List String) (pre : String) : List (Elem K) → List (Elem K)
+  | [] => []
+  | e :: es => Elem.markGeneralAt ids pre e :: Elem.markGeneralAtList ids pre es
+
+end
+
 /-! ### A wave -/
 
 /-- The parts into which a wave cuts a segment. -/

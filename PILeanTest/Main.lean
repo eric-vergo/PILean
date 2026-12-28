@@ -461,6 +461,7 @@ def main (args : List String) : IO UInt32 := do
     NumberDiagrams.checks ++ PictureChecks.checks ++ (← PictureChecks.ioChecks) ++
     PictureRender.checks ++ (← PictureRender.sourceChecks) ++
     (← PictureRender.goldenChecks (args == ["--update"])) ++ PictureFaults.checks ++
+    (← PictureFaults.ioChecks) ++
     SceneChecks.checks ++ SceneCameraChecks.checks ++ SceneWeb.checks () ++
     SceneWebCamera.checks () ++
     Morphs.checks ++ SceneFigure.checks () ++

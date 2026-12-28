@@ -59,6 +59,22 @@ def through (es : List (Elem Rat)) (id : String) (ps : List (Float × Float)) : 
   let cs := corners es id
   cs.length == ps.length && (cs.zip ps).all fun (c, p) => near c ⟨p.1, p.2⟩ 1e-6
 
+/-- The color of the drawing of the elements at a point of the world. -/
+def colorAt (es : List (Elem Rat)) (x y : Float) : List Nat :=
+  let d := drawn es
+  let im := d.image 1
+  let q := d.toCanvas.apply ⟨40 * x, 40 * y⟩
+  let i := 4 * (q.y.floor.toUInt64.toNat * im.width + q.x.floor.toUInt64.toNat)
+  (List.range 4).map fun k => (im.data[i + k]?.getD 0).toNat
+
+/-- The area of the ink of the drawing of the elements, in square units: the sum of the cover of
+its pixels, of which 160 / 3 are a unit. -/
+def inkArea (es : List (Elem Rat)) : Float := Id.run do
+  let im := (drawn es).image 1
+  let mut sum : Nat := 0
+  for i in [0:im.width * im.height] do sum := sum + (im.data[4 * i + 3]?.getD 0).toNat
+  return sum.toFloat / 255 / (160 / 3) ^ 2
+
 /-! ### Modifiers -/
 
 /-- One element of each kind, with the name `e`. None is at the origin, which a scale and a rotation
@@ -130,11 +146,29 @@ def modifierChecks : Array (String × Bool) :=
       [square, ring].all (fun e => fails [e.tips { head := [{}] }] "does not apply" &&
           fails [e.shorten 20 20] "does not apply") &&
         fine [segment at(0, 0) at(2, 0) |>.tips { head := [{}] } |>.shorten 3 3]),
+    ("modifiers: a closed path of which `trim` draws a part has ends, with caps, tips and a \
+      shorter line, and a whole one has none",
+      let half : Elem Rat := ring.trim 0 (1 / 2) |>.width 6
+      let bent : Elem Rat := square.trim 0 (3 / 4)
+      let tipped : Tips := { head := [{}], tail := [{}] }
+      let svg := fun (e : Elem Rat) => (drawn [rect at(-3, -3) at(3, 3), e]).svg
+      -- the ink of the half circle at a place below its start and its end
+      let below := fun (e : Elem Rat) (x : Float) => (colorAt [e] x (-0.05)).getD 3 0 > 100
+      [half, bent].all (fun e => fine [e] &&
+          [e.cap .round, e.tips tipped, e.shorten 5 5].all fun f => fine [f] && svg f != svg e) &&
+        below (half.cap .round) 1 && below (half.cap .round) (-1) && !below half 1 &&
+        [square, ring, ring.trim 0 1].all fun e => fails [e.cap .round] "the ends of a line" &&
+          fails [e.tips tipped] "an arrow tip" && fails [e.shorten 5 5] "a shorter line"),
     ("modifiers: a change of a style that nothing uses is reported, and one that is used is not",
       fails [square.restyle "nothing" { width := some 2 }] "nothing" &&
         fails [scope [square] |>.restyle "wall" { width := some 2 }] "wall" &&
         fine [scope [square.use "wall"] |>.restyle "wall" { width := some 2 }] &&
         fine [scope [square] |>.restyle "every path" { width := some 2 }]),
+    ("modifiers: a change of a style in a scope without elements is no fault",
+      let nothing : List (Elem Rat) := []
+      fine [square, scope nothing |>.restyle "wall" { width := some 2 }] &&
+        fine [square, scope [scope nothing, scope [scope nothing]] |>.restyle "wall" {}] &&
+        fails [scope [scope nothing, square] |>.restyle "wall" { width := some 2 }] "wall"),
     ("modifiers: mirror needs a label or a decoration",
       fails [segment at(0, 0) at(1, 0) |>.mirror] "mirror" &&
         fine [segment at(0, 0) at(1, 0) |>.label "f" |>.mirror])]
@@ -212,22 +246,6 @@ def claimChecks : Array (String × Bool) :=
 def fourColors : Pixels :=
   { width := 2, height := 2,
     rgba := ⟨#[255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 0, 0, 0, 255]⟩ }
-
-/-- The color of the drawing of the elements at a point of the world. -/
-def colorAt (es : List (Elem Rat)) (x y : Float) : List Nat :=
-  let d := drawn es
-  let im := d.image 1
-  let q := d.toCanvas.apply ⟨40 * x, 40 * y⟩
-  let i := 4 * (q.y.floor.toUInt64.toNat * im.width + q.x.floor.toUInt64.toNat)
-  (List.range 4).map fun k => (im.data[i + k]?.getD 0).toNat
-
-/-- The area of the ink of the drawing of the elements, in square units: the sum of the cover of
-its pixels, of which 160 / 3 are a unit. -/
-def inkArea (es : List (Elem Rat)) : Float := Id.run do
-  let im := (drawn es).image 1
-  let mut sum : Nat := 0
-  for i in [0:im.width * im.height] do sum := sum + (im.data[4 * i + 3]?.getD 0).toNat
-  return sum.toFloat / 255 / (160 / 3) ^ 2
 
 /-- The checks of transformations. -/
 def transformChecks : Array (String × Bool) :=
@@ -524,7 +542,43 @@ def kindChecks : Array (String × Bool) :=
     ("graphs: an edge outside the tree goes round the nodes of its level",
       Graph.clearanceProblems level (level.treeLayout 0 {} {}) == #[]),
     ("graphs: each of the edges between two nodes is clear of the nodes in their way",
-      Graph.clearanceProblems (Graph.ofPairs [(0, 1), (0, 1), (2, 2)]) fixed == #[])]
+      Graph.clearanceProblems (Graph.ofPairs [(0, 1), (0, 1), (2, 2)]) fixed == #[]),
+    ("graphs: in the circular layout no other edge covers the label of a parallel edge",
+      let ring := fun (n : Nat) => (List.range n).map fun i => (s!"{i}", s!"{(i + 1) % n}", "")
+      [[("0", "1", "p"), ("0", "1", "q"), ("0", "2", ""), ("0", "3", ""), ("3", "4", "")],
+        [("0", "1", "one"), ("1", "0", "two"), ("0", "1", "three"), ("0", "2", ""), ("1", "3", "")],
+        ("0", "1", "p") :: ("1", "0", "q") :: ("0", "2", "") :: ring 9].all fun es =>
+        let g := labelled es
+        let l := g.circularLayout {} {}
+        distinct l && apart l && l.edges.all fun e => match e.label with
+          | none => true
+          | some t => l.edges.all fun f =>
+            f.index == e.index || Graph.edgeIsClear f #[t.box] #[] 0)]
+
+/-- The layouts of a graph with many edges outside its tree and with many loops take a short time,
+the best of three runs. -/
+def layoutTime : IO (String × Bool) := do
+  let n := 400
+  let pairs := (List.range n).tail.map fun i => (i / 2, i)
+  let more := (List.range n).map fun i => (i * 7 % n, (i * i + 31) % n)
+  let g := Graph.ofPairs (pairs ++ more)
+  let loops := Graph.ofPairs ((List.range n).map fun i => (i, i))
+  let at_ : Array Point := (Array.range n).map fun i =>
+    ⟨90 * (i % 20).toFloat, 70 * (i / 20).toFloat⟩
+  let mut best := 1000000
+  for k in [0:3] do
+    let o : Graph.LayeredOptions := { nodeGap := 20 + k.toFloat }
+    let t ← IO.monoMsNow
+    let size := (g.treeLayout 0 o {}).edges.size +
+      (g.fixedLayout at_ .aroundNodes (6 + k.toFloat)).edges.size +
+      (loops.circularLayout o {}).edges.size
+    if size < n then throw (.userError "a layout has lost its edges")
+    best := min best ((← IO.monoMsNow) - t)
+  return (s!"graphs: 400 nodes with 400 edges outside the tree take less than four seconds \
+    ({best} ms)", best < 4000)
+
+/-- The checks of the module that need a clock. -/
+def ioChecks : IO (Array (String × Bool)) := return #[← layoutTime]
 
 /-- The checks of the module. -/
 def checks : Array (String × Bool) :=

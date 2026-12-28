@@ -361,12 +361,15 @@ tag := "pictures-problems"
 The picture core does not guess. An error that it finds in a picture is a value of the type
 {name}`PILean.Picture.Problem`. A modifier that does not apply to an element, or that cannot
 change what you see of it, is such an error. Examples are an arrow tip on a closed path, a dash
-pattern on a text without an outline, and a change of a named style that nothing uses. A style that
+pattern on a text without an outline, and a change of a named style that nothing uses. A closed path
+has ends for a tip, a cap or a shorter line when {name}`PILean.Picture.Elem.trim` draws only a part
+of it. A style that
 you give to a scope is for the elements in it that can show it: it is not an error if there is none.
 
 An element that leaves nothing on the page is an error too: a line between two equal points, a line
 that `shorten` cuts to nothing, an arrow between two nodes that overlap. A scene is different: a
-thing that moves can have no length at a moment, and this is not an error. An operation on two
+thing that moves can have no length at a moment, and this is not an error. A clip can also draw a
+part of a closed path, thus a cap there is an error only if no clip does. An operation on two
 regions can also give nothing: the common part of two regions that are apart is empty.
 
 Modifiers apply in the sequence in which you write them. A modifier that moves or clips an
@@ -385,6 +388,12 @@ points, moved up by 5 units. An image turns with its element, and so does the co
 the borders of the nodes, thus the nodes give its ends. You cannot move such an arrow: the
 transformation is an error. In a scope that you write, a transformation changes the coordinates of
 the scope, and a name keeps its position.
+
+Some parts of an element follow its path, and others follow the page. A decoration, and a label
+without a side, stay on the left of the path in its direction, also after a reflection:
+{name}`PILean.Picture.Elem.mirror` puts them on the other side. The lines of a pattern, the
+direction of a shading and the displacement `nudge` of a label keep their direction on the page when
+the element turns.
 
 ```lean (name := pictureProblems)
 def problemsOf (es : List (Elem Rat)) : List String :=

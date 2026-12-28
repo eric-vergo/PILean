@@ -139,8 +139,10 @@ the outline of each path with the places of its exact points.
 ```
 
 Some positions are not exact. An arrow between two nodes stops at the borders of the nodes. An
-intersection of two named paths is exact if the paths are lines, circles and arcs of circles, and
-the field has the square root that the point needs. Another intersection has no exact point
+intersection of two named paths is exact if the paths are lines, circles and arcs of circles without
+rounded corners, and the field has the square root that the point needs. On a path with rounded
+corners, an intersection and a label are on the line that you see, and their positions are not
+exact. Another intersection has no exact point
 ({ref "pictures-meets"}[Intersections and Regions]). The picture core calculates a position without
 an exact point in floating point when it draws the picture. {name}`PILean.Picture.inexact` lists
 each part of the picture that has a floating position for a reason that is not a rule of drawing.

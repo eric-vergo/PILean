@@ -497,6 +497,22 @@ def sentenceChecks : Array (String × Bool) :=
         reports (line [wait 1]) "at every time" &&
         (line [slide "p" (1, 0), slide "p" (-1, 0)]).check.isEmpty &&
         (tracked [fun v => segment at(0, 0) (.pt (v "x", 0))]).check.isEmpty),
+    ("scene: a round cap on a closed path is no fault when a clip draws a part of the path, and \
+        one that is never seen is reported",
+      let ring (play : List (Clip Rat)) : Scene Rat :=
+        { stage := [circle at(0, 0) at(1, 0) |>.cap .round |>.width 6 |>.named "c"], play }
+      [create "c", uncreate "c", passingFlash "c", trim "c" 0 (1 / 2)].all (fun a =>
+          (ring [a, wait 1]).check.isEmpty && (ring [wait 1, a]).web.isOk) &&
+        -- the same in a group, and only for the object that flashes
+        { ring [passingFlash "g"] with
+          stage := [scope (ring []).stage |>.named "g"] }.check.isEmpty &&
+        reports { ring [passingFlash "d"] with
+          stage := (ring []).stage ++ [dot at(0, 0) |>.named "d"] } "the ends of a line" &&
+        reports (ring [wait 1]) "the ends of a line" &&
+        reports (ring [slide "c" (1, 0)]) "at every time" && !(ring [slide "c" (1, 0)]).web.isOk &&
+        -- a fault that no clip takes away is told at each time as before
+        reports { ring [create "c"] with stage := [circle at(0, 0) at(1, 0) |>.bend |>.named "c"] }
+          "bend"),
     ("scene: an arrow between two nodes that overlap all the time is refused by each writer, and \
         one between nodes that move apart is not",
       let nodes (play : List (Clip Rat)) : Scene Rat :=

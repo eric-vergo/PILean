@@ -2752,11 +2752,19 @@ def pictureProblems (s : Scene K) : List Problem :=
 end, and the quarters and one more time inside each clip. `faults` gets each picture as a still one
 (`Picture.moment` is false), so it finds the elements that draw nothing in it. What moves can draw
 nothing at some time; what draws nothing at all of these times is no moment of a movement. The list
-is read only as far as a fault is left, so a scene without one costs one picture. -/
+is read only as far as a fault is left, so a scene without one costs one picture.
+
+A passing flash draws a part of the lines of its object in the style of the object. A change of the
+ends of these lines, such as a round cap on a circle, is thus seen in the flash, and no fault of
+the object (`Elem.markGeneralAt`). -/
 def lasting {α : Type} [BEq α] (s : Scene K) (faults : Picture K → List α) : List α :=
   let p := s.prepare
+  let flashed := s.cues.filterMap fun c => match c.clip with
+    | .act n (.effect (.passingFlash ..)) .. => some n
+    | _ => none
   let at_ (t : Rat) : List α :=
-    faults { s.pictureOf (p.stateAt s.frame t) with moment := false }
+    let pic := s.pictureOf (p.stateAt s.frame t)
+    faults { pic with moment := false, elems := Elem.markGeneralAtList flashed "" pic.elems }
   let inside : List Rat := [1 / 4, 3 / 11, 1 / 2, 3 / 4]
   let times := s.dur :: s.cues.flatMap fun c =>
     inside.map fun x => c.start + (c.stop - c.start) * x
@@ -2765,16 +2773,18 @@ def lasting {α : Type} [BEq α] (s : Scene K) (faults : Picture K → List α) 
       let now := at_ t
       left.filter now.contains
 
-/-- The elements that draw nothing at any time of the scene, whatever moves: a path that has no
-length, or an angle with a side that is a point, at every time at which `Scene.lasting` looks. -/
+/-- The faults of the elements that no time of the scene takes away, whatever moves: a path that has
+no length, an angle with a side that is a point, or a change of the ends of a line that never has
+one (a round cap on a circle of which no clip draws a part), at every time at which `Scene.lasting`
+looks. -/
 def neverDrawn (s : Scene K) : List Problem :=
   let found := s.lasting fun pic => pic.problems.filterMap fun q => match q with
-    | .degenerate .. => some (q, q.textWith pic.describe)
+    | .degenerate .. | .misused .. => some (q, q.textWith pic.describe)
     | _ => none
   found.map fun (_, text) => .picture 0 (text ++ " (at every time of the scene)")
 
 /-- The problems of the scene, those of dependent elements that read a value that the scene does not
-track, those of its pictures, the elements that draw nothing at any time (`Scene.neverDrawn`), and
+track, those of its pictures, the faults of an element at every time (`Scene.neverDrawn`), and
 the problem of a loop with a cut that does not close. The pictures and the dependent elements are
 looked at at chosen times (`Scene.checkTimes`, `Scene.lasting`), the pictures only when nothing else
 is wrong. -/

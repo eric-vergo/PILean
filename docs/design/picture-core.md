@@ -183,7 +183,7 @@ A reference to an element is a string: `"P"`, `"q0"`, `"w.outline"`.
 | `forwardReference` | a reference to a name that only a later element has |
 | `duplicateName` | a second element of one name |
 | `badName` | a text that is not a name |
-| `misused` | a modifier on an element that it does not apply to or that it cannot change (`dot A |>.bend`, a label of a scope, the style of a node on a path, an arrow tip on a closed path, a dash pattern on a text without an outline (`Leaf.idle`), `restyle` of a style that nothing in the element uses, a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
+| `misused` | a modifier on an element that it does not apply to or that it cannot change (`dot A |>.bend`, a label of a scope, the style of a node on a path, an arrow tip, a cap or `shorten` on a closed path of which `trim` draws no part, a dash pattern on a text without an outline (`Leaf.idle`), `restyle` of a style that nothing in the element uses (a scope without elements can have it), a transformation of an element with a named end that is not an exact position); told once for an element and a modifier |
 | `wrongKind` | a reference to an element of a kind that the coordinate cannot use (also a baseline that is not a node or a coordinate, and a box that fits around a scope) |
 | `falseMark` | a mark of geometry that the exact coordinates contradict (a right angle that is not right, or equal lengths, equal angles, equal arcs or a dotted right angle that a transformation makes unequal: `Scope.claims`). Without offsets on the page the check is in the coordinates of the picture; with constant offsets in points it is on the page, when the picture fixes the length of its unit there (`unit`, or a view and a width; `pageScale?`). The outermost similarities of the scopes do not count, also when the field does not hold their turns; for a turn that the field does not hold before another map, the check uses a rational direction near it (`NearTurn.unit`) and the property is false when it fails by more than the error (`Ctx.claimCheck`, `Ctx.rightAngleNear`). A mark whose check needs a measure, a scale that only the renderer gives, or a location that only the renderer gives, and a mark that the near directions do not decide, has the reason `unchecked` |
 | `noMeet` | an intersection number `k` of two paths that have fewer intersections |
@@ -549,7 +549,7 @@ and `cubicPoint` (the point of a Bézier curve at a parameter), `midpoint`, `bet
 | a quarter turn | always |
 | a turn by `t` | the field holds the direction of `t` |
 | a line with a circle; two circles; tangent points | the discriminant has a square root in the field |
-| two named paths (`Coord.meet`) | both are made of straight segments, circles and circular arcs with world points, and each meeting point has its root in the field |
+| two named paths (`Coord.meet`) | neither has rounded corners, both are made of straight segments, circles and circular arcs with world points, and each meeting point has its root in the field |
 | a path with a Bézier curve, a conic or an ellipse | never: the meet is floating |
 | a point at a fraction of a length (`Coord.along`) | on one segment; on straight segments whose lengths the field holds; on one circle or one `arcBy`, when the field holds the direction |
 
@@ -737,9 +737,9 @@ Three cases of the rule, as they are:
 **Positions along a path.** A label (`pos`) or a marking at a fraction of the length of a path
 is exact on one straight segment, at the middle of one bent segment, and where the field holds
 the point (`Path.pointAt?`: straight segments whose lengths the field holds, a circle or an arc
-at a turn that the field holds). On a path with rounded corners a marking, and a coordinate `along`
-the path, are on the line as it is drawn, and floating; a label is at the place on the path before
-its corners are rounded. Elsewhere the position is floating, with the reason `length`: the label
+at a turn that the field holds). On a path with rounded corners a label, a marking, a
+coordinate `along` the path and a meeting point are on the line as it is drawn, and floating.
+Elsewhere the position is floating, with the reason `length`: the label
 has the reason (its mark has its own id), and a path with a marking has it (`alongWhy`).
 
 ### Floating parts
@@ -844,8 +844,8 @@ finite number is an error of the drawing.
 
 A location that is left to the renderer is evaluated in floating point by `OnPage.coord`, with the
 rules of `Coord.run`: a world point goes through the map of its frame (`OnPage.frame`), and a name
-gives its place as it is placed. In a frame, the `origin` step of a scope is its last step
-(`fullSteps`), so the steps after it are those of the scopes around. The evaluation follows
+gives its place as it is placed. The steps of a scope apply in the order in which they are written,
+also those after `origin`, and then those of the scopes around. The evaluation follows
 names and the steps of a frame to a depth that the drawing sets from the longest frame of the
 picture (`OnPage.depth`); a location that needs more has no point, which is an error of the
 drawing. Nothing is drawn at a wrong place. A curved segment that the

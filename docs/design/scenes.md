@@ -584,9 +584,11 @@ changes a shape or moves an object along a path, and, when the scene has depende
 24th of every change of a tracked value. A problem that comes and goes between two of these times is
 not seen. An element that draws nothing at a moment is no problem, but one that draws nothing at any
 time is (`Scene.neverDrawn`): a path without a length, or an angle with a side that is a point, at
-the start, at the end and at four times inside each clip. The writers ask the same of the drawing
-(`Scene.lastingRefusal?`): an edge between two nodes that overlap at all of these times. A scene with a problem is not written, and the answer has each problem in a sentence
-(`Problem.text`, `refusalText`).
+the start, at the end and at four times inside each clip. The same is true of a change of the ends
+of a line, such as a round cap on a circle: it is a problem when no clip draws a part of the line.
+The writers ask the same of the drawing (`Scene.lastingRefusal?`): an edge between two nodes that
+overlap at all of these times. A scene with a problem is not written, and the answer has each
+problem in a sentence (`Problem.text`, `refusalText`).
 
 ## 10. Outputs
 

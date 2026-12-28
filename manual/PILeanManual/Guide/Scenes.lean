@@ -418,7 +418,8 @@ it.
   that comes and goes between two of these times is not seen
 * an element that draws nothing at any time, for example a line between two dots that are always at
   one place. A thing that moves can have no length at a moment, and this is not a problem. The
-  functions that write files also refuse an arrow between two nodes that overlap all the time.
+  functions that write files also refuse an arrow between two nodes that overlap all the time. A
+  round cap on a closed path is a problem in the same way: only if no clip draws a part of the path.
 
 {name}`PILean.Scene.Problem.text` says a problem in a sentence.
 
