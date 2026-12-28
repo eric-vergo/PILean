@@ -37,7 +37,7 @@ def binomialCoeff (n k : Nat) : Nat :=
 `z` followed by `k`. -/
 def rootOfUnity (n k : Nat) : Elem (PolygonField n) :=
   let e := dot (.pt (vertex n k)) |>.named s!"z{k}"
-  if k.Coprime n then e.accent 1 |>.paint (.flat (.accent 1) true) else e
+  if k.Coprime n then e.paint (.flat (.accent 1) true) else e
 
 /-- The `n`-th roots of unity: the dots of `exp (2πik/n)` for `k = 0, …, n - 1`. The primitive ones
 have the accent 1. -/
