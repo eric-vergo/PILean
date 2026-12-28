@@ -65,9 +65,17 @@ table.tabular td code { overflow-wrap: anywhere; }
     min-width: 7.5rem;
   }
   [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
-  [id^="range-table-6-"] ~ table.tabular td {
-    min-width: 6.75rem;
-    & p { overflow-wrap: anywhere; }
+  [id^="range-table-6-"] ~ table.tabular td p { overflow-wrap: anywhere; }
+  /* The column of the names is the widest one, so that most names stay on one line. */
+  [id^="range-table-"] ~ table.tabular {
+    table-layout: fixed;
+    width: 100%;
+    & th, & td, & td:has(code) { min-width: 0; }
+    & th:nth-child(1) { width: 16%; }
+    & th:nth-child(2) { width: 19%; }
+    & th:nth-child(3) { width: 29%; }
+    & th:nth-child(4) { width: 20%; }
+    & td code { font-size: 0.8em; }
   }
 }
 
