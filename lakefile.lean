@@ -21,6 +21,7 @@ require leantex from git "https://github.com/eric-vergo/LeAnTeX" @
   "dc3e47008bddeac29c3dcaf9d9ecf6baccf9189f"
 
 package pilean where
+  version := v!"0.1.0"
   leanOptions := #[⟨`linter.missingDocs, true⟩, ⟨`autoImplicit, false⟩]
 
 @[default_target]

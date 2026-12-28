@@ -10,7 +10,8 @@ import PILeanTest.Bounds
 
 The README shows three Lean files: a picture, a plot and a scene. This check takes them from
 `README.md` as they are written and elaborates each with Lean in a scratch folder. The files that they
-write must be, byte for byte, the files of `examples/` that the README shows beside them.
+write must be, byte for byte, the files of `examples/` that the README shows beside them. The README
+and the lakefile must name the version of the library (`PILean.version`).
 
 `docs/TRUST.md` shows a recorded export. This check takes it as it is written, elaborates it as the
 module `Quick`, and runs the commands that the text shows after it. `pilean-info` must print the
@@ -132,7 +133,11 @@ def ioChecks (bin : Option System.FilePath := none) : IO (Array (String × Bool)
     let r ← run cmd
     unless r.exitCode == 0 && sameLines (outLines r.stdout) want do agree := false
   IO.FS.removeDirAll scratch
+  let lakefile ← IO.FS.readFile "lakefile.lean"
   return #[
+    ("readme: the README and the lakefile name the version that the library records in its files",
+      (readme.splitOn s!"This is version {PILean.version}.").length == 2 &&
+        (lakefile.splitOn s!"\n  version := v!\"{PILean.version}\"\n").length == 2),
     ("readme: the three examples compile as they are written", compiled),
     ("readme: each example writes the picture of the gallery that is beside it", drawn),
     ("readme: the recorded export of docs/TRUST.md compiles as it is written", quickOk),

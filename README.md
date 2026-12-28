@@ -16,7 +16,8 @@ data from your own Lean definitions, and a mistake in a picture gives a message 
 **[Manual](https://eric-vergo.github.io/PILean/)** · **[Gallery](examples/README.md)** ·
 **[Getting started](https://eric-vergo.github.io/PILean/Getting-Started/)**
 
-PILean is prototype software: names and defaults can still change, so pin a commit.
+This is version 0.1.0. PILean is prototype software: names and defaults can still change, so pin a
+commit.
 
 ## Install
 
@@ -186,7 +187,7 @@ compiles.
 **Not there yet:** contour lines and implicit curves, heat maps, vector and slope fields, box plots
 and density curves; a preview in the editor; TikZ export; selectable text in PDF files (labels are
 drawn as outlines). Three-dimensional pictures are not planned. The
-[range checklist](docs/TIKZ-RANGE.md) compares PILean with TikZ, pgfplots, tikz-cd, tkz-euclide and
+[page of the range](docs/TIKZ-RANGE.md) compares PILean with TikZ, pgfplots, tikz-cd, tkz-euclide and
 Manim, row by row.
 
 ## Objects of Mathlib
