@@ -159,12 +159,13 @@ def refusalChecks (_ : Unit) : Array (String × Bool) :=
   let open_ : Scene Rat := narrow { movingAround with loop := some .cut }
   let good := narrow movingAround
   #[("scene output: a scene with a problem gives no GIF",
-      refused (bad.toGif small) "unknownObject"),
+      refused (bad.toGif small) "no object has this name"),
     ("scene output: a scene with a problem gives no APNG, PNG, movie, MP4 or slide",
       refused (bad.toApng small) "not written" && refused (bad.toPngs small) "not written" &&
         refused (bad.toMov small) "not written" && refused (bad.toMp4 small) "not written" &&
         refused (bad.toSlides small) "not written" && refused (bad.toFrames small) "not written"),
-    ("scene output: a cut that does not close is refused", refused (open_.toGif small) "notClosed"),
+    ("scene output: a cut that does not close is refused",
+      refused (open_.toGif small) "its last picture is not its first one"),
     ("scene output: a frame rate of 0 is refused",
       refused (good.toFrames { small with fps := some 0 }) "frame rate"),
     ("scene output: a GIF above 50 frames a second is refused",
@@ -403,9 +404,11 @@ def ioChecks (dir : System.FilePath) : IO (Array (String × Bool)) := do
     match ← act.toBaseIO with
     | .ok _ => return false
     | .error e => return (toString e |>.splitOn part).length > 1
-  -- a drawing error in a late frame, which `plan` does not see
+  -- a drawing error in one late frame, between two times of `Scene.checkTimes`: `plan` does not
+  -- see it
   let late : Scene Rat := narrow { movingAround with
-    play := [slide "square" (-3, 0), become "square" (segment "nosuch" at(1, 0)), wait 1] }
+    play := [slide "square" (-3, 0), .custom "square" 1 fun t =>
+      if t == 5 / 6 then segment "nosuch" at(1, 0) else box (-1, -1) (1, 1)] }
   let lateDir := dir / "late"
   IO.FS.createDirAll lateDir
   IO.FS.writeFile (lateDir / pngName 0) "older"

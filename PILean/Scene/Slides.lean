@@ -66,7 +66,7 @@ def slideDrawings (opts : BakeOptions := {}) : Except String (Array Slide) := do
   if ps.isEmpty then throw "the scene has no pause point, so it has no slide: add `pause`"
   if ps.length > maxSlides then
     throw s!"the scene has {ps.length} pause points, more than {maxSlides}"
-  let pictures := s.atAll (ps.map fun (_, t, _) => t)
+  let pictures := s.slides.map fun (_, _, pic) => pic
   (ps.zip pictures).toArray.mapM fun ((name, time, caption), pic) => do
     match drawingOf opts pic with
     | .ok drawing =>

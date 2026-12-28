@@ -105,16 +105,11 @@ def maxFps : Nat := 240
 /-- The bytes of the frames that the tasks of `foldFrames` draw ahead of the writer. -/
 def windowBytes : Nat := 1 <<< 29
 
-/-- The text of a problem of a scene. -/
-def problemText (p : Problem) : String := (reprStr p).replace "PILean.Scene.Problem." ""
-
 /-- Nothing for a scene without a problem (`Scene.check`); else the reason it is not written. -/
 def refusal {K : Type} [Scalar K] [DecidableEq K] (s : Scene K) : Except String Unit :=
   match s.check with
   | [] => .ok ()
-  | ps =>
-    let more := if ps.length > 8 then s!"; and {ps.length - 8} more" else ""
-    .error ("the scene is not written: " ++ "; ".intercalate ((ps.take 8).map problemText) ++ more)
+  | ps => .error (refusalText ps)
 
 /-- The drawing of one picture of a scene; its errors when it has one. -/
 def drawingOf {K : Type} [Scalar K] [Approx K] (opts : BakeOptions) (pic : Picture K) :

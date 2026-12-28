@@ -38,6 +38,11 @@ A part of a text has a track for each text that its node has (`PartTrack`). An a
 belongs to the text that the node has when the act starts, and changes the picture only while the
 node has this text: a new text is as it is written.
 
+One rule holds for all entrances and exits. An exit takes the object from what it shows to nothing,
+and an entrance takes it from nothing to what it showed before (`Gone`, `Delta.entered`): its
+opacity, its drawn part, its writing and its size, whatever the kinds of the two are. An object that
+no exit has changed enters as the acts have left it.
+
 An object of which nothing is drawn (absent, transparent, or with an empty drawn part) stays an
 element of the picture with opacity 0, with its shape, its pose and its place: its names stay
 where they are, so an element drawn from them does not move when the object exits.
@@ -59,12 +64,12 @@ where they are, so an element drawn from them does not move when the object exit
 * `Watch`, `Prepared.carry`, `Prepared.spotAt`, `Scene.centerAt`: the place of an object in the
   world.
 * `Stretch`, `Prepared.trace`, `Prepared.trailAt`: trails.
-* `Scene.Problem`, `Scene.problems`: what a scene must not do.
+* `Scene.Problem`, `Problem.text`, `Scene.problems`, `Scene.check`: what a scene must not do.
 * `Scene.Row`, `Scene.table`, `Scene.inexact`, `Scene.Standing`, `Scene.standingAt`: what is
   exact and what is an illustration, clip by clip and time by time; `Scene.lengthsHeld` and
   `Scene.lengths` for parts of outlines and places on paths.
-* `Scene.exactMoves`, `Scene.turnsHeldAt`: the scenes and the times whose pictures have no
-  floating part.
+* `Scene.exactMoves`, `Scene.turnsHeldAt`: the scenes and the times for which the marks of the
+  paths stay in the field. The end of a line that is drawn in part is not covered.
 -/
 
 namespace PILean
@@ -231,6 +236,19 @@ structure ActedLook where
   trim : Rat × Rat := (0, 1)
   deriving DecidableEq, Repr
 
+/-- What the acts of an object have taken away so that nothing of it is drawn (an exit, a fade to
+0), or have shrunk for an exit: what the object had before, each with the end of the clip that took
+it. The next entrance gives it back (`Delta.entered`). -/
+structure Gone (K : Type) where
+  /-- The opacity before it went to 0. -/
+  opacity : Option (Rat × Rat) := none
+  /-- The drawn part of the outline before nothing of it was drawn. -/
+  trim : Option ((Rat × Rat) × Rat) := none
+  /-- True if a formula was unwritten. -/
+  written : Option (Unit × Rat) := none
+  /-- The pose without the scaling of an exit (`Act.shrink`). -/
+  pose : Option (List (Move K) × Rat) := none
+
 /-- What the acts have done to an object at a time. -/
 structure Delta (K : Type) where
   /-- True if the object is on the stage. -/
@@ -261,6 +279,11 @@ structure Delta (K : Type) where
   /-- The named path and the fraction of its length at which the origin of the object is put,
   after the moves of the pose. -/
   place : Option (String × Rat) := none
+  /-- The moves along paths, the last first: the path, the two fractions of its length, and the
+  place that the object had before (`Act.offPath`). -/
+  came : List (String × Rat × Rat × Option (String × Rat)) := []
+  /-- What the last exits took away. -/
+  gone : Gone K := {}
   /-- The opacity, as a factor of the object's own. -/
   opacity : Rat := 1
   /-- The drawn part of the outline, as two fractions of its length. -/
@@ -296,12 +319,47 @@ outline is drawn, and its writing has started. -/
 def Delta.visible (δ : Delta K) : Bool :=
   δ.present && δ.opacity != 0 && δ.trim.1 != δ.trim.2 && δ.written != some 0
 
+/-- What is in `o`, when it was taken away by the time `t`; else `x`. -/
+def Gone.back {α : Type} (t : Rat) (o : Option (α × Rat)) (x : α) : α :=
+  match o with
+  | some (y, u) => if u ≤ t then y else x
+  | none => x
+
+/-- The state at the start `t` of an entrance: the object is on the stage, and it has again what the
+exits before `t` took away, whatever their kinds were. The entrance then goes from nothing to this
+state. -/
+def Delta.entered (t : Rat) (δ : Delta K) : Delta K :=
+  let g := δ.gone
+  { δ with
+    present := true
+    opacity := Gone.back t g.opacity δ.opacity
+    trim := Gone.back t g.trim δ.trim
+    written := if g.written.any (·.2 ≤ t) then none else δ.written
+    pose := Gone.back t g.pose δ.pose
+    gone :=
+      { opacity := g.opacity.filter (t < ·.2), trim := g.trim.filter (t < ·.2)
+        written := g.written.filter (t < ·.2), pose := g.pose.filter (t < ·.2) } }
+
+/-- The state `δ` after the act `a`, whose clip ends at `stop`, from the state `was`, with what the
+act has taken away (`Delta.gone`). -/
+def Delta.noted (δ : Delta K) (a : Act K) (stop : Rat) (was : Delta K) : Delta K :=
+  let g := was.gone
+  -- `x` is what there was, `full` what there is when no act set it; what was gone already stays so
+  let take {α : Type} (now before : Bool) (o : Option (α × Rat)) (x full : α) :
+      Option (α × Rat) :=
+    if !now then none else if before then o.or (some (full, stop)) else some (x, stop)
+  { δ with
+    gone :=
+      { opacity := take (δ.opacity == 0) (was.opacity == 0) g.opacity was.opacity 1
+        trim := take (δ.trim.1 == δ.trim.2) (was.trim.1 == was.trim.2) g.trim was.trim (0, 1)
+        written := take (δ.written == some 0) (was.written == some 0) g.written () ()
+        pose := match a with
+          | .shrink .. => some ((g.pose.map (·.1)).getD was.pose, stop)
+          | _ => δ.gone.pose } }
+
 section Acts
 
 variable [Scalar K]
-
-/-- The delta with the move `m` after its pose. -/
-def Delta.move (δ : Delta K) (m : Move K) : Delta K := { δ with pose := pushMove m δ.pose }
 
 /-- The center of an act on the object whose center on the stage is `c₀` and whose state is `δ`:
 the center that the act gives, or `c₀` moved by the pose so far. When the field does not hold
@@ -309,31 +367,55 @@ the moved center, it is `c₀` (the origin for no `c₀`), and `Scene.problems` 
 def Delta.center (δ : Delta K) (c₀ : Option (K × K)) (own : Option (K × K)) : K × K :=
   own.getD ((c₀.bind (poseImage? δ.pose)).getD (c₀.getD origin))
 
+/-- The state with the move that `m` gives after its pose, and after the pose that the object has
+again when an exit has shrunk it. -/
+def Delta.move (δ : Delta K) (m : Delta K → Move K) : Delta K :=
+  { δ with
+    pose := pushMove (m δ) δ.pose
+    gone.pose := δ.gone.pose.map fun (ps, t) => (pushMove (m { δ with pose := ps }) ps, t) }
+
 /-- The state of an object after the act `a` at the progress `p`, from the state `δ`; `c₀` is
-the center of the object on the stage. The target of a replacement is changed by `Act.stepOther`. -/
+the center of the object on the stage. An entrance goes from nothing to what `δ` has, and an exit
+from what `δ` has to nothing. The target of a replacement is changed by `Act.stepOther`. -/
 def Act.step (c₀ : Option (K × K)) (a : Act K) (p : Rat) (δ : Delta K) : Delta K :=
   let ofRat : Rat → K := Scalar.ofRat
   match a with
-  | .turn q c => δ.move (.turn (q * p) (δ.center c₀ c))
-  | .slide v => δ.move (.shift (ofRat p * v.1, ofRat p * v.2))
-  | .scale k c => δ.move (.scale (ofRat (1 + (k - 1) * p)) (δ.center c₀ c))
+  | .turn q c => δ.move fun δ => .turn (q * p) (δ.center c₀ c)
+  | .slide v => δ.move fun _ => .shift (ofRat p * v.1, ofRat p * v.2)
+  | .scale k c => δ.move fun δ => .scale (ofRat (1 + (k - 1) * p)) (δ.center c₀ c)
   | .apply a b c d =>
-    δ.move (.matrix (ofRat (1 - p) + ofRat p * a) (ofRat p * b) (ofRat p * c)
-      (ofRat (1 - p) + ofRat p * d))
-  | .along path lo hi => { δ with place := some (path, lo + (hi - lo) * p) }
+    δ.move fun _ => .matrix (ofRat (1 - p) + ofRat p * a) (ofRat p * b) (ofRat p * c)
+      (ofRat (1 - p) + ofRat p * d)
+  | .shrink k c => { δ with pose := pushMove (.scale (ofRat (1 + (k - 1) * p)) c) δ.pose }
+  | .grow k c =>
+    { δ with
+      pose := pushMove (.scale (ofRat (k + (1 - k) * p)) c) ((δ.gone.pose.map (·.1)).getD δ.pose)
+      gone.pose := none }
+  | .along path lo hi back =>
+    { δ with place := some (path, lo + (hi - lo) * p)
+             came := if back then δ.came else (path, lo, hi, δ.place) :: δ.came }
+  | .offPath path lo hi =>
+    match δ.came with
+    | (q, x, y, before) :: rest =>
+      if q == path && x == lo && y == hi then { δ with place := before, came := rest } else δ
+    | [] => δ
   | .fade to => { δ with opacity := δ.opacity + (to - δ.opacity) * p }
-  | .fadeIn => { δ with present := true, opacity := p }
+  | .fadeIn => { δ with present := true, opacity := δ.opacity * p }
   | .fadeOut => { δ with opacity := δ.opacity * (1 - p) }
   | .trim lo hi =>
     { δ with trim := (δ.trim.1 + (lo - δ.trim.1) * p, δ.trim.2 + (hi - δ.trim.2) * p) }
-  | .create => { δ with present := true, trim := (0, p) }
+  | .create =>
+    { δ with present := true, trim := (δ.trim.1, δ.trim.1 + (δ.trim.2 - δ.trim.1) * p) }
   | .uncreate => { δ with trim := (δ.trim.1, δ.trim.1 + (δ.trim.2 - δ.trim.1) * (1 - p)) }
   | .borderThenFill =>
-    { δ with present := true, trim := (0, min 1 (2 * p))
-             fill := if p == 1 then none else some (max 0 (2 * p - 1)) }
+    { δ with present := true
+             trim := (δ.trim.1, δ.trim.1 + (δ.trim.2 - δ.trim.1) * min 1 (2 * p))
+             fill := if p == 1 then none
+               else some ((δ.trim.2 - δ.trim.1) * max 0 (2 * p - 1)) }
   | .fillThenBorder =>
     { δ with trim := (δ.trim.1, δ.trim.1 + (δ.trim.2 - δ.trim.1) * min 1 (2 * (1 - p)))
-             fill := if p == 0 || p == 1 then none else some (max 0 (1 - 2 * p)) }
+             fill := if p == 0 || p == 1 then none
+               else some ((δ.trim.2 - δ.trim.1) * max 0 (1 - 2 * p)) }
   | .effect e => if p == 0 || p == 1 then δ else { δ with effects := δ.effects ++ [(e, p)] }
   | .write => { δ with present := true, written := if p == 1 then none else some p }
   | .unwrite => { δ with written := some (1 - p) }
@@ -358,16 +440,27 @@ def Act.step (c₀ : Option (K × K)) (a : Act K) (p : Rat) (δ : Delta K) : Del
 
 end Acts
 
-/-- The frame after the camera act at the progress `p`. The center of a camera that follows an
-object is given by the object (`cameraOf`), so the frame is unchanged here. -/
+/-- The zoom at the progress `p` of a camera move from the zoom `a` to the zoom `b`, two positive
+numbers: linear between the two, and past an end, where a rate goes too far, positive too. Where the
+line would come down to 0, it is the height of the view that goes on at its speed. -/
+def zoomBetween (a b p : Rat) : Rat :=
+  if p < 0 && a < b then a / (1 - (b - a) / a * p)
+  else if 1 < p && b < a then b / (1 + (a - b) / b * (p - 1))
+  else a + (b - a) * p
+
+/-- The frame after the camera act at the progress `p`. The height stays positive under every rate
+(`zoomBetween`). The center of a camera that follows an object is given by the object (`cameraOf`),
+so the frame is unchanged here. -/
 def CameraAct.apply (a : CameraAct) (p : Rat) (f : Frame) : Frame :=
   match a with
   | .to c h =>
-    let zoom := (1 - p) / f.height + p / h
+    let zoom := zoomBetween (1 / f.height) (1 / h) p
     { f with center := (f.center.1 + p * (c.1 - f.center.1), f.center.2 + p * (c.2 - f.center.2))
              height := if zoom = 0 then f.height else 1 / zoom }
   | .pan v => { f with center := (f.center.1 + p * v.1, f.center.2 + p * v.2) }
-  | .zoom k => if 1 + (k - 1) * p = 0 then f else { f with height := f.height / (1 + (k - 1) * p) }
+  | .zoom k =>
+    let zoom := zoomBetween 1 k p
+    if zoom = 0 then f else { f with height := f.height / zoom }
   | .follow _ => f
 
 /-- The progress at the time `t` of a clip that starts at `start`, lasts `dur` seconds and has
@@ -409,30 +502,40 @@ def Act.stepOther (n : String) (a : Act K) (p : Rat) (δ : Delta K) : Delta K :=
   match a with
   | .replace b how =>
     if b != n then δ
-    else if p == 0 || p == 1 then { δ with present := true, opacity := p }
-    else { δ with present := true, opacity := 1, enters := some (b, p, how) }
+    else if p == 0 || p == 1 then { δ with present := true, opacity := δ.opacity * p }
+    else { δ with present := true, enters := some (b, p, how) }
   | _ => δ
 
 /-- The state of the object `n` after the cue at the time `t`, from the state `δ`; `ctr δ` is
 the center of the object's shape in the state `δ`, before its pose. A cue that has not started,
-and a cue of another object, changes nothing. -/
+and a cue of another object, changes nothing. An entrance, the target of a replacement, a motion and
+a custom clip start from the whole object (`Delta.entered`). -/
 def Cue.applyTo [Scalar K] (n : String) (ctr : Delta K → Option (K × K)) (t : Rat) (c : Cue K)
     (δ : Delta K) : Delta K :=
   if t < c.start then δ
   else match c.clip with
     | .act m a d r =>
       let p := progress c.start d r t
-      if m == n then a.step (ctr δ) p δ
-      else a.stepOther n p δ
+      if m == n then
+        let δ := if a.enters then δ.entered c.start else δ
+        (a.step (ctr δ) p δ).noted a c.stop δ
+      else match a with
+        | .replace b _ =>
+          if b == n then
+            let δ := δ.entered c.start
+            (a.stepOther n p δ).noted a c.stop δ
+          else δ
+        | _ => δ
     | .custom m d f =>
       if m == n then
-        { δ with present := true, text := none, era := δ.era + 1,
-                 shape := some (f (min (t - c.start) (max d 0))) }
+        { δ.entered c.start with
+          text := none, era := δ.era + 1, shape := some (f (min (t - c.start) (max d 0))) }
       else δ
     | .motion m e =>
       if m == n then
-        { δ with present := true, text := none, era := δ.era + 1,
-                 shape := some (e.draw (min (t - c.start) (max e.dur 0))) }
+        { δ.entered c.start with
+          text := none, era := δ.era + 1
+          shape := some (e.draw (min (t - c.start) (max e.dur 0))) }
       else δ
     | _ => δ
 
@@ -584,6 +687,21 @@ def Cue.moves (c : Cue K) : Bool :=
   | .motion .. | .custom .. => true
   | _ => false
 
+/-- True if the cue is an entrance of an object that a cue of `all` shrinks for an exit: the object
+is then at its size again at the start of the cue. -/
+def Cue.regrows (all : List (Cue K)) (c : Cue K) : Bool :=
+  let shrunk (n : String) : Bool := all.any fun q => match q.clip with
+    | .act m (.shrink ..) _ _ => m == n
+    | _ => false
+  match c.clip with
+  | .act _ (.replace b _) _ _ => shrunk b
+  | .act n a _ _ => a.enters && shrunk n
+  | _ => false
+
+/-- True if the cue can move its object, or give it another center, in a scene with the cues
+`all`. -/
+def Cue.stirs (all : List (Cue K)) (c : Cue K) : Bool := c.moves || c.regrows all
+
 /-- The names of `start`, and the names of all that decides their places: the elements that they
 name, the scopes around them, and the paths on which a clip puts them, `fuel` steps far. -/
 def reach (sorted : List (Cue K)) (watches : List (Watch K)) (v : String → Rat) :
@@ -609,7 +727,7 @@ def stirring (sorted : List (Cue K)) (watches : List (Watch K)) (start : String 
   let all := reach sorted watches start (watches.length + 1) [w.track.name]
   let depends := watches.any fun w => w.track.centerAt.isSome && all.contains w.track.name
   sorted.filter fun c =>
-    (c.moves && c.names.any (all.contains ·)) ||
+    (c.stirs sorted && c.names.any (all.contains ·)) ||
       match c.clip with
       | .set .. => depends
       | _ => false
@@ -650,13 +768,17 @@ this number. -/
 def eraOf (changes : List TextChange) (c : Cue K) (index : Nat) : Nat :=
   (changes.filter fun ch => ch.stop ≤ c.start && (ch.start < c.start || ch.index < index)).length
 
-/-- True if the object `n` is on the stage before its cues `cues`: its first cue is not one by which
-it enters. -/
+/-- True if the object `n` is on the stage before its cues `cues`, in the order of their starts:
+among those that start first, none is one by which it enters, or an exit comes before that one in
+the play. The order of clips that start together does not matter otherwise. -/
 def presentBefore (n : String) (cues : List (Cue K)) : Bool :=
-  match (cues.head?.map (·.clip) : Option (Clip K)) with
-  | some (.act m a _ _) => m == n && !a.enters
-  | some (.motion ..) | some (.custom ..) => false
-  | _ => true
+  let first := cues.takeWhile fun c => some c.start == cues.head?.map (·.start)
+  let decides : Cue K → Option Bool := fun c => match c.clip with
+    | .act m a _ _ =>
+      if m != n || a.enters then some false else if a.exits then some true else none
+    | .motion .. | .custom .. => some false
+    | _ => none
+  (first.findSome? decides).getD true
 
 /-- What the scene does to a part of a text of a node, while the node has that text. The text of the
 number `era` is the one after so many changes (`textChanges`). -/
@@ -806,20 +928,23 @@ def targets : List (String × Elem K) :=
     s.trails.map (fun tr => (tr.name, .scope { name := tr.name } [])) ++
     s.insets.map fun i => (i.name, .scope { name := i.name } [])
 
-/-- The scene made ready: its cues in the order of their starts, by object, by tracked value and
-for the camera. An object whose first cue is an entrance, the target of a replacement, and the
-object of a motion or of a custom clip are not on the stage at the start. -/
-def prepare : Prepared K :=
-  let sorted := sortCues s.cues
+/-- The scene made ready for the cues `cues`, which are those of its play or some of them: the cues
+in the order of their starts, by object, by tracked value and for the camera. An object whose first
+cue in the play is an entrance, the target of a replacement, and the object of a motion or of a
+custom clip are not on the stage at the start (`presentBefore`). -/
+def prepareFor (cues : List (Cue K)) : Prepared K :=
+  let sorted := sortCues cues
+  let play := sortCues s.cues
+  let startsOn (n : String) : Bool := presentBefore n (play.filter fun c => c.names.contains n)
   let targets := s.targets
   let onStage := targetsList {} 0 s.stage
   let partOf (n : String) : Option (String × String) :=
     if (targets.lookup n).isSome then none
     else splitPart (fun m => (targets.lookup m).isSome) n
-  let names := dedupNames (sorted.flatMap Cue.names) []
+  let names := dedupNames (play.flatMap Cue.names) []
   let track (n : String) : Track K :=
     let cues := sorted.filter fun c => c.names.contains n
-    let present := presentBefore n cues
+    let present := startsOn n
     let (center, centerAt) : Option (K × K) × Option ((String → Rat) → Option (K × K)) :=
       match onStage.lookup n with
       | some e => (centerOf? e, none)
@@ -896,7 +1021,7 @@ def prepare : Prepared K :=
           -- the pose of a part of a text is about the center of the part; a text that takes the
           -- place of another one is there as it is written
           track := { name := n, center := some origin, cues,
-                     present := era != 0 || presentBefore n cues } }
+                     present := era != 0 || startsOn n } }
   { dur := s.dur
     tracks := (names.filter fun n => (partOf n).isNone).map track
     values := s.trackers.map fun (x, v) =>
@@ -914,7 +1039,7 @@ def prepare : Prepared K :=
         | .camera v .. => v == i.name
         | _ => false)
     watches, trails
-    extras := dedupNames (sorted.filterMap fun c =>
+    extras := dedupNames (play.filterMap fun c =>
       match c.clip with
       | .motion n _ | .custom n _ _ => if (targets.lookup n).isSome then none else some n
       | _ => none) []
@@ -925,6 +1050,26 @@ def prepare : Prepared K :=
     helper :=
       let segments := if s.trails.isEmpty then [] else ids.flatMap segmentsOf
       freshName "p" (fun pre => segments.any (numbered pre)) segments.length }
+
+/-- The scene made ready: its cues in the order of their starts, by object, by tracked value and
+for the camera. -/
+def prepare : Prepared K := s.prepareFor s.cues
+
+/-- The pause points in order, each with the scene made ready for its picture: without the clips
+that come after the pause in the play and start at its time. `prep` is `s.prepare`, which is taken
+when there is no such clip. -/
+def pausePrepared (prep : Prepared K) : List ((String × Rat × String) × Prepared K) :=
+  let cues := s.cues.zipIdx
+  cues.filterMap fun (c, i) =>
+    match c.clip with
+    | .pause n caption =>
+      let after : Cue K × Nat → Bool := fun (q, j) =>
+        i < j && q.start == c.start && match q.clip with
+          | .pause .. => false
+          | _ => true
+      some ((n, c.start, caption),
+        if cues.any after then s.prepareFor ((cues.filter (!after ·)).map (·.1)) else prep)
+    | _ => none
 
 end Denotation
 
@@ -1011,7 +1156,12 @@ def Track.newLook (tr : Track K) (v : String → Rat) (t : Rat) (c : Cue K) (ind
   let ended : Cue K × Nat → Bool := fun (d, i) =>
     d.stop ≤ c.start && (d.start < c.start || i < index)
   let δ := tr.after v t ((tr.cues.zipIdx.filter ended).map (·.1)) { present := tr.present }
-  (tr.after v t ((tr.cues.zipIdx.filter (!ended ·)).map (·.1)) (δ.withLook δ.look.renewed)).look
+  -- the next entrance shows the new shape as it is written
+  let δ : Delta K :=
+    { δ.withLook δ.look.renewed with
+      gone.opacity := δ.gone.opacity.map fun (_, t) => (1, t)
+      gone.trim := δ.gone.trim.map fun (_, t) => ((0, 1), t) }
+  (tr.after v t ((tr.cues.zipIdx.filter (!ended ·)).map (·.1)) δ).look
 
 /-- The state `δ` with the look that the morphs of the object leave: after a morph the object has
 the new shape as it is written, and what acts did to the look of the shape before is gone. While a
@@ -1098,10 +1248,18 @@ def Camera.view (c : Camera K) : (K × K) × (K × K) :=
   | none => (lo, hi)
   | some d => (vadd lo d, vadd hi d)
 
+/-- The element inside its wrappers, with the steps of the wrappers. -/
+def unwrap : Elem K → Elem K × List (Xform.Step K)
+  | .scope s [e] =>
+    if s.wrapper then let (e, ss) := unwrap e; (e, ss ++ s.xform.steps) else (.scope s [e], [])
+  | e => (e, [])
+
 /-- The element with the opacity `o` as a factor of its own: of a leaf in its style, of a scope
-as one whole. -/
+as one whole. A raster image has no style, and is in a scope of the opacity. -/
 def fadeElem (o : Rat) (e : Elem K) : Elem K :=
   e.onElement fun
+    | .leaf (.raster n lo hi image) =>
+      .scope { opacity := some o, wrapper := true } [.leaf (.raster n lo hi image)]
     | .leaf l =>
       .leaf (Elem.mapStyle.go (fun st => { st with opacity := some (o * st.opacity.getD 1) }) l)
     | .scope sc body => .scope { sc with opacity := some (o * sc.opacity.getD 1) } body
@@ -1165,10 +1323,12 @@ def Delta.trimmed (δ : Delta K) (e : Elem K) : Elem K :=
     { st with trim := some δ.trim
               fillOpacity := some (δ.fill.getD (δ.trim.2 - δ.trim.1) * st.fillOpacity.getD 1) }
 
-/-- The element on the layer of the state. -/
+/-- The element on the layer of the state; a raster image, which has no style, in a scope on it. -/
 def Delta.layered (δ : Delta K) (e : Elem K) : Elem K :=
   match δ.layer with
-  | some l => e.mapStyle fun st => { st with layer := some l }
+  | some l => match (unwrap e).1 with
+    | .leaf (.raster ..) => .scope { style := { layer := some l }, wrapper := true } [e]
+    | _ => e.mapStyle fun st => { st with layer := some l }
   | none => e
 
 /-- The element at the opacity of the state. -/
@@ -1364,12 +1524,6 @@ def Watch.steps (w : Watch K) (v : String → Rat) (t : Rat) : List (Xform.Step 
 replaced it, or its own. -/
 def Watch.elemAt (w : Watch K) (v : String → Rat) (t : Rat) : Option (Elem K) :=
   (w.track.at v t).shape.or (w.elem v)
-
-/-- The element inside its wrappers, with the steps of the wrappers. -/
-def unwrap : Elem K → Elem K × List (Xform.Step K)
-  | .scope s [e] =>
-    if s.wrapper then let (e, ss) := unwrap e; (e, ss ++ s.xform.steps) else (.scope s [e], [])
-  | e => (e, [])
 
 /-- The steps of the scopes that the author made around the object of the watch, without those of
 its wrappers and, for an object that is not a scope, without its own moves: a place that the object
@@ -1713,13 +1867,18 @@ def keepsArcs : Xform.Step K → Bool
   | .scale sx sy => Scalar.isZero (sx - sy) && Scalar.pos sx
   | _ => false
 
-/-- True if nothing moves the path `path` in the scene, so that it is where it was at every time. -/
+/-- True if nothing moves the path `path` in the scene, so that it is where it was at every time:
+nothing moves the path, an element that its coordinates name, or a scope around one of these
+(`reach`), and none of them depends on a tracked value. -/
 def Prepared.fixed (p : Prepared K) (path : String) : Bool :=
-  match p.watches.find? (·.track.name == path) with
-  | none => false
-  | some q =>
-    q.track.centerAt.isNone && q.track.cues.all (!·.moves) &&
-      (q.around fun _ => 0).all fun (tr, _) => tr.cues.all (!·.moves)
+  let cues := p.tracks.flatMap (·.cues)
+  let quiet (tr : Track K) : Bool := tr.cues.all (!·.stirs cues)
+  p.watches.any (·.track.name == path) &&
+    (reach cues p.watches (fun _ => 0) (p.watches.length + 1) [path]).all fun n =>
+      match p.watches.find? (·.track.name == n) with
+      | none => ((p.tracks.find? (·.name == n)).map quiet).getD true
+      | some q => q.track.centerAt.isNone && quiet q.track &&
+          (q.around fun _ => 0).all fun (tr, _) => quiet tr
 
 /-- The parts of the watched path `path` that are its subpaths, each with the fractions of the
 length of the path at its start and at its end, and whether the field holds these: the place at a
@@ -1768,7 +1927,9 @@ place depends on other elements, and a point that is on a path inside a scope th
 sampled. -/
 def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cues : List (Cue K))
     (a b : Rat) : Stretch K :=
-  match cues.filter fun c => c.start < b && a < c.stop with
+  let all := p.tracks.flatMap (·.cues)
+  -- an entrance that brings an object back in its size does it at its start
+  match cues.filter fun c => c.start < b && a < c.stop && !c.regrows all with
   | [] => .still
   | [c] =>
     match c.clip with
@@ -1790,7 +1951,7 @@ def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (c
         let free := (point.or (w.ctr v a)).isSome && (point.or (w.ctr (p.valueFn m) m)).isSome
         if !last || !r.oneWay ((a - c.start) / d) || onPath || !free then .sampled
         else match act with
-          | .slide _ | .apply .. | .scale _ (some _) => .line
+          | .slide _ | .apply .. | .scale _ (some _) | .shrink .. | .grow .. => .line
           | .scale _ none => if own && point.isNone then .still else .line
           | .turn q center =>
             if own && point.isNone && center.isNone then .still
@@ -1799,7 +1960,7 @@ def Prepared.stretch (p : Prepared K) (w : Watch K) (point : Option (K × K)) (c
               match p.carry v a (δ.placeSteps ++ up) ⟨δ.center (tr.ctr v δ) center, false⟩ with
               | some ⟨o, false⟩ => .arc o (q * (hi - lo))
               | _ => .sampled
-          | .along path x y =>
+          | .along path x y _ =>
             match (point.or (tr.ctr v δ)).bind fun m =>
                 p.carry v a (poseXform δ.pose).steps ⟨m, false⟩ with
             | some ⟨m, false⟩ =>
@@ -1858,11 +2019,13 @@ def Prepared.trailPoint (p : Prepared K) (w : Watch K) (point : Option (K × K))
     else (.pt x, { s with loose := true })
 
 /-- True if a clip of `cues` that starts at the time `t` puts the point `point` of the object of the
-watch `w` on a path at another place than the one it has just before `t`. -/
+watch `w` at another place than the one it has just before `t`: a move along a path, or an entrance
+that brings the object back in its size. -/
 def Prepared.jumpsAt (p : Prepared K) (w : Watch K) (point : Option (K × K)) (cues : List (Cue K))
     (t : Rat) : Bool :=
   (cues.any fun c => c.start == t && match c.clip with
     | .act _ (.along ..) _ _ => true
+    | .act _ a _ _ => a.enters
     | _ => false) &&
   match (p.before t).spotAt (w.before t) point t, p.spotAt w point t with
   | some x, some y =>
@@ -2125,9 +2288,12 @@ def cameraAt (t : Rat) (view : String := "") : Camera K :=
 camera of the scene follows or that has a trail. -/
 def centerAt (n : String) (t : Rat) : Option (Spot K) := s.prepare.centerAt n (s.clampTime t)
 
-/-- The slides: the name, the caption and the picture of each pause point. -/
+/-- The slides: the name, the caption and the picture of each pause point. The picture is what the
+clips that stand before the pause in the play have made: a clip that starts at the time of the pause
+and comes after it is not in it. -/
 def slides : List (String × String × Picture K) :=
-  s.pauses.map fun (n, t, caption) => (n, caption, s.at t)
+  (s.pausePrepared s.prepare).map fun ((n, t, caption), p) =>
+    (n, caption, s.pictureOf (p.stateAt s.frame t))
 
 /-- The picture of frame `i` of a baked output: the scene at the time `i / fps`. -/
 def frame' (i : Nat) (fps : Nat := s.fps) : Picture K := s.at ((i : Rat) / max fps 1)
@@ -2173,9 +2339,48 @@ inductive Problem where
   what. The scene core draws every clip, so it reports none; a writer that does not write a clip
   can. -/
   | notBuilt (at_ : Rat) (what : String)
+  /-- The picture of the scene at the time `at_` has a problem (`Picture.problems`), which `what`
+  tells. -/
+  | picture (at_ : Rat) (what : String)
   /-- The scene loops with a cut and does not end as it starts. -/
   | notClosed
   deriving DecidableEq, Repr
+
+/-- The property of an object in words, as what two clips change. -/
+def Channel.text : Channel → String
+  | .pose => "the pose" | .place => "the place on a path" | .opacity => "the opacity"
+  | .trim => "the drawn part" | .shape => "the shape" | .paint => "the color"
+  | .layer => "the layer" | .presence => "the presence on the stage" | .effect => "the effect"
+
+/-- The problem in a sentence, with its time: what every writer answers for a scene that it does not
+write. -/
+def Problem.text : Problem → String
+  | .unknownObject t n => s!"at {t} s: the scene names \"{n}\", and no object has this name"
+  | .unknownTracker t x =>
+    s!"at {t} s: a clip changes the tracked value \"{x}\", and the scene has no value of this \
+      name"
+  | .negative t => s!"at {t} s: a clip has a negative duration"
+  | .badRate t =>
+    s!"at {t} s: the rate of a clip has knots whose times do not increase from 0 to 1"
+  | .overlap n .presence t =>
+    s!"at {t} s: two clips bring \"{n}\" on the stage or take it off at the same time"
+  | .overlap n c t => s!"at {t} s: two clips change {c.text} of \"{n}\" at the same time"
+  | .duplicatePause n => s!"two pause points have the name \"{n}\""
+  | .invalid t why => s!"at {t} s: the scene cannot play this clip: {why}"
+  | .noCenter t n =>
+    s!"at {t} s: the coordinates of \"{n}\" do not give the center or the place that a clip, a \
+      camera or a trail needs"
+  | .partAct t n => s!"at {t} s: a clip does with \"{n}\" what a part of a text cannot do"
+  | .badValue t what => s!"at {t} s: outside the allowed range: {what}"
+  | .notBuilt t what => s!"at {t} s: not drawn: {what}"
+  | .picture t what => s!"the picture at {t} s cannot be drawn: {what}"
+  | .notClosed => "the scene loops with a cut, and its last picture is not its first one"
+
+/-- What a writer answers for a scene with the problems `ps`: at most eight of them, each in a
+sentence. -/
+def refusalText (ps : List Problem) : String :=
+  "the scene is not written: " ++ "; ".intercalate ((ps.take 8).map Problem.text) ++
+    if ps.length > 8 then s!"; and {ps.length - 8} more" else ""
 
 section Checks
 
@@ -2198,8 +2403,23 @@ def Cue.touches (c : Cue K) : List (String × Channel) :=
   | .act n a _ _ =>
     match a with
     | .replace b how => if how.copy then [(b, .opacity)] else [(n, a.channel), (b, .opacity)]
+    -- the end of a move back along a path, at the time of the end of that move
+    | .offPath .. => []
     | _ => [(n, a.channel)]
   | .motion n _ | .custom n _ _ => [(n, .shape)]
+  | _ => []
+
+/-- The objects that the cue brings on the stage. -/
+def Cue.brings (c : Cue K) : List String :=
+  match c.clip with
+  | .act _ (.replace b _) _ _ => [b]
+  | .act n a _ _ => if a.enters then [n] else []
+  | _ => []
+
+/-- The objects that the cue takes off the stage. -/
+def Cue.takes (c : Cue K) : List String :=
+  match c.clip with
+  | .act n a _ _ => if a.exits then [n] else []
   | _ => []
 
 /-- True if a part of the text of a node can do the act: a paint, a fade, an entrance, an exit, a
@@ -2246,6 +2466,26 @@ color of its borders. -/
 def Act.onInset {K : Type} (a : Act K) : Bool :=
   a.channel == .opacity || a.channel == .presence || a.channel == .paint
 
+/-- The reason of the problem of a clip that a raster image cannot do. -/
+def rasterAct : String :=
+  "a raster image has no outline to draw, no color to change and no text to write"
+
+/-- The ids of the paths of the scene whose corners are rounded at the start (`roundsCorners`). -/
+def rounds (s : Scene K) : List String :=
+  let plan := (s.basePicture (fun x => (s.trackers.lookup x).getD 0) s.frame).plan
+  plan.marks.filterMap fun mk => match mk.shape with
+    | .path q => if roundsCorners mk.style q then some mk.id else none
+    | _ => none
+
+/-- The reason of the problem of a camera or a trail that reads the place of an object on a path
+with rounded corners: the line there is that of the renderer. -/
+def roundedAlong : String :=
+  "a move along a path with rounded corners, of an object that a camera follows or that has a trail"
+
+/-- The reason of the problem of two changes of the tracked value `x`. -/
+def trackerConflict (x : String) : String :=
+  s!"two changes of the tracked value \"{x}\" at the same time"
+
 /-- The problems of the scene. A part of the text of a node is named under its node, and is a part
 of the text that the node has when the act starts; one that this text does not have
 (`Picture.hasPart`), as a run of terms or an occurrence too many, is an unknown object. The
@@ -2287,7 +2527,23 @@ def problems (s : Scene K) : List Problem :=
     | some (path, f) =>
       if (prep.alongAt (prep.valueFn t) t Prepared.depth path f).isSome then n else path
     | none => n
+  -- an object that is a raster image when a clip starts at `t`
+  let raster (n : String) (t : Rat) : Bool :=
+    ((s.targets.lookup n).any fun e => match (unwrap e).1 with
+      | .leaf (.raster ..) => true
+      | _ => false) &&
+    !cs.any fun c => c.start ≤ t && match c.clip with
+      | .act m a _ _ => m == n && a.channel == .shape
+      | .motion m _ | .custom m _ _ => m == n
+      | _ => false
+  let rounds := if prep.watches.isEmpty then [] else s.rounds
   let scene : List Problem :=
+    (s.clip.faults 0).map (fun
+      | (t, .wait) => .negative t
+      | (t, .lag) => .badValue t "the ratio of the lag of a group of clips, which is negative") ++
+    (s.trackers.zipIdx.filterMap fun ((x, _), k) =>
+      if ((s.trackers.take k).lookup x).isSome then
+        some (.badValue 0 s!"two tracked values with the one name \"{x}\"") else none) ++
     (if 0 < s.frame.height && 0 < s.frame.aspect then []
       else [.badValue 0 "the height or the aspect of the frame of the camera"]) ++
     (match s.loop with
@@ -2330,6 +2586,8 @@ def problems (s : Scene K) : List Problem :=
             else if a.onPart then [] else [.partAct c.start n]
           | none => [.unknownObject c.start n]) ++
       (if s.insets.any (·.name == n) && !a.onInset then [.invalid c.start insetAct] else []) ++
+      (if (a.channel == .paint || a.channel == .trim) && raster n c.start then
+        [.invalid c.start rasterAct] else []) ++
       (match a with
         | .replace b _ => if known b then [] else [.unknownObject c.start b]
         | .matchTo tex keys _ =>
@@ -2340,9 +2598,11 @@ def problems (s : Scene K) : List Problem :=
               [.badValue c.start s!"a key of a matching morph: {x} is no part of the formula"]) ++
             (if hasPart ("$" ++ tex ++ "$") y then [] else
               [.badValue c.start s!"a key of a matching morph: {y} is no part of the new formula"])
-        | .along p lo hi =>
+        | .along p lo hi _ =>
           (if known p then [] else [.unknownObject c.start p]) ++
-            (if unit01 lo && unit01 hi then [] else [.badValue c.start "a fraction of a path"])
+            (if unit01 lo && unit01 hi then [] else [.badValue c.start "a fraction of a path"]) ++
+            (if prep.watches.any (·.track.name == n) && rounds.contains p then
+              [.invalid c.start roundedAlong] else [])
         | .turn _ none | .scale _ none =>
           let tr := ((prep.tracks.find? (·.name == n)).orElse fun _ =>
             (prep.parts.find? fun q => q.track.name == n &&
@@ -2388,6 +2648,22 @@ def problems (s : Scene K) : List Problem :=
       if ch == ch' && related ch n n' && runTogether a b a' b' then
         some (.overlap n ch (max a a'))
       else none
+  -- an entrance and an exit of one object that run together by two properties
+  let crossings := cs.zipIdx.flatMap fun (c, i) => (cs.drop (i + 1)).flatMap fun c' =>
+    if !runTogether c.start c.stop c'.start c'.stop then [] else
+      (c.brings.filter c'.takes.contains ++ c.takes.filter c'.brings.contains).filterMap fun n =>
+        if c.touches.any fun x => x.1 == n && c'.touches.contains x then none
+        else some (.overlap n .presence (max c.start c'.start))
+  -- two changes of one tracked value
+  let sets : List (String × Rat × Rat) := cs.filterMap fun c =>
+    match c.clip with
+    | .set x .. => some (x, c.start, c.stop)
+    | _ => none
+  let values := sets.zipIdx.flatMap fun ((x, a, b), i) =>
+    (sets.drop (i + 1)).filterMap fun (y, a', b') =>
+      if x == y && runTogether a b a' b' then
+        some (.invalid (max a a') (trackerConflict x))
+      else none
   -- two moves of one camera that run together and change the same of its center and its height
   let views : List (String × CameraAct × Rat × Rat) := cs.filterMap fun c =>
     match c.clip with
@@ -2401,26 +2677,81 @@ def problems (s : Scene K) : List Problem :=
   let names := s.pauses.map (·.1)
   let dups := (names.zipIdx.filter fun (n, i) => (names.take i).contains n).map
     fun (n, _) => Problem.duplicatePause n
-  scene ++ perCue ++ overlaps ++ cameras ++ dups
+  scene ++ perCue ++ overlaps ++ crossings ++ values ++ cameras ++ dups
+
+/-- True if the clip changes the shape of its object. -/
+def Cue.reshapes (c : Cue K) : Bool :=
+  match c.clip with
+  | .act _ a _ _ => a.channel == .shape
+  | .motion .. | .custom .. => true
+  | _ => false
+
+/-- The times at which `Scene.check` looks at the pictures of the scene: the start, the end and, for
+each clip that gives an object another shape or moves it along a path, its start, its end and the
+times in quarters between them; in a scene with dependent elements also the ends and each 24th of
+the time of every change of a tracked value. A problem that comes and goes between two of these
+times is not seen. -/
+def checkTimes (s : Scene K) : List Rat :=
+  let parts (c : Cue K) (n : Nat) : List Rat :=
+    (List.range (n + 1)).map fun (k : Nat) => c.start + (c.stop - c.start) * (k : Rat) / (n : Rat)
+  boundariesOf s.dur (s.cues.flatMap fun c =>
+    if c.reshapes then parts c 4
+    else match c.clip with
+      | .act _ (.along ..) _ _ => parts c 4
+      | .set .. => if s.derived.isEmpty then [] else parts c 24
+      | _ => [])
 
 /-- The problems of the dependent elements that read a value that the scene does not track, such as
 a `readout` of a misspelled name: such a value is 0 at every time. An element reads one when it is
-another one for other values of the names that are not tracked, at the start or at the end. -/
+another one for other values of the names that are not tracked, at one of the times
+`Scene.checkTimes`. -/
 def untracked [DecidableEq K] (s : Scene K) : List Problem :=
+  if s.derived.isEmpty then [] else
+  let states := s.checkTimes.map fun t =>
+    (t, s.trackers.map fun (x, v) => (x, valueOf v (sortCues (s.cues.filter fun c =>
+      match c.clip with
+      | .set y .. => y == x
+      | _ => false)) t))
   s.derived.zipIdx.filterMap fun (e, i) =>
-    let reads := [0, s.dur].any fun t =>
-      let st := s.stateAt t
-      let at_ (other : Rat) : Elem K := e fun x => (st.values.lookup x).getD other
+    let reads := states.find? fun (_, values) =>
+      let at_ (other : Rat) : Elem K := e fun x => (values.lookup x).getD other
       [(1 : Rat), -17 / 3].any fun other => at_ 0 ≠ at_ other
-    if reads then
+    reads.map fun (t, _) =>
       let name := ((targetsList {} 0 [e fun _ => 0]).head?.map (·.1)).getD s!"number {i}"
-      some (.badValue 0 s!"a value that the scene does not track, in the dependent element {name}")
-    else none
+      .badValue t s!"a value that the scene does not track, in the dependent element {name}"
+
+/-- The problems of the pictures of the scene (`Picture.problems`) at the times `Scene.checkTimes`,
+each at the first time at which it is found: an element that refers to a name that no element has
+then, or to an object that a clip has made into one that has no such point. The clip is named. -/
+def pictureProblems (s : Scene K) : List Problem :=
+  let p := s.prepare
+  let found := s.checkTimes.foldl (fun (seen : List (Picture.Problem × Rat × String)) t =>
+    let pic := s.pictureOf (p.stateAt s.frame t)
+    pic.problems.foldl (fun seen q =>
+      if seen.any (·.1 == q) then seen else seen ++ [(q, t, q.textWith pic.describe)]) seen) []
+  found.map fun (q, t, text) =>
+    let cause : String := match q with
+      | .wrongKind _ r _ | .unknownName _ r =>
+        let made := s.cues.filter fun c => c.start ≤ t && c.reshapes && c.names.contains r
+        match made.getLast? with
+        | some c =>
+          let kind := match c.clip with
+            | .act _ a _ _ => a.kind
+            | .motion .. => "key-frame motion"
+            | _ => "function of time"
+          s!" (the clip \"{kind}\" that starts at {c.start} s changes {r})"
+        | none => ""
+      | _ => ""
+    .picture t (text ++ cause)
 
 /-- The problems of the scene, those of dependent elements that read a value that the scene does not
-track, and the problem of a loop with a cut that does not close. -/
+track, those of its pictures, and the problem of a loop with a cut that does not close. The pictures
+and the dependent elements are looked at at chosen times (`Scene.checkTimes`), the pictures only
+when nothing else is wrong. -/
 def check [DecidableEq K] (s : Scene K) : List Problem :=
-  s.problems ++ s.untracked ++ if s.loop = some .cut ∧ ¬ s.Closes then [.notClosed] else []
+  let ps := s.problems ++ s.untracked
+  ps ++ (if ps.isEmpty then s.pictureProblems else []) ++
+    if s.loop = some .cut ∧ ¬ s.Closes then [.notClosed] else []
 
 /-! ### What is exact and what is an illustration -/
 
@@ -2454,11 +2785,13 @@ def Row.floatingAt (r : Row) (t : Rat) : Bool :=
 
 /-- True if the outline of the element is one path of straight segments between points whose
 lengths the field holds: the point at every rational fraction of its length is then exact in the
-coordinates of the element. `Scene.lengthsHeld` asks in addition that the transformations around
-it keep the ratios of lengths. -/
+coordinates of the element. The line of a path with rounded corners is not made of these segments.
+`Scene.lengthsHeld` asks in addition that the transformations around it keep the ratios of
+lengths. -/
 def Elem.lengthsHeld : Elem K → Bool
-  | .leaf (.path _ p _ _) =>
-    match p.traverse coordPt? with
+  | .leaf (.path _ p st _) =>
+    if roundsCorners st p then false
+    else match p.traverse coordPt? with
     | some q =>
       match q.lengths? with
       | some ls => ls.all (·.arcs.isEmpty)
@@ -2477,8 +2810,8 @@ mutual
 /-- The objects of the element (element number `i` of the scope at `w`), as `targetsOf` lists
 them, each with `true` when its lengths are field values where it is drawn: it is one path of
 straight segments whose lengths the field holds (`Elem.lengthsHeld`), and every step of the scopes
-and the wrappers around it keeps the ratios of lengths (`keepsRatios`). `kept` is true when the
-steps around the element do. -/
+and the wrappers around it keeps the ratios of lengths (`keepsRatios`) and none rounds its corners.
+`kept` is true when the scopes around the element do so. -/
 def heldOf (w : Where) (i : Nat) (kept : Bool) : Elem K → List (String × Bool)
   | .leaf l =>
     if validSegment l.name then [(w.idOf l.name i, kept && Elem.lengthsHeld (.leaf l))] else []
@@ -2486,7 +2819,8 @@ def heldOf (w : Where) (i : Nat) (kept : Bool) : Elem K → List (String × Bool
     (if validSegment s.name then [(w.idOf s.name i, false)] else []) ++
       match w.depth with
       | 0 => []
-      | _ + 1 => heldList (w.enter s.name i) 0 (kept && s.xform.steps.all keepsRatios) body
+      | _ + 1 => heldList (w.enter s.name i) 0
+        (kept && s.xform.steps.all keepsRatios && (s.style.rounded.getD 0) == 0) body
 
 /-- The objects of the elements, numbered from `i`, as `heldOf` gives them. -/
 def heldList (w : Where) (i : Nat) (kept : Bool) : List (Elem K) → List (String × Bool)
@@ -2509,7 +2843,10 @@ structure Lengths where
 /-- What `Scene.lengthsHeld` reads of the scene. The target of a replacement only fades in: its
 lengths do not change. -/
 def lengths (s : Scene K) : Lengths where
-  held := ((heldList {} 0 true s.stage).filter (·.2)).map (·.1)
+  held :=
+    let held := ((heldList {} 0 true s.stage).filter (·.2)).map (·.1)
+    -- a named style of the scene can round corners too
+    if s.styles.isEmpty then held else held.filter (!s.rounds.contains ·)
   changes := s.cues.filterMap fun c =>
     match c.clip with
     | .act m a _ _ => if a.changesLengths then some (c.start, m) else none
@@ -2530,19 +2867,13 @@ changes the shape or the lengths of it or of a scope around it. The moves of the
 slides, scalings by one factor) and the camera keep the ratios of lengths. -/
 def lengthsHeld (s : Scene K) (n : String) (upTo : Rat) : Bool := s.lengths.at n upTo
 
-/-- True if the clip changes the shape of its object. -/
-def Cue.reshapes (c : Cue K) : Bool :=
-  match c.clip with
-  | .act _ a _ _ => a.channel == .shape
-  | .motion .. | .custom .. => true
-  | _ => false
-
 /-- True if the field holds the center of the watched object `n` at every rational time from `from_`
 to `upTo`, by the clips that start before that time: every turn of the object about a given center,
 and every turn of a scope around it, is one that the field holds and has ended when the camera
 starts to follow (`from_`); a place on a path is on a path whose lengths the field holds; every rate
-is exact. The center of a dependent element, and of the object of a function of time, is what the
-function gives. A center that the coordinates of the object take from other elements is held when
+is exact. When a clip gives the object another shape, or a function draws the object, the field must
+hold its center at the start, at the end and at the times between them at which the rule looks (each
+24th of the time). A center that the coordinates of the object take from other elements is held when
 the field holds it at `from_` and nothing that decides it moves up to `upTo`, or when each of these
 elements is a point of the same kind and the coordinate needs no direction, length or root (`fuel`
 such steps). The rule can miss a center that the field holds (a turn about the place of the object
@@ -2568,20 +2899,34 @@ def steadyFrom (p : Prepared K) (l : Lengths) (from_ upTo : Rat) : Nat → Strin
           | .rotate q _ => (Scalar.unit? (K := K) q).isSome
           | .origin c => (coordPt? c).isSome
           | _ => true
+      -- the center of each new shape, and the one that a function gives
+      let changes := (w.track.cues ++ around.flatMap (·.1.cues)).filter fun c =>
+        c.reshapes && c.start ≤ upTo && from_ < c.stop + (if c.start = c.stop then 1 else 0)
+      let drawn := changes.any (fun c => match c.clip with
+          | .motion .. | .custom .. => true
+          | _ => false) ||
+        (w.track.centerAt.isSome && p.values.any fun (_, _, cs) => cs.any fun c =>
+          c.start ≤ upTo && from_ ≤ c.stop)
+      let looks := changes.flatMap (fun c => [c.start, c.stop]) ++
+        if drawn then (List.range 25).map fun (k : Nat) => from_ + (upTo - from_) * (k : Rat) / 24
+        else []
+      let seen := (looks.filter fun t => from_ ≤ t && t ≤ upTo).all fun t =>
+        (p.spotAt w none t).any (!·.near)
       if (w.ctr v from_).isSome then
         -- the steps that a cue adds can turn the axes of a corner
-        moves && (!(w.elemAt v from_).any cornered || w.track.cues.all fun c =>
+        moves && seen && (!(w.elemAt v from_).any cornered || w.track.cues.all fun c =>
           upTo ≤ c.start || !c.moves || c.stop ≤ from_)
       else
         let held := match p.spotAt w none from_ with
           | some x => !x.near
           | none => false
         -- nothing that decides the place changes
-        let names := reach (p.tracks.flatMap (·.cues)) p.watches v (p.watches.length + 1) [n]
+        let all := p.tracks.flatMap (·.cues)
+        let names := reach all p.watches v (p.watches.length + 1) [n]
         let quiet (c : Cue K) : Bool := upTo ≤ c.start || c.stop ≤ from_
         let still := (p.watches.all fun q => !names.contains q.track.name ||
-            (q.track.cues.all (fun c => !c.moves || quiet c) &&
-              (q.around v).all fun (tr, _) => tr.cues.all fun c => !c.moves || quiet c)) &&
+            (q.track.cues.all (fun c => !c.stirs all || quiet c) &&
+              (q.around v).all fun (tr, _) => tr.cues.all fun c => !c.stirs all || quiet c)) &&
           ((p.watches.all fun q => !names.contains q.track.name || q.track.centerAt.isNone) ||
             p.values.all fun (_, _, cs) => cs.all quiet)
         let rec affine : Coord K → Bool
@@ -2620,7 +2965,7 @@ def Cue.row? (held : String → Rat → Bool) (steady : String → Rat → Rat �
       | .create | .uncreate | .borderThenFill | .fillThenBorder =>
         if part n then [.glyphs] else if held n c.stop then [] else [.length]
       | .trim .. => if held n c.stop then [] else [.length]
-      | .turn .. | .slide _ | .scale .. => if part n then [.glyphs] else []
+      | .turn .. | .slide _ | .scale .. | .shrink .. | .grow .. => if part n then [.glyphs] else []
       | .along p .. => if held p c.stop then [] else [.length]
       | _ => []
     some ⟨c.start, c.stop, n, a.kind, spline r ++ a.whys ++ len, []⟩
@@ -2709,7 +3054,8 @@ def freeElem : Elem K → Bool
 the marks of a free path stay in the field when every turn of the pose is held by the field
 (`Scene.turnsHeldAt`). -/
 def exactAct : Act K → Bool
-  | .turn .. | .slide _ | .scale .. | .apply .. | .fade _ | .fadeIn | .fadeOut | .trim ..
+  | .turn .. | .slide _ | .scale .. | .apply .. | .shrink .. | .grow .. | .fade _ | .fadeIn
+  | .fadeOut | .trim ..
   | .create | .uncreate | .borderThenFill | .fillThenBorder | .paint _ | .setZ _
   | .appear | .vanish => true
   | _ => false

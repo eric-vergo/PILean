@@ -97,18 +97,31 @@ inductive Act (K : Type) where
   `(1 - p) I + p M`. -/
   | apply (a b c d : K)
   /-- A move along the named path of the stage: at the progress `p`, the origin of the object is
-  at the fraction `lo + (hi - lo) p` of the length of the path. The object keeps its direction. -/
-  | along (path : String) (lo : Rat := 0) (hi : Rat := 1)
+  at the fraction `lo + (hi - lo) p` of the length of the path. The object keeps its direction.
+  `back` is true for the reverse of a move along the path from `hi` to `lo`, which `offPath`
+  follows. -/
+  | along (path : String) (lo : Rat := 0) (hi : Rat := 1) (back : Bool := false)
+  /-- The end of the reverse of a move along the named path from the fraction `lo` to the fraction
+  `hi` of its length: the object is where it was before that move, at the start of the clip. When
+  another move along a path came after that one, the object stays where it is. -/
+  | offPath (path : String) (lo hi : Rat)
+  /-- The scaling of an exit: at the progress `p`, by `1 + (k - 1) p` about `about`. The next
+  entrance brings the object back in the size that it had. -/
+  | shrink (k : Rat) (about : K × K)
+  /-- `shrink` undone: at the progress `p`, a scaling by `k + (1 - k) p` about `about` of the object
+  in the size that it had before. -/
+  | grow (k : Rat) (about : K × K)
   /-- A change of the opacity to `to`. -/
   | fade (to : Rat)
-  /-- An entrance: the opacity goes from 0 to 1. -/
+  /-- An entrance: the opacity goes from 0 to the one that the object has. -/
   | fadeIn
   /-- An exit: the opacity goes to 0. -/
   | fadeOut
   /-- A change of the part of the outline that is drawn, to the fractions from `lo` to `hi` of
   its length. -/
   | trim (lo hi : Rat)
-  /-- An entrance: the outline is drawn from its start to its end. -/
+  /-- An entrance: the part of the outline that the object shows (all of it, when no act set a
+  part) is drawn from its start to its end. -/
   | create
   /-- An exit: the outline is undone from its end to its start. -/
   | uncreate
@@ -152,6 +165,13 @@ def Act.enters {K : Type} : Act K → Bool
   | .fadeIn | .create | .borderThenFill | .appear | .write => true
   | _ => false
 
+/-- True if the act is an exit. What an exit takes from an object (its opacity, its drawn part, its
+writing, its size) the next entrance gives back, whatever the kinds of the two are. -/
+def Act.exits {K : Type} : Act K → Bool
+  | .fadeOut | .uncreate | .fillThenBorder | .vanish | .unwrite => true
+  | .replace _ how => !how.copy
+  | _ => false
+
 /-- The property of an object that an act changes. Two acts on one property of one object at one
 time are a problem of the scene, except on the pose, where they compose, and for effects. -/
 inductive Channel where
@@ -177,8 +197,8 @@ inductive Channel where
 
 /-- The property that the act changes. -/
 def Act.channel {K : Type} : Act K → Channel
-  | .turn .. | .slide _ | .scale .. | .apply .. => .pose
-  | .along .. => .place
+  | .turn .. | .slide _ | .scale .. | .apply .. | .shrink .. | .grow .. => .pose
+  | .along .. | .offPath .. => .place
   | .fade _ | .fadeIn | .fadeOut => .opacity
   | .trim .. | .create | .uncreate | .borderThenFill | .fillThenBorder | .write | .unwrite => .trim
   | .effect _ => .effect
@@ -191,7 +211,8 @@ def Act.channel {K : Type} : Act K → Channel
 /-- The name of the kind of an act, for the table of clips. -/
 def Act.kind {K : Type} : Act K → String
   | .turn .. => "turn" | .slide _ => "slide" | .scale .. => "scale" | .apply .. => "linear map"
-  | .along .. => "along a path" | .fade _ => "fade" | .fadeIn => "fade in"
+  | .along .. => "along a path" | .offPath .. => "off a path" | .shrink .. => "shrink"
+  | .grow .. => "grow" | .fade _ => "fade" | .fadeIn => "fade in"
   | .fadeOut => "fade out" | .trim .. => "trim" | .create => "create" | .uncreate => "uncreate"
   | .borderThenFill => "border then fill" | .fillThenBorder => "fill then border"
   | .effect e => e.kind

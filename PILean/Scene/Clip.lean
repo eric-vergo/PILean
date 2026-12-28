@@ -19,6 +19,7 @@ are constructors of `Clip`. This module adds the changes of a clip: a new durati
 
 * `Clip.dur`, `Clip.sumDur`, `Clip.maxDur`, `Clip.lagDur`: durations.
 * `Cue`, `Clip.cues`: the leaf clips of a clip with their starts.
+* `Clip.faults`: negative waits and lags, which no cue shows.
 * `Clip.spansSeq`, `Clip.lagStarts`, `Tile`: the times of the clips of a group.
 * `Clip.mapLeaves`, `Clip.withDur`, `Clip.stretch`, `Clip.during`, `Clip.speed`, `Clip.rate`,
   `Clip.repeated`.
@@ -105,6 +106,39 @@ def Clip.cuesPar (s : Rat) : List (Clip K) → List (Cue K)
 def Clip.cuesLag (r s : Rat) : List (Clip K) → List (Cue K)
   | [] => []
   | c :: cs => c.cues s ++ Clip.cuesLag r (s + r * c.dur) cs
+
+end
+
+/-- What is wrong with a clip or a group of clips that leaves no trace in its cues. -/
+inductive Clip.Fault where
+  /-- A wait of a negative duration, which takes no time. -/
+  | wait
+  /-- Clips with lagged starts of a negative ratio, which start together. -/
+  | lag
+  deriving DecidableEq, Repr
+
+mutual
+
+/-- The faults of the clip when it starts at `s`, each with its time: the waits of a negative
+duration and the groups of a negative lag. -/
+def Clip.faults (s : Rat) : Clip K → List (Rat × Clip.Fault)
+  | .wait d => if d < 0 then [(s, .wait)] else []
+  | .seq cs => Clip.faultsSeq s cs
+  | .par cs => Clip.faultsLag 0 s cs
+  | .lag r cs => (if r < 0 then [(s, .lag)] else []) ++ Clip.faultsLag (max r 0) s cs
+  | .times n c => if n = 0 then [] else c.faults s
+  | .invalid _ c => c.faults s
+  | _ => []
+
+/-- The faults of the clips one after the other from `s`. -/
+def Clip.faultsSeq (s : Rat) : List (Clip K) → List (Rat × Clip.Fault)
+  | [] => []
+  | c :: cs => c.faults s ++ Clip.faultsSeq (s + c.dur) cs
+
+/-- The faults of the clips with lagged starts of the ratio `r` from `s`. -/
+def Clip.faultsLag (r s : Rat) : List (Clip K) → List (Rat × Clip.Fault)
+  | [] => []
+  | c :: cs => c.faults s ++ Clip.faultsLag r (s + r * c.dur) cs
 
 end
 
@@ -199,13 +233,16 @@ scoped infixl:60 " ∥ " => fun a b => Clip.par [a, b]
 /-- True if the act changes its object at the start of its clip, with no transition: `appear`,
 `vanish`, `become`, a change of layer. -/
 def Act.instant : Act K → Bool
-  | .appear | .vanish | .become _ | .setZ _ => true
+  | .appear | .vanish | .become _ | .setZ _ | .offPath .. => true
   | _ => false
 
 /-- The act that undoes `a` when its rate ended at 1: the exit of an entrance, the entrance of an
-exit, the move along a path back to its start. `none` for the other acts. -/
+exit, the move along a path back to its start (which `Act.offPath` then ends), the growth after a
+shrinking. `none` for the other acts. -/
 def Act.inverseAt1 : Act K → Option (Act K)
-  | .along p lo hi => some (.along p hi lo)
+  | .along p lo hi back => some (.along p hi lo !back)
+  | .shrink k c => some (.grow k c)
+  | .grow k c => some (.shrink k c)
   | .fadeIn => some .fadeOut
   | .fadeOut => some .fadeIn
   | .create => some .uncreate
@@ -219,8 +256,8 @@ def Act.inverseAt1 : Act K → Option (Act K)
 /-- The act that undoes `a` when `a` ended at the progress `fin`: under the reversed rate
 (`Rate.reversed`), the two acts one after the other show `a` backward in time. A move (a turn, a
 slide, a scaling, a linear map) is undone for every final progress. An act that sets a value from
-its progress alone (a move along a path, an entrance, an exit) is undone only when its rate ends
-at 1 (`Act.inverseAt1`): `none` otherwise. `none` for an act that goes to a value from the
+its progress alone (a move along a path, an entrance, an exit, a shrinking) is undone only when its
+rate ends at 1 (`Act.inverseAt1`): `none` otherwise. `none` for an act that goes to a value from the
 present one (a fade to an opacity, a trim, a paint, a morph, a layer): its start is not in the
 clip. -/
 def Act.inverse? [Scalar K] (fin : Rat) : Act K → Option (Act K)
@@ -245,17 +282,29 @@ def Act.inverse? [Scalar K] (fin : Rat) : Act K → Option (Act K)
   | .vanish => some .appear
   | a => if fin = 1 then a.inverseAt1 else none
 
-/-- The camera act that undoes `a` when `a` ended at the progress `fin`. -/
-def CameraAct.inverse? (fin : Rat) : CameraAct → Option CameraAct
-  | .pan v => some (.pan (-v.1, -v.2))
+/-- The camera act that undoes `a`, which ran under the rate `r`, with the rate under which the two
+one after the other show `a` backward in time; `none` when there is none. A zoom is a function of
+its progress that is linear between 0 and 1 only (`CameraAct.apply`), so a zoom that ends in part
+is undone only when its rate stays between its start and its end. -/
+def CameraAct.inverse? (r : Rate) : CameraAct → Option (CameraAct × Rate)
+  | .pan v => some (.pan (-v.1, -v.2), r.reversed)
   | .zoom k =>
-    let s := 1 + (k - 1) * fin
-    if s = 0 then none else some (.zoom (1 - (k - 1) / s))
-  | .follow n => some (.follow n)
+    let s := 1 + (k - 1) * r.final
+    if r.final = 1 then if k = 0 then none else some (.zoom (1 / k), r.reversed)
+    -- the rate that takes each progress that `r` took, in the opposite order
+    else if r.final = 0 then some (.zoom k, r.reversed.scaled (-1))
+    else if s ≤ 0 || r.final < 0 || 1 < r.final || !r.within 0 r.final then none
+    -- the zoom back over the whole of a rate that ends at 1
+    else some (.zoom (1 / s), r.reversed.scaled (1 / r.final))
+  | .follow n => some (.follow n, r.reversed)
   | .to .. => none
 
 /-- The reason of an invalid clip that `Clip.reverse` makes. -/
 def notReversible : String := "the reverse of a clip that goes to a value from the present one"
+
+/-- The reason of an invalid clip that `Clip.reverse` makes of a clip that can be reversed only when
+its rate ends at 1. -/
+def notReversibleInPart : String := "the reverse of a clip whose rate does not end at 1"
 
 /-- The reason of an invalid clip that `Clip.reverse` makes of clips that move one object at one
 time: the moves of a pose compose in the order of their starts, so the inverse moves, which start
@@ -277,8 +326,9 @@ def Clip.shareMoves (cs : List (Clip K)) : Bool :=
 mutual
 
 /-- The clip backward: its clips in the opposite order of time, each act undone under the
-reversed rate. After a clip, its reverse returns every object that the clip moved to its place,
-and every object that entered leaves. A clip that goes to a value from the present one (a fade to
+reversed rate. After a clip, its reverse returns every object that the clip moved to its place, an
+object that entered leaves, and an object that left is as it was: at its opacity, with its drawn
+part and in its size. A clip that goes to a value from the present one (a fade to
 an opacity, a paint, a morph, a tracked value, a camera move to a frame) has no reverse, and
 neither have clips together, or with lagged starts that overlap, of which two move one object:
 the result is an invalid clip, a problem of the scene. -/
@@ -288,13 +338,25 @@ def Clip.reverse [Scalar K] : Clip K → Clip K
     | some b =>
       -- an entrance or an exit with no transition happens at the start of its clip, so its
       -- inverse happens at the end of the reversed clip
-      if a.instant then .seq [.wait d, .act n b 0 r.reversed] else .act n b d r.reversed
-    | none => .invalid notReversible (.act n a d r)
+      if a.instant then .seq [.wait d, .act n b 0 r.reversed]
+      else match b with
+        -- the object was at another place before it came to the path, and jumps back to it
+        | .along p lo hi true =>
+          let off : Clip K := .act n (.offPath p hi lo) 0 .smooth
+          if d ≤ 0 then off else .seq [.act n b d r.reversed, off]
+        | _ => .act n b d r.reversed
+    | none => match a with
+      -- the end of a move back along a path: the move itself starts with a jump to the path
+      | .offPath .. => .wait d
+      | _ => .invalid (if (a.inverse? 1).isSome then notReversibleInPart else notReversible)
+          (.act n a d r)
   | .set x v d r => .invalid notReversible (.set x v d r)
   | .camera v a d r =>
-    match a.inverse? r.final with
-    | some b => .camera v b d r.reversed
-    | none => .invalid notReversible (.camera v a d r)
+    match a.inverse? r with
+    | some (b, r') => .camera v b d r'
+    | none => .invalid (match a with
+      | .to .. => notReversible
+      | _ => notReversibleInPart) (.camera v a d r)
   | .wait d => .wait d
   | .pause n c => .pause n c
   | .seq cs => .seq (Clip.reverseSeq cs [])

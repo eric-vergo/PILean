@@ -351,7 +351,8 @@ def checks (_ : Unit) : Array (String × Bool) :=
     ("scene file: stills have the insets, the trails and what is fixed to the page",
       written.all fun (_, s, file) => match file.get with
         | .ok w => stillShows w.poster (s.at w.posterTime) (windowsOf s) &&
-            w.pauses.all fun p => stillShows p.still (s.at p.time) (windowsOf s)
+            (w.pauses.toList.zip s.slides).all fun (p, q) =>
+              stillShows p.still q.2.2 (windowsOf s)
         | .error _ => false)]
 
 end PILeanTest.SceneWebCamera

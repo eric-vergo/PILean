@@ -344,9 +344,10 @@ def growFrom [Scalar K] (n : String) (c : K × K) (from_ : Rat := 1 / 100) : Cli
     .act n (.scale (1 / from_) (some c)) clipDur .smooth]
 
 /-- The object shrinks to the point `c` as it fades out (an exit): it ends at the fraction `to`
-of its size. Manim: `ShrinkToCenter`. -/
+of its size, and the next entrance brings it back in the size that it had. Manim:
+`ShrinkToCenter`. -/
 def shrinkTo (n : String) (c : K × K) (to : Rat := 1 / 100) : Clip K :=
-  .par [.act n (.scale to (some c)) clipDur .smooth, .act n .fadeOut clipDur .smooth]
+  .par [.act n (.shrink to c) clipDur .smooth, .act n .fadeOut clipDur .smooth]
 
 /-- The outline of the object is drawn, then its fill fades in (an entrance). Its reverse takes the
 fill away, then the outline. Manim: `DrawBorderThenFill`. -/

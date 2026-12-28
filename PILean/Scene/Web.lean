@@ -1926,7 +1926,7 @@ structure WebPause where
   time : Rat
   /-- The caption, a text with mathematics between dollar signs. -/
   caption : String
-  /-- The picture there. -/
+  /-- The picture there (`Scene.slides`). -/
   still : Sheet
   deriving Inhabited
 
@@ -2007,6 +2007,17 @@ def Stage.still (st : Stage K) (t : Rat) : Write Sheet := do
   let page ← st.pageNode
   let body ← stillAt st t
   return st.sheet (← get) page body
+
+/-- `Stage.still` at the time `t` for the scene made ready as `prep`: the drawings made for the
+stage itself, by their times, are not those of `prep`. -/
+def Stage.stillOf (st : Stage K) (prep : Prepared K) (t : Rat) : Write Sheet := do
+  let own := (← get).memory
+  modify fun w =>
+    { w with memory := { own with drawn := {}, held := 0, grown := {}, kept := none } }
+  let sheet ← ({ st with prep } : Stage K).still t
+  modify fun w =>
+    { w with memory := { own with engine := w.memory.engine, texts := w.memory.texts } }
+  return sheet
 
 /-- The animated sheet of the scene, with the poster at the time `poster`; the length of its cycle,
 its sampled objects, and those that functions draw (`WebData.functions`). -/
@@ -2098,7 +2109,7 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
   let refuse := fun (es : List String) =>
     (throw ("the scene is not written: " ++ "; ".intercalate es) : Except String Unit)
   let problems := s.check
-  if !problems.isEmpty then refuse (problems.map fun p => (repr p).pretty)
+  if !problems.isEmpty then throw (refusalText problems)
   let st := Stage.of s opts
   let d := st.prep.dur
   let errors := st.errors s.boundaries
@@ -2110,8 +2121,8 @@ def _root_.PILean.Scene.web [DecidableEq K] (s : Scene K) (opts : WebOptions := 
     let (sheet, cycle, sampled, functions) ← st.film posterTime
     let poster ← st.still posterTime
     let mut pauses : Array WebPause := #[]
-    for (name, time, caption) in s.pauses do
-      pauses := pauses.push { name, time, caption, still := ← st.still time }
+    for ((name, time, caption), prep) in s.pausePrepared st.prep do
+      pauses := pauses.push { name, time, caption, still := ← st.stillOf prep time }
     return { title := s.title, description := s.description, width := st.size.1
              height := st.size.2, sheet, dur := d, cycle
              loops := s.loop.isSome, pauses, posterTime, poster, functions, sampled }
