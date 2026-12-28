@@ -172,9 +172,10 @@ private def publicationChecks : Array (String × Bool) := Id.run do
         { style := st, panels := #[{ bare := true, series := #[
             .line "good" #[⟨0, 1⟩, ⟨1, 0⟩], .line "other" ps none markers] }] }
       Publication.plot f 640
-    tests := tests.push (s!"publication: {theme} empty or singleton lines have only a legend",
-      [#[], #[⟨0, 0⟩]].all fun ps =>
-        (other ps false).problems.any (·.contains "other emitted no data shapes"))
+    tests := tests.push (s!"publication: {theme} an empty line has only a legend, and a line of \
+        one point has a dot",
+      (other #[] false).problems.any (·.contains "other emitted no data shapes") &&
+        (other #[⟨0.31, 0.43⟩] false).problems.isEmpty)
     let single := other #[⟨0.31, 0.43⟩] true
     tests := tests.push (s!"publication: {theme} an isolated marker has its own data shape",
       single.problems.isEmpty && single.series[1]? == some ("panel 0 series 1 other", 1))

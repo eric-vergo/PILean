@@ -122,8 +122,9 @@ def checks : Array (String × Bool) :=
     ("ofExact: n = 0 is the single sample at lo",
       (Series.ofExact "p" cubic lo hi 0).points.size == 1 &&
       ((Series.ofExact "p" cubic lo hi 0).points[0]?.map (·.x)) == some (-1.5)),
-    ("ofExact: a single sample draws nothing, a line draws one polyline",
-      (drawSeries st l (Series.ofExact "p" cubic lo hi 0) 0).size == 0 &&
+    ("ofExact: a single sample draws one dot, a line draws one polyline",
+      (drawSeries st l (Series.ofExact "p" cubic lo hi 0) 0).size == 1 &&
+        l.polylines (Series.ofExact "p" cubic lo hi 0).points == #[] &&
       cubicDraw.size == 1),
     ("ofExact: the polyline is the conversion of the exact samples, pixel by pixel",
       allPositioned exactFunction cubicSeries &&
@@ -146,9 +147,9 @@ def checks : Array (String × Bool) :=
     ("data: empty list", (Series.ofIntPoints "e" []).points.size == 0 &&
       (drawSeries st l (Series.ofIntPoints "e" []) 0).size == 0 &&
       (drawSeries st l (Series.scatterOfIntPoints "e" []) 0).size == 0),
-    ("data: one point is a marker and no line",
+    ("data: one point is a dot, or a marker, and no line",
       (drawSeries exactData.style (layoutsOf exactData)[0]! (.ofIntPoints "one" [(3, 4)]) 0).size
-        == 0 &&
+        == 1 &&
       (drawSeries exactData.style (layoutsOf exactData)[0]! (.scatterOfIntPoints "one" [(3, 4)])
         0).size == 1),
     ("data: a figure of an empty data series draws",

@@ -54,10 +54,12 @@ The layout has the title first, then the legend, then the grid of panels. The le
 when more than one series has a label. It is one row of swatches and labels, and it wraps when
 it is long.
 
-PILean measures the text to get the space for the tick labels and the axis labels. The edges of
-plot areas are on whole pixels, and lines of one pixel are on the centers of pixels. The data
-stay {name}`PILean.Style.plotPadding` away from the frame at each end. Thus curves and markers
-never touch the frame.
+PILean measures the text to get the space for the tick labels and the axis labels. The edges of plot
+areas are on whole pixels, and lines of one pixel are on the centers of pixels. A panel with a
+series of points has a space of {name}`PILean.Style.plotPadding` between the ends of its domains and
+the frame. Thus its points and markers do not touch the frame. The graph of a function goes from
+edge to edge if a panel has no series of points, and a branch that leaves the vertical domain runs
+into the frame. Data outside a given domain is cut at the frame.
 
 Each figure on this page is the declaration above it. The figure was drawn when the manual was
 built, in the style of the theme of the page.
@@ -195,10 +197,10 @@ def primeCount (n : Nat) : Nat :=
     k ≥ 2 && (List.range (k.sqrt + 1)).all fun d =>
       d < 2 || k % d != 0).length
 
-/-- The number of primes up to 0, 4, 8, …, 200. -/
+/-- The number of primes up to `n`, for each `n` from 0 to 200. -/
 def primeCounts : Array Point :=
-  (List.range 51).toArray.map fun i =>
-    ⟨(4 * i).toFloat, (primeCount (4 * i)).toFloat⟩
+  (List.range 201).toArray.map fun n =>
+    ⟨n.toFloat, (primeCount n).toFloat⟩
 
 /-- The function `x / ln x`. -/
 def overLog (x : Float) : Float := x / x.log
@@ -214,7 +216,7 @@ def primes : Figure where
       .function "n / ln n" overLog 3 200 (dash := #[5, 4])] }]
 ```
 
-:::figure PILeanManual.Plots.primes (alt := "A staircase that counts the primes up to n for n from 0 to 200, and reaches 46. The dashed curve n over ln n is below it.")
+:::figure PILeanManual.Plots.primes (alt := "A staircase that counts the primes up to n for n from 0 to 200, and reaches 46. The dashed curve n over ln n starts at n = 3 a little above the staircase, crosses it several times up to n = 17, and is below it from there on.")
 :::
 
 ## Areas
@@ -293,7 +295,8 @@ tag := "plot-bars"
 %%%
 
 {name}`PILean.Plot.Series.bars` puts bars on a categorical horizontal axis. It has the
-categories, and one array of values for each group. The groups are side by side.
+categories, and one array of values for each group. The groups are side by side. If a panel has
+several of these series, its axis has the categories of all of them, and all bars are side by side.
 
 ```lean
 /-- Five days. -/
@@ -533,8 +536,12 @@ tag := "plot-axes"
 
 A linear axis has ticks at 1, 2 or 5 times a power of ten ({name}`PILean.Plot.niceTicks`). The
 number of ticks follows from the length of the axis ({name}`PILean.Style.tickDensity` on 400
-pixels), and there are minor ticks. A domain from the data is made larger to whole ticks. A
-given `domain` does not change.
+pixels), and there are minor ticks. A domain from the data is made larger to whole ticks. There is
+one exception: if a panel has only graphs of functions, its horizontal axis is their interval as
+given. A given `domain` does not change if the axis can have it. It must be finite and go from a
+lower to a higher value, and on a logarithmic axis it must start above 0. If not, the axis has
+another domain, and the checks report the problem `badDomain`. For example, a logarithmic axis with
+the domain `(0, 100)` starts at the least positive value of the data.
 
 A logarithmic axis (`scale := .log`) has ticks at decades, with fewer decades when there are many.
 Its minor ticks are at 2 to 9 times each decade. If the domain contains fewer than two powers
@@ -657,7 +664,7 @@ tag := "plot-awkward"
 PILean draws a plot from all data that it gets:
 
 * Non-finite values are not used for the extents. They break a line, an area and a band where
-  they occur.
+  they occur. A point of a line alone between two such breaks is a dot.
 * A panel without a finite value shows its axes on `[0, 1]` and the note "No data".
 * A constant series gets an interval around its value.
 * Very large values are drawn, with their coordinates clamped in the output, and labeled with

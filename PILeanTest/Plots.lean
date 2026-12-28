@@ -347,6 +347,95 @@ def gaps : Array (String × Bool) :=
       t.lo == -maxAxisMagnitude && t.hi == maxAxisMagnitude && t.values.size ≤ 20 &&
         t.values.all Float.isFinite)]
 
+/-- The spans across of the filled paths of the bars of a figure with one panel, one array for each
+series. -/
+def barSpans (series : Array Series) : Array (Array (Float × Float)) := Id.run do
+  let some l := ({ panels := #[{ series }] } : Figure).layout[0]? | return #[]
+  let total := series.foldl (fun n s => n + s.columns) 0
+  let mut before := 0
+  let mut out := #[]
+  for s in series do
+    out := out.push ((drawSeries Style.light l s 0 (some (before, total))).filterMap fun
+      | .path p (some _) .. =>
+        let xs := p.cmds.filterMap fun | .move q | .line q => some q.x | _ => none
+        some (xs.foldl min (1 / 0), xs.foldl max (-1 / 0))
+      | _ => none)
+    before := before + s.columns
+  return out
+
+/-- The checks of several series of bars in one panel, of points alone between two gaps, and of
+given domains that an axis cannot have. -/
+def awkward : Array (String × Bool) :=
+  let nan : Float := 0 / 0
+  let g : Series := .bars #["a", "b"] #[("g", #[1, 2])]
+  let h : Series := .bars #["c", "d"] #[("h", #[3, 4])]
+  let k : Series := .bars #["b", "a", "e"] #[("k", #[5, 6, 7]), ("l", #[1, 1, 1])]
+  let cats := fun (ss : Array Series) => ({ series := ss } : Panel).categories
+  let disjoint := fun (series : Array Series) =>
+    let spans := (barSpans series).flatten
+    spans.size > 0 && (List.range spans.size).all fun i => (List.range i).all fun j =>
+      let (a, b) := spans[i]!
+      let (c, d) := spans[j]!
+      decide (b ≤ c + 1e-6) || decide (d ≤ a + 1e-6)
+  let dots := fun (s : Series) => match layoutOf s with
+    | none => 0
+    | some l => ((drawSeries Style.light l s 0).filter fun
+        | .path _ (some _) none _ _ => true
+        | _ => false).size
+  let axis := fun (d : Float × Float) (scale : ScaleKind) (y : Array Float) =>
+    ({ checks := .ignore
+       panels := #[{ y := { scale, domain := some d }
+                     series := #[.line "l" (y.mapIdx fun i v => ⟨i.toFloat, v⟩)] }] } : Figure)
+  -- the axis goes past its domain by the padding of the plot
+  let reaches := fun (f : Figure) (lo hi : Float) => match f.layout[0]? with
+    | none => false
+    | some l =>
+      let past := fun (v : Float) => (l.toPx ⟨0, v⟩).any fun q =>
+        ((q.y - l.area.y0).abs - Style.light.plotPadding).abs < 1e-6 ||
+          ((q.y - l.area.y0 - l.area.height).abs - Style.light.plotPadding).abs < 1e-6
+      past lo && past hi
+  let kinds := fun (f : Figure) => f.dataProblems.map (·.kind)
+  #[("bars: series with other categories get their own places on the axis",
+      cats #[g, h] == #["a", "b", "c", "d"] && cats #[g, k] == #["a", "b", "e"] &&
+        cats #[g] == #["a", "b"] && cats #[.bars #["x", "x"] #[("", #[1, 2])]] == #["x", "x"]),
+    ("bars: no bar of several series covers another one", disjoint #[g, h] && disjoint #[g, k] &&
+      disjoint #[g, .bars #["a", "b"] #[("s", #[1, 1]), ("t", #[1, 1])] (colors := #[]), h]),
+    ("bars: each bar stands at the place of its category",
+      match ({ panels := #[{ series := #[g, k] }] } : Figure).layout[0]? with
+      | none => false
+      | some l =>
+        let band := l.area.width / 3
+        let at_ := fun (x : Float × Float) => ((x.1 - l.area.x0) / band).floor
+        (barSpans #[g, k]).map (·.map at_) == #[#[0, 1], #[1, 1, 0, 0, 2, 2]]),
+    ("line: a point alone between two gaps is a dot, and a point of a longer run is not",
+      dots (.line "l" #[⟨0, 1⟩, ⟨1, nan⟩, ⟨2, 3⟩, ⟨3, nan⟩, ⟨4, 5⟩, ⟨5, 6⟩]) == 2 &&
+        dots (.line "l" #[⟨0, 1⟩]) == 1 && dots (.line "l" #[⟨0, 1⟩, ⟨1, 2⟩]) == 0 &&
+        dots (.step "s" #[⟨0, 1⟩]) == 1 && dots (.area "a" #[⟨0, 1⟩, ⟨1, nan⟩]) == 1),
+    ("line: a value before one without a place on a logarithmic axis is a dot",
+      let s : Series := .line "l" #[⟨0, 1⟩, ⟨1, -3⟩, ⟨2, 10⟩, ⟨3, 100⟩]
+      match ({ panels := #[{ y := { scale := .log }, series := #[s] }] } : Figure).layout[0]? with
+      | none => false
+      | some l => (drawSeries Style.light l s 0).size == 2),
+    ("band: a triple alone between two gaps is a line from its lower to its upper value",
+      let s := Series.band "b" #[0, 1, 2] #[0, nan, 0] #[1, 1, 2]
+      match layoutOf s with
+      | none => false
+      | some l => drawnXs l s false == #[#[pxOf l 0, pxOf l 0], #[pxOf l 2, pxOf l 2]]),
+    ("domain: a logarithmic axis from 0 starts at the least positive value, and is reported",
+      let f := axis (0, 100) .log #[1, 3, 10, 100]
+      reaches f 1 100 && kinds f == #[.badDomain]),
+    ("domain: a reversed, an empty and a domain that is not finite are reported, in a sentence \
+        and also when the checks are off",
+      [(2, 0), (1, 1), (nan, 1), (0, 1 / 0)].all fun d =>
+        let f := axis d .linear #[1, 2]
+        kinds f == #[.badDomain] && f.checkMessages.size == 1 &&
+          f.checkMessages.all (has · "the vertical axis cannot have its given domain")),
+    ("domain: a domain that the axis can have is kept, and is not reported",
+      let f := axis (-3, 7) .linear #[1, 2]
+      reaches f (-3) 7 && (kinds f).isEmpty && (kinds (axis (0.5, 7) .log #[1, 2])).isEmpty),
+    ("domain: a domain across for bars is reported",
+      kinds { panels := #[{ x := { domain := some (0, 1) }, series := #[g] }] } == #[.badDomain])]
+
 /-- The checks of the canvas. -/
 def canvas : Array (String × Bool) :=
   let g : Shape := .group #[.path (rect 0 0 10 10) (some (.solid ⟨255, 0, 0, 255⟩))]
@@ -434,6 +523,6 @@ def animBench : IO Unit := do
 
 /-- All the checks. -/
 def checks : Array (String × Bool) :=
-  scales ++ sampler ++ figures ++ gaps ++ canvas ++ animation ++ galleryTicks
+  scales ++ sampler ++ figures ++ gaps ++ awkward ++ canvas ++ animation ++ galleryTicks
 
 end PILeanTest.Plots

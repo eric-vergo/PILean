@@ -296,12 +296,16 @@ def plane (fig : Plane.Figure) (width : Float) : Report :=
     g.style.background, g.style.text, .srgb, fig.problems.map (·.message)⟩
   inspect f width false (some g)
 
-/-- Finite vertices must survive projection and belong to a drawn run. Nonfinite
-coordinates may separate runs. A marked line can also show isolated points. -/
+/-- The number of the points of a line that stand alone between two gaps, each drawn as a dot. -/
+private def lonePoints (l : Plot.PanelLayout) (ps : Array Point) : Nat :=
+  (Plot.singles (ps.toList.map l.pos) []).length
+
+/-- Finite vertices must survive projection, and belong to a drawn run or be a dot. Nonfinite
+coordinates may separate runs. A marked line shows each point by its marker. -/
 private def completeLine (l : Plot.PanelLayout) (ps : Array Point) (markers := false) : Bool :=
   let count := (ps.filter Point.isFinite).size
   if markers then (ps.filterMap l.pos).size == count
-  else (l.polylines ps).foldl (fun n run => n + run.size) 0 == count
+  else (l.polylines ps).foldl (fun n run => n + run.size) 0 + lonePoints l ps == count
 
 /-- Compare the data to the geometry the series projects. Check each component of
 compound series so a surviving marker or middle line cannot mask missing data. -/
@@ -310,21 +314,26 @@ private def projected (l : Plot.PanelLayout) (n : Nat) : Plot.Series → Bool
   | .errorBars _ ps errs .. => ps.size == errs.size && n == 2 * ps.size
   | .line _ ps _ markers _ =>
     completeLine l ps markers &&
-      n == (l.polylines ps).size + (if markers then (ps.filter Point.isFinite).size else 0)
+      n == (l.polylines ps).size +
+        (if markers then (ps.filter Point.isFinite).size else lonePoints l ps)
   | .step _ ps _ at_ =>
     let steps := Plot.stepPoints ps at_
-    completeLine l ps && completeLine l steps && n == (l.polylines steps).size
+    completeLine l ps && completeLine l steps &&
+      n == (l.polylines steps).size + lonePoints l steps
   | .area _ ps base _ =>
-    completeLine l ps && n == (l.polylines ps).size * (if base.isFinite then 2 else 1)
+    completeLine l ps &&
+      n == (l.polylines ps).size * (if base.isFinite then 2 else 1) + lonePoints l ps
   | .band _ xs lo hi mid _ =>
     let regions := l.bandRegions xs lo hi
+    let lone := (Plot.singles (l.bandPlaces xs lo hi) []).length
     let triples := (xs.zip (lo.zip hi)).filter fun (x, a, b) =>
       x.isFinite && a.isFinite && b.isFinite
     let middle := (xs.zip (mid.getD #[])).map fun (x, y) => (⟨x, y⟩ : Point)
     xs.size == lo.size && xs.size == hi.size && !mid.any (·.size != xs.size) &&
-      !regions.isEmpty && regions.foldl (fun k r => k + r.size) 0 == 2 * triples.size &&
-      completeLine l middle && (mid.isNone || !(l.polylines middle).isEmpty) &&
-      n == regions.size + (l.polylines middle).size
+      !triples.isEmpty &&
+      regions.foldl (fun k r => k + r.size) 0 + 2 * lone == 2 * triples.size &&
+      completeLine l middle && (mid.isNone || n > regions.size + lone) &&
+      n == regions.size + lone + (l.polylines middle).size + lonePoints l middle
   | .histogram _ vs bins .. =>
     let buckets := Plot.histogramBins vs bins
     buckets.foldl (fun k b => k + b.2.2) 0 == vs.size && n == (buckets.filter (·.2.2 > 0)).size
