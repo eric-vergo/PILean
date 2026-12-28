@@ -380,11 +380,12 @@ def roundedPolyline (pts : Array Point) (r : Float) : Outline := Id.run do
   return path
 
 /-- A self-loop on the high side of the first coordinate of `box`: the curve (ending where the
-arrowhead starts when `directed`) and the arrowhead. -/
-def loopGeometry (box : Box) (directed : Bool) : Outline × Option Outline :=
+arrowhead starts when `directed`) and the arrowhead. The curve goes `9 / 8` of `reach` away from the
+box, so loops at one node with different reaches lie one inside the other. -/
+def loopGeometry (box : Box) (directed : Bool) (reach : Float := 16) : Outline × Option Outline :=
   let cy := (box.y0 + box.y1) / 2
   let q := min (box.height / 4) 8
-  let l := 16
+  let l := reach
   let x1 := box.x1
   let tip : Point := ⟨x1, cy + q⟩
   let finish : Point := if directed then ⟨x1 + arrowLength - 1, cy + q⟩ else tip

@@ -3,6 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Eric Vergo (Two-Circle Solutions), Claude (Anthropic)
 -/
 import PILean.Graph.Layered
+import PILean.Graph.Check
 
 /-!
 # Two simple layouts for small graphs
@@ -11,18 +12,24 @@ Layouts that need no search, for small undirected graphs and trees:
 
 * `Graph.circularLayout`: the nodes on a circle in node order, the first at the top, going
   clockwise. The circle is as small as the nodes' sizes and the gap allow. Edges are straight lines
-  between the nodes' outlines. Parallel edges are bent apart into arcs.
+  between the nodes' outlines.
 * `Graph.treeLayout`: a rooted tree, one level per depth. Each leaf takes the room that its box
   needs, and each parent is centered over its children. The room of a subtree is the larger of its
   box and its children's rooms side by side. Thus subtrees never overlap. But they are not packed
   against each other as in the contour method of Reingold and Tilford. Nodes are reached from the
   root by breadth-first search over the edges taken as undirected. Nodes that are not reached become
   roots of further trees, placed beside the first. The edge to each node's parent is drawn like
-  layered edges. Other edges are straight lines.
+  layered edges. An edge that is not of the tree is a straight line when no other node is in its
+  way, else a curve round the nodes. When no curve that is tried is free of them, the edge still
+  passes a node, and `clearanceProblems` names it.
+
+Both draw the edges between the same two nodes beside each other, bent apart into arcs, with a
+distance that keeps their labels apart. The loops at one node lie one inside the other, with their
+labels in a row beside them, and the tree keeps room for them.
 
 Both use the node sizes, gaps and direction (the tree) of `LayeredOptions` and give the same
-`Layout` as `Graph.layout`, so the same drawing code applies. The work is `O(V + E)` (the circle)
-and `O(V + E)` (the tree).
+`Layout` as `Graph.layout`, so the same drawing code applies. The work is `O(V + E)`, and for the
+tree `O(V)` more for each curve that is tried for an edge outside the tree.
 
 ## References
 
@@ -61,6 +68,151 @@ def straightEdge (st : Style) (graphDirected : Bool) (a b : NodeBox) (bend : Flo
     head := if arrow then some (arrowPath tip dir) else none, label,
     points := if curved then #[start, ctrl, tip] else #[start, tip] }
 
+/-- The bend that takes the curve from `a` to `b` `gap` pixels clear of the boxes `obstacles` where
+it passes them. The bend is the control point's offset from the middle of the chord, along the
+chord's left normal. It is the smaller of the bends to either side, and 0 when nothing is in the
+way. -/
+def bendAround (a b : Point) (obstacles : Array Box) (gap : Float) : Float := Id.run do
+  let v := b - a
+  let len := v.norm
+  if len == 0 then return 0
+  let d := (1 / len) * v
+  let n : Point := ⟨-d.y, d.x⟩
+  let mut pos : Float := 0
+  let mut neg : Float := 0
+  let mut hit := false
+  for bx in obstacles do
+    let c : Point := ⟨(bx.x0 + bx.x1) / 2, (bx.y0 + bx.y1) / 2⟩
+    let t := ((c - a).x * d.x + (c - a).y * d.y) / len
+    if t ≤ 0.02 || t ≥ 0.98 then continue
+    let s := (c - a).x * n.x + (c - a).y * n.y
+    let h := n.x.abs * bx.width / 2 + n.y.abs * bx.height / 2
+    if s.abs ≥ h + gap then continue
+    hit := true
+    let k := 2 * t * (1 - t)
+    pos := max pos ((s + h + gap) / k)
+    neg := min neg ((s - h - gap) / k)
+  return if !hit then 0 else if pos ≤ -neg then pos else neg
+
+/-- The self-loop number `j` of the `count` loops at the node with the box `box`, on the high side
+of the first coordinate of the layers' frame of `dir` (the right side of the node, or the side below
+it). The loops lie one inside the other, and their labels are in a row beside the outermost;
+`before` is the room that the labels of the loops before this one take. -/
+def loopEdge (dir : Direction) (st : Style) (graphDirected : Bool) (box : Box) (count j : Nat)
+    (before : Float) (i : Nat) (e : Graph.Edge) : RoutedEdge :=
+  let fb := dir.box box
+  let (p, h) := loopGeometry fb (graphDirected && e.directed) (16 + 12 * j.toFloat)
+  let cy := (fb.y0 + fb.y1) / 2
+  let q := min (fb.height / 4) 8
+  let label : Option EdgeLabel :=
+    if e.label.isEmpty then none
+    else
+      let (w, h) := plateSize st e.label
+      let (w, h) := if dir == .leftToRight then (h, w) else (w, h)
+      let x := fb.x1 + 22 + 13.5 * (count.toFloat - 1) + before + w / 2
+      some { text := e.label, box := dir.box (plateAt ⟨x, cy⟩ w h) }
+  { index := i, src := e.src, dst := e.dst, reversed := false, path := p.transform dir.frame,
+    head := h.map (·.transform dir.frame), label,
+    points := #[dir.frame.apply ⟨fb.x1, cy - q⟩, dir.frame.apply ⟨fb.x1, cy + q⟩] }
+
+/-- True if the edge `r` keeps `margin` from the boxes `obstacles`, and its label meets none of them
+and none of the labels `plates`. -/
+def edgeIsClear (r : RoutedEdge) (obstacles plates : Array Box) (margin : Float) : Bool :=
+  let far := obstacles.map (·.inset (-margin) (-margin) (-margin) (-margin))
+  let lineClear := (r.path.flatten 0.5).all fun pl =>
+    (Array.range (pl.points.size - 1)).all fun k =>
+      let p := pl.points.getD k ⟨0, 0⟩
+      let q := pl.points.getD (k + 1) ⟨0, 0⟩
+      far.all fun b => !segmentHitsBox p q b
+  lineClear && match r.label with
+    | none => true
+    | some l => obstacles.all (!boxesMeet l.box ·) && plates.all (!boxesMeet l.box ·)
+
+/-- The edges of a layout whose nodes have the boxes `nodes`, in the order of `Graph.validEdges`.
+
+* The edge at a position where `routed` has a route takes that route.
+* The self-loops at one node are the loops of `loopEdge`.
+* The edges between the same two nodes, in either direction, are arcs beside each other, as far
+  apart as their labels need. A single edge is straight.
+* With `around := some gap`, the edges between two nodes are bent together round the boxes that are
+  in their way: the other nodes, and the loops with their labels. The bend is the one of
+  `bendAround` if all the edges are then clear of these boxes and their labels are clear of the
+  other labels (`edgeIsClear`), else the smallest of a series of bends to both sides for which they
+  are. When the series has none, the bend is the one of `bendAround`. -/
+def simpleEdges (g : Graph) (st : Style) (nodes : Array NodeBox) (dir : Direction := .topToBottom)
+    (around : Option Float := none) (routed : Array (Option RoutedEdge) := #[]) :
+    Array RoutedEdge := Id.run do
+  let ve := g.validEdges
+  let n := g.nodes.size
+  let key := fun (e : Graph.Edge) => min e.src e.dst * (n + 1) + max e.src e.dst
+  -- the positions of the edges between the same two nodes, in the order of their first edges
+  let mut groupOf : Std.HashMap Nat Nat := {}
+  let mut groups : Array (Array Nat) := #[]
+  for k in [0:ve.size] do
+    let e := (ve.getD k (0, default)).2
+    match groupOf[key e]? with
+    | some c => groups := groups.modify c (·.push k)
+    | none =>
+      groupOf := groupOf.insert (key e) groups.size
+      groups := groups.push #[k]
+  let mut out : Array (Option RoutedEdge) := (Array.range ve.size).map (routed.getD · none)
+  let mut loops : Array Box := #[]
+  for ks in groups do
+    let mut before : Float := 0
+    for j in [0:ks.size] do
+      let k := ks.getD j 0
+      let (i, e) := ve.getD k (0, default)
+      if e.src == e.dst then
+        let r := loopEdge dir st g.directed (nodes.getD e.src default).box ks.size j before i e
+        if let some l := r.label then
+          before := before + (dir.box l.box).width + 4
+          loops := loops.push l.box
+        if let some b := r.path.bounds then loops := loops.push b
+        out := out.setIfInBounds k (some r)
+  let mut plates : Array Box := out.filterMap fun r => (r.bind (·.label)).map (·.box)
+  for ks in groups do
+    let first := (ve.getD (ks.getD 0 0) (0, default)).2
+    if first.src == first.dst || ks.all (fun k => (out.getD k none).isSome) then continue
+    let a := nodes.getD first.src default
+    let b := nodes.getD first.dst default
+    let ca : Point := ⟨(a.box.x0 + a.box.x1) / 2, (a.box.y0 + a.box.y1) / 2⟩
+    let cb : Point := ⟨(b.box.x0 + b.box.x1) / 2, (b.box.y0 + b.box.y1) / 2⟩
+    let d := unit (cb - ca)
+    -- two labels side by side are apart in one of the two coordinates of the page
+    let step := ks.foldl (init := (26 : Float)) fun s k =>
+      let e := (ve.getD k (0, default)).2
+      if e.label.isEmpty || ks.size < 2 then s
+      else
+        let (w, h) := plateSize st e.label
+        let room := min (w / max d.y.abs 0.001) (h / max d.x.abs 0.001)
+        max s (2 * (room + 3))
+    -- the edges with the common bend `base`, on the left of the direction of the first
+    let routes := fun (base : Float) => (Array.range ks.size).map fun j =>
+      let k := ks.getD j 0
+      let (i, e) := ve.getD k (0, default)
+      -- the side of the bend flips with the edge's direction, so that opposite edges separate
+      let sign : Float := if e.src < e.dst then 1 else -1
+      let lane := sign * (j.toFloat - (ks.size.toFloat - 1) / 2) * step
+      let bend := if e.src == first.src then lane + base else lane - base
+      (k, straightEdge st g.directed (nodes.getD e.src default) (nodes.getD e.dst default) bend i e)
+    let mut base : Float := 0
+    if let some gap := around then
+      let others := (nodes.filter fun nb => nb.index != first.src && nb.index != first.dst).map
+        (·.box)
+      let clear := fun (x : Float) =>
+        (routes x).all fun r => edgeIsClear r.2 (others ++ loops) plates (min gap 3)
+      base := bendAround ca cb others gap
+      if !clear base then
+        for i in [0:120] do
+          let x := (if i % 2 == 0 then 13 else -13) * (i / 2 + 1).toFloat
+          if clear x then
+            base := x
+            break
+    for (k, r) in routes base do
+      out := out.setIfInBounds k (some r)
+      if let some l := r.label then plates := plates.push l.box
+  return out.filterMap id
+
 /-- The nodes' boxes at the given centers. -/
 def boxesAt (g : Graph) (o : LayeredOptions) (st : Style) (centres : Array Point) :
     Array NodeBox :=
@@ -73,7 +225,7 @@ def boxesAt (g : Graph) (o : LayeredOptions) (st : Style) (centres : Array Point
 
 /-- The circular layout: the nodes on a circle in node order, the first at the top and the rest
 clockwise. Edges are straight, but parallel edges and the two directions of one pair are bent apart.
-Self-loops are beside the node. -/
+Self-loops are beside the node (`simpleEdges`). -/
 def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : Layout := Id.run do
   let n := g.nodes.size
   let room := g.nodes.foldl (fun s nd =>
@@ -84,37 +236,8 @@ def circularLayout (g : Graph) (o : LayeredOptions := {}) (st : Style := {}) : L
     let a := -1.5707963267948966 + 2 * 3.141592653589793 * i.toFloat / n.toFloat
     ⟨radius * a.cos, radius * a.sin⟩
   let nodes := boxesAt g o st centres
-  let ve := g.validEdges
-  -- the edges between the same two nodes, in either direction, bend apart
-  let key := fun (e : Graph.Edge) => min e.src e.dst * (n + 1) + max e.src e.dst
-  let counts : Std.HashMap Nat Nat := ve.foldl (fun m (_, e) =>
-    m.insert (key e) (m.getD (key e) 0 + 1)) {}
-  let mut seen : Std.HashMap Nat Nat := {}
-  let mut edges : Array RoutedEdge := #[]
-  for (i, e) in ve do
-    if e.src == e.dst then
-      let box := (nodes.getD e.src default).box
-      let (p, h) := loopGeometry box (g.directed && e.directed)
-      let cy := (box.y0 + box.y1) / 2
-      let q := min (box.height / 4) 8
-      let label : Option EdgeLabel :=
-        if e.label.isEmpty then none
-        else
-          let (w, ph) := plateSize st e.label
-          some { text := e.label, box := plateAt ⟨box.x1 + 22 + w / 2, cy⟩ w ph }
-      edges := edges.push
-        { index := i, src := e.src, dst := e.dst, reversed := false, path := p, head := h,
-          label, points := #[⟨box.x1, cy - q⟩, ⟨box.x1, cy + q⟩] }
-    else
-      let j := seen.getD (key e) 0
-      seen := seen.insert (key e) (j + 1)
-      let c := counts.getD (key e) 1
-      -- the side of the bend flips with the edge's direction, so that opposite edges separate
-      let sign : Float := if e.src < e.dst then 1 else -1
-      let bend := sign * (j.toFloat - (c.toFloat - 1) / 2) * 26
-      edges := edges.push (straightEdge st g.directed (nodes.getD e.src default)
-        (nodes.getD e.dst default) bend i e)
-  return ({ nodes, edges, clusters := clusterBoxes g nodes } : Layout).fit st.margin
+  return ({ nodes, edges := simpleEdges g st nodes, clusters := clusterBoxes g nodes } :
+    Layout).fit st.margin
 
 /-- The tree layout (see the module docstring) with the tree rooted at `root` (the first node
 by default). -/
@@ -161,7 +284,15 @@ def treeLayout (g : Graph) (root : Nat := 0) (o : LayeredOptions := {}) (st : St
   for v in bfs do
     let p := parent.getD v n
     if p < n then kids := kids.modify p (·.push v)
-  let mut room : Array Float := nb
+  -- the self-loops of a node and their labels are beside it, and its room has as much on both sides
+  let mut loopRoom : Array Float := Array.replicate n 0
+  for (_, e) in ve do
+    if e.src == e.dst then
+      let (w, h) := plateSize st e.label
+      let plate := if e.label.isEmpty then 0 else (if lr then h else w) + 4
+      loopRoom := loopRoom.modify e.src fun r => (if r == 0 then 22 else r + 13.5) + plate
+  let mut room : Array Float := (Array.range n).map fun v =>
+    nb.getD v 0 + 2 * loopRoom.getD v 0
   for v in bfs.reverse do
     let ks := kids.getD v #[]
     if !ks.isEmpty then
@@ -201,7 +332,8 @@ def treeLayout (g : Graph) (root : Nat := 0) (o : LayeredOptions := {}) (st : St
     let lv := along.getD v 0
     (⟨cb - nb.getD v 0 / 2, lv - nt.getD v 0 / 2, cb + nb.getD v 0 / 2, lv + nt.getD v 0 / 2⟩ :
       Box)
-  -- the routes: tree edges as layered edges, the others straight
+  -- the routes: tree edges as layered edges, the others and all edges beside another by
+  -- `simpleEdges`
   let isTree := fun (k : Nat) (e : Graph.Edge) =>
     e.src != e.dst && (parentEdge.getD e.src m == k || parentEdge.getD e.dst m == k)
   let chains : Array (Array Nat) := (Array.range m).map fun k =>
@@ -223,21 +355,12 @@ def treeLayout (g : Graph) (root : Nat := 0) (o : LayeredOptions := {}) (st : St
       startOffset := Array.replicate m 0, endOffset := Array.replicate m 0, plates }
   let nodes := (g.nodes.mapIdx fun i nd =>
     nodeBoxOf st i nd (o.direction.box (frameBoxes.getD i ⟨0, 0, 0, 0⟩)))
-  let edges := ve.mapIdx fun k (i, e) =>
-    if isTree k e then routeOne pl k i e
-    else if e.src == e.dst then
-      let box := (nodes.getD e.src default).box
-      let (p, h) := loopGeometry box (g.directed && e.directed)
-      let cy := (box.y0 + box.y1) / 2
-      let q := min (box.height / 4) 8
-      let label : Option EdgeLabel :=
-        if e.label.isEmpty then none
-        else
-          let (w, ph) := plateSize st e.label
-          some { text := e.label, box := plateAt ⟨box.x1 + 22 + w / 2, cy⟩ w ph }
-      { index := i, src := e.src, dst := e.dst, reversed := false, path := p, head := h, label,
-        points := #[⟨box.x1, cy - q⟩, ⟨box.x1, cy + q⟩] }
-    else straightEdge st g.directed (nodes.getD e.src default) (nodes.getD e.dst default) 0 i e
+  let pair := fun (e : Graph.Edge) => min e.src e.dst * (n + 1) + max e.src e.dst
+  let counts : Std.HashMap Nat Nat := ve.foldl (fun c (_, e) =>
+    c.insert (pair e) (c.getD (pair e) 0 + 1)) {}
+  let routed := ve.mapIdx fun k (i, e) =>
+    if isTree k e && counts.getD (pair e) 0 == 1 then some (routeOne pl k i e) else none
+  let edges := simpleEdges g st nodes o.direction (some 6) routed
   return ({ nodes, edges, clusters := clusterBoxes g nodes } : Layout).fit st.margin
 
 end PILean.Graph
