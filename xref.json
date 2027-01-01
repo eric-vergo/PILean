@@ -33,7 +33,7 @@
      "data":
      {"title": "pilean-verify",
       "shortTitle": null,
-      "sectionNum": "5.28.5.",
+      "sectionNum": "5.28.6.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
@@ -41,7 +41,7 @@
        {"title": "Builds, Fingerprints and Checks",
         "shortTitle": null,
         "number": "28"},
-       {"title": "pilean-verify", "shortTitle": null, "number": "5"}]},
+       {"title": "pilean-verify", "shortTitle": null, "number": "6"}]},
      "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
    "trust-source":
    [{"id": "trust-source",
@@ -94,12 +94,12 @@
        {"title": "Source Records", "shortTitle": null, "number": "27"},
        {"title": "Reading", "shortTitle": null, "number": "2"}]},
      "address": "/Guide/Source-Records/"}],
-   "trust-pilean-build":
-   [{"id": "trust-pilean-build",
+   "trust-project":
+   [{"id": "trust-project",
      "data":
-     {"title": "pilean-build",
+     {"title": "A Project That Builds Its Figures",
       "shortTitle": null,
-      "sectionNum": "5.28.4.",
+      "sectionNum": "5.28.3.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
@@ -107,7 +107,24 @@
        {"title": "Builds, Fingerprints and Checks",
         "shortTitle": null,
         "number": "28"},
-       {"title": "pilean-build", "shortTitle": null, "number": "4"}]},
+       {"title": "A Project That Builds Its Figures",
+        "shortTitle": null,
+        "number": "3"}]},
+     "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
+   "trust-pilean-build":
+   [{"id": "trust-pilean-build",
+     "data":
+     {"title": "pilean-build",
+      "shortTitle": null,
+      "sectionNum": "5.28.5.",
+      "searchPriority": 50,
+      "context":
+      [{"title": "PILean", "shortTitle": null, "number": null},
+       {"title": "Guide", "shortTitle": null, "number": "5"},
+       {"title": "Builds, Fingerprints and Checks",
+        "shortTitle": null,
+        "number": "28"},
+       {"title": "pilean-build", "shortTitle": null, "number": "5"}]},
      "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
    "trust-outputs":
    [{"id": "trust-outputs",
@@ -129,7 +146,7 @@
      "data":
      {"title": "The Manifest",
       "shortTitle": null,
-      "sectionNum": "5.28.4.1.",
+      "sectionNum": "5.28.5.1.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
@@ -137,7 +154,7 @@
        {"title": "Builds, Fingerprints and Checks",
         "shortTitle": null,
         "number": "28"},
-       {"title": "pilean-build", "shortTitle": null, "number": "4"},
+       {"title": "pilean-build", "shortTitle": null, "number": "5"},
        {"title": "The Manifest", "shortTitle": null, "number": "1"}]},
      "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
    "trust-info":
@@ -158,7 +175,7 @@
      "data":
      {"title": "The Fingerprint",
       "shortTitle": null,
-      "sectionNum": "5.28.3.",
+      "sectionNum": "5.28.4.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
@@ -166,12 +183,27 @@
        {"title": "Builds, Fingerprints and Checks",
         "shortTitle": null,
         "number": "28"},
-       {"title": "The Fingerprint", "shortTitle": null, "number": "3"}]},
+       {"title": "The Fingerprint", "shortTitle": null, "number": "4"}]},
      "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
    "trust-ci":
    [{"id": "trust-ci",
      "data":
      {"title": "Use in CI",
+      "shortTitle": null,
+      "sectionNum": "5.28.8.",
+      "searchPriority": 50,
+      "context":
+      [{"title": "PILean", "shortTitle": null, "number": null},
+       {"title": "Guide", "shortTitle": null, "number": "5"},
+       {"title": "Builds, Fingerprints and Checks",
+        "shortTitle": null,
+        "number": "28"},
+       {"title": "Use in CI", "shortTitle": null, "number": "8"}]},
+     "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
+   "trust-check":
+   [{"id": "trust-check",
+     "data":
+     {"title": "What the Answers Establish",
       "shortTitle": null,
       "sectionNum": "5.28.7.",
       "searchPriority": 50,
@@ -181,24 +213,9 @@
        {"title": "Builds, Fingerprints and Checks",
         "shortTitle": null,
         "number": "28"},
-       {"title": "Use in CI", "shortTitle": null, "number": "7"}]},
-     "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
-   "trust-check":
-   [{"id": "trust-check",
-     "data":
-     {"title": "What the Answers Establish",
-      "shortTitle": null,
-      "sectionNum": "5.28.6.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "Guide", "shortTitle": null, "number": "5"},
-       {"title": "Builds, Fingerprints and Checks",
-        "shortTitle": null,
-        "number": "28"},
        {"title": "What the Answers Establish",
         "shortTitle": null,
-        "number": "6"}]},
+        "number": "7"}]},
      "address": "/Guide/Builds___-Fingerprints-and-Checks/"}],
    "trust-build":
    [{"id": "trust-build",
@@ -790,71 +807,6 @@
         "shortTitle": null,
         "number": "24"}]},
      "address": "/Guide/Raster-Images___-Writers-and-Readers/"}],
-   "range-the-reel-list-package-a11-scenes-that-match-manim-s-two-dimensional-gallery-examples":
-   [{"id":
-     "range-the-reel-list-package-a11-scenes-that-match-manim-s-two-dimensional-gallery-examples",
-     "data":
-     {"title": "Scenes that Match Manim's Two-Dimensional Gallery Examples",
-      "shortTitle": null,
-      "sectionNum": "7.11.1.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "The Reel List (Package A11)",
-        "shortTitle": null,
-        "number": "11"},
-       {"title": "Scenes that Match Manim's Two-Dimensional Gallery Examples",
-        "shortTitle": null,
-        "number": "1"}]},
-     "address":
-     "/The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/"}],
-   "range-the-reel-list-package-a11-scenes-of-pilean-s-own":
-   [{"id": "range-the-reel-list-package-a11-scenes-of-pilean-s-own",
-     "data":
-     {"title": "Scenes of PILean's Own",
-      "shortTitle": null,
-      "sectionNum": "7.11.2.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "The Reel List (Package A11)",
-        "shortTitle": null,
-        "number": "11"},
-       {"title": "Scenes of PILean's Own", "shortTitle": null, "number": "2"}]},
-     "address":
-     "/The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/"}],
-   "range-the-reel-list-package-a11":
-   [{"id": "range-the-reel-list-package-a11",
-     "data":
-     {"title": "The Reel List (Package A11)",
-      "shortTitle": null,
-      "sectionNum": "7.11.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "The Reel List (Package A11)",
-        "shortTitle": null,
-        "number": "11"}]},
-     "address":
-     "/The-TikZ-and-Manim-Range/The-Reel-List-_LPAR_Package-A11_RPAR_/"}],
-   "range-the-gallery-list-package-g1":
-   [{"id": "range-the-gallery-list-package-g1",
-     "data":
-     {"title": "The Gallery List (Package G1)",
-      "shortTitle": null,
-      "sectionNum": "7.10.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "The Gallery List (Package G1)",
-        "shortTitle": null,
-        "number": "10"}]},
-     "address":
-     "/The-TikZ-and-Manim-Range/The-Gallery-List-_LPAR_Package-G1_RPAR_/"}],
    "range-table-7-mathlib-figures":
    [{"id": "range-table-7-mathlib-figures",
      "data":
@@ -868,34 +820,6 @@
        {"title": "Table 7: Mathlib Figures",
         "shortTitle": null,
         "number": "9"}]},
-     "address": "/The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/"}],
-   "range-table-7-7-2-the-twelve-showpieces":
-   [{"id": "range-table-7-7-2-the-twelve-showpieces",
-     "data":
-     {"title": "The Twelve Showpieces",
-      "shortTitle": null,
-      "sectionNum": "7.9.2.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "Table 7: Mathlib Figures", "shortTitle": null, "number": "9"},
-       {"title": "The Twelve Showpieces", "shortTitle": null, "number": "2"}]},
-     "address": "/The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/"}],
-   "range-table-7-7-1-kinds-of-the-draw-from-term-mechanism":
-   [{"id": "range-table-7-7-1-kinds-of-the-draw-from-term-mechanism",
-     "data":
-     {"title": "Kinds of the Draw-From-Term Mechanism",
-      "shortTitle": null,
-      "sectionNum": "7.9.1.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "Table 7: Mathlib Figures", "shortTitle": null, "number": "9"},
-       {"title": "Kinds of the Draw-From-Term Mechanism",
-        "shortTitle": null,
-        "number": "1"}]},
      "address": "/The-TikZ-and-Manim-Range/Table-7___-Mathlib-Figures/"}],
    "range-table-6-manim-community":
    [{"id": "range-table-6-manim-community",
@@ -1501,46 +1425,31 @@
        {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
        {"title": "How to Read the Tables", "shortTitle": null, "number": "1"}]},
      "address": "/The-TikZ-and-Manim-Range/How-to-Read-the-Tables/"}],
-   "range-questions":
-   [{"id": "range-questions",
+   "range-outside":
+   [{"id": "range-outside",
      "data":
-     {"title": "Decisions and Open Questions",
-      "shortTitle": null,
-      "sectionNum": "7.13.",
-      "searchPriority": 50,
-      "context":
-      [{"title": "PILean", "shortTitle": null, "number": null},
-       {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "Decisions and Open Questions",
-        "shortTitle": null,
-        "number": "13"}]},
-     "address": "/The-TikZ-and-Manim-Range/Decisions-and-Open-Questions/"}],
-   "range-not-supported":
-   [{"id": "range-not-supported",
-     "data":
-     {"title": "Rows Marked Not Supported This Round",
+     {"title": "What Is outside the Scope",
       "shortTitle": null,
       "sectionNum": "7.2.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "Rows Marked Not Supported This Round",
+       {"title": "What Is outside the Scope",
         "shortTitle": null,
         "number": "2"}]},
-     "address":
-     "/The-TikZ-and-Manim-Range/Rows-Marked-Not-Supported-This-Round/"}],
+     "address": "/The-TikZ-and-Manim-Range/What-Is-outside-the-Scope/"}],
    "range-counts":
    [{"id": "range-counts",
      "data":
      {"title": "Counts",
       "shortTitle": null,
-      "sectionNum": "7.12.",
+      "sectionNum": "7.10.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "The TikZ and Manim Range", "shortTitle": null, "number": "7"},
-       {"title": "Counts", "shortTitle": null, "number": "12"}]},
+       {"title": "Counts", "shortTitle": null, "number": "10"}]},
      "address": "/The-TikZ-and-Manim-Range/Counts/"}],
    "range":
    [{"id": "range",
@@ -3805,1997 +3714,2011 @@
      "data":
      {"title": "PILean.Video.QtRleRead",
       "shortTitle": "PILean.Video.QtRleRead",
-      "sectionNum": "6.276.",
+      "sectionNum": "6.277.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.QtRleRead",
         "shortTitle": "PILean.Video.QtRleRead",
-        "number": "276"}]},
+        "number": "277"}]},
      "address": "/API-Reference/PILean___Video___QtRleRead/"}],
    "api-PILean.Video.QtRle":
    [{"id": "api-PILean___Video___QtRle",
      "data":
      {"title": "PILean.Video.QtRle",
       "shortTitle": "PILean.Video.QtRle",
-      "sectionNum": "6.275.",
+      "sectionNum": "6.276.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.QtRle",
         "shortTitle": "PILean.Video.QtRle",
-        "number": "275"}]},
+        "number": "276"}]},
      "address": "/API-Reference/PILean___Video___QtRle/"}],
    "api-PILean.Video.Mp4Read":
    [{"id": "api-PILean___Video___Mp4Read",
      "data":
      {"title": "PILean.Video.Mp4Read",
       "shortTitle": "PILean.Video.Mp4Read",
-      "sectionNum": "6.274.",
+      "sectionNum": "6.275.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.Mp4Read",
         "shortTitle": "PILean.Video.Mp4Read",
-        "number": "274"}]},
+        "number": "275"}]},
      "address": "/API-Reference/PILean___Video___Mp4Read/"}],
    "api-PILean.Video.Mp4":
    [{"id": "api-PILean___Video___Mp4",
      "data":
      {"title": "PILean.Video.Mp4",
       "shortTitle": "PILean.Video.Mp4",
-      "sectionNum": "6.273.",
+      "sectionNum": "6.274.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.Mp4",
         "shortTitle": "PILean.Video.Mp4",
-        "number": "273"}]},
+        "number": "274"}]},
      "address": "/API-Reference/PILean___Video___Mp4/"}],
    "api-PILean.Video.MovRead":
    [{"id": "api-PILean___Video___MovRead",
      "data":
      {"title": "PILean.Video.MovRead",
       "shortTitle": "PILean.Video.MovRead",
-      "sectionNum": "6.272.",
+      "sectionNum": "6.273.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.MovRead",
         "shortTitle": "PILean.Video.MovRead",
-        "number": "272"}]},
+        "number": "273"}]},
      "address": "/API-Reference/PILean___Video___MovRead/"}],
    "api-PILean.Video.Mov":
    [{"id": "api-PILean___Video___Mov",
      "data":
      {"title": "PILean.Video.Mov",
       "shortTitle": "PILean.Video.Mov",
-      "sectionNum": "6.271.",
+      "sectionNum": "6.272.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.Mov",
         "shortTitle": "PILean.Video.Mov",
-        "number": "271"}]},
+        "number": "272"}]},
      "address": "/API-Reference/PILean___Video___Mov/"}],
    "api-PILean.Video.H264.Tables":
    [{"id": "api-PILean___Video___H264___Tables",
      "data":
      {"title": "PILean.Video.H264.Tables",
       "shortTitle": "PILean.Video.H264.Tables",
-      "sectionNum": "6.270.",
+      "sectionNum": "6.271.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.H264.Tables",
         "shortTitle": "PILean.Video.H264.Tables",
-        "number": "270"}]},
+        "number": "271"}]},
      "address": "/API-Reference/PILean___Video___H264___Tables/"}],
    "api-PILean.Video.H264.Read":
    [{"id": "api-PILean___Video___H264___Read",
      "data":
      {"title": "PILean.Video.H264.Read",
       "shortTitle": "PILean.Video.H264.Read",
-      "sectionNum": "6.269.",
+      "sectionNum": "6.270.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.H264.Read",
         "shortTitle": "PILean.Video.H264.Read",
-        "number": "269"}]},
+        "number": "270"}]},
      "address": "/API-Reference/PILean___Video___H264___Read/"}],
    "api-PILean.Video.H264.Encode":
    [{"id": "api-PILean___Video___H264___Encode",
      "data":
      {"title": "PILean.Video.H264.Encode",
       "shortTitle": "PILean.Video.H264.Encode",
-      "sectionNum": "6.268.",
+      "sectionNum": "6.269.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.H264.Encode",
         "shortTitle": "PILean.Video.H264.Encode",
-        "number": "268"}]},
+        "number": "269"}]},
      "address": "/API-Reference/PILean___Video___H264___Encode/"}],
    "api-PILean.Video.H264.Color":
    [{"id": "api-PILean___Video___H264___Color",
      "data":
      {"title": "PILean.Video.H264.Color",
       "shortTitle": "PILean.Video.H264.Color",
-      "sectionNum": "6.267.",
+      "sectionNum": "6.268.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.H264.Color",
         "shortTitle": "PILean.Video.H264.Color",
-        "number": "267"}]},
+        "number": "268"}]},
      "address": "/API-Reference/PILean___Video___H264___Color/"}],
    "api-PILean.Video.H264.Bits":
    [{"id": "api-PILean___Video___H264___Bits",
      "data":
      {"title": "PILean.Video.H264.Bits",
       "shortTitle": "PILean.Video.H264.Bits",
-      "sectionNum": "6.266.",
+      "sectionNum": "6.267.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.H264.Bits",
         "shortTitle": "PILean.Video.H264.Bits",
-        "number": "266"}]},
+        "number": "267"}]},
      "address": "/API-Reference/PILean___Video___H264___Bits/"}],
    "api-PILean.Video.Bytes":
    [{"id": "api-PILean___Video___Bytes",
      "data":
      {"title": "PILean.Video.Bytes",
       "shortTitle": "PILean.Video.Bytes",
-      "sectionNum": "6.265.",
+      "sectionNum": "6.266.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.Bytes",
         "shortTitle": "PILean.Video.Bytes",
-        "number": "265"}]},
+        "number": "266"}]},
      "address": "/API-Reference/PILean___Video___Bytes/"}],
    "api-PILean.Video.Animation":
    [{"id": "api-PILean___Video___Animation",
      "data":
      {"title": "PILean.Video.Animation",
       "shortTitle": "PILean.Video.Animation",
-      "sectionNum": "6.264.",
+      "sectionNum": "6.265.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video.Animation",
         "shortTitle": "PILean.Video.Animation",
-        "number": "264"}]},
+        "number": "265"}]},
      "address": "/API-Reference/PILean___Video___Animation/"}],
    "api-PILean.Video":
    [{"id": "api-PILean___Video",
      "data":
      {"title": "PILean.Video",
       "shortTitle": "PILean.Video",
-      "sectionNum": "6.263.",
+      "sectionNum": "6.264.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Video",
         "shortTitle": "PILean.Video",
-        "number": "263"}]},
+        "number": "264"}]},
      "address": "/API-Reference/PILean___Video/"}],
    "api-PILean.Version":
    [{"id": "api-PILean___Version",
      "data":
      {"title": "PILean.Version",
       "shortTitle": "PILean.Version",
-      "sectionNum": "6.262.",
+      "sectionNum": "6.263.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Version",
         "shortTitle": "PILean.Version",
-        "number": "262"}]},
+        "number": "263"}]},
      "address": "/API-Reference/PILean___Version/"}],
    "api-PILean.Trust.Verify":
    [{"id": "api-PILean___Trust___Verify",
      "data":
      {"title": "PILean.Trust.Verify",
       "shortTitle": "PILean.Trust.Verify",
-      "sectionNum": "6.261.",
+      "sectionNum": "6.262.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Verify",
         "shortTitle": "PILean.Trust.Verify",
-        "number": "261"}]},
+        "number": "262"}]},
      "address": "/API-Reference/PILean___Trust___Verify/"}],
    "api-PILean.Trust.Untrusted":
    [{"id": "api-PILean___Trust___Untrusted",
      "data":
      {"title": "PILean.Trust.Untrusted",
       "shortTitle": "PILean.Trust.Untrusted",
-      "sectionNum": "6.260.",
+      "sectionNum": "6.261.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Untrusted",
         "shortTitle": "PILean.Trust.Untrusted",
-        "number": "260"}]},
+        "number": "261"}]},
      "address": "/API-Reference/PILean___Trust___Untrusted/"}],
    "api-PILean.Trust.Sha256Proofs":
    [{"id": "api-PILean___Trust___Sha256Proofs",
      "data":
      {"title": "PILean.Trust.Sha256Proofs",
       "shortTitle": "PILean.Trust.Sha256Proofs",
-      "sectionNum": "6.259.",
+      "sectionNum": "6.260.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Sha256Proofs",
         "shortTitle": "PILean.Trust.Sha256Proofs",
-        "number": "259"}]},
+        "number": "260"}]},
      "address": "/API-Reference/PILean___Trust___Sha256Proofs/"}],
    "api-PILean.Trust.Sha256":
    [{"id": "api-PILean___Trust___Sha256",
      "data":
      {"title": "PILean.Trust.Sha256",
       "shortTitle": "PILean.Trust.Sha256",
-      "sectionNum": "6.258.",
+      "sectionNum": "6.259.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Sha256",
         "shortTitle": "PILean.Trust.Sha256",
-        "number": "258"}]},
+        "number": "259"}]},
      "address": "/API-Reference/PILean___Trust___Sha256/"}],
    "api-PILean.Trust.SceneFigure":
    [{"id": "api-PILean___Trust___SceneFigure",
      "data":
      {"title": "PILean.Trust.SceneFigure",
       "shortTitle": "PILean.Trust.SceneFigure",
-      "sectionNum": "6.257.",
+      "sectionNum": "6.258.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.SceneFigure",
         "shortTitle": "PILean.Trust.SceneFigure",
-        "number": "257"}]},
+        "number": "258"}]},
      "address": "/API-Reference/PILean___Trust___SceneFigure/"}],
    "api-PILean.Trust.Renderer":
    [{"id": "api-PILean___Trust___Renderer",
      "data":
      {"title": "PILean.Trust.Renderer",
       "shortTitle": "PILean.Trust.Renderer",
-      "sectionNum": "6.256.",
+      "sectionNum": "6.257.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Renderer",
         "shortTitle": "PILean.Trust.Renderer",
-        "number": "256"}]},
+        "number": "257"}]},
      "address": "/API-Reference/PILean___Trust___Renderer/"}],
    "api-PILean.Trust.Provenance":
    [{"id": "api-PILean___Trust___Provenance",
      "data":
      {"title": "PILean.Trust.Provenance",
       "shortTitle": "PILean.Trust.Provenance",
-      "sectionNum": "6.255.",
+      "sectionNum": "6.256.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Provenance",
         "shortTitle": "PILean.Trust.Provenance",
-        "number": "255"}]},
+        "number": "256"}]},
      "address": "/API-Reference/PILean___Trust___Provenance/"}],
    "api-PILean.Trust.Opacity":
    [{"id": "api-PILean___Trust___Opacity",
      "data":
      {"title": "PILean.Trust.Opacity",
       "shortTitle": "PILean.Trust.Opacity",
-      "sectionNum": "6.254.",
+      "sectionNum": "6.255.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Opacity",
         "shortTitle": "PILean.Trust.Opacity",
-        "number": "254"}]},
+        "number": "255"}]},
      "address": "/API-Reference/PILean___Trust___Opacity/"}],
    "api-PILean.Trust.Motion":
    [{"id": "api-PILean___Trust___Motion",
      "data":
      {"title": "PILean.Trust.Motion",
       "shortTitle": "PILean.Trust.Motion",
-      "sectionNum": "6.253.",
+      "sectionNum": "6.254.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Motion",
         "shortTitle": "PILean.Trust.Motion",
-        "number": "253"}]},
+        "number": "254"}]},
      "address": "/API-Reference/PILean___Trust___Motion/"}],
    "api-PILean.Trust.Manifest":
    [{"id": "api-PILean___Trust___Manifest",
      "data":
      {"title": "PILean.Trust.Manifest",
       "shortTitle": "PILean.Trust.Manifest",
-      "sectionNum": "6.252.",
+      "sectionNum": "6.253.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Manifest",
         "shortTitle": "PILean.Trust.Manifest",
-        "number": "252"}]},
+        "number": "253"}]},
      "address": "/API-Reference/PILean___Trust___Manifest/"}],
    "api-PILean.Trust.LeantexBuild":
    [{"id": "api-PILean___Trust___LeantexBuild",
      "data":
      {"title": "PILean.Trust.LeantexBuild",
       "shortTitle": "PILean.Trust.LeantexBuild",
-      "sectionNum": "6.251.",
+      "sectionNum": "6.252.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.LeantexBuild",
         "shortTitle": "PILean.Trust.LeantexBuild",
-        "number": "251"}]},
+        "number": "252"}]},
      "address": "/API-Reference/PILean___Trust___LeantexBuild/"}],
    "api-PILean.Trust.Json":
    [{"id": "api-PILean___Trust___Json",
      "data":
      {"title": "PILean.Trust.Json",
       "shortTitle": "PILean.Trust.Json",
-      "sectionNum": "6.250.",
+      "sectionNum": "6.251.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Json",
         "shortTitle": "PILean.Trust.Json",
-        "number": "250"}]},
+        "number": "251"}]},
      "address": "/API-Reference/PILean___Trust___Json/"}],
    "api-PILean.Trust.Fingerprint":
    [{"id": "api-PILean___Trust___Fingerprint",
      "data":
      {"title": "PILean.Trust.Fingerprint",
       "shortTitle": "PILean.Trust.Fingerprint",
-      "sectionNum": "6.249.",
+      "sectionNum": "6.250.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Fingerprint",
         "shortTitle": "PILean.Trust.Fingerprint",
-        "number": "249"}]},
+        "number": "250"}]},
      "address": "/API-Reference/PILean___Trust___Fingerprint/"}],
    "api-PILean.Trust.Files":
    [{"id": "api-PILean___Trust___Files",
      "data":
      {"title": "PILean.Trust.Files",
       "shortTitle": "PILean.Trust.Files",
-      "sectionNum": "6.248.",
+      "sectionNum": "6.249.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Files",
         "shortTitle": "PILean.Trust.Files",
-        "number": "248"}]},
+        "number": "249"}]},
      "address": "/API-Reference/PILean___Trust___Files/"}],
    "api-PILean.Trust.Figure":
    [{"id": "api-PILean___Trust___Figure",
      "data":
      {"title": "PILean.Trust.Figure",
       "shortTitle": "PILean.Trust.Figure",
-      "sectionNum": "6.247.",
+      "sectionNum": "6.248.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Figure",
         "shortTitle": "PILean.Trust.Figure",
-        "number": "247"}]},
+        "number": "248"}]},
      "address": "/API-Reference/PILean___Trust___Figure/"}],
    "api-PILean.Trust.Decode":
    [{"id": "api-PILean___Trust___Decode",
      "data":
      {"title": "PILean.Trust.Decode",
       "shortTitle": "PILean.Trust.Decode",
-      "sectionNum": "6.246.",
+      "sectionNum": "6.247.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Decode",
         "shortTitle": "PILean.Trust.Decode",
-        "number": "246"}]},
+        "number": "247"}]},
      "address": "/API-Reference/PILean___Trust___Decode/"}],
    "api-PILean.Trust.Build":
    [{"id": "api-PILean___Trust___Build",
      "data":
      {"title": "PILean.Trust.Build",
       "shortTitle": "PILean.Trust.Build",
-      "sectionNum": "6.245.",
+      "sectionNum": "6.246.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Build",
         "shortTitle": "PILean.Trust.Build",
-        "number": "245"}]},
+        "number": "246"}]},
      "address": "/API-Reference/PILean___Trust___Build/"}],
    "api-PILean.Trust.AuditSources":
    [{"id": "api-PILean___Trust___AuditSources",
      "data":
      {"title": "PILean.Trust.AuditSources",
       "shortTitle": "PILean.Trust.AuditSources",
-      "sectionNum": "6.244.",
+      "sectionNum": "6.245.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.AuditSources",
         "shortTitle": "PILean.Trust.AuditSources",
-        "number": "244"}]},
+        "number": "245"}]},
      "address": "/API-Reference/PILean___Trust___AuditSources/"}],
    "api-PILean.Trust.AuditReplay":
    [{"id": "api-PILean___Trust___AuditReplay",
      "data":
      {"title": "PILean.Trust.AuditReplay",
       "shortTitle": "PILean.Trust.AuditReplay",
-      "sectionNum": "6.243.",
+      "sectionNum": "6.244.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.AuditReplay",
         "shortTitle": "PILean.Trust.AuditReplay",
-        "number": "243"}]},
+        "number": "244"}]},
      "address": "/API-Reference/PILean___Trust___AuditReplay/"}],
    "api-PILean.Trust.AuditOutput":
    [{"id": "api-PILean___Trust___AuditOutput",
      "data":
      {"title": "PILean.Trust.AuditOutput",
       "shortTitle": "PILean.Trust.AuditOutput",
-      "sectionNum": "6.242.",
+      "sectionNum": "6.243.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.AuditOutput",
         "shortTitle": "PILean.Trust.AuditOutput",
-        "number": "242"}]},
+        "number": "243"}]},
      "address": "/API-Reference/PILean___Trust___AuditOutput/"}],
    "api-PILean.Trust.Audit":
    [{"id": "api-PILean___Trust___Audit",
      "data":
      {"title": "PILean.Trust.Audit",
       "shortTitle": "PILean.Trust.Audit",
-      "sectionNum": "6.241.",
+      "sectionNum": "6.242.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Audit",
         "shortTitle": "PILean.Trust.Audit",
-        "number": "241"}]},
+        "number": "242"}]},
      "address": "/API-Reference/PILean___Trust___Audit/"}],
    "api-PILean.Trust.Attr":
    [{"id": "api-PILean___Trust___Attr",
      "data":
      {"title": "PILean.Trust.Attr",
       "shortTitle": "PILean.Trust.Attr",
-      "sectionNum": "6.240.",
+      "sectionNum": "6.241.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Trust.Attr",
         "shortTitle": "PILean.Trust.Attr",
-        "number": "240"}]},
+        "number": "241"}]},
      "address": "/API-Reference/PILean___Trust___Attr/"}],
    "api-PILean.Topology.Surface":
    [{"id": "api-PILean___Topology___Surface",
      "data":
      {"title": "PILean.Topology.Surface",
       "shortTitle": "PILean.Topology.Surface",
-      "sectionNum": "6.239.",
+      "sectionNum": "6.240.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Surface",
         "shortTitle": "PILean.Topology.Surface",
-        "number": "239"}]},
+        "number": "240"}]},
      "address": "/API-Reference/PILean___Topology___Surface/"}],
    "api-PILean.Topology.Reidemeister":
    [{"id": "api-PILean___Topology___Reidemeister",
      "data":
      {"title": "PILean.Topology.Reidemeister",
       "shortTitle": "PILean.Topology.Reidemeister",
-      "sectionNum": "6.238.",
+      "sectionNum": "6.239.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Reidemeister",
         "shortTitle": "PILean.Topology.Reidemeister",
-        "number": "238"}]},
+        "number": "239"}]},
      "address": "/API-Reference/PILean___Topology___Reidemeister/"}],
    "api-PILean.Topology.Polygon":
    [{"id": "api-PILean___Topology___Polygon",
      "data":
      {"title": "PILean.Topology.Polygon",
       "shortTitle": "PILean.Topology.Polygon",
-      "sectionNum": "6.237.",
+      "sectionNum": "6.238.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Polygon",
         "shortTitle": "PILean.Topology.Polygon",
-        "number": "237"}]},
+        "number": "238"}]},
      "address": "/API-Reference/PILean___Topology___Polygon/"}],
    "api-PILean.Topology.Link":
    [{"id": "api-PILean___Topology___Link",
      "data":
      {"title": "PILean.Topology.Link",
       "shortTitle": "PILean.Topology.Link",
-      "sectionNum": "6.236.",
+      "sectionNum": "6.237.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Link",
         "shortTitle": "PILean.Topology.Link",
-        "number": "236"}]},
+        "number": "237"}]},
      "address": "/API-Reference/PILean___Topology___Link/"}],
    "api-PILean.Topology.Laurent":
    [{"id": "api-PILean___Topology___Laurent",
      "data":
      {"title": "PILean.Topology.Laurent",
       "shortTitle": "PILean.Topology.Laurent",
-      "sectionNum": "6.235.",
+      "sectionNum": "6.236.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Laurent",
         "shortTitle": "PILean.Topology.Laurent",
-        "number": "235"}]},
+        "number": "236"}]},
      "address": "/API-Reference/PILean___Topology___Laurent/"}],
    "api-PILean.Topology.KnotTable":
    [{"id": "api-PILean___Topology___KnotTable",
      "data":
      {"title": "PILean.Topology.KnotTable",
       "shortTitle": "PILean.Topology.KnotTable",
-      "sectionNum": "6.234.",
+      "sectionNum": "6.235.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.KnotTable",
         "shortTitle": "PILean.Topology.KnotTable",
-        "number": "234"}]},
+        "number": "235"}]},
      "address": "/API-Reference/PILean___Topology___KnotTable/"}],
    "api-PILean.Topology.Covering":
    [{"id": "api-PILean___Topology___Covering",
      "data":
      {"title": "PILean.Topology.Covering",
       "shortTitle": "PILean.Topology.Covering",
-      "sectionNum": "6.233.",
+      "sectionNum": "6.234.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Covering",
         "shortTitle": "PILean.Topology.Covering",
-        "number": "233"}]},
+        "number": "234"}]},
      "address": "/API-Reference/PILean___Topology___Covering/"}],
    "api-PILean.Topology.Complex":
    [{"id": "api-PILean___Topology___Complex",
      "data":
      {"title": "PILean.Topology.Complex",
       "shortTitle": "PILean.Topology.Complex",
-      "sectionNum": "6.232.",
+      "sectionNum": "6.233.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Complex",
         "shortTitle": "PILean.Topology.Complex",
-        "number": "232"}]},
+        "number": "233"}]},
      "address": "/API-Reference/PILean___Topology___Complex/"}],
    "api-PILean.Topology.Cobordism":
    [{"id": "api-PILean___Topology___Cobordism",
      "data":
      {"title": "PILean.Topology.Cobordism",
       "shortTitle": "PILean.Topology.Cobordism",
-      "sectionNum": "6.231.",
+      "sectionNum": "6.232.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Cobordism",
         "shortTitle": "PILean.Topology.Cobordism",
-        "number": "231"}]},
+        "number": "232"}]},
      "address": "/API-Reference/PILean___Topology___Cobordism/"}],
    "api-PILean.Topology.Braid":
    [{"id": "api-PILean___Topology___Braid",
      "data":
      {"title": "PILean.Topology.Braid",
       "shortTitle": "PILean.Topology.Braid",
-      "sectionNum": "6.230.",
+      "sectionNum": "6.231.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Braid",
         "shortTitle": "PILean.Topology.Braid",
-        "number": "230"}]},
+        "number": "231"}]},
      "address": "/API-Reference/PILean___Topology___Braid/"}],
    "api-PILean.Topology.Basic":
    [{"id": "api-PILean___Topology___Basic",
      "data":
      {"title": "PILean.Topology.Basic",
       "shortTitle": "PILean.Topology.Basic",
-      "sectionNum": "6.229.",
+      "sectionNum": "6.230.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology.Basic",
         "shortTitle": "PILean.Topology.Basic",
-        "number": "229"}]},
+        "number": "230"}]},
      "address": "/API-Reference/PILean___Topology___Basic/"}],
    "api-PILean.Topology":
    [{"id": "api-PILean___Topology",
      "data":
      {"title": "PILean.Topology",
       "shortTitle": "PILean.Topology",
-      "sectionNum": "6.228.",
+      "sectionNum": "6.229.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Topology",
         "shortTitle": "PILean.Topology",
-        "number": "228"}]},
+        "number": "229"}]},
      "address": "/API-Reference/PILean___Topology/"}],
    "api-PILean.Text.TeXOutline":
    [{"id": "api-PILean___Text___TeXOutline",
      "data":
      {"title": "PILean.Text.TeXOutline",
       "shortTitle": "PILean.Text.TeXOutline",
-      "sectionNum": "6.227.",
+      "sectionNum": "6.228.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.TeXOutline",
         "shortTitle": "PILean.Text.TeXOutline",
-        "number": "227"}]},
+        "number": "228"}]},
      "address": "/API-Reference/PILean___Text___TeXOutline/"}],
    "api-PILean.Text.TeXFull":
    [{"id": "api-PILean___Text___TeXFull",
      "data":
      {"title": "PILean.Text.TeXFull",
       "shortTitle": "PILean.Text.TeXFull",
-      "sectionNum": "6.226.",
+      "sectionNum": "6.227.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.TeXFull",
         "shortTitle": "PILean.Text.TeXFull",
-        "number": "226"}]},
+        "number": "227"}]},
      "address": "/API-Reference/PILean___Text___TeXFull/"}],
    "api-PILean.Text.TeX":
    [{"id": "api-PILean___Text___TeX",
      "data":
      {"title": "PILean.Text.TeX",
       "shortTitle": "PILean.Text.TeX",
-      "sectionNum": "6.225.",
+      "sectionNum": "6.226.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.TeX",
         "shortTitle": "PILean.Text.TeX",
-        "number": "225"}]},
+        "number": "226"}]},
      "address": "/API-Reference/PILean___Text___TeX/"}],
    "api-PILean.Text.LetteringTypo":
    [{"id": "api-PILean___Text___LetteringTypo",
      "data":
      {"title": "PILean.Text.LetteringTypo",
       "shortTitle": "PILean.Text.LetteringTypo",
-      "sectionNum": "6.224.",
+      "sectionNum": "6.225.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringTypo",
         "shortTitle": "PILean.Text.LetteringTypo",
-        "number": "224"}]},
+        "number": "225"}]},
      "address": "/API-Reference/PILean___Text___LetteringTypo/"}],
    "api-PILean.Text.LetteringSymbols":
    [{"id": "api-PILean___Text___LetteringSymbols",
      "data":
      {"title": "PILean.Text.LetteringSymbols",
       "shortTitle": "PILean.Text.LetteringSymbols",
-      "sectionNum": "6.223.",
+      "sectionNum": "6.224.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringSymbols",
         "shortTitle": "PILean.Text.LetteringSymbols",
-        "number": "223"}]},
+        "number": "224"}]},
      "address": "/API-Reference/PILean___Text___LetteringSymbols/"}],
    "api-PILean.Text.LetteringScripts":
    [{"id": "api-PILean___Text___LetteringScripts",
      "data":
      {"title": "PILean.Text.LetteringScripts",
       "shortTitle": "PILean.Text.LetteringScripts",
-      "sectionNum": "6.222.",
+      "sectionNum": "6.223.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringScripts",
         "shortTitle": "PILean.Text.LetteringScripts",
-        "number": "222"}]},
+        "number": "223"}]},
      "address": "/API-Reference/PILean___Text___LetteringScripts/"}],
    "api-PILean.Text.LetteringMath":
    [{"id": "api-PILean___Text___LetteringMath",
      "data":
      {"title": "PILean.Text.LetteringMath",
       "shortTitle": "PILean.Text.LetteringMath",
-      "sectionNum": "6.221.",
+      "sectionNum": "6.222.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringMath",
         "shortTitle": "PILean.Text.LetteringMath",
-        "number": "221"}]},
+        "number": "222"}]},
      "address": "/API-Reference/PILean___Text___LetteringMath/"}],
    "api-PILean.Text.LetteringLower":
    [{"id": "api-PILean___Text___LetteringLower",
      "data":
      {"title": "PILean.Text.LetteringLower",
       "shortTitle": "PILean.Text.LetteringLower",
-      "sectionNum": "6.220.",
+      "sectionNum": "6.221.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringLower",
         "shortTitle": "PILean.Text.LetteringLower",
-        "number": "220"}]},
+        "number": "221"}]},
      "address": "/API-Reference/PILean___Text___LetteringLower/"}],
    "api-PILean.Text.LetteringLatin":
    [{"id": "api-PILean___Text___LetteringLatin",
      "data":
      {"title": "PILean.Text.LetteringLatin",
       "shortTitle": "PILean.Text.LetteringLatin",
-      "sectionNum": "6.219.",
+      "sectionNum": "6.220.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringLatin",
         "shortTitle": "PILean.Text.LetteringLatin",
-        "number": "219"}]},
+        "number": "220"}]},
      "address": "/API-Reference/PILean___Text___LetteringLatin/"}],
    "api-PILean.Text.LetteringGreek":
    [{"id": "api-PILean___Text___LetteringGreek",
      "data":
      {"title": "PILean.Text.LetteringGreek",
       "shortTitle": "PILean.Text.LetteringGreek",
-      "sectionNum": "6.218.",
+      "sectionNum": "6.219.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringGreek",
         "shortTitle": "PILean.Text.LetteringGreek",
-        "number": "218"}]},
+        "number": "219"}]},
      "address": "/API-Reference/PILean___Text___LetteringGreek/"}],
    "api-PILean.Text.LetteringGlyphs":
    [{"id": "api-PILean___Text___LetteringGlyphs",
      "data":
      {"title": "PILean.Text.LetteringGlyphs",
       "shortTitle": "PILean.Text.LetteringGlyphs",
-      "sectionNum": "6.217.",
+      "sectionNum": "6.218.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringGlyphs",
         "shortTitle": "PILean.Text.LetteringGlyphs",
-        "number": "217"}]},
+        "number": "218"}]},
      "address": "/API-Reference/PILean___Text___LetteringGlyphs/"}],
    "api-PILean.Text.LetteringCompose":
    [{"id": "api-PILean___Text___LetteringCompose",
      "data":
      {"title": "PILean.Text.LetteringCompose",
       "shortTitle": "PILean.Text.LetteringCompose",
-      "sectionNum": "6.216.",
+      "sectionNum": "6.217.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringCompose",
         "shortTitle": "PILean.Text.LetteringCompose",
-        "number": "216"}]},
+        "number": "217"}]},
      "address": "/API-Reference/PILean___Text___LetteringCompose/"}],
    "api-PILean.Text.LetteringArrows":
    [{"id": "api-PILean___Text___LetteringArrows",
      "data":
      {"title": "PILean.Text.LetteringArrows",
       "shortTitle": "PILean.Text.LetteringArrows",
-      "sectionNum": "6.215.",
+      "sectionNum": "6.216.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.LetteringArrows",
         "shortTitle": "PILean.Text.LetteringArrows",
-        "number": "215"}]},
+        "number": "216"}]},
      "address": "/API-Reference/PILean___Text___LetteringArrows/"}],
    "api-PILean.Text.Lettering":
    [{"id": "api-PILean___Text___Lettering",
      "data":
      {"title": "PILean.Text.Lettering",
       "shortTitle": "PILean.Text.Lettering",
-      "sectionNum": "6.214.",
+      "sectionNum": "6.215.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.Lettering",
         "shortTitle": "PILean.Text.Lettering",
-        "number": "214"}]},
+        "number": "215"}]},
      "address": "/API-Reference/PILean___Text___Lettering/"}],
    "api-PILean.Text.Engine":
    [{"id": "api-PILean___Text___Engine",
      "data":
      {"title": "PILean.Text.Engine",
       "shortTitle": "PILean.Text.Engine",
-      "sectionNum": "6.213.",
+      "sectionNum": "6.214.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Text.Engine",
         "shortTitle": "PILean.Text.Engine",
-        "number": "213"}]},
+        "number": "214"}]},
      "address": "/API-Reference/PILean___Text___Engine/"}],
    "api-PILean.Svg.Inert":
    [{"id": "api-PILean___Svg___Inert",
      "data":
      {"title": "PILean.Svg.Inert",
       "shortTitle": "PILean.Svg.Inert",
-      "sectionNum": "6.212.",
+      "sectionNum": "6.213.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Svg.Inert",
         "shortTitle": "PILean.Svg.Inert",
-        "number": "212"}]},
+        "number": "213"}]},
      "address": "/API-Reference/PILean___Svg___Inert/"}],
    "api-PILean.Svg":
    [{"id": "api-PILean___Svg",
      "data":
      {"title": "PILean.Svg",
       "shortTitle": "PILean.Svg",
-      "sectionNum": "6.211.",
+      "sectionNum": "6.212.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
-       {"title": "PILean.Svg", "shortTitle": "PILean.Svg", "number": "211"}]},
+       {"title": "PILean.Svg", "shortTitle": "PILean.Svg", "number": "212"}]},
      "address": "/API-Reference/PILean___Svg/"}],
    "api-PILean.Style":
    [{"id": "api-PILean___Style",
      "data":
      {"title": "PILean.Style",
       "shortTitle": "PILean.Style",
-      "sectionNum": "6.210.",
+      "sectionNum": "6.211.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Style",
         "shortTitle": "PILean.Style",
-        "number": "210"}]},
+        "number": "211"}]},
      "address": "/API-Reference/PILean___Style/"}],
    "api-PILean.Sort":
    [{"id": "api-PILean___Sort",
      "data":
      {"title": "PILean.Sort",
       "shortTitle": "PILean.Sort",
-      "sectionNum": "6.209.",
+      "sectionNum": "6.210.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
-       {"title": "PILean.Sort", "shortTitle": "PILean.Sort", "number": "209"}]},
+       {"title": "PILean.Sort", "shortTitle": "PILean.Sort", "number": "210"}]},
      "address": "/API-Reference/PILean___Sort/"}],
    "api-PILean.Scene.Web":
    [{"id": "api-PILean___Scene___Web",
      "data":
      {"title": "PILean.Scene.Web",
       "shortTitle": "PILean.Scene.Web",
-      "sectionNum": "6.208.",
+      "sectionNum": "6.209.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Web",
         "shortTitle": "PILean.Scene.Web",
-        "number": "208"}]},
+        "number": "209"}]},
      "address": "/API-Reference/PILean___Scene___Web/"}],
    "api-PILean.Scene.Video":
    [{"id": "api-PILean___Scene___Video",
      "data":
      {"title": "PILean.Scene.Video",
       "shortTitle": "PILean.Scene.Video",
-      "sectionNum": "6.207.",
+      "sectionNum": "6.208.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Video",
         "shortTitle": "PILean.Scene.Video",
-        "number": "207"}]},
+        "number": "208"}]},
      "address": "/API-Reference/PILean___Scene___Video/"}],
    "api-PILean.Scene.Track":
    [{"id": "api-PILean___Scene___Track",
      "data":
      {"title": "PILean.Scene.Track",
       "shortTitle": "PILean.Scene.Track",
-      "sectionNum": "6.206.",
+      "sectionNum": "6.207.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Track",
         "shortTitle": "PILean.Scene.Track",
-        "number": "206"}]},
+        "number": "207"}]},
      "address": "/API-Reference/PILean___Scene___Track/"}],
    "api-PILean.Scene.Slides":
    [{"id": "api-PILean___Scene___Slides",
      "data":
      {"title": "PILean.Scene.Slides",
       "shortTitle": "PILean.Scene.Slides",
-      "sectionNum": "6.205.",
+      "sectionNum": "6.206.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Slides",
         "shortTitle": "PILean.Scene.Slides",
-        "number": "205"}]},
+        "number": "206"}]},
      "address": "/API-Reference/PILean___Scene___Slides/"}],
    "api-PILean.Scene.Semantics":
    [{"id": "api-PILean___Scene___Semantics",
      "data":
      {"title": "PILean.Scene.Semantics",
       "shortTitle": "PILean.Scene.Semantics",
-      "sectionNum": "6.204.",
+      "sectionNum": "6.205.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Semantics",
         "shortTitle": "PILean.Scene.Semantics",
-        "number": "204"}]},
+        "number": "205"}]},
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "api-PILean.Scene.Rate":
    [{"id": "api-PILean___Scene___Rate",
      "data":
      {"title": "PILean.Scene.Rate",
       "shortTitle": "PILean.Scene.Rate",
-      "sectionNum": "6.203.",
+      "sectionNum": "6.204.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Rate",
         "shortTitle": "PILean.Scene.Rate",
-        "number": "203"}]},
+        "number": "204"}]},
      "address": "/API-Reference/PILean___Scene___Rate/"}],
    "api-PILean.Scene.Number":
    [{"id": "api-PILean___Scene___Number",
      "data":
      {"title": "PILean.Scene.Number",
       "shortTitle": "PILean.Scene.Number",
-      "sectionNum": "6.202.",
+      "sectionNum": "6.203.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Number",
         "shortTitle": "PILean.Scene.Number",
-        "number": "202"}]},
+        "number": "203"}]},
      "address": "/API-Reference/PILean___Scene___Number/"}],
    "api-PILean.Scene.Near":
    [{"id": "api-PILean___Scene___Near",
      "data":
      {"title": "PILean.Scene.Near",
       "shortTitle": "PILean.Scene.Near",
-      "sectionNum": "6.201.",
+      "sectionNum": "6.202.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Near",
         "shortTitle": "PILean.Scene.Near",
-        "number": "201"}]},
+        "number": "202"}]},
      "address": "/API-Reference/PILean___Scene___Near/"}],
    "api-PILean.Scene.Effect":
    [{"id": "api-PILean___Scene___Effect",
      "data":
      {"title": "PILean.Scene.Effect",
       "shortTitle": "PILean.Scene.Effect",
-      "sectionNum": "6.200.",
+      "sectionNum": "6.201.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Effect",
         "shortTitle": "PILean.Scene.Effect",
-        "number": "200"}]},
+        "number": "201"}]},
      "address": "/API-Reference/PILean___Scene___Effect/"}],
    "api-PILean.Scene.Drawn":
    [{"id": "api-PILean___Scene___Drawn",
      "data":
      {"title": "PILean.Scene.Drawn",
       "shortTitle": "PILean.Scene.Drawn",
-      "sectionNum": "6.199.",
+      "sectionNum": "6.200.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Drawn",
         "shortTitle": "PILean.Scene.Drawn",
-        "number": "199"}]},
+        "number": "200"}]},
      "address": "/API-Reference/PILean___Scene___Drawn/"}],
    "api-PILean.Scene.Clip":
    [{"id": "api-PILean___Scene___Clip",
      "data":
      {"title": "PILean.Scene.Clip",
       "shortTitle": "PILean.Scene.Clip",
-      "sectionNum": "6.198.",
+      "sectionNum": "6.199.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Clip",
         "shortTitle": "PILean.Scene.Clip",
-        "number": "198"}]},
+        "number": "199"}]},
      "address": "/API-Reference/PILean___Scene___Clip/"}],
    "api-PILean.Scene.Build":
    [{"id": "api-PILean___Scene___Build",
      "data":
      {"title": "PILean.Scene.Build",
       "shortTitle": "PILean.Scene.Build",
-      "sectionNum": "6.197.",
+      "sectionNum": "6.198.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Build",
         "shortTitle": "PILean.Scene.Build",
-        "number": "197"}]},
+        "number": "198"}]},
      "address": "/API-Reference/PILean___Scene___Build/"}],
    "api-PILean.Scene.Basic":
    [{"id": "api-PILean___Scene___Basic",
      "data":
      {"title": "PILean.Scene.Basic",
       "shortTitle": "PILean.Scene.Basic",
-      "sectionNum": "6.196.",
+      "sectionNum": "6.197.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Basic",
         "shortTitle": "PILean.Scene.Basic",
-        "number": "196"}]},
+        "number": "197"}]},
      "address": "/API-Reference/PILean___Scene___Basic/"}],
    "api-PILean.Scene.Bake":
    [{"id": "api-PILean___Scene___Bake",
      "data":
      {"title": "PILean.Scene.Bake",
       "shortTitle": "PILean.Scene.Bake",
-      "sectionNum": "6.195.",
+      "sectionNum": "6.196.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene.Bake",
         "shortTitle": "PILean.Scene.Bake",
-        "number": "195"}]},
+        "number": "196"}]},
      "address": "/API-Reference/PILean___Scene___Bake/"}],
    "api-PILean.Scene":
    [{"id": "api-PILean___Scene",
      "data":
      {"title": "PILean.Scene",
       "shortTitle": "PILean.Scene",
-      "sectionNum": "6.194.",
+      "sectionNum": "6.195.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Scene",
         "shortTitle": "PILean.Scene",
-        "number": "194"}]},
+        "number": "195"}]},
      "address": "/API-Reference/PILean___Scene/"}],
    "api-PILean.Raster.SvgRender":
    [{"id": "api-PILean___Raster___SvgRender",
      "data":
      {"title": "PILean.Raster.SvgRender",
       "shortTitle": "PILean.Raster.SvgRender",
-      "sectionNum": "6.193.",
+      "sectionNum": "6.194.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.SvgRender",
         "shortTitle": "PILean.Raster.SvgRender",
-        "number": "193"}]},
+        "number": "194"}]},
      "address": "/API-Reference/PILean___Raster___SvgRender/"}],
    "api-PILean.Raster.Stroke":
    [{"id": "api-PILean___Raster___Stroke",
      "data":
      {"title": "PILean.Raster.Stroke",
       "shortTitle": "PILean.Raster.Stroke",
-      "sectionNum": "6.192.",
+      "sectionNum": "6.193.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.Stroke",
         "shortTitle": "PILean.Raster.Stroke",
-        "number": "192"}]},
+        "number": "193"}]},
      "address": "/API-Reference/PILean___Raster___Stroke/"}],
    "api-PILean.Raster.SrgbTables":
    [{"id": "api-PILean___Raster___SrgbTables",
      "data":
      {"title": "PILean.Raster.SrgbTables",
       "shortTitle": "PILean.Raster.SrgbTables",
-      "sectionNum": "6.191.",
+      "sectionNum": "6.192.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.SrgbTables",
         "shortTitle": "PILean.Raster.SrgbTables",
-        "number": "191"}]},
+        "number": "192"}]},
      "address": "/API-Reference/PILean___Raster___SrgbTables/"}],
    "api-PILean.Raster.Redraw":
    [{"id": "api-PILean___Raster___Redraw",
      "data":
      {"title": "PILean.Raster.Redraw",
       "shortTitle": "PILean.Raster.Redraw",
-      "sectionNum": "6.190.",
+      "sectionNum": "6.191.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.Redraw",
         "shortTitle": "PILean.Raster.Redraw",
-        "number": "190"}]},
+        "number": "191"}]},
      "address": "/API-Reference/PILean___Raster___Redraw/"}],
    "api-PILean.Raster.Draw":
    [{"id": "api-PILean___Raster___Draw",
      "data":
      {"title": "PILean.Raster.Draw",
       "shortTitle": "PILean.Raster.Draw",
-      "sectionNum": "6.189.",
+      "sectionNum": "6.190.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.Draw",
         "shortTitle": "PILean.Raster.Draw",
-        "number": "189"}]},
+        "number": "190"}]},
      "address": "/API-Reference/PILean___Raster___Draw/"}],
    "api-PILean.Raster.DomainColouring":
    [{"id": "api-PILean___Raster___DomainColouring",
      "data":
      {"title": "PILean.Raster.DomainColouring",
       "shortTitle": "PILean.Raster.DomainColouring",
-      "sectionNum": "6.188.",
+      "sectionNum": "6.189.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.DomainColouring",
         "shortTitle": "PILean.Raster.DomainColouring",
-        "number": "188"}]},
+        "number": "189"}]},
      "address": "/API-Reference/PILean___Raster___DomainColouring/"}],
    "api-PILean.Raster.Coverage":
    [{"id": "api-PILean___Raster___Coverage",
      "data":
      {"title": "PILean.Raster.Coverage",
       "shortTitle": "PILean.Raster.Coverage",
-      "sectionNum": "6.187.",
+      "sectionNum": "6.188.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.Coverage",
         "shortTitle": "PILean.Raster.Coverage",
-        "number": "187"}]},
+        "number": "188"}]},
      "address": "/API-Reference/PILean___Raster___Coverage/"}],
    "api-PILean.Raster.Canvas":
    [{"id": "api-PILean___Raster___Canvas",
      "data":
      {"title": "PILean.Raster.Canvas",
       "shortTitle": "PILean.Raster.Canvas",
-      "sectionNum": "6.186.",
+      "sectionNum": "6.187.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.Canvas",
         "shortTitle": "PILean.Raster.Canvas",
-        "number": "186"}]},
+        "number": "187"}]},
      "address": "/API-Reference/PILean___Raster___Canvas/"}],
    "api-PILean.Raster.Blur":
    [{"id": "api-PILean___Raster___Blur",
      "data":
      {"title": "PILean.Raster.Blur",
       "shortTitle": "PILean.Raster.Blur",
-      "sectionNum": "6.185.",
+      "sectionNum": "6.186.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Raster.Blur",
         "shortTitle": "PILean.Raster.Blur",
-        "number": "185"}]},
+        "number": "186"}]},
      "address": "/API-Reference/PILean___Raster___Blur/"}],
    "api-PILean.Png.Write":
    [{"id": "api-PILean___Png___Write",
      "data":
      {"title": "PILean.Png.Write",
       "shortTitle": "PILean.Png.Write",
-      "sectionNum": "6.184.",
+      "sectionNum": "6.185.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Write",
         "shortTitle": "PILean.Png.Write",
-        "number": "184"}]},
+        "number": "185"}]},
      "address": "/API-Reference/PILean___Png___Write/"}],
    "api-PILean.Png.Types":
    [{"id": "api-PILean___Png___Types",
      "data":
      {"title": "PILean.Png.Types",
       "shortTitle": "PILean.Png.Types",
-      "sectionNum": "6.183.",
+      "sectionNum": "6.184.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Types",
         "shortTitle": "PILean.Png.Types",
-        "number": "183"}]},
+        "number": "184"}]},
      "address": "/API-Reference/PILean___Png___Types/"}],
    "api-PILean.Png.Tables":
    [{"id": "api-PILean___Png___Tables",
      "data":
      {"title": "PILean.Png.Tables",
       "shortTitle": "PILean.Png.Tables",
-      "sectionNum": "6.182.",
+      "sectionNum": "6.183.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Tables",
         "shortTitle": "PILean.Png.Tables",
-        "number": "182"}]},
+        "number": "183"}]},
      "address": "/API-Reference/PILean___Png___Tables/"}],
    "api-PILean.Png.Read":
    [{"id": "api-PILean___Png___Read",
      "data":
      {"title": "PILean.Png.Read",
       "shortTitle": "PILean.Png.Read",
-      "sectionNum": "6.181.",
+      "sectionNum": "6.182.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Read",
         "shortTitle": "PILean.Png.Read",
-        "number": "181"}]},
+        "number": "182"}]},
      "address": "/API-Reference/PILean___Png___Read/"}],
    "api-PILean.Png.Proofs":
    [{"id": "api-PILean___Png___Proofs",
      "data":
      {"title": "PILean.Png.Proofs",
       "shortTitle": "PILean.Png.Proofs",
-      "sectionNum": "6.180.",
+      "sectionNum": "6.181.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Proofs",
         "shortTitle": "PILean.Png.Proofs",
-        "number": "180"}]},
+        "number": "181"}]},
      "address": "/API-Reference/PILean___Png___Proofs/"}],
    "api-PILean.Png.Inflate":
    [{"id": "api-PILean___Png___Inflate",
      "data":
      {"title": "PILean.Png.Inflate",
       "shortTitle": "PILean.Png.Inflate",
-      "sectionNum": "6.179.",
+      "sectionNum": "6.180.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Inflate",
         "shortTitle": "PILean.Png.Inflate",
-        "number": "179"}]},
+        "number": "180"}]},
      "address": "/API-Reference/PILean___Png___Inflate/"}],
    "api-PILean.Png.Deflate":
    [{"id": "api-PILean___Png___Deflate",
      "data":
      {"title": "PILean.Png.Deflate",
       "shortTitle": "PILean.Png.Deflate",
-      "sectionNum": "6.178.",
+      "sectionNum": "6.179.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Deflate",
         "shortTitle": "PILean.Png.Deflate",
-        "number": "178"}]},
+        "number": "179"}]},
      "address": "/API-Reference/PILean___Png___Deflate/"}],
    "api-PILean.Png.Checksum":
    [{"id": "api-PILean___Png___Checksum",
      "data":
      {"title": "PILean.Png.Checksum",
       "shortTitle": "PILean.Png.Checksum",
-      "sectionNum": "6.177.",
+      "sectionNum": "6.178.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Png.Checksum",
         "shortTitle": "PILean.Png.Checksum",
-        "number": "177"}]},
+        "number": "178"}]},
      "address": "/API-Reference/PILean___Png___Checksum/"}],
    "api-PILean.Png":
    [{"id": "api-PILean___Png",
      "data":
      {"title": "PILean.Png",
       "shortTitle": "PILean.Png",
-      "sectionNum": "6.176.",
+      "sectionNum": "6.177.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
-       {"title": "PILean.Png", "shortTitle": "PILean.Png", "number": "176"}]},
+       {"title": "PILean.Png", "shortTitle": "PILean.Png", "number": "177"}]},
      "address": "/API-Reference/PILean___Png/"}],
    "api-PILean.Plot.Ticks":
    [{"id": "api-PILean___Plot___Ticks",
      "data":
      {"title": "PILean.Plot.Ticks",
       "shortTitle": "PILean.Plot.Ticks",
-      "sectionNum": "6.175.",
+      "sectionNum": "6.176.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plot.Ticks",
         "shortTitle": "PILean.Plot.Ticks",
-        "number": "175"}]},
+        "number": "176"}]},
      "address": "/API-Reference/PILean___Plot___Ticks/"}],
    "api-PILean.Plot.Scale":
    [{"id": "api-PILean___Plot___Scale",
      "data":
      {"title": "PILean.Plot.Scale",
       "shortTitle": "PILean.Plot.Scale",
-      "sectionNum": "6.174.",
+      "sectionNum": "6.175.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plot.Scale",
         "shortTitle": "PILean.Plot.Scale",
-        "number": "174"}]},
+        "number": "175"}]},
      "address": "/API-Reference/PILean___Plot___Scale/"}],
    "api-PILean.Plot.Sample":
    [{"id": "api-PILean___Plot___Sample",
      "data":
      {"title": "PILean.Plot.Sample",
       "shortTitle": "PILean.Plot.Sample",
-      "sectionNum": "6.173.",
+      "sectionNum": "6.174.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plot.Sample",
         "shortTitle": "PILean.Plot.Sample",
-        "number": "173"}]},
+        "number": "174"}]},
      "address": "/API-Reference/PILean___Plot___Sample/"}],
    "api-PILean.Plot.Figure":
    [{"id": "api-PILean___Plot___Figure",
      "data":
      {"title": "PILean.Plot.Figure",
       "shortTitle": "PILean.Plot.Figure",
-      "sectionNum": "6.172.",
+      "sectionNum": "6.173.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plot.Figure",
         "shortTitle": "PILean.Plot.Figure",
-        "number": "172"}]},
+        "number": "173"}]},
      "address": "/API-Reference/PILean___Plot___Figure/"}],
    "api-PILean.Plot.Exact":
    [{"id": "api-PILean___Plot___Exact",
      "data":
      {"title": "PILean.Plot.Exact",
       "shortTitle": "PILean.Plot.Exact",
-      "sectionNum": "6.171.",
+      "sectionNum": "6.172.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plot.Exact",
         "shortTitle": "PILean.Plot.Exact",
-        "number": "171"}]},
+        "number": "172"}]},
      "address": "/API-Reference/PILean___Plot___Exact/"}],
    "api-PILean.Plot.Check":
    [{"id": "api-PILean___Plot___Check",
      "data":
      {"title": "PILean.Plot.Check",
       "shortTitle": "PILean.Plot.Check",
-      "sectionNum": "6.170.",
+      "sectionNum": "6.171.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plot.Check",
         "shortTitle": "PILean.Plot.Check",
-        "number": "170"}]},
+        "number": "171"}]},
      "address": "/API-Reference/PILean___Plot___Check/"}],
    "api-PILean.Plane.Render":
    [{"id": "api-PILean___Plane___Render",
      "data":
      {"title": "PILean.Plane.Render",
       "shortTitle": "PILean.Plane.Render",
-      "sectionNum": "6.169.",
+      "sectionNum": "6.170.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Render",
         "shortTitle": "PILean.Plane.Render",
-        "number": "169"}]},
+        "number": "170"}]},
      "address": "/API-Reference/PILean___Plane___Render/"}],
    "api-PILean.Plane.MotionPlan":
    [{"id": "api-PILean___Plane___MotionPlan",
      "data":
      {"title": "PILean.Plane.MotionPlan",
       "shortTitle": "PILean.Plane.MotionPlan",
-      "sectionNum": "6.168.",
+      "sectionNum": "6.169.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.MotionPlan",
         "shortTitle": "PILean.Plane.MotionPlan",
-        "number": "168"}]},
+        "number": "169"}]},
      "address": "/API-Reference/PILean___Plane___MotionPlan/"}],
    "api-PILean.Plane.MotionPanels":
    [{"id": "api-PILean___Plane___MotionPanels",
      "data":
      {"title": "PILean.Plane.MotionPanels",
       "shortTitle": "PILean.Plane.MotionPanels",
-      "sectionNum": "6.167.",
+      "sectionNum": "6.168.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.MotionPanels",
         "shortTitle": "PILean.Plane.MotionPanels",
-        "number": "167"}]},
+        "number": "168"}]},
      "address": "/API-Reference/PILean___Plane___MotionPanels/"}],
    "api-PILean.Plane.MotionOutput":
    [{"id": "api-PILean___Plane___MotionOutput",
      "data":
      {"title": "PILean.Plane.MotionOutput",
       "shortTitle": "PILean.Plane.MotionOutput",
-      "sectionNum": "6.166.",
+      "sectionNum": "6.167.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.MotionOutput",
         "shortTitle": "PILean.Plane.MotionOutput",
-        "number": "166"}]},
+        "number": "167"}]},
      "address": "/API-Reference/PILean___Plane___MotionOutput/"}],
    "api-PILean.Plane.Motion":
    [{"id": "api-PILean___Plane___Motion",
      "data":
      {"title": "PILean.Plane.Motion",
       "shortTitle": "PILean.Plane.Motion",
-      "sectionNum": "6.165.",
+      "sectionNum": "6.166.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Motion",
         "shortTitle": "PILean.Plane.Motion",
-        "number": "165"}]},
+        "number": "166"}]},
      "address": "/API-Reference/PILean___Plane___Motion/"}],
    "api-PILean.Plane.Graph":
    [{"id": "api-PILean___Plane___Graph",
      "data":
      {"title": "PILean.Plane.Graph",
       "shortTitle": "PILean.Plane.Graph",
-      "sectionNum": "6.164.",
+      "sectionNum": "6.165.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Graph",
         "shortTitle": "PILean.Plane.Graph",
-        "number": "164"}]},
+        "number": "165"}]},
      "address": "/API-Reference/PILean___Plane___Graph/"}],
    "api-PILean.Plane.Frame":
    [{"id": "api-PILean___Plane___Frame",
      "data":
      {"title": "PILean.Plane.Frame",
       "shortTitle": "PILean.Plane.Frame",
-      "sectionNum": "6.163.",
+      "sectionNum": "6.164.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Frame",
         "shortTitle": "PILean.Plane.Frame",
-        "number": "163"}]},
+        "number": "164"}]},
      "address": "/API-Reference/PILean___Plane___Frame/"}],
    "api-PILean.Plane.Draw":
    [{"id": "api-PILean___Plane___Draw",
      "data":
      {"title": "PILean.Plane.Draw",
       "shortTitle": "PILean.Plane.Draw",
-      "sectionNum": "6.162.",
+      "sectionNum": "6.163.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Draw",
         "shortTitle": "PILean.Plane.Draw",
-        "number": "162"}]},
+        "number": "163"}]},
      "address": "/API-Reference/PILean___Plane___Draw/"}],
    "api-PILean.Plane.Check":
    [{"id": "api-PILean___Plane___Check",
      "data":
      {"title": "PILean.Plane.Check",
       "shortTitle": "PILean.Plane.Check",
-      "sectionNum": "6.161.",
+      "sectionNum": "6.162.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Check",
         "shortTitle": "PILean.Plane.Check",
-        "number": "161"}]},
+        "number": "162"}]},
      "address": "/API-Reference/PILean___Plane___Check/"}],
    "api-PILean.Plane.Basic":
    [{"id": "api-PILean___Plane___Basic",
      "data":
      {"title": "PILean.Plane.Basic",
       "shortTitle": "PILean.Plane.Basic",
-      "sectionNum": "6.160.",
+      "sectionNum": "6.161.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane.Basic",
         "shortTitle": "PILean.Plane.Basic",
-        "number": "160"}]},
+        "number": "161"}]},
      "address": "/API-Reference/PILean___Plane___Basic/"}],
    "api-PILean.Plane":
    [{"id": "api-PILean___Plane",
      "data":
      {"title": "PILean.Plane",
       "shortTitle": "PILean.Plane",
-      "sectionNum": "6.159.",
+      "sectionNum": "6.160.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Plane",
         "shortTitle": "PILean.Plane",
-        "number": "159"}]},
+        "number": "160"}]},
      "address": "/API-Reference/PILean___Plane/"}],
    "api-PILean.Picture.Visibility":
    [{"id": "api-PILean___Picture___Visibility",
      "data":
      {"title": "PILean.Picture.Visibility",
       "shortTitle": "PILean.Picture.Visibility",
-      "sectionNum": "6.158.",
+      "sectionNum": "6.159.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Visibility",
         "shortTitle": "PILean.Picture.Visibility",
-        "number": "158"}]},
+        "number": "159"}]},
      "address": "/API-Reference/PILean___Picture___Visibility/"}],
    "api-PILean.Picture.Tips":
    [{"id": "api-PILean___Picture___Tips",
      "data":
      {"title": "PILean.Picture.Tips",
       "shortTitle": "PILean.Picture.Tips",
-      "sectionNum": "6.157.",
+      "sectionNum": "6.158.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Tips",
         "shortTitle": "PILean.Picture.Tips",
-        "number": "157"}]},
+        "number": "158"}]},
      "address": "/API-Reference/PILean___Picture___Tips/"}],
    "api-PILean.Picture.Theme":
    [{"id": "api-PILean___Picture___Theme",
      "data":
      {"title": "PILean.Picture.Theme",
       "shortTitle": "PILean.Picture.Theme",
-      "sectionNum": "6.156.",
+      "sectionNum": "6.157.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Theme",
         "shortTitle": "PILean.Picture.Theme",
-        "number": "156"}]},
+        "number": "157"}]},
      "address": "/API-Reference/PILean___Picture___Theme/"}],
    "api-PILean.Picture.TeXParts":
    [{"id": "api-PILean___Picture___TeXParts",
      "data":
      {"title": "PILean.Picture.TeXParts",
       "shortTitle": "PILean.Picture.TeXParts",
-      "sectionNum": "6.155.",
+      "sectionNum": "6.156.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.TeXParts",
         "shortTitle": "PILean.Picture.TeXParts",
-        "number": "155"}]},
+        "number": "156"}]},
      "address": "/API-Reference/PILean___Picture___TeXParts/"}],
    "api-PILean.Picture.Style":
    [{"id": "api-PILean___Picture___Style",
      "data":
      {"title": "PILean.Picture.Style",
       "shortTitle": "PILean.Picture.Style",
-      "sectionNum": "6.154.",
+      "sectionNum": "6.155.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Style",
         "shortTitle": "PILean.Picture.Style",
-        "number": "154"}]},
+        "number": "155"}]},
      "address": "/API-Reference/PILean___Picture___Style/"}],
    "api-PILean.Picture.Scalar":
    [{"id": "api-PILean___Picture___Scalar",
      "data":
      {"title": "PILean.Picture.Scalar",
       "shortTitle": "PILean.Picture.Scalar",
-      "sectionNum": "6.153.",
+      "sectionNum": "6.154.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Scalar",
         "shortTitle": "PILean.Picture.Scalar",
-        "number": "153"}]},
+        "number": "154"}]},
      "address": "/API-Reference/PILean___Picture___Scalar/"}],
    "api-PILean.Picture.Resolve":
    [{"id": "api-PILean___Picture___Resolve",
      "data":
      {"title": "PILean.Picture.Resolve",
       "shortTitle": "PILean.Picture.Resolve",
-      "sectionNum": "6.152.",
+      "sectionNum": "6.153.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Resolve",
         "shortTitle": "PILean.Picture.Resolve",
-        "number": "152"}]},
+        "number": "153"}]},
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "api-PILean.Picture.Render":
    [{"id": "api-PILean___Picture___Render",
      "data":
      {"title": "PILean.Picture.Render",
       "shortTitle": "PILean.Picture.Render",
-      "sectionNum": "6.151.",
+      "sectionNum": "6.152.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Render",
         "shortTitle": "PILean.Picture.Render",
-        "number": "151"}]},
+        "number": "152"}]},
      "address": "/API-Reference/PILean___Picture___Render/"}],
    "api-PILean.Picture.Region":
    [{"id": "api-PILean___Picture___Region",
      "data":
      {"title": "PILean.Picture.Region",
       "shortTitle": "PILean.Picture.Region",
-      "sectionNum": "6.150.",
+      "sectionNum": "6.151.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Region",
         "shortTitle": "PILean.Picture.Region",
-        "number": "150"}]},
+        "number": "151"}]},
      "address": "/API-Reference/PILean___Picture___Region/"}],
    "api-PILean.Picture.Place":
    [{"id": "api-PILean___Picture___Place",
      "data":
      {"title": "PILean.Picture.Place",
       "shortTitle": "PILean.Picture.Place",
-      "sectionNum": "6.149.",
+      "sectionNum": "6.150.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Place",
         "shortTitle": "PILean.Picture.Place",
-        "number": "149"}]},
+        "number": "150"}]},
      "address": "/API-Reference/PILean___Picture___Place/"}],
    "api-PILean.Picture.Pattern":
    [{"id": "api-PILean___Picture___Pattern",
      "data":
      {"title": "PILean.Picture.Pattern",
       "shortTitle": "PILean.Picture.Pattern",
-      "sectionNum": "6.148.",
+      "sectionNum": "6.149.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Pattern",
         "shortTitle": "PILean.Picture.Pattern",
-        "number": "148"}]},
+        "number": "149"}]},
      "address": "/API-Reference/PILean___Picture___Pattern/"}],
    "api-PILean.Picture.Page":
    [{"id": "api-PILean___Picture___Page",
      "data":
      {"title": "PILean.Picture.Page",
       "shortTitle": "PILean.Picture.Page",
-      "sectionNum": "6.147.",
+      "sectionNum": "6.148.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Page",
         "shortTitle": "PILean.Picture.Page",
-        "number": "147"}]},
+        "number": "148"}]},
      "address": "/API-Reference/PILean___Picture___Page/"}],
    "api-PILean.Picture.Name":
    [{"id": "api-PILean___Picture___Name",
      "data":
      {"title": "PILean.Picture.Name",
       "shortTitle": "PILean.Picture.Name",
-      "sectionNum": "6.146.",
+      "sectionNum": "6.147.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Name",
         "shortTitle": "PILean.Picture.Name",
-        "number": "146"}]},
+        "number": "147"}]},
      "address": "/API-Reference/PILean___Picture___Name/"}],
    "api-PILean.Picture.Meet":
    [{"id": "api-PILean___Picture___Meet",
      "data":
      {"title": "PILean.Picture.Meet",
       "shortTitle": "PILean.Picture.Meet",
-      "sectionNum": "6.145.",
+      "sectionNum": "6.146.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Meet",
         "shortTitle": "PILean.Picture.Meet",
-        "number": "145"}]},
+        "number": "146"}]},
      "address": "/API-Reference/PILean___Picture___Meet/"}],
    "api-PILean.Picture.Marks":
    [{"id": "api-PILean___Picture___Marks",
      "data":
      {"title": "PILean.Picture.Marks",
       "shortTitle": "PILean.Picture.Marks",
-      "sectionNum": "6.144.",
+      "sectionNum": "6.145.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Marks",
         "shortTitle": "PILean.Picture.Marks",
-        "number": "144"}]},
+        "number": "145"}]},
      "address": "/API-Reference/PILean___Picture___Marks/"}],
    "api-PILean.Picture.Length":
    [{"id": "api-PILean___Picture___Length",
      "data":
      {"title": "PILean.Picture.Length",
       "shortTitle": "PILean.Picture.Length",
-      "sectionNum": "6.143.",
+      "sectionNum": "6.144.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Length",
         "shortTitle": "PILean.Picture.Length",
-        "number": "143"}]},
+        "number": "144"}]},
      "address": "/API-Reference/PILean___Picture___Length/"}],
    "api-PILean.Picture.Intersect":
    [{"id": "api-PILean___Picture___Intersect",
      "data":
      {"title": "PILean.Picture.Intersect",
       "shortTitle": "PILean.Picture.Intersect",
-      "sectionNum": "6.142.",
+      "sectionNum": "6.143.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Intersect",
         "shortTitle": "PILean.Picture.Intersect",
-        "number": "142"}]},
+        "number": "143"}]},
      "address": "/API-Reference/PILean___Picture___Intersect/"}],
    "api-PILean.Picture.Hiding":
    [{"id": "api-PILean___Picture___Hiding",
      "data":
      {"title": "PILean.Picture.Hiding",
       "shortTitle": "PILean.Picture.Hiding",
-      "sectionNum": "6.141.",
+      "sectionNum": "6.142.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Hiding",
         "shortTitle": "PILean.Picture.Hiding",
-        "number": "141"}]},
+        "number": "142"}]},
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "api-PILean.Picture.Geometry":
    [{"id": "api-PILean___Picture___Geometry",
      "data":
      {"title": "PILean.Picture.Geometry",
       "shortTitle": "PILean.Picture.Geometry",
-      "sectionNum": "6.140.",
+      "sectionNum": "6.141.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Geometry",
         "shortTitle": "PILean.Picture.Geometry",
-        "number": "140"}]},
+        "number": "141"}]},
      "address": "/API-Reference/PILean___Picture___Geometry/"}],
    "api-PILean.Picture.Floating":
    [{"id": "api-PILean___Picture___Floating",
      "data":
      {"title": "PILean.Picture.Floating",
       "shortTitle": "PILean.Picture.Floating",
-      "sectionNum": "6.139.",
+      "sectionNum": "6.140.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Floating",
         "shortTitle": "PILean.Picture.Floating",
-        "number": "139"}]},
+        "number": "140"}]},
      "address": "/API-Reference/PILean___Picture___Floating/"}],
    "api-PILean.Picture.Decorate":
    [{"id": "api-PILean___Picture___Decorate",
      "data":
      {"title": "PILean.Picture.Decorate",
       "shortTitle": "PILean.Picture.Decorate",
-      "sectionNum": "6.138.",
+      "sectionNum": "6.139.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Decorate",
         "shortTitle": "PILean.Picture.Decorate",
-        "number": "138"}]},
+        "number": "139"}]},
      "address": "/API-Reference/PILean___Picture___Decorate/"}],
    "api-PILean.Picture.Curve":
    [{"id": "api-PILean___Picture___Curve",
      "data":
      {"title": "PILean.Picture.Curve",
       "shortTitle": "PILean.Picture.Curve",
-      "sectionNum": "6.137.",
+      "sectionNum": "6.138.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Curve",
         "shortTitle": "PILean.Picture.Curve",
-        "number": "137"}]},
+        "number": "138"}]},
      "address": "/API-Reference/PILean___Picture___Curve/"}],
    "api-PILean.Picture.Build":
    [{"id": "api-PILean___Picture___Build",
      "data":
      {"title": "PILean.Picture.Build",
       "shortTitle": "PILean.Picture.Build",
-      "sectionNum": "6.136.",
+      "sectionNum": "6.137.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Build",
         "shortTitle": "PILean.Picture.Build",
-        "number": "136"}]},
+        "number": "137"}]},
      "address": "/API-Reference/PILean___Picture___Build/"}],
    "api-PILean.Picture.Boolean":
    [{"id": "api-PILean___Picture___Boolean",
      "data":
      {"title": "PILean.Picture.Boolean",
       "shortTitle": "PILean.Picture.Boolean",
-      "sectionNum": "6.135.",
+      "sectionNum": "6.136.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Boolean",
         "shortTitle": "PILean.Picture.Boolean",
-        "number": "135"}]},
+        "number": "136"}]},
      "address": "/API-Reference/PILean___Picture___Boolean/"}],
    "api-PILean.Picture.Basic":
    [{"id": "api-PILean___Picture___Basic",
      "data":
      {"title": "PILean.Picture.Basic",
       "shortTitle": "PILean.Picture.Basic",
-      "sectionNum": "6.134.",
+      "sectionNum": "6.135.",
       "searchPriority": 50,
       "context":
       [{"title": "PILean", "shortTitle": null, "number": null},
        {"title": "API Reference", "shortTitle": null, "number": "6"},
        {"title": "PILean.Picture.Basic",
         "shortTitle": "PILean.Picture.Basic",
-        "number": "134"}]},
+        "number": "135"}]},
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "api-PILean.Picture.Applies":
+   [{"id": "api-PILean___Picture___Applies",
+     "data":
+     {"title": "PILean.Picture.Applies",
+      "shortTitle": "PILean.Picture.Applies",
+      "sectionNum": "6.134.",
+      "searchPriority": 50,
+      "context":
+      [{"title": "PILean", "shortTitle": null, "number": null},
+       {"title": "API Reference", "shortTitle": null, "number": "6"},
+       {"title": "PILean.Picture.Applies",
+        "shortTitle": "PILean.Picture.Applies",
+        "number": "134"}]},
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "api-PILean.Picture":
    [{"id": "api-PILean___Picture",
      "data":
@@ -10050,17 +9973,6 @@
        "context":
        ["PILean", "Guide", "Several Figures in One Picture", "Plots"]}},
      "address": "/Guide/Several-Figures-in-One-Picture/"}],
-   "PanelGuide.main":
-   [{"id": "PanelGuide___main",
-     "data":
-     {"/Guide/Several-Figures-in-One-Picture/#PanelGuide___main":
-      {"display": "main",
-       "context":
-       ["PILean",
-        "Guide",
-        "Several Figures in One Picture",
-        "A Diagram and a Plot"]}},
-     "address": "/Guide/Several-Figures-in-One-Picture/"}],
    "PanelGuide.layoutOf":
    [{"id": "PanelGuide___layoutOf",
      "data":
@@ -10522,14 +10434,6 @@
      {"/Guide/Scenes/#PILeanManual___Scenes___movingAround":
       {"display": "movingAround",
        "context": ["PILean", "Guide", "Scenes", "A Scene"]}},
-     "address": "/Guide/Scenes/"}],
-   "PILeanManual.Scenes.main":
-   [{"id": "PILeanManual___Scenes___main",
-     "data":
-     {"/Guide/Scenes/#PILeanManual___Scenes___main":
-      {"display": "main",
-       "context":
-       ["PILean", "Guide", "Scenes", "Outputs", "A Compiled Program"]}},
      "address": "/Guide/Scenes/"}],
    "PILeanManual.Scenes.fifths":
    [{"id": "PILeanManual___Scenes___fifths",
@@ -13718,12 +13622,12 @@
   "description": "Documentation for Lean constants",
   "contents":
   {"[anonymous]":
-   [{"id": "PILean___Trust___FigureEntry___mk",
+   [{"id": "PILean___Picture___Scalar___mk",
      "data": null,
-     "address": "/API-Reference/PILean___Trust___Fingerprint/"},
-    {"id": "PILean___Picture___Scalar___mk",
+     "address": "/API-Reference/PILean___Picture___Scalar/"},
+    {"id": "PILean___Trust___FigureEntry___mk",
      "data": null,
-     "address": "/API-Reference/PILean___Picture___Scalar/"}],
+     "address": "/API-Reference/PILean___Trust___Fingerprint/"}],
    "PILean.xmlChar":
    [{"id": "PILean___xmlChar",
      "data": null,
@@ -13836,6 +13740,10 @@
    [{"id": "PILean___instReprGraphPanel",
      "data": null,
      "address": "/API-Reference/PILean___Panel___Graph/"}],
+   "PILean.instReprFormulaRead":
+   [{"id": "PILean___instReprFormulaRead",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
    "PILean.instReprCheckLevel":
    [{"id": "PILean___instReprCheckLevel",
      "data": null,
@@ -13936,6 +13844,10 @@
    [{"id": "PILean___instDecidableEqGraphPanel",
      "data": null,
      "address": "/API-Reference/PILean___Panel___Graph/"}],
+   "PILean.instDecidableEqFormulaRead":
+   [{"id": "PILean___instDecidableEqFormulaRead",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
    "PILean.instBEqRgba":
    [{"id": "PILean___instBEqRgba",
      "data": null,
@@ -21717,6 +21629,10 @@
    [{"id": "PILean___Topology___RoseCover___mk",
      "data": null,
      "address": "/API-Reference/PILean___Topology___Covering/"}],
+   "PILean.Topology.RoseCover.reported":
+   [{"id": "PILean___Topology___RoseCover___reported",
+     "data": null,
+     "address": "/API-Reference/PILean___Topology___Covering/"}],
    "PILean.Topology.RoseCover.regular":
    [{"id": "PILean___Topology___RoseCover___regular",
      "data": null,
@@ -21957,6 +21873,10 @@
    [{"id": "PILean___Topology___LinkDiagram___reverse",
      "data": null,
      "address": "/API-Reference/PILean___Topology___Link/"}],
+   "PILean.Topology.LinkDiagram.reported":
+   [{"id": "PILean___Topology___LinkDiagram___reported",
+     "data": null,
+     "address": "/API-Reference/PILean___Topology___Link/"}],
    "PILean.Topology.LinkDiagram.problems":
    [{"id": "PILean___Topology___LinkDiagram___problems",
      "data": null,
@@ -22043,6 +21963,10 @@
      "address": "/API-Reference/PILean___Topology___Link/"}],
    "PILean.Topology.LinkDiagram.crossingNumber":
    [{"id": "PILean___Topology___LinkDiagram___crossingNumber",
+     "data": null,
+     "address": "/API-Reference/PILean___Topology___Link/"}],
+   "PILean.Topology.LinkDiagram.canMeetBut":
+   [{"id": "PILean___Topology___LinkDiagram___canMeetBut",
      "data": null,
      "address": "/API-Reference/PILean___Topology___Link/"}],
    "PILean.Topology.LinkDiagram.canMeet":
@@ -23101,6 +23025,10 @@
    [{"id": "PILean___Text___TeX___instInhabitedRect",
      "data": null,
      "address": "/API-Reference/PILean___Text___TeXOutline/"}],
+   "PILean.Text.TeX.hasSize":
+   [{"id": "PILean___Text___TeX___hasSize",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___TeXOutline/"}],
    "PILean.Text.TeX.glyphPath":
    [{"id": "PILean___Text___TeX___glyphPath",
      "data": null,
@@ -23133,6 +23061,10 @@
    [{"id": "PILean___Text___TeX___engine",
      "data": null,
      "address": "/API-Reference/PILean___Text___TeX/"}],
+   "PILean.Text.TeX.drawnGlyphs":
+   [{"id": "PILean___Text___TeX___drawnGlyphs",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___TeXOutline/"}],
    "PILean.Text.TeX.commentWarning":
    [{"id": "PILean___Text___TeX___commentWarning",
      "data": null,
@@ -23797,6 +23729,10 @@
    [{"id": "PILean___Scene____FLQQ_term______FLQQ_",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.zoomBetween":
+   [{"id": "PILean___Scene___zoomBetween",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.zoom":
    [{"id": "PILean___Scene___zoom",
      "data": null,
@@ -24009,6 +23945,10 @@
    [{"id": "PILean___Scene___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Basic/"}],
+   "PILean.Scene.trackerConflict":
+   [{"id": "PILean___Scene___trackerConflict",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.tracedAfter":
    [{"id": "PILean___Scene___tracedAfter",
      "data": null,
@@ -24265,6 +24205,14 @@
    [{"id": "PILean___Scene___runTogether",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.rounds":
+   [{"id": "PILean___Scene___rounds",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.roundedAlong":
+   [{"id": "PILean___Scene___roundedAlong",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.roundTo":
    [{"id": "PILean___Scene___roundTo",
      "data": null,
@@ -24287,6 +24235,10 @@
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.related":
    [{"id": "PILean___Scene___related",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.refusalText":
+   [{"id": "PILean___Scene___refusalText",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.refusal":
@@ -24313,6 +24265,10 @@
    [{"id": "PILean___Scene___rateEasing___",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Track/"}],
+   "PILean.Scene.rasterAct":
+   [{"id": "PILean___Scene___rasterAct",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.pushMove":
    [{"id": "PILean___Scene___pushMove",
      "data": null,
@@ -24333,12 +24289,12 @@
    [{"id": "PILean___Scene___problems",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
-   "PILean.Scene.problemText":
-   [{"id": "PILean___Scene___problemText",
-     "data": null,
-     "address": "/API-Reference/PILean___Scene___Bake/"}],
    "PILean.Scene.presentBefore":
    [{"id": "PILean___Scene___presentBefore",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.prepareFor":
+   [{"id": "PILean___Scene___prepareFor",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.prepare":
@@ -24409,6 +24365,10 @@
    [{"id": "PILean___Scene___pinRoot",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Drawn/"}],
+   "PILean.Scene.pictureProblems":
+   [{"id": "PILean___Scene___pictureProblems",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.pictureOf":
    [{"id": "PILean___Scene___pictureOf",
      "data": null,
@@ -24427,6 +24387,10 @@
      "address": "/API-Reference/PILean___Scene___Slides/"}],
    "PILean.Scene.pauses":
    [{"id": "PILean___Scene___pauses",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.pausePrepared":
+   [{"id": "PILean___Scene___pausePrepared",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.pause":
@@ -24533,6 +24497,10 @@
    [{"id": "PILean___Scene___notReversibleTogether",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.notReversibleInPart":
+   [{"id": "PILean___Scene___notReversibleInPart",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
    "PILean.Scene.notReversible":
    [{"id": "PILean___Scene___notReversible",
      "data": null,
@@ -24549,6 +24517,10 @@
    [{"id": "PILean___Scene___noCameraMove",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Build/"}],
+   "PILean.Scene.neverDrawn":
+   [{"id": "PILean___Scene___neverDrawn",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.nearestTurn":
    [{"id": "PILean___Scene___nearestTurn",
      "data": null,
@@ -24657,6 +24629,14 @@
    [{"id": "PILean___Scene___leafAt",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Web/"}],
+   "PILean.Scene.lastingRefusal?":
+   [{"id": "PILean___Scene___lastingRefusal___",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Drawn/"}],
+   "PILean.Scene.lasting":
+   [{"id": "PILean___Scene___lasting",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.lastSegment":
    [{"id": "PILean___Scene___lastSegment",
      "data": null,
@@ -25437,6 +25417,10 @@
    [{"id": "PILean___Scene___circleHull",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Effect/"}],
+   "PILean.Scene.checkTimes":
+   [{"id": "PILean___Scene___checkTimes",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.check":
    [{"id": "PILean___Scene___check",
      "data": null,
@@ -26221,6 +26205,10 @@
    [{"id": "PILean___Scene___Stage___switches",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Web/"}],
+   "PILean.Scene.Stage.stillOf":
+   [{"id": "PILean___Scene___Stage___stillOf",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Web/"}],
    "PILean.Scene.Stage.still":
    [{"id": "PILean___Scene___Stage___still",
      "data": null,
@@ -26581,6 +26569,10 @@
    [{"id": "PILean___Scene___Reading___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Drawn/"}],
+   "PILean.Scene.Rate.within":
+   [{"id": "PILean___Scene___Rate___within",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Rate/"}],
    "PILean.Scene.Rate.wiggle":
    [{"id": "PILean___Scene___Rate___wiggle",
      "data": null,
@@ -26838,6 +26830,14 @@
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Problem.unknownObject":
+   [{"id": "PILean___Scene___Problem___unknownObject",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Problem.text":
+   [{"id": "PILean___Scene___Problem___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Problem.picture":
    [{"id": "PILean___Scene___Problem___unknownObject",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
@@ -27981,6 +27981,34 @@
    [{"id": "PILean___Scene___Grown___part",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Drawn/"}],
+   "PILean.Scene.Gone.written":
+   [{"id": "PILean___Scene___Gone___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Gone.trim":
+   [{"id": "PILean___Scene___Gone___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Gone.pose":
+   [{"id": "PILean___Scene___Gone___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Gone.opacity":
+   [{"id": "PILean___Scene___Gone___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Gone.mk":
+   [{"id": "PILean___Scene___Gone___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Gone.back":
+   [{"id": "PILean___Scene___Gone___back",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Gone":
+   [{"id": "PILean___Scene___Gone___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Frame.mk":
    [{"id": "PILean___Scene___Frame___mk",
      "data": null,
@@ -28087,6 +28115,22 @@
      "address": "/API-Reference/PILean___Scene___Effect/"}],
    "PILean.Scene.Elem.outlines":
    [{"id": "PILean___Scene___Elem___outlines",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Effect/"}],
+   "PILean.Scene.Elem.markGeneralList":
+   [{"id": "PILean___Scene___Elem___markGeneralList",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Effect/"}],
+   "PILean.Scene.Elem.markGeneralAtList":
+   [{"id": "PILean___Scene___Elem___markGeneralAtList",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Effect/"}],
+   "PILean.Scene.Elem.markGeneralAt":
+   [{"id": "PILean___Scene___Elem___markGeneralAt",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Effect/"}],
+   "PILean.Scene.Elem.markGeneral":
+   [{"id": "PILean___Scene___Elem___markGeneral",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Effect/"}],
    "PILean.Scene.Elem.lengthsHeld":
@@ -28277,6 +28321,10 @@
    [{"id": "PILean___Scene___Delta___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Delta.noted":
+   [{"id": "PILean___Scene___Delta___noted",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Delta.next":
    [{"id": "PILean___Scene___Delta___mk",
      "data": null,
@@ -28313,6 +28361,10 @@
    [{"id": "PILean___Scene___Delta___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Delta.gone":
+   [{"id": "PILean___Scene___Delta___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Delta.fill":
    [{"id": "PILean___Scene___Delta___mk",
      "data": null,
@@ -28329,6 +28381,10 @@
    [{"id": "PILean___Scene___Delta___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Delta.entered":
+   [{"id": "PILean___Scene___Delta___entered",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Delta.effects":
    [{"id": "PILean___Scene___Delta___mk",
      "data": null,
@@ -28339,6 +28395,10 @@
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Delta.center":
    [{"id": "PILean___Scene___Delta___center",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Delta.came":
+   [{"id": "PILean___Scene___Delta___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Delta.arriving":
@@ -28357,10 +28417,18 @@
    [{"id": "PILean___Scene___Cue___touches",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Cue.takes":
+   [{"id": "PILean___Scene___Cue___takes",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Cue.stop":
    [{"id": "PILean___Scene___Cue___stop",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Cue.stirs":
+   [{"id": "PILean___Scene___Cue___stirs",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Cue.start":
    [{"id": "PILean___Scene___Cue___mk",
      "data": null,
@@ -28379,6 +28447,10 @@
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Cue.reshapes":
    [{"id": "PILean___Scene___Cue___reshapes",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Cue.regrows":
+   [{"id": "PILean___Scene___Cue___regrows",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Cue.opaque":
@@ -28405,6 +28477,10 @@
    [{"id": "PILean___Scene___Cue___mk",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Cue.brings":
+   [{"id": "PILean___Scene___Cue___brings",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Cue.applyTo":
    [{"id": "PILean___Scene___Cue___applyTo",
      "data": null,
@@ -28697,10 +28773,30 @@
    [{"id": "PILean___Scene___Clip___act",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Basic/"}],
+   "PILean.Scene.Clip.instReprFault":
+   [{"id": "PILean___Scene___Clip___instReprFault",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Clip.instDecidableEqFault":
+   [{"id": "PILean___Scene___Clip___instDecidableEqFault",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
    "PILean.Scene.Clip.inView":
    [{"id": "PILean___Scene___Clip___inView",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Build/"}],
+   "PILean.Scene.Clip.faultsSeq":
+   [{"id": "PILean___Scene___Clip___faultsSeq",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Clip.faultsLag":
+   [{"id": "PILean___Scene___Clip___faultsLag",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Clip.faults":
+   [{"id": "PILean___Scene___Clip___faults",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
    "PILean.Scene.Clip.fadingPieces":
    [{"id": "PILean___Scene___Clip___fadingPieces",
      "data": null,
@@ -28745,6 +28841,18 @@
    [{"id": "PILean___Scene___Clip___act",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Basic/"}],
+   "PILean.Scene.Clip.Fault.wait":
+   [{"id": "PILean___Scene___Clip___Fault___wait",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Clip.Fault.lag":
+   [{"id": "PILean___Scene___Clip___Fault___wait",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Clip.Fault":
+   [{"id": "PILean___Scene___Clip___Fault___wait",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Clip/"}],
    "PILean.Scene.Clip":
    [{"id": "PILean___Scene___Clip___act",
      "data": null,
@@ -28753,6 +28861,10 @@
    [{"id": "PILean___Scene___Channel___pose",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Basic/"}],
+   "PILean.Scene.Channel.text":
+   [{"id": "PILean___Scene___Channel___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Semantics/"}],
    "PILean.Scene.Channel.shape":
    [{"id": "PILean___Scene___Channel___pose",
      "data": null,
@@ -29049,6 +29161,10 @@
    [{"id": "PILean___Scene___Act___turn",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Basic/"}],
+   "PILean.Scene.Act.shrink":
+   [{"id": "PILean___Scene___Act___turn",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Basic/"}],
    "PILean.Scene.Act.setZ":
    [{"id": "PILean___Scene___Act___turn",
      "data": null,
@@ -29073,6 +29189,10 @@
    [{"id": "PILean___Scene___Act___onInset",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Semantics/"}],
+   "PILean.Scene.Act.offPath":
+   [{"id": "PILean___Scene___Act___turn",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Basic/"}],
    "PILean.Scene.Act.morph":
    [{"id": "PILean___Scene___Act___turn",
      "data": null,
@@ -29097,6 +29217,10 @@
    [{"id": "PILean___Scene___Act___instant",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Clip/"}],
+   "PILean.Scene.Act.grow":
+   [{"id": "PILean___Scene___Act___turn",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Basic/"}],
    "PILean.Scene.Act.fillThenBorder":
    [{"id": "PILean___Scene___Act___turn",
      "data": null,
@@ -29111,6 +29235,10 @@
      "address": "/API-Reference/PILean___Scene___Basic/"}],
    "PILean.Scene.Act.fade":
    [{"id": "PILean___Scene___Act___turn",
+     "data": null,
+     "address": "/API-Reference/PILean___Scene___Basic/"}],
+   "PILean.Scene.Act.exits":
+   [{"id": "PILean___Scene___Act___exits",
      "data": null,
      "address": "/API-Reference/PILean___Scene___Basic/"}],
    "PILean.Scene.Act.enters":
@@ -31181,6 +31309,10 @@
    [{"id": "PILean___Plot___stepExponent",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Ticks/"}],
+   "PILean.Plot.singles":
+   [{"id": "PILean___Plot___singles",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.sampleFunctionM":
    [{"id": "PILean___Plot___sampleFunctionM",
      "data": null,
@@ -31199,6 +31331,10 @@
      "address": "/API-Reference/PILean___Plot___Ticks/"}],
    "PILean.Plot.polylinesWith":
    [{"id": "PILean___Plot___polylinesWith",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.placeCategories":
+   [{"id": "PILean___Plot___placeCategories",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.niceTicks":
@@ -31493,6 +31629,10 @@
    [{"id": "PILean___Plot___Series___line",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Series.isHistogram":
+   [{"id": "PILean___Plot___Series___isHistogram",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.Series.histogram":
    [{"id": "PILean___Plot___Series___line",
      "data": null,
@@ -31501,12 +31641,20 @@
    [{"id": "PILean___Plot___Series___line",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Series.fromBelowZero":
+   [{"id": "PILean___Plot___Series___fromBelowZero",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.Series.extent":
    [{"id": "PILean___Plot___Series___extent",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.Series.errorBars":
    [{"id": "PILean___Plot___Series___line",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Series.columns":
+   [{"id": "PILean___Plot___Series___columns",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.Series.binBelowLogAxis":
@@ -31597,6 +31745,10 @@
    [{"id": "PILean___Plot___ProblemKind___noXLabel",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Check/"}],
+   "PILean.Plot.ProblemKind.sharedAxis":
+   [{"id": "PILean___Plot___ProblemKind___noXLabel",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Check/"}],
    "PILean.Plot.ProblemKind.noYLabel":
    [{"id": "PILean___Plot___ProblemKind___noXLabel",
      "data": null,
@@ -31614,6 +31766,10 @@
      "data": null,
      "address": "/API-Reference/PILean___Plot___Check/"}],
    "PILean.Plot.ProblemKind.baseOffAxis":
+   [{"id": "PILean___Plot___ProblemKind___noXLabel",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Check/"}],
+   "PILean.Plot.ProblemKind.badDomain":
    [{"id": "PILean___Plot___ProblemKind___noXLabel",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Check/"}],
@@ -31673,6 +31829,10 @@
    [{"id": "PILean___Plot___PanelLayout___mk",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.PanelLayout.loneDots":
+   [{"id": "PILean___Plot___PanelLayout___loneDots",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.PanelLayout.hasData":
    [{"id": "PILean___Plot___PanelLayout___mk",
      "data": null,
@@ -31683,6 +31843,10 @@
      "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.PanelLayout.bandRegions":
    [{"id": "PILean___Plot___PanelLayout___bandRegions",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.PanelLayout.bandPlaces":
+   [{"id": "PILean___Plot___PanelLayout___bandPlaces",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.PanelLayout.area":
@@ -31797,6 +31961,22 @@
    [{"id": "PILean___Plot___Figure___showsLegend",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Figure.sharingProblems":
+   [{"id": "PILean___Plot___Figure___sharingProblems",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Check/"}],
+   "PILean.Plot.Figure.sharingFault?":
+   [{"id": "PILean___Plot___Figure___sharingFault___",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Figure.sharesY":
+   [{"id": "PILean___Plot___Figure___sharesY",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Figure.sharesX":
+   [{"id": "PILean___Plot___Figure___sharesX",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.Figure.shareY":
    [{"id": "PILean___Plot___Figure___mk",
      "data": null,
@@ -31845,6 +32025,14 @@
    [{"id": "PILean___Plot___Figure___draw",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Figure.domainProblems":
+   [{"id": "PILean___Plot___Figure___domainProblems",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Check/"}],
+   "PILean.Plot.Figure.dataProblems":
+   [{"id": "PILean___Plot___Figure___dataProblems",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Check/"}],
    "PILean.Plot.Figure.columns":
    [{"id": "PILean___Plot___Figure___mk",
      "data": null,
@@ -31869,6 +32057,10 @@
    [{"id": "PILean___Plot___Figure___mk",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Axis.startAbove":
+   [{"id": "PILean___Plot___Axis___startAbove",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Figure/"}],
    "PILean.Plot.Axis.scale":
    [{"id": "PILean___Plot___Axis___mk",
      "data": null,
@@ -31889,6 +32081,10 @@
    [{"id": "PILean___Plot___Axis___mk",
      "data": null,
      "address": "/API-Reference/PILean___Plot___Figure/"}],
+   "PILean.Plot.Axis.badDomain?":
+   [{"id": "PILean___Plot___Axis___badDomain___",
+     "data": null,
+     "address": "/API-Reference/PILean___Plot___Check/"}],
    "PILean.Plot.Axis":
    [{"id": "PILean___Plot___Axis___mk",
      "data": null,
@@ -35733,6 +35929,10 @@
    [{"id": "PILean___Picture___spreading",
      "data": null,
      "address": "/API-Reference/PILean___Picture___TeXParts/"}],
+   "PILean.Picture.splitOrigin":
+   [{"id": "PILean___Picture___splitOrigin",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.skipped":
    [{"id": "PILean___Picture___skipped",
      "data": null,
@@ -35816,7 +36016,7 @@
    "PILean.Picture.sameLengths":
    [{"id": "PILean___Picture___sameLengths",
      "data": null,
-     "address": "/API-Reference/PILean___Euclid___Draw/"}],
+     "address": "/API-Reference/PILean___Picture___Geometry/"}],
    "PILean.Picture.sameArcs":
    [{"id": "PILean___Picture___sameArcs",
      "data": null,
@@ -35824,7 +36024,11 @@
    "PILean.Picture.sameAngles":
    [{"id": "PILean___Picture___sameAngles",
      "data": null,
-     "address": "/API-Reference/PILean___Euclid___Draw/"}],
+     "address": "/API-Reference/PILean___Picture___Geometry/"}],
+   "PILean.Picture.roundsCorners":
+   [{"id": "PILean___Picture___roundsCorners",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.roundBits":
    [{"id": "PILean___Picture___roundBits",
      "data": null,
@@ -35965,6 +36169,10 @@
    [{"id": "PILean___Picture___plainText",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Theme/"}],
+   "PILean.Picture.placing":
+   [{"id": "PILean___Picture___placing",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.placed":
    [{"id": "PILean___Picture___placed",
      "data": null,
@@ -36013,6 +36221,10 @@
    [{"id": "PILean___Picture___pathLength",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Floating/"}],
+   "PILean.Picture.partWhys":
+   [{"id": "PILean___Picture___partWhys",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.partWhy":
    [{"id": "PILean___Picture___partWhy",
      "data": null,
@@ -36085,6 +36297,10 @@
    [{"id": "PILean___Picture___multiples",
      "data": null,
      "address": "/API-Reference/PILean___Axes___Basic/"}],
+   "PILean.Picture.moment":
+   [{"id": "PILean___Picture___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
    "PILean.Picture.modifyPart":
    [{"id": "PILean___Picture___modifyPart",
      "data": null,
@@ -36161,10 +36377,6 @@
    [{"id": "PILean___Picture___lengthGo",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Length/"}],
-   "PILean.Picture.lastOrigin":
-   [{"id": "PILean___Picture___lastOrigin",
-     "data": null,
-     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.labelIdsRev":
    [{"id": "PILean___Picture___labelIdsRev",
      "data": null,
@@ -36265,6 +36477,10 @@
    [{"id": "PILean___Picture___instReprTextAlign",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.instReprTakes":
+   [{"id": "PILean___Picture___instReprTakes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.instReprStyleDelta":
    [{"id": "PILean___Picture___instReprStyleDelta",
      "data": null,
@@ -36473,6 +36689,10 @@
    [{"id": "PILean___Picture___instReprCoord",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.instReprClaim":
+   [{"id": "PILean___Picture___instReprClaim",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
    "PILean.Picture.instReprChange":
    [{"id": "PILean___Picture___instReprChange",
      "data": null,
@@ -36573,6 +36793,10 @@
    [{"id": "PILean___Picture___instInhabitedTextAlign",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.instInhabitedTakes":
+   [{"id": "PILean___Picture___instInhabitedTakes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.instInhabitedStyleDelta":
    [{"id": "PILean___Picture___instInhabitedStyleDelta",
      "data": null,
@@ -36769,6 +36993,10 @@
    [{"id": "PILean___Picture___instDecidableEqTextAlign",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.instDecidableEqTakes":
+   [{"id": "PILean___Picture___instDecidableEqTakes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.instDecidableEqStyleDelta":
    [{"id": "PILean___Picture___instDecidableEqStyleDelta",
      "data": null,
@@ -36965,6 +37193,10 @@
    [{"id": "PILean___Picture___instDecidableEqCoord",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.instDecidableEqClaim":
+   [{"id": "PILean___Picture___instDecidableEqClaim",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
    "PILean.Picture.instDecidableEqChange":
    [{"id": "PILean___Picture___instDecidableEqChange",
      "data": null,
@@ -37073,14 +37305,14 @@
    [{"id": "PILean___Picture___given",
      "data": null,
      "address": "/API-Reference/PILean___Euclid___Draw/"}],
-   "PILean.Picture.fullSteps":
-   [{"id": "PILean___Picture___fullSteps",
-     "data": null,
-     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.frame":
    [{"id": "PILean___Picture___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.formulaMark":
+   [{"id": "PILean___Picture___formulaMark",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___TeXParts/"}],
    "PILean.Picture.floatingFieldId":
    [{"id": "PILean___Picture___floatingFieldId",
      "data": null,
@@ -37236,7 +37468,7 @@
    "PILean.Picture.cosineSq":
    [{"id": "PILean___Picture___cosineSq",
      "data": null,
-     "address": "/API-Reference/PILean___Euclid___Draw/"}],
+     "address": "/API-Reference/PILean___Picture___Geometry/"}],
    "PILean.Picture.cosPi":
    [{"id": "PILean___Picture___cosPi",
      "data": null,
@@ -37605,6 +37837,10 @@
    [{"id": "PILean___Picture___Vec___vsmul",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Scalar/"}],
+   "PILean.Picture.Vec.vsize":
+   [{"id": "PILean___Picture___Vec___vsize",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Scalar/"}],
    "PILean.Picture.Vec.vperp":
    [{"id": "PILean___Picture___Vec___vperp",
      "data": null,
@@ -37651,6 +37887,10 @@
      "address": "/API-Reference/PILean___Picture___Scalar/"}],
    "PILean.Picture.Vec.keq":
    [{"id": "PILean___Picture___Vec___keq",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Scalar/"}],
+   "PILean.Picture.Vec.kabs":
+   [{"id": "PILean___Picture___Vec___kabs",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Scalar/"}],
    "PILean.Picture.Turn":
@@ -38245,6 +38485,10 @@
    [{"id": "PILean___Picture___TextBox___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.TextAlign.strip":
+   [{"id": "PILean___Picture___TextAlign___strip",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Style/"}],
    "PILean.Picture.TextAlign.right":
    [{"id": "PILean___Picture___TextAlign___left",
      "data": null,
@@ -38257,6 +38501,10 @@
    [{"id": "PILean___Picture___TextAlign___left",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.TextAlign.command":
+   [{"id": "PILean___Picture___TextAlign___command",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Style/"}],
    "PILean.Picture.TextAlign.center":
    [{"id": "PILean___Picture___TextAlign___left",
      "data": null,
@@ -38265,6 +38513,62 @@
    [{"id": "PILean___Picture___TextAlign___left",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.Takes.text":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.tail":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.sized":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.region":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.open_":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.node":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.mk":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.line":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.joint":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.head":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.end_":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.corner":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes.box":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Takes":
+   [{"id": "PILean___Picture___Takes___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.StyleDelta.width":
    [{"id": "PILean___Picture___StyleDelta___mk",
      "data": null,
@@ -38365,11 +38669,19 @@
    [{"id": "PILean___Picture___StyleDelta___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.StyleDelta.idle":
+   [{"id": "PILean___Picture___StyleDelta___idle",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.StyleDelta.hides":
    [{"id": "PILean___Picture___StyleDelta___hides",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.StyleDelta.halo":
+   [{"id": "PILean___Picture___StyleDelta___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.StyleDelta.general":
    [{"id": "PILean___Picture___StyleDelta___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
@@ -38389,6 +38701,10 @@
    [{"id": "PILean___Picture___StyleDelta___expand",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.StyleDelta.drawsPart":
+   [{"id": "PILean___Picture___StyleDelta___drawsPart",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.StyleDelta.doubleInk":
    [{"id": "PILean___Picture___StyleDelta___mk",
      "data": null,
@@ -38411,6 +38727,10 @@
      "address": "/API-Reference/PILean___Picture___Style/"}],
    "PILean.Picture.StyleDelta.cap":
    [{"id": "PILean___Picture___StyleDelta___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Style/"}],
+   "PILean.Picture.StyleDelta.aligned":
+   [{"id": "PILean___Picture___StyleDelta___aligned",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Style/"}],
    "PILean.Picture.StyleDelta":
@@ -38689,14 +39009,22 @@
    [{"id": "PILean___Picture___Scope___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
-   "PILean.Picture.Scope.originProblems":
-   [{"id": "PILean___Picture___Scope___originProblems",
+   "PILean.Picture.Scope.stepProblems":
+   [{"id": "PILean___Picture___Scope___stepProblems",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Scope.problems":
+   [{"id": "PILean___Picture___Scope___problems",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Scope.opacity":
    [{"id": "PILean___Picture___Scope___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Scope.notes":
+   [{"id": "PILean___Picture___Scope___notes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Scope.name":
    [{"id": "PILean___Picture___Scope___mk",
      "data": null,
@@ -38722,6 +39050,10 @@
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
    "PILean.Picture.Scope.clip":
+   [{"id": "PILean___Picture___Scope___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Scope.claims":
    [{"id": "PILean___Picture___Scope___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
@@ -38965,8 +39297,20 @@
    [{"id": "PILean___Picture___Region___inside",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Region/"}],
+   "PILean.Picture.Region.grids":
+   [{"id": "PILean___Picture___Region___grids",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Region/"}],
    "PILean.Picture.Region.cutSides":
    [{"id": "PILean___Picture___Region___cutSides",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Region/"}],
+   "PILean.Picture.Region.combineOn":
+   [{"id": "PILean___Picture___Region___combineOn",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Region/"}],
+   "PILean.Picture.Region.combineClosed":
+   [{"id": "PILean___Picture___Region___combineClosed",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Region/"}],
    "PILean.Picture.Region.combine?":
@@ -39385,6 +39729,10 @@
    [{"id": "PILean___Picture___Path___traverse",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Meet/"}],
+   "PILean.Picture.Path.takes":
+   [{"id": "PILean___Picture___Path___takes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Path.subpaths":
    [{"id": "PILean___Picture___Path___subpaths",
      "data": null,
@@ -39873,6 +40221,14 @@
    [{"id": "PILean___Picture___OnPage___loc",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Place/"}],
+   "PILean.Picture.OnPage.lines":
+   [{"id": "PILean___Picture___OnPage___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Place/"}],
+   "PILean.Picture.OnPage.line?":
+   [{"id": "PILean___Picture___OnPage___line___",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Place/"}],
    "PILean.Picture.OnPage.frame":
    [{"id": "PILean___Picture___OnPage___frame",
      "data": null,
@@ -39897,6 +40253,10 @@
    [{"id": "PILean___Picture___OnPage___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Place/"}],
+   "PILean.Picture.NodeShape.takes":
+   [{"id": "PILean___Picture___NodeShape___takes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.NodeShape.rounded":
    [{"id": "PILean___Picture___NodeShape___plain",
      "data": null,
@@ -40037,6 +40397,22 @@
    [{"id": "PILean___Picture___NodeBox___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.NearTurn.unit":
+   [{"id": "PILean___Picture___NearTurn___unit",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Scalar/"}],
+   "PILean.Picture.NearTurn.twoPi":
+   [{"id": "PILean___Picture___NearTurn___twoPi",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Scalar/"}],
+   "PILean.Picture.NearTurn.series":
+   [{"id": "PILean___Picture___NearTurn___series",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Scalar/"}],
+   "PILean.Picture.NearTurn.cut":
+   [{"id": "PILean___Picture___NearTurn___cut",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Scalar/"}],
    "PILean.Picture.Moved.lost":
    [{"id": "PILean___Picture___Moved___fixed",
      "data": null,
@@ -40437,6 +40813,10 @@
    [{"id": "PILean___Picture___Lens___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Leaf.takes":
+   [{"id": "PILean___Picture___Leaf___takes",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Leaf.raster":
    [{"id": "PILean___Picture___Leaf___path",
      "data": null,
@@ -40445,6 +40825,10 @@
    [{"id": "PILean___Picture___Leaf___path",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Leaf.ownStyle":
+   [{"id": "PILean___Picture___Leaf___ownStyle",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Leaf.node":
    [{"id": "PILean___Picture___Leaf___path",
      "data": null,
@@ -40469,6 +40853,10 @@
    [{"id": "PILean___Picture___Leaf___idsRev",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Marks/"}],
+   "PILean.Picture.Leaf.idle":
+   [{"id": "PILean___Picture___Leaf___idle",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Leaf.fit":
    [{"id": "PILean___Picture___Leaf___path",
      "data": null,
@@ -40653,10 +41041,22 @@
    [{"id": "PILean___Picture___Impl___worldOf",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Marks/"}],
+   "PILean.Picture.Impl.withCorners":
+   [{"id": "PILean___Picture___Impl___withCorners",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.widthStyles":
+   [{"id": "PILean___Picture___Impl___widthStyles",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Impl.viewMap":
    [{"id": "PILean___Picture___Impl___viewMap",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.vectorSteps":
+   [{"id": "PILean___Picture___Impl___vectorSteps",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.traverseList":
    [{"id": "PILean___Picture___Impl___traverseList",
      "data": null,
@@ -40673,6 +41073,22 @@
    [{"id": "PILean___Picture___Impl___svgOf",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.subpaths":
+   [{"id": "PILean___Picture___Impl___subpaths",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Impl.straightPair":
+   [{"id": "PILean___Picture___Impl___straightPair",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Impl.stepMirror":
+   [{"id": "PILean___Picture___Impl___stepMirror",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.stepConformal":
+   [{"id": "PILean___Picture___Impl___stepConformal",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.stepAffine":
    [{"id": "PILean___Picture___Impl___stepAffine",
      "data": null,
@@ -40701,6 +41117,10 @@
    [{"id": "PILean___Picture___Impl___shareInk",
      "data": null,
      "address": "/API-Reference/PILean___Panel___Crowded/"}],
+   "PILean.Picture.Impl.shapeSteps":
+   [{"id": "PILean___Picture___Impl___shapeSteps",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.shapeDepth":
    [{"id": "PILean___Picture___Impl___shapeDepth",
      "data": null,
@@ -40725,6 +41145,10 @@
    [{"id": "PILean___Picture___Impl___scientific",
      "data": null,
      "address": "/API-Reference/PILean___Axes___Sample/"}],
+   "PILean.Picture.Impl.sameStep":
+   [{"id": "PILean___Picture___Impl___sameStep",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.sameDir":
    [{"id": "PILean___Picture___Impl___sameDir",
      "data": null,
@@ -40741,6 +41165,14 @@
    [{"id": "PILean___Picture___Impl___rasterShapes",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.rasterIn":
+   [{"id": "PILean___Picture___Impl___rasterIn",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.ptOf":
+   [{"id": "PILean___Picture___Impl___ptOf",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.preparedEngine":
    [{"id": "PILean___Picture___Impl___preparedEngine",
      "data": null,
@@ -40749,6 +41181,10 @@
    [{"id": "PILean___Picture___Impl___pointOf",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Place/"}],
+   "PILean.Picture.Impl.pointBefore":
+   [{"id": "PILean___Picture___Impl___pointBefore",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.piDigits":
    [{"id": "PILean___Picture___Impl___piDigits",
      "data": null,
@@ -40761,10 +41197,42 @@
    [{"id": "PILean___Picture___Impl___pathOutline",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Place/"}],
+   "PILean.Picture.Impl.pathErrors":
+   [{"id": "PILean___Picture___Impl___pathErrors",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Render/"}],
    "PILean.Picture.Impl.page":
    [{"id": "PILean___Picture___Impl___page",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.onePoint":
+   [{"id": "PILean___Picture___Impl___onePoint",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.notRight":
+   [{"id": "PILean___Picture___Impl___notRight",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.noRegion":
+   [{"id": "PILean___Picture___Impl___noRegion",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.noOrigin":
+   [{"id": "PILean___Picture___Impl___noOrigin",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.nearFalse":
+   [{"id": "PILean___Picture___Impl___nearFalse",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.nearError":
+   [{"id": "PILean___Picture___Impl___nearError",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.nearDepth":
+   [{"id": "PILean___Picture___Impl___nearDepth",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.nearBox":
    [{"id": "PILean___Picture___Impl___nearBox",
      "data": null,
@@ -40785,6 +41253,10 @@
    [{"id": "PILean___Picture___Impl___miterTips",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.mergeTurns":
+   [{"id": "PILean___Picture___Impl___mergeTurns",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.meetResult":
    [{"id": "PILean___Picture___Impl___meetResult",
      "data": null,
@@ -40821,6 +41293,10 @@
    [{"id": "PILean___Picture___Impl___markBox",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.mapBefore":
+   [{"id": "PILean___Picture___Impl___mapBefore",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.mantissa":
    [{"id": "PILean___Picture___Impl___mantissa",
      "data": null,
@@ -40873,6 +41349,10 @@
    [{"id": "PILean___Picture___Impl___imageNodes",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.idlePart":
+   [{"id": "PILean___Picture___Impl___idlePart",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Impl.hullOf":
    [{"id": "PILean___Picture___Impl___hullOf",
      "data": null,
@@ -40893,6 +41373,10 @@
    [{"id": "PILean___Picture___Impl___farHalf",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Meet/"}],
+   "PILean.Picture.Impl.farFromZero":
+   [{"id": "PILean___Picture___Impl___farFromZero",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.fade":
    [{"id": "PILean___Picture___Impl___fade",
      "data": null,
@@ -40941,6 +41425,10 @@
    [{"id": "PILean___Picture___Impl___clamp01",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Length/"}],
+   "PILean.Picture.Impl.claim":
+   [{"id": "PILean___Picture___Impl___claim",
+     "data": null,
+     "address": "/API-Reference/PILean___Euclid___Draw/"}],
    "PILean.Picture.Impl.checked":
    [{"id": "PILean___Picture___Impl___checked",
      "data": null,
@@ -40985,10 +41473,18 @@
    [{"id": "PILean___Picture___Impl___attached",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.around":
+   [{"id": "PILean___Picture___Impl___around",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Render/"}],
    "PILean.Picture.Impl.annotShapes":
    [{"id": "PILean___Picture___Impl___annotShapes",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.allApart":
+   [{"id": "PILean___Picture___Impl___allApart",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Boolean/"}],
    "PILean.Picture.Impl.ViewMap.unit":
    [{"id": "PILean___Picture___Impl___ViewMap___mk",
      "data": null,
@@ -41169,6 +41665,62 @@
    [{"id": "PILean___Picture___Impl___PageDraw___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.NearPt.size":
+   [{"id": "PILean___Picture___Impl___NearPt___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearPt.mk":
+   [{"id": "PILean___Picture___Impl___NearPt___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearPt.exact":
+   [{"id": "PILean___Picture___Impl___NearPt___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearPt.at_":
+   [{"id": "PILean___Picture___Impl___NearPt___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearPt":
+   [{"id": "PILean___Picture___Impl___NearPt___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.shift":
+   [{"id": "PILean___Picture___Impl___NearAff___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.ofSteps":
+   [{"id": "PILean___Picture___Impl___NearAff___ofSteps",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.ofStep":
+   [{"id": "PILean___Picture___Impl___NearAff___ofStep",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.ofAff":
+   [{"id": "PILean___Picture___Impl___NearAff___ofAff",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.mk":
+   [{"id": "PILean___Picture___Impl___NearAff___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.map":
+   [{"id": "PILean___Picture___Impl___NearAff___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.grow":
+   [{"id": "PILean___Picture___Impl___NearAff___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff.exact":
+   [{"id": "PILean___Picture___Impl___NearAff___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Impl.NearAff":
+   [{"id": "PILean___Picture___Impl___NearAff___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Impl.LabelDraw.text":
    [{"id": "PILean___Picture___Impl___LabelDraw___mk",
      "data": null,
@@ -41333,6 +41885,10 @@
    [{"id": "PILean___Picture___Impl___Cx___outline",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Render/"}],
+   "PILean.Picture.Impl.Cx.moment":
+   [{"id": "PILean___Picture___Impl___Cx___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Render/"}],
    "PILean.Picture.Impl.Cx.mk":
    [{"id": "PILean___Picture___Impl___Cx___mk",
      "data": null,
@@ -41469,6 +42025,10 @@
    [{"id": "PILean___Picture___Hide___clip",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
+   "PILean.Picture.Hide.pieces":
+   [{"id": "PILean___Picture___Hide___pieces",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.pic":
    [{"id": "PILean___Picture___Hide___clip",
      "data": null,
@@ -41479,6 +42039,10 @@
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.pageInk":
    [{"id": "PILean___Picture___Hide___clip",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Hiding/"}],
+   "PILean.Picture.Hide.overRounded":
+   [{"id": "PILean___Picture___Hide___overRounded",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.outside":
@@ -41503,6 +42067,10 @@
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.minTextSize":
    [{"id": "PILean___Picture___Hide___minTextSize",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Hiding/"}],
+   "PILean.Picture.Hide.minStraight":
+   [{"id": "PILean___Picture___Hide___minStraight",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.minScale":
@@ -41743,6 +42311,10 @@
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.blockChar":
    [{"id": "PILean___Picture___Hide___blockChar",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Hiding/"}],
+   "PILean.Picture.Hide.Piece":
+   [{"id": "PILean___Picture___Hide___Piece",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
    "PILean.Picture.Hide.Color.r":
@@ -42003,6 +42575,10 @@
      "address": "/API-Reference/PILean___Euclid___Triangle/"}],
    "PILean.Picture.Geo.ninePointCircle":
    [{"id": "PILean___Picture___Geo___ninePointCircle",
+     "data": null,
+     "address": "/API-Reference/PILean___Euclid___Triangle/"}],
+   "PILean.Picture.Geo.ninePointCenter?":
+   [{"id": "PILean___Picture___Geo___ninePointCenter___",
      "data": null,
      "address": "/API-Reference/PILean___Euclid___Triangle/"}],
    "PILean.Picture.Geo.ninePointCenter":
@@ -42897,6 +43473,10 @@
    [{"id": "PILean___Picture___Elem___width",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Build/"}],
+   "PILean.Picture.Elem.usesStyle":
+   [{"id": "PILean___Picture___Elem___usesStyle",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Elem.use":
    [{"id": "PILean___Picture___Elem___use",
      "data": null,
@@ -43169,6 +43749,10 @@
    [{"id": "PILean___Picture___Elem___hatch",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Build/"}],
+   "PILean.Picture.Elem.hasLeaf":
+   [{"id": "PILean___Picture___Elem___hasLeaf",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Elem.halo":
    [{"id": "PILean___Picture___Elem___halo",
      "data": null,
@@ -43269,6 +43853,14 @@
    [{"id": "PILean___Picture___Elem___belowOf",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Build/"}],
+   "PILean.Picture.Elem.anyUsesStyle":
+   [{"id": "PILean___Picture___Elem___anyUsesStyle",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
+   "PILean.Picture.Elem.anyLeaf":
+   [{"id": "PILean___Picture___Elem___anyLeaf",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Elem.accepting":
    [{"id": "PILean___Picture___Elem___accepting",
      "data": null,
@@ -43593,6 +44185,10 @@
    [{"id": "PILean___Picture___Decoration___hides",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Hiding/"}],
+   "PILean.Picture.Decoration.hasText":
+   [{"id": "PILean___Picture___Decoration___hasText",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Applies/"}],
    "PILean.Picture.Decoration.aspect":
    [{"id": "PILean___Picture___Decoration___mk",
      "data": null,
@@ -43701,8 +44297,16 @@
    [{"id": "PILean___Picture___Curve___pointAtLength",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Curve/"}],
+   "PILean.Picture.Curve.placeAtLength":
+   [{"id": "PILean___Picture___Curve___placeAtLength",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Curve/"}],
    "PILean.Picture.Curve.perp":
    [{"id": "PILean___Picture___Curve___perp",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Curve/"}],
+   "PILean.Picture.Curve.overRounded":
+   [{"id": "PILean___Picture___Curve___overRounded",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Curve/"}],
    "PILean.Picture.Curve.ofSubs":
@@ -43885,6 +44489,14 @@
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.under":
+   [{"id": "PILean___Picture___Ctx___under",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.turned":
+   [{"id": "PILean___Picture___Ctx___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.styles":
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
@@ -43901,8 +44513,20 @@
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.slanted":
+   [{"id": "PILean___Picture___Ctx___slanted",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.singular":
+   [{"id": "PILean___Picture___Ctx___singular",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.shapes":
    [{"id": "PILean___Picture___Ctx___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.segments":
+   [{"id": "PILean___Picture___Ctx___segments",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.scopes":
@@ -43913,8 +44537,20 @@
    [{"id": "PILean___Picture___Ctx___scopeNameProblems",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.rightAngleNear":
+   [{"id": "PILean___Picture___Ctx___rightAngleNear",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.pointSide":
+   [{"id": "PILean___Picture___Ctx___pointSide",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.point":
    [{"id": "PILean___Picture___Ctx___point",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.placed":
+   [{"id": "PILean___Picture___Ctx___placed",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.place":
@@ -43957,6 +44593,10 @@
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.moment":
+   [{"id": "PILean___Picture___Ctx___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.mk":
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
@@ -43970,6 +44610,10 @@
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.meets":
+   [{"id": "PILean___Picture___Ctx___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.mayVanish":
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
@@ -44001,6 +44645,10 @@
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.idle":
+   [{"id": "PILean___Picture___Ctx___idle",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.homothetic":
    [{"id": "PILean___Picture___Ctx___mk",
      "data": null,
@@ -44021,6 +44669,10 @@
    [{"id": "PILean___Picture___Ctx___enter",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.emptyPath":
+   [{"id": "PILean___Picture___Ctx___emptyPath",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.defer":
    [{"id": "PILean___Picture___Ctx___defer",
      "data": null,
@@ -44031,6 +44683,10 @@
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.conformal":
    [{"id": "PILean___Picture___Ctx___mk",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Resolve/"}],
+   "PILean.Picture.Ctx.claimCheck":
+   [{"id": "PILean___Picture___Ctx___claimCheck",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Resolve/"}],
    "PILean.Picture.Ctx.basePage":
@@ -44135,6 +44791,38 @@
      "address": "/API-Reference/PILean___Picture___Basic/"}],
    "PILean.Picture.Coord":
    [{"id": "PILean___Picture___Coord___pt",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Claim.what":
+   [{"id": "PILean___Picture___Claim___what",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Geometry/"}],
+   "PILean.Picture.Claim.rightAngle":
+   [{"id": "PILean___Picture___Claim___equalLengths",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Claim.map":
+   [{"id": "PILean___Picture___Claim___map",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Claim.holds":
+   [{"id": "PILean___Picture___Claim___holds",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Geometry/"}],
+   "PILean.Picture.Claim.equalLengths":
+   [{"id": "PILean___Picture___Claim___equalLengths",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Claim.equalArcs":
+   [{"id": "PILean___Picture___Claim___equalLengths",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Claim.equalAngles":
+   [{"id": "PILean___Picture___Claim___equalLengths",
+     "data": null,
+     "address": "/API-Reference/PILean___Picture___Basic/"}],
+   "PILean.Picture.Claim":
+   [{"id": "PILean___Picture___Claim___equalLengths",
      "data": null,
      "address": "/API-Reference/PILean___Picture___Basic/"}],
    "PILean.Picture.Change.write":
@@ -49973,8 +50661,16 @@
    [{"id": "PILean___Hyperbolic___UHP___Impl___peak",
      "data": null,
      "address": "/API-Reference/PILean___Hyperbolic___UHP/"}],
+   "PILean.Hyperbolic.UHP.Impl.onePoint":
+   [{"id": "PILean___Hyperbolic___UHP___Impl___onePoint",
+     "data": null,
+     "address": "/API-Reference/PILean___Hyperbolic___UHP/"}],
    "PILean.Hyperbolic.UHP.Impl.notAbove":
    [{"id": "PILean___Hyperbolic___UHP___Impl___notAbove",
+     "data": null,
+     "address": "/API-Reference/PILean___Hyperbolic___UHP/"}],
+   "PILean.Hyperbolic.UHP.Impl.closed":
+   [{"id": "PILean___Hyperbolic___UHP___Impl___closed",
      "data": null,
      "address": "/API-Reference/PILean___Hyperbolic___UHP/"}],
    "PILean.Hyperbolic.UHP.Impl.above":
@@ -50469,6 +51165,10 @@
    [{"id": "PILean___Graph___simplexBreadth",
      "data": null,
      "address": "/API-Reference/PILean___Graph___Coordinates/"}],
+   "PILean.Graph.simpleEdges":
+   [{"id": "PILean___Graph___simpleEdges",
+     "data": null,
+     "address": "/API-Reference/PILean___Graph___Simple/"}],
    "PILean.Graph.siftRound":
    [{"id": "PILean___Graph___siftRound",
      "data": null,
@@ -50689,6 +51389,10 @@
    [{"id": "PILean___Graph___orderLayers",
      "data": null,
      "address": "/API-Reference/PILean___Graph___Ordering/"}],
+   "PILean.Graph.oppositeLoop":
+   [{"id": "PILean___Graph___oppositeLoop",
+     "data": null,
+     "address": "/API-Reference/PILean___Graph___Simple/"}],
    "PILean.Graph.onSegment":
    [{"id": "PILean___Graph___onSegment",
      "data": null,
@@ -50781,6 +51485,10 @@
    [{"id": "PILean___Graph___loopGeometry",
      "data": null,
      "address": "/API-Reference/PILean___Graph___Layout/"}],
+   "PILean.Graph.loopEdge":
+   [{"id": "PILean___Graph___loopEdge",
+     "data": null,
+     "address": "/API-Reference/PILean___Graph___Simple/"}],
    "PILean.Graph.linePiece":
    [{"id": "PILean___Graph___linePiece",
      "data": null,
@@ -51153,6 +51861,10 @@
    [{"id": "PILean___Graph___edgeName",
      "data": null,
      "address": "/API-Reference/PILean___Panel___Graph/"}],
+   "PILean.Graph.edgeIsClear":
+   [{"id": "PILean___Graph___edgeIsClear",
+     "data": null,
+     "address": "/API-Reference/PILean___Graph___Simple/"}],
    "PILean.Graph.draw":
    [{"id": "PILean___Graph___draw",
      "data": null,
@@ -51288,7 +52000,7 @@
    "PILean.Graph.bendAround":
    [{"id": "PILean___Graph___bendAround",
      "data": null,
-     "address": "/API-Reference/PILean___Graph___Fixed/"}],
+     "address": "/API-Reference/PILean___Graph___Simple/"}],
    "PILean.Graph.before":
    [{"id": "PILean___Graph___before",
      "data": null,
@@ -52373,6 +53085,10 @@
    [{"id": "PILean___Graph___Impl___once",
      "data": null,
      "address": "/API-Reference/PILean___Graph___Straight/"}],
+   "PILean.Graph.Impl.onCircle":
+   [{"id": "PILean___Graph___Impl___onCircle",
+     "data": null,
+     "address": "/API-Reference/PILean___Graph___Simple/"}],
    "PILean.Graph.Impl.nodeStyle":
    [{"id": "PILean___Graph___Impl___nodeStyle",
      "data": null,
@@ -53253,6 +53969,66 @@
    [{"id": "PILean___FrameSeq___mk",
      "data": null,
      "address": "/API-Reference/PILean___Anim___Frames/"}],
+   "PILean.FormulaRead.text":
+   [{"id": "PILean___FormulaRead___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaRead.opening":
+   [{"id": "PILean___FormulaRead___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaRead.next":
+   [{"id": "PILean___FormulaRead___next",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaRead.dollars":
+   [{"id": "PILean___FormulaRead___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaRead.closing":
+   [{"id": "PILean___FormulaRead___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaRead.brackets":
+   [{"id": "PILean___FormulaRead___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaRead":
+   [{"id": "PILean___FormulaRead___text",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.unbrace":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.stop":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.start":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.other":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.ofChar":
+   [{"id": "PILean___FormulaMark___ofChar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.dollar":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark.brace":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
+   "PILean.FormulaMark":
+   [{"id": "PILean___FormulaMark___dollar",
+     "data": null,
+     "address": "/API-Reference/PILean___Text___Engine/"}],
    "PILean.ExplorerParam.values":
    [{"id": "PILean___ExplorerParam___mk",
      "data": null,
@@ -59045,6 +59821,10 @@
    [{"id": "PILean___CompGeom___Impl___noTriangle",
      "data": null,
      "address": "/API-Reference/PILean___CompGeom___Draw/"}],
+   "PILean.CompGeom.Impl.checkedPolygon":
+   [{"id": "PILean___CompGeom___Impl___checkedPolygon",
+     "data": null,
+     "address": "/API-Reference/PILean___CompGeom___Draw/"}],
    "PILean.CompGeom.Impl.checked":
    [{"id": "PILean___CompGeom___Impl___checked",
      "data": null,
@@ -59907,6 +60687,10 @@
      "address": "/API-Reference/PILean___Anim___GifRead/"}],
    "PILean.Anim.hasRemoval":
    [{"id": "PILean___Anim___hasRemoval",
+     "data": null,
+     "address": "/API-Reference/PILean___Anim___Gif/"}],
+   "PILean.Anim.gifKeepsTime":
+   [{"id": "PILean___Anim___gifKeepsTime",
      "data": null,
      "address": "/API-Reference/PILean___Anim___Gif/"}],
    "PILean.Anim.gifFrame":

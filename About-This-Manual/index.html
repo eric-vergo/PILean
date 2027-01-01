@@ -5,6 +5,11 @@
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
 })()</script><base href="./../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>About This Manual</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/pilean-player.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/pilean-player.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.manual-mathlib { margin-block: 1.5rem; }
+.manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
+.manual-mathlib figure { margin: 1.5rem 0; }
+.manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
+</style><style>
 footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
 footer[id$="-source-revision"] code {
   white-space: normal;
@@ -41,9 +46,17 @@ table.tabular td code { overflow-wrap: anywhere; }
     min-width: 7.5rem;
   }
   [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
-  [id^="range-table-6-"] ~ table.tabular td {
-    min-width: 6.75rem;
-    & p { overflow-wrap: anywhere; }
+  [id^="range-table-6-"] ~ table.tabular td p { overflow-wrap: anywhere; }
+  /* The column of the names is the widest one, so that most names stay on one line. */
+  [id^="range-table-"] ~ table.tabular {
+    table-layout: fixed;
+    width: 100%;
+    & th, & td, & td:has(code) { min-width: 0; }
+    & th:nth-child(1) { width: 16%; }
+    & th:nth-child(2) { width: 19%; }
+    & th:nth-child(3) { width: 29%; }
+    & th:nth-child(4) { width: 20%; }
+    & td code { font-size: 0.8em; }
   }
 }
 
@@ -80,44 +93,17 @@ table.tabular td code { overflow-wrap: anywhere; }
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
     --second: "Reference";
-    --third: "PILean today";
-    --fourth: "This round";
-    --fifth: "Planned example";
-    --sixth: "What is exact";
-  }
-  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
-    --first: "Showpiece";
-    --second: "Mathlib declarations";
-    --third: "Picture";
-    --fourth: "Package";
-  }
-  [id^="range-the-gallery-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Picture";
-    --third: "Area";
-    --fourth: "The mathematics it shows";
-    --fifth: "Capabilities it exercises";
-    --sixth: "Needs";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Scene";
-    --third: "Manim example";
-    --fourth: "What it shows";
-    --fifth: "Features";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
-    --third: "What it shows";
-    --fourth: "Features";
+    --third: "PILean";
+    --fourth: "Where to look";
+    --fifth: "What is exact";
   }
   #range-counts ~ table.tabular {
     --first: "Table";
     --second: "Rows";
-    --third: "Present today";
-    --fourth: "Partial today";
-    --fifth: "Absent today";
-    --sixth: "Delivered this round";
-    --seventh: "Not supported this round";
+    --third: "Present";
+    --fourth: "Partial";
+    --fifth: "Absent";
+    --sixth: "Outside the scope";
   }
 
   [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
@@ -152,14 +138,8 @@ table.tabular td code { overflow-wrap: anywhere; }
     & td:nth-child(4) { --label: var(--fourth); }
     & td:nth-child(5) { --label: var(--fifth); }
     & td:nth-child(6) { --label: var(--sixth); }
-    & td:nth-child(7) { --label: var(--seventh); }
   }
 }
-</style><style>
-.manual-mathlib { margin-block: 1.5rem; }
-.manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib figure { margin: 1.5rem 0; }
-.manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 </style><style>
 html:root {
     --verso-code-color: #152e42;
@@ -434,4 +414,4 @@ the build makes its printed results and its pictures. Each chapter shows the lin
 file, and a test compiles the code of each chapter as a reader copies it. The API reference comes
 from the docstrings of the library.</p><p>The prose of this manual and the docstrings on its API pages use ASD-STE100 Simplified
 Technical English, with American spelling. Code, commands, file names, identifiers and quoted
-text do not change.</p></section><footer id="pilean-source-revision">PILean source revision <code>452dd77ad1636ad57072ab1467238e46bab0925d</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="What-Is-Not-There/#not-there" rel="prev" title="2. What Is Not There"><span class="arrow">←</span><span class="where">2. What Is Not There</span></a><a class="local-button active" href="Getting-Started/#getting-started" rel="next" title="4. Getting Started"><span class="where">4. Getting Started</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+text do not change.</p></section><footer id="pilean-source-revision">PILean source revision <code>bb61fd5a3a32600c9488db113efcb42b7d84b9c5</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="What-Is-Not-There/#not-there" rel="prev" title="2. What Is Not There"><span class="arrow">←</span><span class="where">2. What Is Not There</span></a><a class="local-button active" href="Getting-Started/#getting-started" rel="next" title="4. Getting Started"><span class="where">4. Getting Started</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

@@ -5,6 +5,11 @@
     window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
   }
 })()</script><base href="./../../"/><meta charset="utf-8"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Optional Packages</title><script src="toc-resize-preload.js"></script><script src="theme-preload.js"></script><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/search-index.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="theme-toggle.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/pilean-explorer.js" defer="defer"></script><script src="-verso-data/pilean-player.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/verso-highlighted-code.js"></script><script src="-verso-data/tippy.umd.min.js"></script><link rel="stylesheet" href="-verso-data/pilean-explorer.css"/><link rel="stylesheet" href="-verso-data/pilean-figure.css"/><link rel="stylesheet" href="-verso-data/pilean-inline.css"/><link rel="stylesheet" href="-verso-data/pilean-motion.css"/><link rel="stylesheet" href="-verso-data/pilean-page.css"/><link rel="stylesheet" href="-verso-data/pilean-player.css"/><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/tippy.css"/><link rel="stylesheet" href="-verso-data/verso-docstring.css"/><link rel="stylesheet" href="-verso-data/verso-highlighted-code.css"/><link rel="stylesheet" href="-verso-data/verso-table.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+.manual-mathlib { margin-block: 1.5rem; }
+.manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
+.manual-mathlib figure { margin: 1.5rem 0; }
+.manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
+</style><style>
 footer[id^="pilean-"] { font-family: var(--verso-text-font-family); }
 footer[id$="-source-revision"] code {
   white-space: normal;
@@ -41,9 +46,17 @@ table.tabular td code { overflow-wrap: anywhere; }
     min-width: 7.5rem;
   }
   [id^="range-table-5-"] ~ table.tabular { border-spacing: 0.3rem 1rem; }
-  [id^="range-table-6-"] ~ table.tabular td {
-    min-width: 6.75rem;
-    & p { overflow-wrap: anywhere; }
+  [id^="range-table-6-"] ~ table.tabular td p { overflow-wrap: anywhere; }
+  /* The column of the names is the widest one, so that most names stay on one line. */
+  [id^="range-table-"] ~ table.tabular {
+    table-layout: fixed;
+    width: 100%;
+    & th, & td, & td:has(code) { min-width: 0; }
+    & th:nth-child(1) { width: 16%; }
+    & th:nth-child(2) { width: 19%; }
+    & th:nth-child(3) { width: 29%; }
+    & th:nth-child(4) { width: 20%; }
+    & td code { font-size: 0.8em; }
   }
 }
 
@@ -80,44 +93,17 @@ table.tabular td code { overflow-wrap: anywhere; }
   [id^="range-table-"] ~ table.tabular {
     --first: "Capability";
     --second: "Reference";
-    --third: "PILean today";
-    --fourth: "This round";
-    --fifth: "Planned example";
-    --sixth: "What is exact";
-  }
-  #range-table-7-7-2-the-twelve-showpieces ~ table.tabular {
-    --first: "Showpiece";
-    --second: "Mathlib declarations";
-    --third: "Picture";
-    --fourth: "Package";
-  }
-  [id^="range-the-gallery-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Picture";
-    --third: "Area";
-    --fourth: "The mathematics it shows";
-    --fifth: "Capabilities it exercises";
-    --sixth: "Needs";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular {
-    --first: "Id";
-    --second: "Scene";
-    --third: "Manim example";
-    --fourth: "What it shows";
-    --fifth: "Features";
-  }
-  [id^="range-the-reel-list-"] ~ table.tabular:not(:has(th:nth-child(5))) {
-    --third: "What it shows";
-    --fourth: "Features";
+    --third: "PILean";
+    --fourth: "Where to look";
+    --fifth: "What is exact";
   }
   #range-counts ~ table.tabular {
     --first: "Table";
     --second: "Rows";
-    --third: "Present today";
-    --fourth: "Partial today";
-    --fifth: "Absent today";
-    --sixth: "Delivered this round";
-    --seventh: "Not supported this round";
+    --third: "Present";
+    --fourth: "Partial";
+    --fifth: "Absent";
+    --sixth: "Outside the scope";
   }
 
   [id^="range-"] ~ table.tabular:has(th:nth-child(4)) {
@@ -152,14 +138,8 @@ table.tabular td code { overflow-wrap: anywhere; }
     & td:nth-child(4) { --label: var(--fourth); }
     & td:nth-child(5) { --label: var(--fifth); }
     & td:nth-child(6) { --label: var(--sixth); }
-    & td:nth-child(7) { --label: var(--seventh); }
   }
 }
-</style><style>
-.manual-mathlib { margin-block: 1.5rem; }
-.manual-mathlib > code.hl.lean.block { margin-block: 1rem; overflow-x: auto; }
-.manual-mathlib figure { margin: 1.5rem 0; }
-.manual-mathlib-note { font-size: 0.92em; color: var(--verso-muted-color); }
 </style><style>
 html:root {
     --verso-code-color: #152e42;
@@ -431,12 +411,17 @@ main .pilean-page-code :is(pre, code.hl.lean.block) { --pilean-code-page: var(--
 }
 </style></head><body><header><div class="header-logo-wrapper"></div><div class="header-title-wrapper"><a href class="header-title"><h1>PILean</h1></a></div></header><input type="checkbox" id="toggle-toc" aria-label="Table of contents" aria-controls="toc"/><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><div class="first"><a href class="toc-title"><h1>PILean</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot" aria-labelledby="--verso-manual-title-----bookRoot"/></label><span id="--verso-manual-title-----bookRoot" class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="What-Can-I-Draw___/#what-can-i-draw">What Can I Draw?</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="What-Is-Not-There/#not-there">What Is Not There</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="About-This-Manual/#about-manual">About This Manual</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="Getting-Started/#getting-started">Getting Started</a></td></tr><tr class="current numbered"><td class="num">5.</td><td><a href="Guide/#guide">Guide</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="API-Reference/#api">API Reference</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="The-TikZ-and-Manim-Range/#range">The TikZ and Manim Range</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Licenses/#licences">Licenses</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Figures/#PILean--Figures">Figures</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-guide" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-guide" aria-labelledby="--verso-manual-title-guide" checked="checked"/></label><span class="number">5.</span> <span id="--verso-manual-title-guide" class><a href="Guide/#guide">Guide</a></span></div><table><tr class="numbered"><td class="num">5.1.</td><td><a href="Guide/Pictures/#pictures">Pictures</a></td></tr><tr class="numbered"><td class="num">5.2.</td><td><a href="Guide/Drawing-a-Picture/#picture-drawing">Drawing a Picture</a></td></tr><tr class="numbered"><td class="num">5.3.</td><td><a href="Guide/Plots/#plots">Plots</a></td></tr><tr class="numbered"><td class="num">5.4.</td><td><a href="Guide/Several-Figures-in-One-Picture/#panels">Several Figures in One Picture</a></td></tr><tr class="numbered"><td class="num">5.5.</td><td><a href="Guide/Scenes/#scenes">Scenes</a></td></tr><tr class="numbered"><td class="num">5.6.</td><td><a href="Guide/Drawing-Mathlib-Objects/#mathlib-objects">Drawing Mathlib Objects</a></td></tr><tr class="numbered"><td class="num">5.7.</td><td><a href="Guide/Constructions-of-Plane-Geometry/#constructions">Constructions of Plane Geometry</a></td></tr><tr class="numbered"><td class="num">5.8.</td><td><a href="Guide/Computational-Geometry/#computational-geometry">Computational Geometry</a></td></tr><tr class="numbered"><td class="num">5.9.</td><td><a href="Guide/The-Hyperbolic-Plane/#hyperbolic-plane">The Hyperbolic Plane</a></td></tr><tr class="numbered"><td class="num">5.10.</td><td><a href="Guide/Plane-Figures/#plane">Plane Figures</a></td></tr><tr class="numbered"><td class="num">5.11.</td><td><a href="Guide/Knots___-Surfaces-and-Complexes/#topology">Knots, Surfaces and Complexes</a></td></tr><tr class="numbered"><td class="num">5.12.</td><td><a href="Guide/Algebra-and-Categories/#algebra">Algebra and Categories</a></td></tr><tr class="numbered"><td class="num">5.13.</td><td><a href="Guide/Roots___-Strings-and-Spectral-Sequences/#algebra-pictures">Roots, Strings and Spectral Sequences</a></td></tr><tr class="numbered"><td class="num">5.14.</td><td><a href="Guide/Combinatorics-and-Order/#combinatorics">Combinatorics and Order</a></td></tr><tr class="numbered"><td class="num">5.15.</td><td><a href="Guide/Graphs-and-Layout/#graphs">Graphs and Layout</a></td></tr><tr class="numbered"><td class="num">5.16.</td><td><a href="Guide/Matrices___-Proofs-and-Machines/#logic-pictures">Matrices, Proofs and Machines</a></td></tr><tr class="numbered"><td class="num">5.17.</td><td><a href="Guide/Analysis-and-Number-Theory/#number-theory">Analysis and Number Theory</a></td></tr><tr class="numbered"><td class="num">5.18.</td><td><a href="Guide/Animations/#animations">Animations</a></td></tr><tr class="numbered"><td class="num">5.19.</td><td><a href="Guide/Motions/#motions">Motions</a></td></tr><tr class="numbered"><td class="num">5.20.</td><td><a href="Guide/Explorers/#explorers">Explorers</a></td></tr><tr class="numbered"><td class="num">5.21.</td><td><a href="Guide/Text-Engines/#text">Text Engines</a></td></tr><tr class="numbered"><td class="num">5.22.</td><td><a href="Guide/Colors-and-Styles/#colour">Colors and Styles</a></td></tr><tr class="numbered"><td class="num">5.23.</td><td><a href="Guide/The-Canvas-and-Paths/#canvas">The Canvas and Paths</a></td></tr><tr class="numbered"><td class="num">5.24.</td><td><a href="Guide/Raster-Images___-Writers-and-Readers/#raster">Raster Images, Writers and Readers</a></td></tr><tr class="numbered"><td class="num">5.25.</td><td><a href="Guide/PDF-for-Papers/#pdf">PDF for Papers</a></td></tr><tr class="current numbered"><td class="num">5.26.</td><td><a href="Guide/Optional-Packages/#packages">Optional Packages</a></td></tr><tr class="numbered"><td class="num">5.27.</td><td><a href="Guide/Source-Records/#trust-source">Source Records</a></td></tr><tr class="numbered"><td class="num">5.28.</td><td><a href="Guide/Builds___-Fingerprints-and-Checks/#trust-build">Builds, Fingerprints and Checks</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-packages" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-packages" aria-labelledby="--verso-manual-title-packages" checked="checked"/></label><span class="number">5.26.</span> <span id="--verso-manual-title-packages" class="current"><a href="Guide/Optional-Packages/#packages">Optional Packages</a></span></div><table><tr class="numbered"><td class="num">5.26.1.</td><td><a href="Guide/Optional-Packages/#packages-manual">Figures in a Verso Manual</a></td></tr></table></div></div></div><div class="last"><div class="theme-toggle" role="radiogroup" aria-label="Color theme" data-verso-theme-toggle hidden="hidden"><button type="button" role="radio" aria-checked="false" data-theme-choice="light" title="Light theme">☀ Light</button><button type="button" role="radio" aria-checked="false" data-theme-choice="dark" title="Dark theme">☾ Dark</button><button type="button" role="radio" aria-checked="false" data-theme-choice="auto" title="Follow the system's color scheme">Auto</button></div></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Guide/Source-Records/#trust-source" rel="next" title="5.27. Source Records"><span class="where">5.27. Source Records</span><span class="arrow">→</span></a></nav><section><h1 id="packages">5.26. Optional Packages<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=packages&amp;canonical=1" title="Permalink">🔗</a></span></h1><p>The core library uses LeAnTeX to set the text in figures. Each optional package is in a separate
 folder of the repository. It uses the core library from the same repository. To add an optional
-package to a project, write its folder after the commit.</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>«pilean-verso-manual»</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-32" data-verso-hover="2">from</span><span class="inter-text">
-  </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-39">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="3">"https://github.com/eric-vergo/PILean"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-39">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="4">"&lt;commit&gt;"</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lake.DSL.fromGit-39">/</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="2937">"verso/manual"</span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><p>If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
+package to a project, write its folder after the tag.</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>«pilean-verso-manual»</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-32" data-verso-hover="2">from</span><span class="inter-text">
+  </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-39">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="3">"https://github.com/eric-vergo/PILean"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-39">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="4">"v0.1.0"</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lake.DSL.fromGit-39">/</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="2950">"verso/manual"</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><p>In a <code>lakefile.toml</code>, the folder is <code>subDir</code>:</p><pre><code class="manual-text language-toml">[[<span class="keyword">require</span>]]
+<span class="const">name</span> = <span class="string">"pilean-verso-manual"</span>
+<span class="const">git</span> = <span class="string">"https://github.com/eric-vergo/PILean"</span>
+<span class="const">subDir</span> = <span class="string">"verso/manual"</span>
+<span class="const">rev</span> = <span class="string">"v0.1.0"</span>
+</code></pre><p>If the project also requires Verso itself, put that line before every line for PILean. Otherwise, on
 a disk that ignores capitals (the usual disk of a Mac), an editor does not find the sources of the
 module <code>Verso</code> and of the modules below it. Use the version of Verso for the same Lean version. For
-<code>pilean-verso-manual</code> and Lean 4.36.0, this is the tag <code>v4.36.0</code>:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>verso</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-14" data-verso-hover="2">from</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-19">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="2938">"https://github.com/leanprover/verso"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-19">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="6">"v4.36.0"</span><span class="inter-text">
+<code>pilean-verso-manual</code> and Lean 4.36.0, this is the tag <code>v4.36.0</code>:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.requireDecl-0" data-verso-hover="1">require</span><span class="inter-text"> </span><span class="unknown token" data-binding>verso</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromClause-14" data-verso-hover="2">from</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.fromGit-19">git</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="2951">"https://github.com/leanprover/verso"</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.fromGit-19">@</span><span class="inter-text"> </span><span class="literal string token" data-binding data-verso-hover="6">"v4.36.0"</span><span class="inter-text">
 </span><span class="unknown token" data-binding></span></code><p>If the project also requires Mathlib itself, put that line first too. The tag of Mathlib is also the
 Lean version. After <code>lake update</code>, <code>lake exe cache get</code> downloads the compiled files of Mathlib.</p><table class="tabular"><thead><tr><th><p>Package</p></th><th><p>Folder</p></th><th><p>Adds</p></th><th><p>What it is for
 </p></th></tr></thead><tr><td><p><code>pilean-verso-manual</code></p></td><td><p><code>verso/manual</code></p></td><td><p>Verso</p></td><td><p>PILean figures in documents of the Manual genre of Verso. It has the <code>:::figure</code> directive,
@@ -450,12 +435,61 @@ directive that names a declaration with <code>@[figure]</code>:</p><pre>:::figur
 The layers of the code and the imports between them.
 :::
 </pre><p>The options are:</p><ul><li><p><code>alt</code>, which is necessary. It tells what a reader who cannot see the picture must know.</p></li><li><p><code>label</code>, for <code>{figref "…"}[]</code></p></li><li><p><code>title</code></p></li><li><p><code>format</code>: <code>svg</code> by default, <code>png</code>, <code>apng</code> or <code>gif</code></p></li><li><p><code>width</code>, a CSS length</p></li><li><p><code>backdrop</code>, a picture of the site that the figure is drawn over</p></li><li><p><code>links</code>, a theorem that you attached to the figure
-(<a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a>). The caption then shows the name of the theorem.</p></li></ul><p>An empty body uses the docstring of the declaration as the caption. The generator wraps
-<code>manualMain</code>, and renders the document that it gets, with the pages of the figures added:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-0">def</span><span class="inter-text"> </span><span class="unknown token" data-binding>main</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-9">(</span><span class="unknown token" data-binding>args</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-9">:</span><span class="inter-text"> </span><span class="unknown token" data-binding>List</span><span class="inter-text"> </span><span class="unknown token" data-binding>String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-9">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-30">:</span><span class="inter-text"> </span><span class="unknown token" data-binding>IO</span><span class="inter-text"> </span><span class="unknown token" data-binding>UInt32</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-42">:=</span><span class="inter-text">
-  </span><span class="unknown token" data-binding>PILeanVerso.Manual.withFigures</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-78">(</span><span class="unknown token" data-binding>%doc</span><span class="inter-text"> </span><span class="unknown token" data-binding>MyManual</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-78">)</span><span class="inter-text"> </span><span class="unknown token" data-binding>site_figures</span><span class="punctuation operator token" data-binding="kw-occ-«term_%_»-47">%</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="inter-text">
-    </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-117">fun</span><span class="inter-text"> </span><span class="unknown token" data-binding>doc</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-121">=&gt;</span><span class="inter-text"> </span><span class="unknown token" data-binding>manualMain</span><span class="inter-text"> </span><span class="unknown token" data-binding>doc</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-148">(</span><span class="unknown token" data-binding>options</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-148">:=</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-148">)</span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><p>When the manual is generated, PILean renders each figure that it uses. Each SVG must pass
-<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Svg___Inert/#PILean___Svg___isInert" title="Documentation for PILean.Svg.isInert"><span class="const token" data-binding="const-PILean.Svg.isInert" data-verso-hover="1599">PILean.Svg.isInert</span></a></code>. The build fails if a file of the figures folder that the generator
+(<a href="Attach-a-Theorem-to-a-Figure/#trust">Attach a Theorem to a Figure</a>). The caption then shows the name of the theorem.</p></li></ul><p>An empty body uses the docstring of the declaration as the caption.</p><p>A small manual has two files. The first one is <code>MyManual.lean</code>, with a figure and a page that shows
+it:</p><pre>import VersoManual
+import PILeanVersoManual
+import PILean.Trust.Attr
+
+open Verso.Genre Manual
+open PILeanVerso.Manual
+open PILean PILean.Picture
+
+/-- A segment and its middle point. -/
+@[figure]
+def middle : Picture Rat where
+  title := "A segment and its middle point"
+  elems :=
+    [ segment at(0, 0) at(4, 2),
+      dot at(0, 0) |&gt;.label "$A$" .below,
+      dot at(4, 2) |&gt;.label "$B$" .above,
+      dot at(2, 1) |&gt;.label "$M$" .above ]
+
+#doc (Manual) "My Manual" =&gt;
+
+# The Middle Point
+
+:::figure middle (alt := "The segment from A to B with its middle point M.") (label := "middle")
+The point in the middle of a segment.
+:::
+
+{figref "middle"}[] shows a segment.
+
+{figure_list}
+</pre><p>The second file is the generator, <code>BuildManual.lean</code>. It wraps <code>manualMain</code>, and renders the
+document that it gets, with the pages of the figures added:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Module.import-0">import</span><span class="inter-text"> </span><span class="module-name token" data-binding="module-name-VersoManual">VersoManual</span><span class="inter-text">
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Module.import-19">import</span><span class="inter-text"> </span><span class="module-name token" data-binding="module-name-PILeanVersoManual">PILeanVersoManual</span><span class="inter-text">
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Module.import-44">import</span><span class="inter-text"> </span><span class="module-name token" data-binding="module-name-MyManual">MyManual</span><span class="inter-text">
+
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.open-61" data-verso-hover="0">open</span><span class="inter-text"> </span><span class="unknown token" data-binding>Verso.Genre.Manual</span><span class="inter-text">
+
+</span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-86">def</span><span class="inter-text"> </span><span class="unknown token" data-binding>main</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-95">(</span><span class="unknown token" data-binding>args</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-95">:</span><span class="inter-text"> </span><span class="unknown token" data-binding>List</span><span class="inter-text"> </span><span class="unknown token" data-binding>String</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-95">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-116">:</span><span class="inter-text"> </span><span class="unknown token" data-binding>IO</span><span class="inter-text"> </span><span class="unknown token" data-binding>UInt32</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-128">:=</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>PILeanVerso.Manual.withFigures</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-164">(</span><span class="unknown token" data-binding>%doc</span><span class="inter-text"> </span><span class="unknown token" data-binding>MyManual</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-164">)</span><span class="inter-text"> </span><span class="unknown token" data-binding>site_figures</span><span class="punctuation operator token" data-binding="kw-occ-«term_%_»-133">%</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="inter-text">
+    </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-203">fun</span><span class="inter-text"> </span><span class="unknown token" data-binding>doc</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-207">=&gt;</span><span class="inter-text"> </span><span class="unknown token" data-binding>manualMain</span><span class="inter-text"> </span><span class="unknown token" data-binding>doc</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-234">(</span><span class="unknown token" data-binding>options</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-234">:=</span><span class="inter-text"> </span><span class="unknown token" data-binding>args</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.namedArgument-234">)</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><p>In a <code>lakefile.lean</code>, add these lines at the end of the file:</p><code class="hl lean block" data-lean-context="manual"><span class="keyword token" data-binding="kw-occ-Lake.DSL.leanLibCommand-0" data-verso-hover="2952">lean_lib</span><span class="inter-text"> </span><span class="unknown token" data-binding>MyManual</span><span class="inter-text">
+
+</span><span class="keyword token" data-binding="kw-occ-Lake.DSL.leanExeCommand-19" data-verso-hover="154">lean_exe</span><span class="inter-text"> </span><span class="unknown token" data-binding>«my-manual»</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lake.DSL.declValWhere-42">where</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>root</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.declField-50">:=</span><span class="inter-text"> </span><span class="unknown token" data-binding>`BuildManual</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>supportInterpreter</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lake.DSL.declField-73">:=</span><span class="inter-text"> </span><span class="unknown token" data-binding>true</span><span class="inter-text">
+</span><span class="unknown token" data-binding></span></code><p>In a <code>lakefile.toml</code>, add these lines at the end:</p><pre><code class="manual-text language-toml">[[<span class="keyword">lean_lib</span>]]
+<span class="const">name</span> = <span class="string">"MyManual"</span>
+
+[[<span class="keyword">lean_exe</span>]]
+<span class="const">name</span> = <span class="string">"my-manual"</span>
+<span class="const">root</span> = <span class="string">"BuildManual"</span>
+<span class="const">supportInterpreter</span> = <span class="keyword">true</span>
+</code></pre><p>Then this command writes the site. Open <code>_out/html-multi/index.html</code> in a browser:</p><pre><code class="manual-text language-sh"><span class="keyword">lake</span> exe my-manual <span class="const">--output</span> _out
+</code></pre><p>When the manual is generated, PILean renders each figure that it uses. Each SVG must pass
+<code class="hl lean inline" data-lean-context="examples"><a href="API-Reference/PILean___Svg___Inert/#PILean___Svg___isInert" title="Documentation for PILean.Svg.isInert"><span class="const token" data-binding="const-PILean.Svg.isInert" data-verso-hover="1612">PILean.Svg.isInert</span></a></code>. The build fails if a file of the figures folder that the generator
 wrote is missing or is different from this render. A leftover file is reported, and
 <code>--strict-figures</code> makes it fail too.</p><p>The stylesheet alone changes between light and dark pictures, with the theme of the page, with no
 script. Each figure of this manual is made in this way. Its caption ends with the declaration
@@ -475,4 +509,4 @@ of the page with its title in view.</p><p>The <code>README.md</code> of the Vers
 <code>lake exe pilean-site-links
 SITE</code> (from <code>pilean-verso-manual</code>) checks each link that PILean writes into a built site. Each
 link must go to its file and to the element that its fragment names. <code>--all</code> applies that rule to
-all links of the site.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>452dd77ad1636ad57072ab1467238e46bab0925d</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Guide/Source-Records/#trust-source" rel="next" title="5.27. Source Records"><span class="where">5.27. Source Records</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+all links of the site.</p></section></section><footer id="pilean-source-revision">PILean source revision <code>bb61fd5a3a32600c9488db113efcb42b7d84b9c5</code></footer><nav class="prev-next-buttons"><a class="local-button active" href="Guide/PDF-for-Papers/#pdf" rel="prev" title="5.25. PDF for Papers"><span class="arrow">←</span><span class="where">5.25. PDF for Papers</span></a><a class="local-button active" href="Guide/Source-Records/#trust-source" rel="next" title="5.27. Source Records"><span class="where">5.27. Source Records</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
